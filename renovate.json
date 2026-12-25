@@ -36,6 +36,7 @@
   "packageRules": [
     {
       "description": "V12 W8: pin LangChain stack — minor releases have shipped breaking sec patches in 2024-2025",
+      "groupName": "langchain",
       "rangeStrategy": "pin",
       "labels": ["security", "dependencies", "langchain-pin"],
       "schedule": ["at any time"],
