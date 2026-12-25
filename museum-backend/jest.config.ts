@@ -19,11 +19,15 @@ const sharedCoveragePathIgnorePatterns = [
   'src/shared/cache/noop-cache\\.service\\.ts$',
 ];
 
+const ESM_ONLY_PACKAGES = 'domutils|domhandler|dom-serializer|domelementtype|entities';
+
 const sharedProjectOptions = {
   testEnvironment: 'node' as const,
   transform: {
     '^.+\\.tsx?$': '@swc/jest',
+    [`/node_modules/(?:${ESM_ONLY_PACKAGES})/.+\\.js$`]: '@swc/jest',
   },
+  transformIgnorePatterns: [`/node_modules/(?!\\.pnpm/|(?:${ESM_ONLY_PACKAGES})/)`],
   moduleNameMapper: {
     '^@src/(.*)$': '<rootDir>/src/$1',
     '^@modules/(.*)$': '<rootDir>/src/modules/$1',
