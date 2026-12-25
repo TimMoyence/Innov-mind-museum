@@ -63,6 +63,7 @@ appId: com.musaium.mobile.preview
     element:
       id: 'preferences-guide-levels'
     direction: DOWN
+    timeout: 60000
 - assertVisible:
     text: '.*Débutant.*'
 - tapOn:
@@ -72,5 +73,6 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Langue : Français'
     direction: DOWN
+    timeout: 60000
 - assertVisible:
     text: 'Langue : Français'

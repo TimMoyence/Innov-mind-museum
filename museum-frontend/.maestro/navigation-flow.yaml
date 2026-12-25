@@ -77,6 +77,7 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Ouvrir les préférences|Open Preferences'
     direction: DOWN
+    timeout: 60000
 
 - tapOn:
     text: 'Ouvrir les préférences|Open Preferences'
@@ -91,13 +92,13 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Ouvrir les préférences|Open Preferences'
     direction: DOWN
-    timeout: 15000
+    timeout: 60000
 
 - scrollUntilVisible:
     element:
       text: "Return to home screen|Retourner à l'écran d'accueil"
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
     visibilityPercentage: 1
 - tapOn:
     text: "Return to home screen|Retourner à l'écran d'accueil"

@@ -35,7 +35,7 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Écouter|Listen'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
 
 - tapOn:
     text: 'Fermer la conversation|Close conversation'

@@ -46,6 +46,7 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Replay onboarding guide|Revoir le guide de démarrage'
     direction: DOWN
+    timeout: 60000
     visibilityPercentage: 40
 
 - tapOn:

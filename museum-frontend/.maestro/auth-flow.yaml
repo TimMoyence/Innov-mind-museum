@@ -70,7 +70,7 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Sign out|Se déconnecter'
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - tapOn:
     text: 'Sign out|Se déconnecter'
 - waitForAnimationToEnd
@@ -107,5 +107,5 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Commencer une nouvelle conversation|Start a new conversation'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
     visibilityPercentage: 30

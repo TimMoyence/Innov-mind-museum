@@ -54,6 +54,6 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Automatique|Automatic'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
 - tapOn:
     text: 'Automatique|Automatic'

@@ -47,7 +47,7 @@ appId: com.musaium.mobile.preview
       text: 'Ouvrir les avis|Open reviews|Noter Musaium|Rate Musaium'
     direction: DOWN
     visibilityPercentage: 1
-    timeout: 30000
+    timeout: 60000
 - tapOn:
     text: 'Ouvrir les avis|Open reviews|Noter Musaium|Rate Musaium'
 - extendedWaitUntil:

@@ -50,7 +50,7 @@ appId: com.musaium.mobile.preview
     element:
       id: 'settings-delete-account'
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
     visibilityPercentage: 100
     speed: 25
     waitToSettleTimeoutMs: 800

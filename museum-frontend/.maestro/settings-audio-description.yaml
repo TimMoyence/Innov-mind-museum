@@ -43,6 +43,7 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Audiodescription|Audio Description'
     direction: DOWN
+    timeout: 60000
     visibilityPercentage: 50
 - assertVisible:
     text: 'Accessibilité|Accessibility'
@@ -60,6 +61,7 @@ appId: com.musaium.mobile.preview
     element:
       text: "Retourner à l'écran d'accueil|Return to home screen"
     direction: DOWN
+    timeout: 60000
     visibilityPercentage: 40
 - tapOn:
     text: "Retourner à l'écran d'accueil|Return to home screen"

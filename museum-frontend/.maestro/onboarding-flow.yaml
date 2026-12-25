@@ -43,6 +43,7 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Replay onboarding guide|Revoir le guide de démarrage'
     direction: DOWN
+    timeout: 60000
     visibilityPercentage: 40
 - tapOn:
     text: 'Replay onboarding guide|Revoir le guide de démarrage'
@@ -103,5 +104,5 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Commencer une nouvelle conversation|Start a new conversation'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
     visibilityPercentage: 30

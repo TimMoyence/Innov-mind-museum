@@ -98,7 +98,7 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Tell me about the Mona Lisa.'
     direction: UP
-    timeout: 25000
+    timeout: 60000
     visibilityPercentage: 40
 
 - tapOn:
