@@ -28,8 +28,8 @@ importers:
         specifier: 1.5.6
         version: 1.5.6(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.217.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.7.1(@opentelemetry/api@1.9.1))(openai@7.51.0(zod@4.6.7))
       '@langchain/google-genai':
-        specifier: 2.3.11
-        version: 2.3.11(@langchain/core@1.5.6(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.217.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.7.1(@opentelemetry/api@1.9.1))(openai@7.51.0(zod@4.6.7)))
+        specifier: 2.3.12
+        version: 2.3.12(@langchain/core@1.5.6(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.217.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.7.1(@opentelemetry/api@1.9.1))(openai@7.51.0(zod@4.6.7)))
       '@langchain/openai':
         specifier: 1.9.0
         version: 1.9.0(@langchain/core@1.5.6(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.217.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.7.1(@opentelemetry/api@1.9.1))(openai@7.51.0(zod@4.6.7)))
@@ -1026,11 +1026,11 @@ packages:
     resolution: {integrity: sha512-A2EIz2ac+0uyZAqyuYw2eDA5U7y4qUTD7KkC59M5jEzESIL2ChzXc57ooPEfu1vlBcSfqi6yB7MHDHaEUJLDsw==}
     engines: {node: '>=20'}
 
-  '@langchain/google-genai@2.3.11':
-    resolution: {integrity: sha512-FZLyWtpy21IXQAxyRJR6SuZ9veYSfWEBOjpZP3EQRVuTd2A4dbt86cH3W1fjHf3LIcLEhuWCKsnWhoc68NliUg==}
+  '@langchain/google-genai@2.3.12':
+    resolution: {integrity: sha512-3wn0tQT6zx8nj6OkBBUrlw2C2NYnQLF5xMkG9VvsPsQwDKzuvhpHRpeKweiE/VBsruGGC5Dvp+QPL0yBsyOmHw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@langchain/core': ^1.5.6
+      '@langchain/core': ^1.5.7
 
   '@langchain/openai@1.9.0':
     resolution: {integrity: sha512-Xk48zEb9qIeZUWzeYKUM/AcmQE2/1ZIKI8yMob25efqn0HkBGvbQ2UL41ykn8qU49JUFSrcWZ0y5SwzKXREnYA==}
@@ -6293,7 +6293,7 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/google-genai@2.3.11(@langchain/core@1.5.6(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.217.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.7.1(@opentelemetry/api@1.9.1))(openai@7.51.0(zod@4.6.7)))':
+  '@langchain/google-genai@2.3.12(@langchain/core@1.5.6(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.217.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.7.1(@opentelemetry/api@1.9.1))(openai@7.51.0(zod@4.6.7)))':
     dependencies:
       '@google/generative-ai': 0.24.1
       '@langchain/core': 1.5.6(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.217.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.7.1(@opentelemetry/api@1.9.1))(openai@7.51.0(zod@4.6.7))
