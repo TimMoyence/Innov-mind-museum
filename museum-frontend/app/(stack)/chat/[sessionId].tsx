@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   Text,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -386,24 +388,26 @@ export default function ChatSessionScreen() {
           </Text>
         ) : null}
 
-        <ChatHeader
-          sessionTitle={sessionTitle}
-          isClosing={inputHandlers.isClosing}
-          onClose={() => {
-            void inputHandlers.onClose();
-          }}
-          onSummary={openSummary}
-          audioDescriptionEnabled={effectiveAudioDesc}
-          onToggleAudioDescription={() => {
-            setSessionAudioOverride((prev) => !(prev ?? audioDescEnabled));
-          }}
-          sottoVoceEnabled={sottoVoce}
-          onToggleSottoVoce={() => {
-            void toggleSottoVoce();
-          }}
-          onOpenAiDisclosure={openAiDisclosure}
-          collapsed={topBarCollapsed}
-        />
+        <Pressable onPress={Keyboard.dismiss} accessible={false}>
+          <ChatHeader
+            sessionTitle={sessionTitle}
+            isClosing={inputHandlers.isClosing}
+            onClose={() => {
+              void inputHandlers.onClose();
+            }}
+            onSummary={openSummary}
+            audioDescriptionEnabled={effectiveAudioDesc}
+            onToggleAudioDescription={() => {
+              setSessionAudioOverride((prev) => !(prev ?? audioDescEnabled));
+            }}
+            sottoVoceEnabled={sottoVoce}
+            onToggleSottoVoce={() => {
+              void toggleSottoVoce();
+            }}
+            onOpenAiDisclosure={openAiDisclosure}
+            collapsed={topBarCollapsed}
+          />
+        </Pressable>
 
         <LowDataBadge />
 
@@ -462,19 +466,21 @@ export default function ChatSessionScreen() {
           onSelect={inputHandlers.onWalkChipSelect}
         />
 
-        <Composer
-          text={inputHandlers.text}
-          onChangeText={inputHandlers.setText}
-          onSend={() => void inputHandlers.onSend()}
-          isSending={isSending}
-          disabled={!consentResolved || showAiConsent}
-          imageUri={selectedImage}
-          onClearImage={clearSelectedImage}
-          recordedAudioUri={recordedAudioUri}
-          isRecording={isRecording}
-          toggleRecording={toggleRecording}
-          onOpenAttachments={onOpenAttachments}
-        />
+        <Pressable onPress={Keyboard.dismiss} accessible={false}>
+          <Composer
+            text={inputHandlers.text}
+            onChangeText={inputHandlers.setText}
+            onSend={() => void inputHandlers.onSend()}
+            isSending={isSending}
+            disabled={!consentResolved || showAiConsent}
+            imageUri={selectedImage}
+            onClearImage={clearSelectedImage}
+            recordedAudioUri={recordedAudioUri}
+            isRecording={isRecording}
+            toggleRecording={toggleRecording}
+            onOpenAttachments={onOpenAttachments}
+          />
+        </Pressable>
       </KeyboardAvoidingView>
 
       <BottomSheetRouter />
