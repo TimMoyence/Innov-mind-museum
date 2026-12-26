@@ -805,6 +805,7 @@ jobs:
           EXTRACTION_WORKER_ENABLED: 'false'
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           CHAT_COMPARE_PROVISION: '1'
+          EMBEDDINGS_ENCODE_TIMEOUT_MS: '10000'
         run: ./scripts/maestro-runner-setup.sh
       - name: Seed e2e Maestro login accounts (iOS runs the `all` union)
         run: DB_PORT=5432 ./scripts/maestro-seed-accounts.sh
@@ -830,6 +831,13 @@ jobs:
           name: maestro-ios-nightly-logs
           path: museum-frontend/.maestro/logs/
           include-hidden-files: true
+          retention-days: 7
+      - name: Upload iOS backend log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: maestro-ios-nightly-diag
+          path: /tmp/backend.log
           retention-days: 7
 
   build-preview-android:

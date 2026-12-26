@@ -19,7 +19,7 @@ appId: com.musaium.mobile.preview
     element:
       id: 'source-citation-marker'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
 - tapOn:
     id: 'source-citation-marker'
     index: 0

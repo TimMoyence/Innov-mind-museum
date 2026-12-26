@@ -1,6 +1,8 @@
 import '../../../helpers/test-utils';
-import { Keyboard, StyleSheet } from 'react-native';
-import { act, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { render, screen } from '@testing-library/react-native';
+
+import { captureKeyboard } from '../../../helpers/keyboard';
 
 import { ChatMessageList } from '@/features/chat/ui/ChatMessageList';
 
@@ -18,16 +20,6 @@ jest.mock('@/features/chat/application/useTextToSpeech', () => ({
   }),
 }));
 
-type KeyboardListener = () => void;
-
-const listeners = new Map<string, KeyboardListener[]>();
-
-const emitKeyboard = (event: string) => {
-  act(() => {
-    for (const listener of listeners.get(event) ?? []) listener();
-  });
-};
-
 const listProps = {
   messages: [],
   isSending: false,
@@ -40,25 +32,17 @@ const listProps = {
 };
 
 describe('M12 · l’accueil vide reste utilisable clavier ouvert', () => {
-  beforeEach(() => {
-    listeners.clear();
-    jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
-      const current = listeners.get(event) ?? [];
-      listeners.set(event, [...current, listener as KeyboardListener]);
-      return { remove: jest.fn() } as unknown as ReturnType<typeof Keyboard.addListener>;
-    });
-  });
-
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  it('M12 · clavier ouvert, l’accueil garde « Ouvrir la caméra » et retire le grand pictogramme et le texte', () => {
+  it('M12 · clavier ouvert, l’accueil garde « Ouvrir la caméra » et retire le grand pictogramme et le texte', async () => {
+    const emitKeyboard = captureKeyboard();
     render(<ChatMessageList {...listProps} />);
     expect(screen.getByText('empty.chat.description')).toBeTruthy();
 
-    emitKeyboard('keyboardWillShow');
-    emitKeyboard('keyboardDidShow');
+    await emitKeyboard('keyboardWillShow');
+    await emitKeyboard('keyboardDidShow');
 
     expect(screen.getByText('empty.chat.actionLabel')).toBeTruthy();
     expect(screen.queryByText('empty.chat.description')).toBeNull();

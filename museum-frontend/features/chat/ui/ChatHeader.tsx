@@ -109,12 +109,14 @@ export function ChatHeader({
             </Pressable>
           ) : null}
           <Pressable
-            onPress={onClose}
+            onPress={() => {
+              if (!isClosing) onClose();
+            }}
             style={[
               styles.closeButton,
               { borderColor: theme.inputBorder, backgroundColor: theme.surface },
             ]}
-            disabled={isClosing}
+            accessibilityState={{ disabled: isClosing }}
             accessibilityRole="button"
             accessibilityLabel={t('a11y.chat.close')}
           >

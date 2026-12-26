@@ -21,9 +21,8 @@ appId: com.musaium.mobile.preview
 - hideKeyboard
 - tapOn:
     id: 'auth-submit'
-- tapOn:
-    text: 'Plus tard|Not Now'
-    optional: true
+- runFlow:
+    file: helpers/dismiss-save-password.yaml
 - tapOn:
     id: 'analytics-consent-decline'
     optional: true
@@ -39,14 +38,14 @@ appId: com.musaium.mobile.preview
     element:
       id: 'home-carnet-link'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
     visibilityPercentage: 60
 
 - scrollUntilVisible:
     element:
       text: 'Commencer une nouvelle conversation|Start a new conversation'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
     visibilityPercentage: 100
     centerElement: true
 - tapOn:

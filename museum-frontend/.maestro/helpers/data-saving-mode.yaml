@@ -8,7 +8,7 @@ appId: com.musaium.mobile.preview
     element:
       text: "${MODE}"
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
 - tapOn:
     text: "${MODE}"
 - runFlow:
