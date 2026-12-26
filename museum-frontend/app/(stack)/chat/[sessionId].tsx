@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Text,
-  TouchableWithoutFeedback,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -377,114 +375,107 @@ export default function ChatSessionScreen() {
       background={pickMuseumBackground(4)}
       contentStyle={[styles.screen, { paddingTop: insets.top + semantic.card.gapSmall }]}
     >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          keyboardVerticalOffset={0}
-        >
-          {isRecording ? (
-            <Text style={[styles.recordingStatus, { color: theme.error }]}>
-              {t('chat.recording_hint')}
-            </Text>
-          ) : null}
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={0}
+      >
+        {isRecording ? (
+          <Text style={[styles.recordingStatus, { color: theme.error }]}>
+            {t('chat.recording_hint')}
+          </Text>
+        ) : null}
 
-          <ChatHeader
-            sessionTitle={sessionTitle}
-            isClosing={inputHandlers.isClosing}
-            onClose={() => {
-              void inputHandlers.onClose();
-            }}
-            onSummary={openSummary}
-            audioDescriptionEnabled={effectiveAudioDesc}
-            onToggleAudioDescription={() => {
-              setSessionAudioOverride((prev) => !(prev ?? audioDescEnabled));
-            }}
-            sottoVoceEnabled={sottoVoce}
-            onToggleSottoVoce={() => {
-              void toggleSottoVoce();
-            }}
-            onOpenAiDisclosure={openAiDisclosure}
-            collapsed={topBarCollapsed}
-          />
+        <ChatHeader
+          sessionTitle={sessionTitle}
+          isClosing={inputHandlers.isClosing}
+          onClose={() => {
+            void inputHandlers.onClose();
+          }}
+          onSummary={openSummary}
+          audioDescriptionEnabled={effectiveAudioDesc}
+          onToggleAudioDescription={() => {
+            setSessionAudioOverride((prev) => !(prev ?? audioDescEnabled));
+          }}
+          sottoVoceEnabled={sottoVoce}
+          onToggleSottoVoce={() => {
+            void toggleSottoVoce();
+          }}
+          onOpenAiDisclosure={openAiDisclosure}
+          collapsed={topBarCollapsed}
+        />
 
-          <LowDataBadge />
+        <LowDataBadge />
 
-          {isWalkMode ? (
-            <Text
-              testID="walk-mode-banner"
-              style={[styles.walkBanner, { color: theme.primary }]}
-              accessibilityRole="header"
-            >
-              {t('chat.walk.headerLabel')}
-            </Text>
-          ) : null}
+        {isWalkMode ? (
+          <Text
+            testID="walk-mode-banner"
+            style={[styles.walkBanner, { color: theme.primary }]}
+            accessibilityRole="header"
+          >
+            {t('chat.walk.headerLabel')}
+          </Text>
+        ) : null}
 
-          {isComparing ? (
-            <Text
-              testID="compare-status"
-              style={[styles.recordingStatus, { color: theme.primary }]}
-              accessibilityRole="text"
-              accessibilityLiveRegion="polite"
-            >
-              {t('chat.compare.title')}
-            </Text>
-          ) : null}
+        {isComparing ? (
+          <Text
+            testID="compare-status"
+            style={[styles.recordingStatus, { color: theme.primary }]}
+            accessibilityRole="text"
+            accessibilityLiveRegion="polite"
+          >
+            {t('chat.compare.title')}
+          </Text>
+        ) : null}
 
-          {error ? (
-            <ErrorState
-              variant="inline"
-              title={error}
-              onDismiss={clearError}
-              testID="error-notice"
-            />
-          ) : null}
+        {error ? (
+          <ErrorState variant="inline" title={error} onDismiss={clearError} testID="error-notice" />
+        ) : null}
 
-          {compareError ? (
-            <ErrorState variant="inline" title={compareError} testID="compare-error-notice" />
-          ) : null}
+        {compareError ? (
+          <ErrorState variant="inline" title={compareError} testID="compare-error-notice" />
+        ) : null}
 
-          <ArtworkHeroCard model={heroModel} collapsed={heroCollapsed} onExpand={onHeroExpand} />
+        <ArtworkHeroCard model={heroModel} collapsed={heroCollapsed} onExpand={onHeroExpand} />
 
-          <ChatSessionSurface
-            isLoading={isLoading}
-            messages={messages}
-            isSending={isSending}
-            isStreaming={isStreaming}
-            locale={locale}
-            onRecommendationPress={inputHandlers.onRecommendationPress}
-            onCamera={() => void onTakePicture()}
-            onImageError={sessionActions.onMessageImageError}
-            onReport={sessionActions.onMessageLongPress}
-            onLinkPress={sessionActions.onMessageLinkPress}
-            onRetry={retryMessage}
-            isAssistantPending={lastAssistantPending}
-            currentPhase={currentPhase}
-            surfaceStyle={styles.chatSurface}
-            skeletonStyle={styles.skeletonChat}
-            onScroll={onListScroll}
-          />
+        <ChatSessionSurface
+          isLoading={isLoading}
+          messages={messages}
+          isSending={isSending}
+          isStreaming={isStreaming}
+          locale={locale}
+          onRecommendationPress={inputHandlers.onRecommendationPress}
+          onCamera={() => void onTakePicture()}
+          onImageError={sessionActions.onMessageImageError}
+          onReport={sessionActions.onMessageLongPress}
+          onLinkPress={sessionActions.onMessageLinkPress}
+          onRetry={retryMessage}
+          isAssistantPending={lastAssistantPending}
+          currentPhase={currentPhase}
+          surfaceStyle={styles.chatSurface}
+          skeletonStyle={styles.skeletonChat}
+          onScroll={onListScroll}
+        />
 
-          <WalkSuggestionChips
-            suggestions={lastWalkSuggestions}
-            onSelect={inputHandlers.onWalkChipSelect}
-          />
+        <WalkSuggestionChips
+          suggestions={lastWalkSuggestions}
+          onSelect={inputHandlers.onWalkChipSelect}
+        />
 
-          <Composer
-            text={inputHandlers.text}
-            onChangeText={inputHandlers.setText}
-            onSend={() => void inputHandlers.onSend()}
-            isSending={isSending}
-            disabled={!consentResolved || showAiConsent}
-            imageUri={selectedImage}
-            onClearImage={clearSelectedImage}
-            recordedAudioUri={recordedAudioUri}
-            isRecording={isRecording}
-            toggleRecording={toggleRecording}
-            onOpenAttachments={onOpenAttachments}
-          />
-        </KeyboardAvoidingView>
-      </TouchableWithoutFeedback>
+        <Composer
+          text={inputHandlers.text}
+          onChangeText={inputHandlers.setText}
+          onSend={() => void inputHandlers.onSend()}
+          isSending={isSending}
+          disabled={!consentResolved || showAiConsent}
+          imageUri={selectedImage}
+          onClearImage={clearSelectedImage}
+          recordedAudioUri={recordedAudioUri}
+          isRecording={isRecording}
+          toggleRecording={toggleRecording}
+          onOpenAttachments={onOpenAttachments}
+        />
+      </KeyboardAvoidingView>
 
       <BottomSheetRouter />
 
