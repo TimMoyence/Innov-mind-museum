@@ -744,6 +744,7 @@ jobs:
       ENTRY_FILE: node_modules/expo-router/entry.js
       CI_PRIMARY_REPOSITORY_PATH: ${{ github.workspace }}
       HOMEBREW_NO_AUTO_UPDATE: '1'
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
       - name: Setup Node
