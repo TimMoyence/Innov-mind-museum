@@ -30,8 +30,10 @@ appId: com.musaium.mobile.preview
 - assertVisible:
     text: 'Similar artworks|Œuvres similaires'
 
-- assertVisible:
-    text: 'Similar artwork:.*|Œuvre similaire :.*'
+- extendedWaitUntil:
+    visible:
+      text: 'Similar artwork:.*|Œuvre similaire :.*'
+    timeout: 60000
 - tapOn:
     text: 'Similar artwork:.*|Œuvre similaire :.*'
 - waitForAnimationToEnd

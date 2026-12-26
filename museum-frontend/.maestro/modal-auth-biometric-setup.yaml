@@ -17,9 +17,8 @@ appId: com.musaium.mobile.preview
 - runFlow:
     file: helpers/quick-login.yaml
 
-- tapOn:
-    text: 'Plus tard|Not Now'
-    optional: true
+- runFlow:
+    file: helpers/dismiss-save-password.yaml
 
 - waitForAnimationToEnd:
     timeout: 10000

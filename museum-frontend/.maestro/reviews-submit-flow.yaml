@@ -22,9 +22,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'auth-submit'
     optional: true
-- tapOn:
-    text: 'Plus tard|Not Now'
-    optional: true
+- runFlow:
+    file: helpers/dismiss-save-password.yaml
 - tapOn:
     id: 'analytics-consent-decline'
     optional: true

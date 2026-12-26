@@ -22,9 +22,8 @@ appId: com.musaium.mobile.preview
 - hideKeyboard
 - tapOn:
     id: 'auth-submit'
-- tapOn:
-    text: 'Plus tard|Not Now'
-    optional: true
+- runFlow:
+    file: helpers/dismiss-save-password.yaml
 - waitForAnimationToEnd:
     timeout: 10000
 
