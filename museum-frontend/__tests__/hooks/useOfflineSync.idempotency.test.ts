@@ -29,10 +29,12 @@ const makeParams = (queue: ReturnType<typeof makeQueuedMessage>[]) => {
   return {
     sessionId: SESSION_ID,
     isConnected: true,
+    isSending: false,
     museumMode: true,
     guideLevel: 'beginner' as const,
     locale: 'en-US',
     peek,
+    isQueued: (id: string) => queue.slice(index).some((item) => item.id === id),
     dequeue,
     setMessages,
     retry: passthroughRetry,

@@ -83,6 +83,7 @@ export const useOfflineQueue = () => {
     enqueue,
     dequeue,
     peek: useCallback(() => queue.peek(), [queue]),
+    isQueued: useCallback((id: string) => queue.getAll().some((m) => m.id === id), [queue]),
     remove: useCallback(
       (id: string) => {
         const all = queue.getAll();

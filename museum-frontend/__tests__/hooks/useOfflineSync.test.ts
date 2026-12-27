@@ -50,10 +50,12 @@ const makeDefaultParams = (overrides?: {
   return {
     sessionId: SESSION_ID,
     isConnected: overrides?.isConnected ?? true,
+    isSending: false,
     museumMode: true,
     guideLevel: 'beginner' as const,
     locale: 'en-US',
     peek,
+    isQueued: (id: string) => queue.slice(queueIndex).some((item) => item.id === id),
     dequeue,
     setMessages,
     retry: passthroughRetry,
