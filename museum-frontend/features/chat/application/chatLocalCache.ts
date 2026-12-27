@@ -58,16 +58,17 @@ function evictOldest(entries: Record<string, CachedAnswer>): Record<string, Cach
   return result;
 }
 
-function keyFromEntry(entry: CachedAnswer): string {
-  return computeLocalCacheKey({
-    text: entry.question,
-    museumId: entry.museumId,
-    locale: entry.locale,
-    guideLevel: entry.guideLevel,
-    hasHistory: false,
-    hasAttachment: false,
-    hasGeo: false,
-  });
+function sharedKey(input: LookupInput): string | null {
+  try {
+    return computeLocalCacheKey({
+      ...input,
+      hasHistory: false,
+      hasAttachment: false,
+      hasGeo: false,
+    });
+  } catch {
+    return null;
+  }
 }
 
 export const useChatLocalCacheStore = create<ChatLocalCacheStore>()(
@@ -76,12 +77,8 @@ export const useChatLocalCacheStore = create<ChatLocalCacheStore>()(
       entries: {},
 
       lookup: (input: LookupInput): CachedAnswer | null => {
-        const key = computeLocalCacheKey({
-          ...input,
-          hasHistory: false,
-          hasAttachment: false,
-          hasGeo: false,
-        });
+        const key = sharedKey(input);
+        if (key === null) return null;
         const entry = get().entries[key];
         if (!entry) return null;
 
@@ -97,10 +94,7 @@ export const useChatLocalCacheStore = create<ChatLocalCacheStore>()(
       },
 
       store: (entry: CachedAnswer): void => {
-        const key = keyFromEntry(entry);
-        set((state) => ({
-          entries: evictOldest({ ...state.entries, [key]: entry }),
-        }));
+        get().bulkStore([entry]);
       },
 
       bulkStore: (newEntries: CachedAnswer[]): void => {
@@ -108,8 +102,8 @@ export const useChatLocalCacheStore = create<ChatLocalCacheStore>()(
         set((state) => {
           const merged = { ...state.entries };
           for (const entry of newEntries) {
-            const key = keyFromEntry(entry);
-            merged[key] = entry;
+            const key = sharedKey({ ...entry, text: entry.question });
+            if (key !== null) merged[key] = entry;
           }
           return { entries: evictOldest(merged) };
         });

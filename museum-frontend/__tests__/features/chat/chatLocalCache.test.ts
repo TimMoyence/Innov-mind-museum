@@ -10,19 +10,7 @@ import {
   LOCAL_CACHE_TTL_MS,
   type CachedAnswer,
 } from '@/features/chat/application/chatLocalCache';
-
-function makeCachedAnswer(overrides: Partial<CachedAnswer> = {}): CachedAnswer {
-  return {
-    question: 'Who painted the Mona Lisa?',
-    answer: 'Leonardo da Vinci painted the Mona Lisa.',
-    museumId: 'louvre',
-    locale: 'en',
-    guideLevel: 'beginner',
-    cachedAt: Date.now(),
-    source: 'previous-call',
-    ...overrides,
-  };
-}
+import { makeCachedAnswer } from '@/__tests__/helpers/factories';
 
 describe('chatLocalCache store', () => {
   beforeEach(() => {
