@@ -64,7 +64,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'Tell me about the Mona Lisa.'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 - assertVisible: 'Tell me about the Mona Lisa.'
@@ -76,7 +77,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'Who painted it?'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 - assertVisible: 'Who painted it?'
@@ -86,7 +88,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'In which museum is it kept?'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 - assertVisible: 'In which museum is it kept?'

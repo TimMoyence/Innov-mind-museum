@@ -68,7 +68,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'What artworks can I see here?'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 - assertVisible: 'What artworks can I see here?'

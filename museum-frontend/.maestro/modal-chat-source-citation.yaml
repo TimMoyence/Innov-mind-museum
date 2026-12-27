@@ -6,7 +6,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'Who painted the Mona Lisa and where is it kept?'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 - waitForAnimationToEnd

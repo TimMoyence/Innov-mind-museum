@@ -47,6 +47,7 @@ export function ChatHeader({
                 { color: theme.textPrimary },
               ]}
               numberOfLines={1}
+              testID="chat-header-title"
             >
               {sessionTitle ?? t('chat.fallback_title')}
             </Text>

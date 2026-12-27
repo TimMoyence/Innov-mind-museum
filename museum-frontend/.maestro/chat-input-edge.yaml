@@ -13,7 +13,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'qwzx!! 9384 ~~~ zzzplargh ++ %%% kkkrrr'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 - assertVisible:

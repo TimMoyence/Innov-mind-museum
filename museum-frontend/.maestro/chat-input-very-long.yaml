@@ -19,10 +19,7 @@ appId: com.musaium.mobile.preview
 - inputText: 'could trace the whole arc in a single afternoon. Please be as detailed as you can about the '
 - inputText: 'through-line connecting these eras.'
 - runFlow:
-    when:
-      platform: Android
-    commands:
-      - hideKeyboard
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 
