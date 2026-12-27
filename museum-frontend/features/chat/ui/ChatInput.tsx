@@ -29,6 +29,7 @@ export const ChatInput = ({
 }: ChatInputProps) => {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const sendBlocked = isSending || disabled;
 
   return (
     <GlassCard style={styles.inputRow} intensity={56}>
@@ -72,10 +73,11 @@ export const ChatInput = ({
       <Pressable
         style={[styles.sendButton, { backgroundColor: theme.primary }]}
         onPress={() => {
+          if (sendBlocked) return;
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           onSend();
         }}
-        disabled={isSending || disabled}
+        accessibilityState={{ disabled: sendBlocked }}
         testID="send-button"
         accessibilityRole="button"
         accessibilityLabel={t('a11y.chat.send')}

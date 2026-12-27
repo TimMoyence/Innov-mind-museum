@@ -6,7 +6,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'Tell me about the painter Claude Monet.'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 - assertVisible: 'Tell me about the painter Claude Monet.'
@@ -18,7 +19,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'Which art movement did he help to found?'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 - assertVisible: 'Which art movement did he help to found?'
@@ -28,7 +30,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'Name one of his most famous paintings.'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 - assertVisible: 'Name one of his most famous paintings.'

@@ -1,3 +1,5 @@
+import { Pressable } from 'react-native';
+
 import '../helpers/test-utils';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 
@@ -17,6 +19,18 @@ describe('ChatHeader', () => {
   it('renders session title', () => {
     render(<ChatHeader {...baseProps} />);
     expect(screen.getByText('Art Session')).toBeTruthy();
+  });
+
+  it('passes a press on the title to the area around the header', () => {
+    const onPressAround = jest.fn();
+    render(
+      <Pressable onPress={onPressAround} accessible={false}>
+        <ChatHeader {...baseProps} />
+      </Pressable>,
+    );
+    fireEvent.press(screen.getByTestId('chat-header-title'));
+    expect(onPressAround).toHaveBeenCalledTimes(1);
+    expect(baseProps.onClose).not.toHaveBeenCalled();
   });
 
   it('renders fallback title when sessionTitle is null', () => {

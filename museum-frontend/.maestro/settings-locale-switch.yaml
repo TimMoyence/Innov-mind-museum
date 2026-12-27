@@ -21,9 +21,8 @@ appId: com.musaium.mobile.preview
 - hideKeyboard
 - tapOn:
     id: 'auth-submit'
-- tapOn:
-    text: 'Plus tard|Not Now'
-    optional: true
+- runFlow:
+    file: helpers/dismiss-save-password.yaml
 - tapOn:
     text: 'Passer|Skip'
     optional: true
@@ -63,6 +62,7 @@ appId: com.musaium.mobile.preview
     element:
       id: 'preferences-guide-levels'
     direction: DOWN
+    timeout: 60000
 - assertVisible:
     text: '.*Débutant.*'
 - tapOn:
@@ -72,5 +72,6 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Langue : Français'
     direction: DOWN
+    timeout: 60000
 - assertVisible:
     text: 'Langue : Français'

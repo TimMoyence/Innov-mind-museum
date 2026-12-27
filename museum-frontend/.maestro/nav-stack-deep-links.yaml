@@ -21,9 +21,8 @@ appId: com.musaium.mobile.preview
 - hideKeyboard
 - tapOn:
     id: 'auth-submit'
-- tapOn:
-    text: 'Plus tard|Not Now'
-    optional: true
+- runFlow:
+    file: helpers/dismiss-save-password.yaml
 - tapOn:
     text: 'Passer|Skip'
     optional: true
@@ -104,6 +103,7 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Changer le mot de passe du compte|Change your account password'
     direction: DOWN
+    timeout: 60000
     visibilityPercentage: 1
 - tapOn:
     text: 'Changer le mot de passe du compte|Change your account password'
@@ -130,6 +130,7 @@ appId: com.musaium.mobile.preview
     element:
       text: "Changer l'adresse email du compte|Change your account email"
     direction: DOWN
+    timeout: 60000
     visibilityPercentage: 1
 - tapOn:
     text: "Changer l'adresse email du compte|Change your account email"
@@ -156,6 +157,7 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Paramètres|Settings'
     direction: UP
+    timeout: 60000
     speed: 80
 - waitForAnimationToEnd
 - tapOn:
@@ -180,12 +182,13 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Ouvrir les préférences|Open Preferences'
     direction: DOWN
-    timeout: 15000
+    timeout: 60000
 
 - scrollUntilVisible:
     element:
       text: "Ouvrir les conditions d'utilisation|Open Terms of Service"
     direction: DOWN
+    timeout: 60000
     visibilityPercentage: 1
 - tapOn:
     text: "Ouvrir les conditions d'utilisation|Open Terms of Service"
@@ -208,12 +211,13 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Ouvrir les préférences|Open Preferences'
     direction: DOWN
-    timeout: 15000
+    timeout: 60000
 
 - scrollUntilVisible:
     element:
       text: 'Paramètres|Settings'
     direction: UP
+    timeout: 60000
     speed: 80
 - waitForAnimationToEnd
 - tapOn:

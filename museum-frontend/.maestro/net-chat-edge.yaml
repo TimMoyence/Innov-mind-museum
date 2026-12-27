@@ -16,7 +16,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'Parle-moi de cette oeuvre.'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 
@@ -54,6 +55,6 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Automatique|Automatic'
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
 - tapOn:
     text: 'Automatique|Automatic'

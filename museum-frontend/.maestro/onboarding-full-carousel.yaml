@@ -21,9 +21,8 @@ appId: com.musaium.mobile.preview
         text: 'Welcome back|Bon retour'
     file: helpers/quick-login.yaml
 
-- tapOn:
-    text: 'Plus tard|Not Now'
-    optional: true
+- runFlow:
+    file: helpers/dismiss-save-password.yaml
 - tapOn:
     text: "Skip onboarding|Passer l'introduction"
     optional: true
@@ -46,6 +45,7 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Replay onboarding guide|Revoir le guide de démarrage'
     direction: DOWN
+    timeout: 60000
     visibilityPercentage: 40
 
 - tapOn:

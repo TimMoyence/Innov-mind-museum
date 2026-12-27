@@ -1,0 +1,13 @@
+appId: com.musaium.mobile.preview
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: 'chat-header-title'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard

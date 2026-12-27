@@ -6,6 +6,7 @@ import type {
   ChatUiEnrichedImage,
   ApiMessage,
 } from '@/features/chat/application/chatSessionLogic.pure';
+import type { CachedAnswer } from '@/features/chat/application/chatLocalCache';
 import type { DashboardSessionCard } from '@/features/chat/domain/dashboard-session';
 
 export const makeChatUiMessage = (overrides?: Partial<ChatUiMessage>): ChatUiMessage => ({
@@ -14,6 +15,17 @@ export const makeChatUiMessage = (overrides?: Partial<ChatUiMessage>): ChatUiMes
   text: faker.lorem.sentence(),
   createdAt: faker.date.recent().toISOString(),
   image: null,
+  ...overrides,
+});
+
+export const makeCachedAnswer = (overrides: Partial<CachedAnswer> = {}): CachedAnswer => ({
+  question: 'Who painted the Mona Lisa?',
+  answer: 'Leonardo da Vinci painted the Mona Lisa.',
+  museumId: 'louvre',
+  locale: 'en',
+  guideLevel: 'beginner',
+  cachedAt: Date.now(),
+  source: 'previous-call',
   ...overrides,
 });
 

@@ -78,6 +78,22 @@ describe('useOfflineQueue', () => {
     expect(result.current.pendingMessages[0]).toMatchObject({ text: 'second' });
   });
 
+  it('isQueued follows the queue at the time of the call', async () => {
+    const { result } = renderHook(() => useOfflineQueue(), { wrapper: OfflineQueueProvider });
+    let id = '';
+    await act(async () => {
+      id = (await result.current.enqueue({ sessionId: 's1', text: 'waiting' }))?.id ?? '';
+    });
+    const { isQueued, dequeue } = result.current;
+
+    expect(isQueued(id)).toBe(true);
+    expect(isQueued('unknown')).toBe(false);
+    act(() => {
+      dequeue();
+    });
+    expect(isQueued(id)).toBe(false);
+  });
+
   it('isOffline reflects useConnectivity', () => {
     mockIsConnected = false;
     const { result } = renderHook(() => useOfflineQueue(), { wrapper: OfflineQueueProvider });

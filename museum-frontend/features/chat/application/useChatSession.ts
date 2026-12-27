@@ -49,7 +49,7 @@ export const useChatSession = (sessionId: string) => {
 
   const { locale, museumMode: settingsMuseumMode, guideLevel } = useRuntimeSettings();
   const { latitude, longitude } = useLocation();
-  const { isOffline, enqueue, dequeue, peek, pendingCount } = useOfflineQueue();
+  const { isOffline, enqueue, dequeue, peek, isQueued, pendingCount } = useOfflineQueue();
   const { isOnline: isConnected } = useConnectivity();
   const { classifyText } = useArtKeywordsClassifier();
   const { enabled: audioDescriptionMode } = useAudioDescriptionMode();
@@ -74,11 +74,13 @@ export const useChatSession = (sessionId: string) => {
   useOfflineSync({
     sessionId,
     isConnected,
+    isSending,
     museumMode,
     location: locationString,
     guideLevel,
     locale,
     peek,
+    isQueued,
     dequeue,
     setMessages,
   });

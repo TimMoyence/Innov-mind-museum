@@ -2,6 +2,7 @@ export {
   makeChatUiMessage,
   makeApiMessage,
   makeAssistantMessage,
+  makeCachedAnswer,
   makeEnrichedImage,
   makeDashboardSessionCard,
 } from './chat.factories';

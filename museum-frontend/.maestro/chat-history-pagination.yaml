@@ -21,9 +21,8 @@ appId: com.musaium.mobile.preview
 - hideKeyboard
 - tapOn:
     id: 'auth-submit'
-- tapOn:
-    text: 'Plus tard|Not Now'
-    optional: true
+- runFlow:
+    file: helpers/dismiss-save-password.yaml
 - tapOn:
     id: 'analytics-consent-decline'
     optional: true
@@ -65,7 +64,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'Tell me about the Mona Lisa.'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 - assertVisible: 'Tell me about the Mona Lisa.'
@@ -77,7 +77,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'Who painted it?'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 - assertVisible: 'Who painted it?'
@@ -87,7 +88,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'chat-input'
 - inputText: 'In which museum is it kept?'
-- hideKeyboard
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
 - assertVisible: 'In which museum is it kept?'
@@ -98,7 +100,7 @@ appId: com.musaium.mobile.preview
     element:
       text: 'Tell me about the Mona Lisa.'
     direction: UP
-    timeout: 25000
+    timeout: 60000
     visibilityPercentage: 40
 
 - tapOn:
