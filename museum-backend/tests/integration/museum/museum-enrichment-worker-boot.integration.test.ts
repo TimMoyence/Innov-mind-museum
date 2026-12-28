@@ -46,11 +46,11 @@ describeIntegration(
 
     beforeAll(async () => {
       process.removeAllListeners('unhandledRejection');
-      process.on('unhandledRejection', (reason) => {
+      process.on('unhandledRejection', (reason, promise) => {
         const message = reason instanceof Error ? reason.message : String(reason);
         if (/Connection is closed/i.test(message)) return;
         for (const listener of originalUnhandled) {
-          listener.call(process, reason, Promise.reject(reason));
+          listener.call(process, reason, promise);
         }
       });
       container = await startRedisTestContainer();
