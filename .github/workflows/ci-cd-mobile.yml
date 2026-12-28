@@ -823,6 +823,14 @@ jobs:
           if [ -f .maestro/fixtures/test-artwork.jpg ]; then
             xcrun simctl addmedia booted .maestro/fixtures/test-artwork.jpg
           fi
+      - name: Start the Maestro driver on the freshly booted simulator
+        run: |
+          xcrun simctl bootstatus maestro-sim
+          for attempt in 1 2 3; do
+            if maestro test .maestro/helpers/warm-up.yaml; then exit 0; fi
+            echo "warm-up attempt $attempt failed"
+          done
+          exit 1
       - name: Run all Maestro flows (sequential)
         run: ./scripts/maestro-run-shard.sh all
       - name: Upload iOS Maestro logs

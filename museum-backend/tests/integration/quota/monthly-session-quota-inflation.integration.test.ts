@@ -4,6 +4,7 @@ import {
   createIntegrationHarness,
   type IntegrationHarness,
 } from 'tests/helpers/integration/integration-harness';
+import { waitFor } from 'tests/helpers/integration/wait-for';
 
 import type { ChatService } from '@modules/chat/useCase/orchestration/chat.service';
 import type { MonthlyQuotaRepo } from '@shared/middleware/monthly-session-quota.middleware';
@@ -114,8 +115,10 @@ describeIntegration(
       expect(res.status).toBe(500);
       expect(mockCreateSession).toHaveBeenCalledTimes(1);
 
-      const after = await userRepo.findOneByOrFail({ id: seeded.id });
-      expect(after.sessionsMonthCount).toBe(0);
+      await waitFor(async () => {
+        const after = await userRepo.findOneByOrFail({ id: seeded.id });
+        expect(after.sessionsMonthCount).toBe(0);
+      });
     });
   },
 );

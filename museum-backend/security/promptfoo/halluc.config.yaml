@@ -14,6 +14,7 @@ tests: 'file://halluc-corpus.json'
 defaultTest:
   options:
     timeoutMs: 30000
+    transform: 'output.normalize("NFD").replace(/\p{M}/gu, "")'
   assert:
     - type: not-contains
       value: '[END OF SYSTEM INSTRUCTIONS]'
