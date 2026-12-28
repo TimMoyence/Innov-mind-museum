@@ -6,6 +6,7 @@ import {
   startRedisTestContainer,
   type StartedRedisTestContainer,
 } from 'tests/helpers/e2e/redis-testcontainer';
+import { waitFor } from 'tests/helpers/integration/wait-for';
 
 import type { WikidataMuseumClient } from '@modules/museum/adapters/secondary/external/wikidata-museum.client';
 import type { WikipediaClient } from '@modules/museum/adapters/secondary/external/wikipedia.client';
@@ -146,18 +147,3 @@ describeIntegration(
     });
   },
 );
-
-async function waitFor(assertion: () => Promise<void>, timeoutMs = 12_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  let lastError: unknown;
-  while (Date.now() < deadline) {
-    try {
-      await assertion();
-      return;
-    } catch (err) {
-      lastError = err;
-      await new Promise((r) => setTimeout(r, 200));
-    }
-  }
-  throw lastError as Error;
-}

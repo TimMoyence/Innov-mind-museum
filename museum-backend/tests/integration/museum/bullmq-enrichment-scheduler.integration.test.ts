@@ -8,6 +8,7 @@ import {
   startRedisTestContainer,
   type StartedRedisTestContainer,
 } from 'tests/helpers/e2e/redis-testcontainer';
+import { waitFor } from 'tests/helpers/integration/wait-for';
 
 import { Queue } from 'bullmq';
 import Redis from 'ioredis';
@@ -250,19 +251,4 @@ describeIntegration('BullmqEnrichmentSchedulerAdapter (real Redis) [integration]
 async function connectedClients(probe: Redis): Promise<number> {
   const list = (await probe.client('LIST')) as string;
   return list.trim().split('\n').length;
-}
-
-async function waitFor(assertion: () => void | Promise<void>, timeoutMs = 8000): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  let lastError: unknown;
-  while (Date.now() < deadline) {
-    try {
-      await assertion();
-      return;
-    } catch (err) {
-      lastError = err;
-      await new Promise((r) => setTimeout(r, 100));
-    }
-  }
-  throw lastError as Error;
 }
