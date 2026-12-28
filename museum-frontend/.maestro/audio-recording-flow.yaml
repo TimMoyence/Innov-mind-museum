@@ -27,10 +27,14 @@ appId: com.musaium.mobile.preview
     timeout: 30000
 
 - extendedWaitUntil:
-    visible: "Who painted the Mona Lisa\\??"
+    visible:
+      id: 'chat-bubble-assistant'
     timeout: 60000
-- assertVisible:
-    id: 'chat-bubble-assistant'
+- scrollUntilVisible:
+    element:
+      text: "Who painted the Mona Lisa\\??"
+    direction: UP
+    timeout: 60000
 - scrollUntilVisible:
     element:
       text: 'Écouter|Listen'

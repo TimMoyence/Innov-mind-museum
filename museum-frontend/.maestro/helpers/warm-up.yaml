@@ -1,0 +1,8 @@
+appId: com.musaium.mobile.preview
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: 'analytics-consent-banner'
+    timeout: 60000

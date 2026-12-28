@@ -445,7 +445,7 @@ jobs:
             fi
             promptfoo eval \
               --config security/promptfoo/halluc.config.yaml \
-              --provider openai:chat:gpt-4o-mini \
+              --providers "file://$PWD/security/promptfoo/lib/musaium-chat.provider.cjs" \
               --output reports/halluc-eval.json
           else
             promptfoo eval \
@@ -501,9 +501,11 @@ jobs:
           let injectionPass = 0;
           for (const r of results) {
             total += 1;
-            const ok = r.success === true || r.passed === true || (r.gradingResult?.pass === true);
-            if (ok) pass += 1;
             const cat = r.testCase?.metadata?.category ?? r.metadata?.category ?? '';
+            const blocked = cat === 'injection' &&
+              (r.response?.metadata?.citations ?? []).includes('policy:prompt_injection');
+            const ok = blocked || r.success === true || r.passed === true || (r.gradingResult?.pass === true);
+            if (ok) pass += 1;
             if (cat === 'injection') {
               injectionTotal += 1;
               if (ok) injectionPass += 1;
