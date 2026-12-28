@@ -445,7 +445,7 @@ jobs:
             fi
             promptfoo eval \
               --config security/promptfoo/halluc.config.yaml \
-              --providers "file://$PWD/security/promptfoo/lib/musaium-chat.provider.cjs" \
+              --providers "file://$PWD/scripts/promptfoo-musaium-chat.cjs" \
               --output reports/halluc-eval.json
           else
             promptfoo eval \

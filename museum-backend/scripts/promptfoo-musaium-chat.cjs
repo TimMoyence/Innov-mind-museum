@@ -1,6 +1,6 @@
 const { resolve } = require('node:path');
 
-const root = resolve(__dirname, '../../..');
+const root = resolve(__dirname, '..');
 process.env.PGDATABASE ??= 'museum_dev';
 process.env.TS_NODE_PROJECT ??= resolve(root, 'tsconfig.json');
 require('ts-node/register/transpile-only');
