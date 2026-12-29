@@ -1,6 +1,20 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
 
+const SCAN_JOBS = ['dependency-audit', 'image'];
+
+function failedScansOnly(runId) {
+  try {
+    const raw = execFileSync('gh', ['run', 'view', String(runId), '--json', 'jobs'], { encoding: 'utf8' });
+    const red = JSON.parse(raw)
+      .jobs.filter((job) => !['success', 'skipped'].includes(job.conclusion))
+      .map((job) => job.name);
+    return red.every((name) => SCAN_JOBS.includes(name)) ? red : [];
+  } catch {
+    return [];
+  }
+}
+
 function reportWorkflow({ label, workflow, isFull }) {
   let raw;
   try {
@@ -14,7 +28,7 @@ function reportWorkflow({ label, workflow, isFull }) {
         '-L',
         '20',
         '--json',
-        'event,headBranch,conclusion,status,createdAt,url',
+        'databaseId,event,headBranch,conclusion,status,createdAt,url',
       ],
       { encoding: 'utf8' },
     );
@@ -44,6 +58,11 @@ function reportWorkflow({ label, workflow, isFull }) {
   console.log(`   ${full.url}`);
 
   if (done && concl !== 'success') {
+    const scans = failedScansOnly(full.databaseId);
+    if (scans.length > 0) {
+      console.log(`   ⚠️  ${label} tests passed; vulnerability scan is RED: ${scans.join(', ')}.`);
+      return { red: true };
+    }
     console.log(`   ⚠️  Full ${label} is RED — config/flows may be broken. Investigate before shipping frontend.`);
     return { red: true };
   }

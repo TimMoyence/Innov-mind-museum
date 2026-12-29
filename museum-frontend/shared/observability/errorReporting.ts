@@ -11,6 +11,7 @@ const REPORTABLE_KINDS: ReadonlySet<string> = new Set([
   'Streaming',
   'OfflinePack',
   'Location',
+  'SocialAuth',
 ]);
 
 export const reportError = (error: unknown, context?: Record<string, string>): void => {

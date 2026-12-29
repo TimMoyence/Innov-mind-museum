@@ -1,0 +1,4 @@
+#!/usr/bin/env node
+const [, command] = process.argv.slice(2);
+if (process.env.GH_DOWN) process.exit(1);
+process.stdout.write(command === 'list' ? process.env.GH_RUNS : process.env.GH_JOBS);

@@ -1,5 +1,8 @@
 import * as Sentry from '@sentry/react-native';
 
+import { resolveApiBaseUrl } from '@/api-url.config';
+import { resolveInitialApiBaseUrl } from '@/shared/infrastructure/apiConfig';
+import { isAppError } from '@/shared/lib/errors';
 import {
   scrubEvent,
   shouldDropBreadcrumb,
@@ -17,7 +20,8 @@ const tracePropagationTargets: RegExp[] = [
 ];
 
 export const initSentry = (dsn: string | null | undefined): void => {
-  const resolved = dsn ?? '';
+  const onProductionApi = resolveInitialApiBaseUrl() === resolveApiBaseUrl('production', {});
+  const resolved = onProductionApi ? (dsn ?? '') : '';
   Sentry.init({
     dsn: resolved,
     enabled: resolved.length > 0,
@@ -27,7 +31,10 @@ export const initSentry = (dsn: string | null | undefined): void => {
     integrations: [Sentry.reactNativeTracingIntegration(), reactNavigationIntegration],
     enableAutoPerformanceTracing: true,
     sendDefaultPii: false,
-    beforeSend: (event) => scrubEvent(event as ScrubbableEvent) as typeof event,
+    beforeSend: (event, { originalException }) =>
+      isAppError(originalException) && originalException.kind === 'Unauthorized'
+        ? null
+        : (scrubEvent(event as ScrubbableEvent) as typeof event),
     beforeBreadcrumb: (breadcrumb) =>
       shouldDropBreadcrumb(breadcrumb as ScrubbableBreadcrumb) ? null : breadcrumb,
   });

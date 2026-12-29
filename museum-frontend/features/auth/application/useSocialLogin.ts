@@ -8,11 +8,16 @@ import {
   isAppleSignInAvailable,
 } from '@/features/auth/infrastructure/socialAuthProviders';
 import { getErrorMessage } from '@/shared/lib/errors';
+import { reportError } from '@/shared/observability/errorReporting';
 
 const CANCELLATION_CODES = new Set(['google_cancelled', 'ERR_REQUEST_CANCELED']);
 
 const isCancellation = (error: Error): boolean =>
   CANCELLATION_CODES.has(String((error as { code?: unknown }).code));
+
+const reportFailure = (error: Error): void => {
+  if (!isCancellation(error)) reportError(error, { flow: 'auth.socialLogin' });
+};
 
 interface SocialMutationResult {
   sessionEstablished: boolean;
@@ -87,11 +92,11 @@ export const useSocialLogin = ({
   });
 
   const handleAppleSignIn = async (): Promise<void> => {
-    await appleMutation.mutateAsync();
+    await appleMutation.mutateAsync().catch(reportFailure);
   };
 
   const handleGoogleSignIn = async (): Promise<void> => {
-    await googleMutation.mutateAsync();
+    await googleMutation.mutateAsync().catch(reportFailure);
   };
 
   const isSocialLoading = appleMutation.isPending || googleMutation.isPending;

@@ -85,6 +85,7 @@ jobs:
           pnpm run openapi:validate
 
       - name: Trivy dependency scan
+        if: ${{ github.event_name != 'schedule' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           scan-type: fs
@@ -129,6 +130,25 @@ jobs:
 
       - name: Test with coverage gate
         run: npm run test:coverage
+
+  dependency-audit:
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
+      - name: Trivy dependency scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: museum-frontend
+          scanners: vuln
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+          skip-dirs: museum-frontend/node_modules,museum-frontend/ios/Pods
+          trivyignores: museum-frontend/.trivyignore
 
   prebuild:
     needs: quality
