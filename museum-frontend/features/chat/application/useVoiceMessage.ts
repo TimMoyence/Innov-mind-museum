@@ -48,5 +48,12 @@ export const useVoiceMessage = ({
     if (clip) await sendMessage(clip);
   }, [finishRecording, sendMessage]);
 
-  return { phase, readStatus, requestVoice, sendVoice, cancelVoice: cancelRecording };
+  return {
+    phase,
+    isListening: (isRequested && !isAiBlocked) || phase !== 'idle',
+    readStatus,
+    requestVoice,
+    sendVoice,
+    cancelVoice: cancelRecording,
+  };
 };

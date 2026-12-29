@@ -9,6 +9,7 @@ interface AnswerTextProps {
   messageId: string;
   text: string;
   isArriving: boolean;
+  isReadAloud: boolean;
   onRevealed?: (messageId: string) => void;
   onLinkPress?: (url: string) => boolean;
 }
@@ -17,6 +18,7 @@ export const AnswerText = memo(function AnswerText({
   messageId,
   text,
   isArriving,
+  isReadAloud,
   onRevealed,
   onLinkPress,
 }: AnswerTextProps) {
@@ -40,7 +42,7 @@ export const AnswerText = memo(function AnswerText({
   return (
     <Animated.View
       testID="answer-text"
-      accessibilityLiveRegion="polite"
+      accessibilityLiveRegion={isReadAloud ? 'none' : 'polite'}
       style={isArriving ? { opacity } : null}
     >
       <MarkdownBubble text={text} onLinkPress={onLinkPress} />

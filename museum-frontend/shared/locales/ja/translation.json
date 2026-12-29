@@ -9,9 +9,7 @@
       "aiNotice": "私は人工知能です。間違えることもあります。",
       "startButton": "始める",
       "audioGreeting": "こんにちは、MusaiumのAIアシスタントとお話しいただいています。間違えることもあります。始めましょう。",
-      "badgeLabel": "AI",
-      "badgeA11y": "AIアシスタント — タップして開示の詳細を表示",
-      "modalTitle": "AIに関する開示",
+      "modalTitle": "AIについて",
       "modalLearnMore": "詳細を見る",
       "modalClose": "閉じる",
       "audioPreparing": "音声案内を準備しています",
@@ -442,8 +440,7 @@
     "status": {
       "analyzing-image": "作品を見ています…",
       "searching-collection": "コレクションを検索中…",
-      "composing": "回答を作成中…",
-      "synthesizing-voice": "音声を準備中…"
+      "composing": "回答を作成中…"
     },
     "fallback_title": "アートセッション",
     "report_thanks_title": "ありがとうございます",
@@ -541,8 +538,6 @@
     "tts_unavailable": "音声は利用できません",
     "sendFailed": "送信に失敗しました",
     "offlineImageFailed": "オフライン送信用に画像を保存できませんでした。画像なしでメッセージがキューに追加されました。",
-    "audio_mode_on": "音声ガイド オン",
-    "audio_mode_off": "音声ガイド オフ",
     "lowDataBadge": {
       "label": "データ節約モード",
       "a11yLabel": "データ節約モードが有効です。音声の返答は一時停止中です。データ設定を開きます。"
@@ -560,13 +555,6 @@
       "headerLabel": "ガイドツアー",
       "suggestionsLabel": "ツアーの提案",
       "suggestionHint": "この提案を次のメッセージとして送信"
-    },
-    "sottoVoce": {
-      "a11y_label": "ささやきモード",
-      "a11y_hint_on": "音声オフ — タップで再開",
-      "a11y_hint_off": "静かな場所で音声をオフ",
-      "announcement_on": "ささやきモード オン。音声応答をオフにしました。",
-      "announcement_off": "ささやきモード オフ。音声応答を再開しました。"
     },
     "resumption": {
       "title_with_artwork": "{{title}} の続きを見る",
@@ -591,6 +579,11 @@
       "cta_a11y_hint": "新しい音声会話を開きます",
       "a11y_dismiss": "美術館の提案を閉じる",
       "icon_a11y_label": "位置マーカー"
+    },
+    "assistant_label": "AIアシスタント",
+    "menu": {
+      "open": "会話メニュー",
+      "read_aloud": "読み上げ"
     }
   },
   "dailyLimit": {
@@ -1006,6 +999,9 @@
     },
     "bottomSheet": {
       "dismiss": "シートを閉じる"
+    },
+    "chatMenu": {
+      "opened": "会話メニューを開きました"
     }
   },
   "consent": {
@@ -1097,10 +1093,7 @@
     "visitSummary": "訪問の概要",
     "artworksDiscussed": "議論した作品",
     "roomsVisited": "訪問した展示室",
-    "visitDuration": "訪問時間",
-    "messages": "メッセージ",
-    "expertiseLevel": "レベル",
-    "noArtworks": "議論した作品はありません"
+    "messages_other": "メッセージ{{count}}件"
   },
   "reviews": {
     "title": "レビュー",

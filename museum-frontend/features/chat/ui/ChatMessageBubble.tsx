@@ -27,10 +27,11 @@ interface ChatMessageBubbleProps {
   isArriving?: boolean;
   isUnfolded?: boolean;
   speech?: SpeechState;
+  isReadAloud?: boolean;
   onImageError: (messageId: string) => void;
   onRevealed?: (messageId: string) => void;
   onUnfold?: (messageId: string) => void;
-  onToggleSpeech?: (messageId: string) => Promise<void>;
+  onToggleSpeech?: (message: ChatUiMessage) => Promise<unknown>;
   onCopy?: (message: ChatUiMessage) => Promise<void>;
   onShare?: (message: ChatUiMessage) => Promise<void>;
   onOpenMenu?: (messageId: string) => void;
@@ -98,6 +99,7 @@ const AssistantAnswer = ({
   isArriving = false,
   isUnfolded = false,
   speech = 'idle',
+  isReadAloud = false,
   onRevealed,
   onUnfold,
   onToggleSpeech,
@@ -152,6 +154,7 @@ const AssistantAnswer = ({
             messageId={id}
             text={text}
             isArriving={isArriving}
+            isReadAloud={isReadAloud}
             onRevealed={onRevealed}
             onLinkPress={onLinkPress}
           />
@@ -209,9 +212,9 @@ const AssistantAnswer = ({
       <AssistantMetaActions
         speech={speech}
         onToggleSpeech={
-          onToggleSpeech && !cached
+          onToggleSpeech && !cached && (hasText || metadata?.imageDescription)
             ? () => {
-                void onToggleSpeech(id);
+                void onToggleSpeech(message);
               }
             : undefined
         }
@@ -266,6 +269,7 @@ export const ChatMessageBubble = memo(
     prev.isArriving === next.isArriving &&
     prev.isUnfolded === next.isUnfolded &&
     prev.speech === next.speech &&
+    prev.isReadAloud === next.isReadAloud &&
     prev.onOpenMenu === next.onOpenMenu &&
     prev.onToggleSpeech === next.onToggleSpeech,
 );

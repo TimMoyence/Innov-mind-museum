@@ -13,7 +13,7 @@ import { useAnswerArrival } from '@/features/chat/application/useAnswerArrival';
 import type { ChatUiMessage } from '@/features/chat/application/useChatSession';
 import { useMessageActions } from '@/features/chat/application/useMessageActions';
 import { useMessageFeedback } from '@/features/chat/application/useMessageFeedback';
-import { useTextToSpeech } from '@/features/chat/application/useTextToSpeech';
+import { useReadAloud } from '@/features/chat/application/useReadAloud';
 import type { SpeechState } from '@/features/chat/ui/AssistantMetaActions';
 import { useBottomSheetRouter } from '@/features/chat/ui/bottom-sheet-router';
 import { ChatMessageBubble } from '@/features/chat/ui/ChatMessageBubble';
@@ -32,6 +32,8 @@ export interface ChatMessageListProps {
   isStreaming?: boolean;
   isWalkMode?: boolean;
   isFollowUpDisabled?: boolean;
+  isListening?: boolean;
+  deliveredId?: string;
   locale: string;
   onRecommendationPress: (text: string) => void;
   onCamera: () => void;
@@ -64,6 +66,8 @@ export const ChatMessageList = ({
   isStreaming = false,
   isWalkMode = false,
   isFollowUpDisabled = false,
+  isListening = false,
+  deliveredId,
   locale,
   onRecommendationPress,
   onCamera,
@@ -81,15 +85,16 @@ export const ChatMessageList = ({
   const hasScreenReader = useScreenReader();
   const canAnimate = !reduceMotion && !hasScreenReader;
   const listRef = useRef<FlashListRef<ChatUiMessage>>(null);
-  const tts = useTextToSpeech();
   const { copyText, shareText } = useMessageActions();
   const { feedbackById, sendFeedback } = useMessageFeedback();
   const { open: openSheet } = useBottomSheetRouter();
-  const { arrivedId, revealingId, markRevealed } = useAnswerArrival({
+  const { arrived, arrivedId, revealingId, markRevealed } = useAnswerArrival({
     messages,
     isSending,
+    deliveredId,
     canAnimate,
   });
+  const tts = useReadAloud({ arrived, locale, isListening });
   const [unfoldedIds, setUnfoldedIds] = useState<ReadonlySet<string>>(() => new Set());
 
   const lastAssistantId = useMemo(() => findLastAssistantMessage(messages)?.id, [messages]);
@@ -154,7 +159,8 @@ export const ChatMessageList = ({
           onImageError={onImageError}
           onRevealed={markRevealed}
           onUnfold={unfold}
-          onToggleSpeech={tts.togglePlayback}
+          isReadAloud={tts.isReadAloud}
+          onToggleSpeech={tts.toggleSpeech}
           onCopy={copyText}
           onShare={shareText}
           onOpenMenu={openMenu}

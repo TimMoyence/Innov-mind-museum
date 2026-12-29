@@ -9,12 +9,11 @@ import type { ChatPipelinePhase } from '@/features/chat/application/phases';
 interface ProbeProps {
   isSending: boolean;
   hasImage?: boolean;
-  ttsPending?: boolean;
   capture: (phase: ChatPipelinePhase | null) => void;
 }
 
-const Probe = ({ isSending, hasImage, ttsPending, capture }: ProbeProps) => {
-  const { phase } = useStatusPhase({ isSending, hasImage, ttsPending });
+const Probe = ({ isSending, hasImage, capture }: ProbeProps) => {
+  const { phase } = useStatusPhase({ isSending, hasImage });
   capture(phase);
   return null;
 };
@@ -90,11 +89,5 @@ describe('useStatusPhase (A5)', () => {
       jest.advanceTimersByTime(PHASE_TICK_MS);
     });
     expect(latest).toBe('composing');
-  });
-
-  it("returns 'synthesizing-voice' when TTS is pending and not sending (AC10, R16)", () => {
-    let latest: ChatPipelinePhase | null = null;
-    render(<Probe isSending={false} ttsPending={true} capture={(p) => (latest = p)} />);
-    expect(latest).toBe('synthesizing-voice');
   });
 });

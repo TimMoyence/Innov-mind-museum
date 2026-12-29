@@ -136,10 +136,6 @@ jest.mock('@/features/chat/hooks/useVoiceDisclosure', () => ({
   useVoiceDisclosure: () => ({ isAcknowledged: true, acknowledge: jest.fn() }),
 }));
 
-jest.mock('@/features/chat/application/useAutoTts', () => ({
-  useAutoTts: () => ({ stopAutoPlay: jest.fn(), loading: false }),
-}));
-
 jest.mock('@/features/settings/application/useAudioDescriptionMode', () => ({
   useAudioDescriptionMode: () => ({ enabled: false, isLoading: false, toggle: jest.fn() }),
 }));

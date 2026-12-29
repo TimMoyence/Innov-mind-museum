@@ -16,7 +16,6 @@ import { useTranslation } from 'react-i18next';
 import { useChatSession } from '@/features/chat/application/useChatSession';
 import { useStatusPhase } from '@/features/chat/application/useStatusPhase';
 import { deriveHeroCollapsed, useArtworkHero } from '@/features/chat/application/useArtworkHero';
-import { deriveTopBarCollapsed } from '@/features/chat/application/useCollapsibleTopBar';
 import {
   buildVisitSummary,
   findLastAssistantMessage,
@@ -25,10 +24,7 @@ import { useImagePicker } from '@/features/chat/application/useImagePicker';
 import { useCompareImagePicker } from '@/features/chat/application/useCompareImagePicker';
 import { useCompareTrigger } from '@/features/chat/application/useCompareTrigger';
 import { useAiConsent } from '@/features/chat/application/useAiConsent';
-import { useAutoTts } from '@/features/chat/application/useAutoTts';
-import { useSottoVoce } from '@/features/chat/application/useSottoVoce';
 import { useVoiceMessage } from '@/features/chat/application/useVoiceMessage';
-import { useAudioDescriptionMode } from '@/features/settings/application/useAudioDescriptionMode';
 import { useMuseumPrefetch } from '@/features/museum/application/useMuseumPrefetch';
 import { useChatSessionActions } from '@/features/chat/application/useChatSessionActions';
 import { useChatSessionInputHandlers } from '@/features/chat/application/useChatSessionInputHandlers';
@@ -76,6 +72,7 @@ export default function ChatSessionScreen() {
     isSending,
     isStreaming,
     hasQueuedMessage,
+    deliveredId,
     error,
     clearError,
     dailyLimitReached,
@@ -95,7 +92,6 @@ export default function ChatSessionScreen() {
   const heroModel = useArtworkHero(messages);
   const [heroCollapsed, setHeroCollapsed] = useState(false);
   const [heroModalVisible, setHeroModalVisible] = useState(false);
-  const [topBarCollapsed, setTopBarCollapsed] = useState(false);
 
   const onHeroExpand = useCallback(() => {
     setHeroModalVisible(true);
@@ -108,7 +104,6 @@ export default function ChatSessionScreen() {
   const onListScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = event.nativeEvent.contentOffset.y;
     setHeroCollapsed((prev) => deriveHeroCollapsed(y, prev));
-    setTopBarCollapsed((prev) => deriveTopBarCollapsed(y, prev));
   }, []);
 
   const voice = useVoiceMessage({ sessionId, locale, isAiBlocked, openSheet, sendMessage });
@@ -131,17 +126,9 @@ export default function ChatSessionScreen() {
     })();
   }, [pickForCompare, triggerCompare]);
 
-  const { enabled: audioDescEnabled } = useAudioDescriptionMode();
-  const { enabled: sottoVoce, toggle: toggleSottoVoce } = useSottoVoce();
-  const [sessionAudioOverride, setSessionAudioOverride] = useState<boolean | null>(null);
-  const effectiveAudioDesc = (sessionAudioOverride ?? audioDescEnabled) && !sottoVoce;
-
-  const tts = useAutoTts({ messages, enabled: effectiveAudioDesc });
-
   const { phase: currentPhase } = useStatusPhase({
     isSending,
     hasImage: !!selectedImage,
-    ttsPending: tts.loading,
   });
 
   const { isWalkMode } = useChatSessionIntents({
@@ -250,6 +237,13 @@ export default function ChatSessionScreen() {
     });
   }, [openSheet, closeSheet]);
 
+  const openMenu = () => {
+    openSheet('chat-menu', {
+      onSummary: isEmpty ? undefined : openSummary,
+      onAboutAi: openAiDisclosure,
+    });
+  };
+
   const { sendOrKeep } = inputHandlers;
   const handleCartelScanned = useCallback(
     (payload: string | MusaiumDeeplink) => {
@@ -297,17 +291,7 @@ export default function ChatSessionScreen() {
             onClose={() => {
               void inputHandlers.onClose();
             }}
-            onSummary={openSummary}
-            audioDescriptionEnabled={effectiveAudioDesc}
-            onToggleAudioDescription={() => {
-              setSessionAudioOverride((prev) => !(prev ?? audioDescEnabled));
-            }}
-            sottoVoceEnabled={sottoVoce}
-            onToggleSottoVoce={() => {
-              void toggleSottoVoce();
-            }}
-            onOpenAiDisclosure={openAiDisclosure}
-            collapsed={topBarCollapsed}
+            onOpenMenu={openMenu}
           />
         </Pressable>
 
@@ -352,6 +336,8 @@ export default function ChatSessionScreen() {
           locale={locale}
           isWalkMode={isWalkMode}
           isFollowUpDisabled={areFollowUpsBlocked}
+          isListening={voice.isListening}
+          deliveredId={deliveredId}
           onRecommendationPress={inputHandlers.sendFollowUp}
           onCamera={() => void onTakePicture()}
           onImageError={sessionActions.onMessageImageError}

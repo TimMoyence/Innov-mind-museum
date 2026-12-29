@@ -73,10 +73,6 @@ jest.mock('@/features/chat/application/useImagePicker', () => ({
   useImagePicker: () => mockImagePickerState,
 }));
 
-jest.mock('@/features/chat/application/useAutoTts', () => ({
-  useAutoTts: () => ({ stopAutoPlay: jest.fn() }),
-}));
-
 jest.mock('@/features/settings/application/useAudioDescriptionMode', () => ({
   useAudioDescriptionMode: () => ({ enabled: false, isLoading: false, toggle: jest.fn() }),
 }));
@@ -631,33 +627,22 @@ describe('ChatSessionScreen — report', () => {
 });
 
 describe('ChatSessionScreen — header callbacks', () => {
-  it('onSummary opens the summary route', () => {
+  it('the menu of a started conversation opens the summary route', () => {
+    mockUseChatSession.mockReturnValue(
+      defaultSession({ messages: [makeAssistantMessage({ id: 'a-1' })], isEmpty: false }),
+    );
     render(<ChatSessionScreen />);
     expect(openedRoutes()).not.toContain('summary');
 
-    const onSummary = (lastProps('ChatHeader') as { onSummary: () => void }).onSummary;
     act(() => {
-      onSummary();
+      (lastProps('ChatHeader') as { onOpenMenu: () => void }).onOpenMenu();
+    });
+    act(() => {
+      const menu = mockRouterOpen.mock.calls.find(([route]) => route === 'chat-menu');
+      (menu?.[1] as { onSummary: () => void }).onSummary();
     });
 
     expect(openedRoutes()).toContain('summary');
-  });
-
-  it('onToggleAudioDescription flips audioDescriptionEnabled prop on next render', () => {
-    render(<ChatSessionScreen />);
-    expect(
-      (lastProps('ChatHeader') as { audioDescriptionEnabled: boolean }).audioDescriptionEnabled,
-    ).toBe(false);
-
-    const toggle = (lastProps('ChatHeader') as { onToggleAudioDescription: () => void })
-      .onToggleAudioDescription;
-    act(() => {
-      toggle();
-    });
-
-    expect(
-      (lastProps('ChatHeader') as { audioDescriptionEnabled: boolean }).audioDescriptionEnabled,
-    ).toBe(true);
   });
 
   it('M6 · does not hand a level to ChatHeader even when the last answer signals one', () => {

@@ -9,9 +9,7 @@
       "aiNotice": "Soy una inteligencia artificial. Puedo cometer errores.",
       "startButton": "Comenzar",
       "audioGreeting": "Hola, está interactuando con el asistente de IA Musaium. Puedo equivocarme. Comencemos.",
-      "badgeLabel": "IA",
-      "badgeA11y": "Asistente de IA — toque para ver los detalles de la divulgación",
-      "modalTitle": "Divulgación de IA",
+      "modalTitle": "Acerca de la IA",
       "modalLearnMore": "Más información",
       "modalClose": "Cerrar",
       "audioPreparing": "Preparando el saludo de audio",
@@ -442,8 +440,7 @@
     "status": {
       "analyzing-image": "Analizando la obra…",
       "searching-collection": "Consultando la colección…",
-      "composing": "Redactando la respuesta…",
-      "synthesizing-voice": "Preparando la voz…"
+      "composing": "Redactando la respuesta…"
     },
     "fallback_title": "Sesión de arte",
     "report_thanks_title": "Gracias",
@@ -542,8 +539,6 @@
     "tts_unavailable": "Audio no disponible",
     "sendFailed": "Error al enviar",
     "offlineImageFailed": "No se pudo guardar la imagen para el envío sin conexión. Tu mensaje fue puesto en cola sin la imagen.",
-    "audio_mode_on": "Audiodescripción activada",
-    "audio_mode_off": "Audiodescripción desactivada",
     "lowDataBadge": {
       "label": "Modo ahorro de datos",
       "a11yLabel": "Modo ahorro de datos activo. Respuestas de voz en pausa. Abre los ajustes de datos."
@@ -561,13 +556,6 @@
       "headerLabel": "Visita guiada",
       "suggestionsLabel": "Sugerencias de la visita",
       "suggestionHint": "Envía esta sugerencia como tu próximo mensaje"
-    },
-    "sottoVoce": {
-      "a11y_label": "Modo sotto-voce",
-      "a11y_hint_on": "Audio silenciado — pulsa para reactivar",
-      "a11y_hint_off": "Silenciar audio en lugares tranquilos",
-      "announcement_on": "Sotto-voce activado. Audio silenciado.",
-      "announcement_off": "Sotto-voce desactivado. Audio restaurado."
     },
     "resumption": {
       "title_with_artwork": "Continuar con {{title}}",
@@ -592,6 +580,11 @@
       "cta_a11y_hint": "Abre una nueva conversación de voz",
       "a11y_dismiss": "Ocultar sugerencia de museo",
       "icon_a11y_label": "Marcador de ubicación"
+    },
+    "assistant_label": "Asistente de IA",
+    "menu": {
+      "open": "Menú de la conversación",
+      "read_aloud": "Lectura en voz alta"
     }
   },
   "dailyLimit": {
@@ -1007,6 +1000,9 @@
     },
     "bottomSheet": {
       "dismiss": "Cerrar hoja"
+    },
+    "chatMenu": {
+      "opened": "Menú de la conversación abierto"
     }
   },
   "consent": {
@@ -1099,10 +1095,8 @@
     "visitSummary": "Resumen de visita",
     "artworksDiscussed": "Obras discutidas",
     "roomsVisited": "Salas visitadas",
-    "visitDuration": "Duración de la visita",
-    "messages": "mensajes",
-    "expertiseLevel": "Nivel",
-    "noArtworks": "Ninguna obra discutida"
+    "messages_one": "{{count}} mensaje",
+    "messages_other": "{{count}} mensajes"
   },
   "reviews": {
     "title": "Reseñas",

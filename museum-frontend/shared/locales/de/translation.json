@@ -9,9 +9,7 @@
       "aiNotice": "Ich bin eine künstliche Intelligenz. Ich kann Fehler machen.",
       "startButton": "Starten",
       "audioGreeting": "Hallo, Sie interagieren mit dem KI-Assistenten Musaium. Ich kann Fehler machen. Lassen Sie uns beginnen.",
-      "badgeLabel": "KI",
-      "badgeA11y": "KI-Assistent — tippen für Hinweise zur Offenlegung",
-      "modalTitle": "KI-Offenlegung",
+      "modalTitle": "Über die KI",
       "modalLearnMore": "Mehr erfahren",
       "modalClose": "Schließen",
       "audioPreparing": "Audio-Begrüßung wird vorbereitet",
@@ -442,8 +440,7 @@
     "status": {
       "analyzing-image": "Werk wird analysiert…",
       "searching-collection": "Sammlung wird durchsucht…",
-      "composing": "Antwort wird verfasst…",
-      "synthesizing-voice": "Stimme wird vorbereitet…"
+      "composing": "Antwort wird verfasst…"
     },
     "fallback_title": "Kunstsitzung",
     "report_thanks_title": "Vielen Dank",
@@ -542,8 +539,6 @@
     "tts_unavailable": "Audio nicht verfügbar",
     "sendFailed": "Senden fehlgeschlagen",
     "offlineImageFailed": "Das Bild konnte nicht für den Offline-Versand gespeichert werden. Ihre Nachricht wurde ohne Bild in die Warteschlange gestellt.",
-    "audio_mode_on": "Audiobeschreibung ein",
-    "audio_mode_off": "Audiobeschreibung aus",
     "lowDataBadge": {
       "label": "Datensparmodus",
       "a11yLabel": "Datensparmodus aktiv. Sprachantworten pausiert. Öffnet die Dateneinstellungen."
@@ -561,13 +556,6 @@
       "headerLabel": "Geführte Tour",
       "suggestionsLabel": "Vorschläge für die Tour",
       "suggestionHint": "Schickt diesen Vorschlag als Ihre nächste Eingabe"
-    },
-    "sottoVoce": {
-      "a11y_label": "Sotto-voce-Modus",
-      "a11y_hint_on": "Audio aus — tippen zum Aktivieren",
-      "a11y_hint_off": "Audio für ruhige Räume stummschalten",
-      "announcement_on": "Sotto-voce an. Audio-Antworten stumm.",
-      "announcement_off": "Sotto-voce aus. Audio-Antworten wieder aktiv."
     },
     "resumption": {
       "title_with_artwork": "Weiter zu {{title}}",
@@ -592,6 +580,11 @@
       "cta_a11y_hint": "Öffnet ein neues Sprachgespräch",
       "a11y_dismiss": "Museumsvorschlag ausblenden",
       "icon_a11y_label": "Standortmarkierung"
+    },
+    "assistant_label": "KI-Assistent",
+    "menu": {
+      "open": "Unterhaltungsmenü",
+      "read_aloud": "Laut vorlesen"
     }
   },
   "dailyLimit": {
@@ -1007,6 +1000,9 @@
     },
     "bottomSheet": {
       "dismiss": "Blatt schließen"
+    },
+    "chatMenu": {
+      "opened": "Unterhaltungsmenü geöffnet"
     }
   },
   "consent": {
@@ -1099,10 +1095,8 @@
     "visitSummary": "Besuchszusammenfassung",
     "artworksDiscussed": "Besprochene Kunstwerke",
     "roomsVisited": "Besuchte Räume",
-    "visitDuration": "Besuchsdauer",
-    "messages": "Nachrichten",
-    "expertiseLevel": "Niveau",
-    "noArtworks": "Keine Kunstwerke besprochen"
+    "messages_one": "{{count}} Nachricht",
+    "messages_other": "{{count}} Nachrichten"
   },
   "reviews": {
     "title": "Bewertungen",

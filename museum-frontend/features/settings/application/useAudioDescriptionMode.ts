@@ -1,10 +1,13 @@
 import { useCallback } from 'react';
 
-import { useAudioDescriptionStore } from '@/features/settings/infrastructure/audioDescriptionStore';
+import {
+  isReadingAloud,
+  useAudioDescriptionStore,
+} from '@/features/settings/infrastructure/audioDescriptionStore';
 
 export function useAudioDescriptionMode() {
-  const enabled = useAudioDescriptionStore((s) => s.enabled);
   const hydrated = useAudioDescriptionStore((s) => s._hydrated);
+  const enabled = useAudioDescriptionStore(isReadingAloud) && hydrated;
   const isLoading = !hydrated;
 
   const toggle = useCallback(

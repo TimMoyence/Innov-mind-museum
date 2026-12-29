@@ -1,19 +1,24 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { useState } from 'react';
 
 import {
+  findLastAssistantMessage,
   isRenderableAssistantContent,
-  toSpokenText,
   type ChatUiMessage,
 } from './chatSessionLogic.pure';
 
 interface AnswerArrivalParams {
   messages: readonly ChatUiMessage[];
   isSending: boolean;
+  deliveredId?: string;
   canAnimate: boolean;
 }
 
-export const useAnswerArrival = ({ messages, isSending, canAnimate }: AnswerArrivalParams) => {
+export const useAnswerArrival = ({
+  messages,
+  isSending,
+  deliveredId,
+  canAnimate,
+}: AnswerArrivalParams) => {
   const [knownIds, setKnownIds] = useState(() => new Set(messages.map(({ id }) => id)));
   const [wasSending, setWasSending] = useState(isSending);
   const [arrived, setArrived] = useState<ChatUiMessage | null>(null);
@@ -22,11 +27,12 @@ export const useAnswerArrival = ({ messages, isSending, canAnimate }: AnswerArri
   const unseen = messages.filter(({ id }) => !knownIds.has(id));
   if (unseen.length > 0) {
     setKnownIds(new Set([...knownIds, ...unseen.map(({ id }) => id)]));
+    const lastAnswerId = findLastAssistantMessage(messages)?.id;
     const answer = unseen.find(
-      ({ role, text, metadata, cached }) =>
+      ({ id, role, text, metadata, cached }) =>
         role === 'assistant' &&
         isRenderableAssistantContent(text, metadata) &&
-        (isSending || wasSending || cached),
+        (isSending || wasSending || (id === deliveredId && id === lastAnswerId) || cached),
     );
     if (answer) {
       setArrived(answer);
@@ -35,14 +41,9 @@ export const useAnswerArrival = ({ messages, isSending, canAnimate }: AnswerArri
   }
   if (wasSending !== isSending) setWasSending(isSending);
 
-  useEffect(() => {
-    if (arrived?.text && Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(toSpokenText(arrived.text));
-    }
-  }, [arrived]);
-
   const arrivedId = arrived?.id ?? null;
   return {
+    arrived,
     arrivedId,
     revealingId: arrivedId === revealedId ? null : arrivedId,
     markRevealed: setRevealedId,

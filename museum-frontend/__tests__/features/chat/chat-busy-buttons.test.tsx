@@ -35,7 +35,7 @@ describe('CHAT-CLAVIER-2', () => {
         'a11y.chat.send',
       ),
       closeWhileClosing: pressInsideArea(
-        <ChatHeader sessionTitle="Monet" isClosing onClose={onClose} />,
+        <ChatHeader sessionTitle="Monet" isClosing onClose={onClose} onOpenMenu={jest.fn()} />,
         'a11y.chat.close',
       ),
     }).toEqual({ sendWhileSending: 0, sendWhileDisabled: 0, closeWhileClosing: 0 });

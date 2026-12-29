@@ -1,4 +1,4 @@
-import { Pressable } from 'react-native';
+import { I18nManager, Pressable } from 'react-native';
 
 import '../helpers/test-utils';
 import { render, screen, fireEvent } from '@testing-library/react-native';
@@ -10,6 +10,7 @@ describe('ChatHeader', () => {
     sessionTitle: 'Art Session',
     isClosing: false,
     onClose: jest.fn(),
+    onOpenMenu: jest.fn(),
   };
 
   beforeEach(() => {
@@ -45,26 +46,27 @@ describe('ChatHeader', () => {
     expect(baseProps.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('renders close icon when not closing', () => {
-    render(<ChatHeader {...baseProps} />);
-    expect(screen.getByText('close')).toBeTruthy();
-  });
-
-  it('renders activity indicator when isClosing is true', () => {
+  it('ignores a second press while closing', () => {
     render(<ChatHeader {...baseProps} isClosing />);
-    expect(screen.queryByText('close')).toBeNull();
+    const back = screen.getByLabelText('a11y.chat.close');
+    expect(back).toBeDisabled();
+    fireEvent.press(back);
+    expect(baseProps.onClose).not.toHaveBeenCalled();
   });
 
-  it('renders summary button when onSummary is provided', () => {
-    const onSummary = jest.fn();
-    render(<ChatHeader {...baseProps} onSummary={onSummary} />);
-    const summaryButton = screen.getByLabelText('visitSummary.visitSummary');
-    fireEvent.press(summaryButton);
-    expect(onSummary).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not render summary button when onSummary is absent', () => {
+  it('opens the menu', () => {
     render(<ChatHeader {...baseProps} />);
-    expect(screen.queryByLabelText('visitSummary.visitSummary')).toBeNull();
+    fireEvent.press(screen.getByLabelText('chat.menu.open'));
+    expect(baseProps.onOpenMenu).toHaveBeenCalledTimes(1);
+  });
+
+  it('points the back arrow to the right in a right-to-left language', () => {
+    render(<ChatHeader {...baseProps} />);
+    expect(screen.getByText('chevron-back')).toBeTruthy();
+    const direction = jest.replaceProperty(I18nManager, 'isRTL', true);
+    screen.unmount();
+    render(<ChatHeader {...baseProps} />);
+    expect(screen.getByText('chevron-forward')).toBeTruthy();
+    direction.restore();
   });
 });

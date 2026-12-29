@@ -11,7 +11,6 @@ export const PHASE_TICK_MS = 1200;
 export interface UseStatusPhaseInput {
   readonly isSending: boolean;
   readonly hasImage?: boolean;
-  readonly ttsPending?: boolean;
 }
 
 export interface UseStatusPhaseResult {
@@ -36,7 +35,6 @@ const advance = (
 export const useStatusPhase = ({
   isSending,
   hasImage = false,
-  ttsPending = false,
 }: UseStatusPhaseInput): UseStatusPhaseResult => {
   const [tick, setTick] = useState(0);
 
@@ -57,9 +55,8 @@ export const useStatusPhase = ({
       const { phase: derived } = advance(tick - 1, sequence);
       return derived;
     }
-    if (ttsPending) return 'synthesizing-voice';
     return null;
-  }, [isSending, hasImage, ttsPending, tick]);
+  }, [isSending, hasImage, tick]);
 
   return { phase };
 };

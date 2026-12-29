@@ -146,7 +146,7 @@ export interface VisitSummary {
   roomsVisited: string[];
   duration: { startedAt: string; endedAt: string; minutes: number };
   messageCount: number;
-  expertiseLevel: string | null;
+  expertiseLevel: ChatUiMessageMetadata['expertiseSignal'] | null;
 }
 
 export const buildVisitSummary = (
@@ -154,25 +154,28 @@ export const buildVisitSummary = (
   sessionTitle: string | null,
 ): VisitSummary => {
   const sorted = sortByTime(messages);
-  const seenTitles = new Set<string>();
   const artworks: VisitSummary['artworks'] = [];
   const roomSet = new Set<string>();
-  let lastExpertise: string | null = null;
+  let lastExpertise: VisitSummary['expertiseLevel'] = null;
+  let askedPhoto: string | undefined;
   let museumName: string | null = null;
 
   for (const msg of sorted) {
+    if (msg.role === 'user') askedPhoto = msg.image?.url;
     if (msg.role !== 'assistant' || !msg.metadata) continue;
 
     const { detectedArtwork, expertiseSignal, images } = msg.metadata;
 
-    if (detectedArtwork?.title && !seenTitles.has(detectedArtwork.title)) {
-      seenTitles.add(detectedArtwork.title);
-      artworks.push({
-        title: detectedArtwork.title,
-        artist: detectedArtwork.artist,
-        room: detectedArtwork.room,
-        imageUrl: images?.[0]?.thumbnailUrl ?? images?.[0]?.url,
-      });
+    if (detectedArtwork?.title) {
+      const { title, artist, room } = detectedArtwork;
+      let artwork = artworks.find((other) => other.title === title);
+      if (!artwork) {
+        artwork = { title };
+        artworks.push(artwork);
+      }
+      artwork.artist ??= artist;
+      artwork.room ??= room;
+      artwork.imageUrl ??= images?.[0]?.thumbnailUrl ?? images?.[0]?.url ?? askedPhoto;
     }
 
     if (detectedArtwork?.room) roomSet.add(detectedArtwork.room);

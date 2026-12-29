@@ -9,9 +9,7 @@
       "aiNotice": "Sono un'intelligenza artificiale. Posso commettere errori.",
       "startButton": "Inizia",
       "audioGreeting": "Ciao, stai interagendo con l'assistente AI Musaium. Posso commettere errori. Iniziamo.",
-      "badgeLabel": "IA",
-      "badgeA11y": "Assistente IA — tocca per i dettagli sull'informativa",
-      "modalTitle": "Informativa IA",
+      "modalTitle": "Informazioni sull'IA",
       "modalLearnMore": "Scopri di più",
       "modalClose": "Chiudi",
       "audioPreparing": "Preparazione del saluto audio",
@@ -442,8 +440,7 @@
     "status": {
       "analyzing-image": "Analisi dell'opera…",
       "searching-collection": "Consultazione delle fonti…",
-      "composing": "Composizione della risposta…",
-      "synthesizing-voice": "Preparazione della voce…"
+      "composing": "Composizione della risposta…"
     },
     "fallback_title": "Sessione artistica",
     "report_thanks_title": "Grazie",
@@ -542,8 +539,6 @@
     "tts_unavailable": "Audio non disponibile",
     "sendFailed": "Invio fallito",
     "offlineImageFailed": "L'immagine non è stata salvata per l'invio offline. Il messaggio è stato accodato senza immagine.",
-    "audio_mode_on": "Audiodescrizione attiva",
-    "audio_mode_off": "Audiodescrizione disattiva",
     "lowDataBadge": {
       "label": "Modalità risparmio dati",
       "a11yLabel": "Modalità risparmio dati attiva. Risposte vocali in pausa. Apre le impostazioni dati."
@@ -561,13 +556,6 @@
       "headerLabel": "Visita guidata",
       "suggestionsLabel": "Suggerimenti per la visita",
       "suggestionHint": "Invia questo suggerimento come prossima richiesta"
-    },
-    "sottoVoce": {
-      "a11y_label": "Modalità sotto-voce",
-      "a11y_hint_on": "Audio disattivato — tocca per riattivare",
-      "a11y_hint_off": "Silenzia l'audio nei luoghi silenziosi",
-      "announcement_on": "Sotto-voce attivo. Audio disattivato.",
-      "announcement_off": "Sotto-voce disattivato. Audio ripreso."
     },
     "resumption": {
       "title_with_artwork": "Continua su {{title}}",
@@ -592,6 +580,11 @@
       "cta_a11y_hint": "Apre una nuova conversazione vocale",
       "a11y_dismiss": "Ignora il suggerimento del museo",
       "icon_a11y_label": "Indicatore di posizione"
+    },
+    "assistant_label": "Assistente IA",
+    "menu": {
+      "open": "Menu della conversazione",
+      "read_aloud": "Lettura ad alta voce"
     }
   },
   "dailyLimit": {
@@ -1007,6 +1000,9 @@
     },
     "bottomSheet": {
       "dismiss": "Chiudi foglio"
+    },
+    "chatMenu": {
+      "opened": "Menu della conversazione aperto"
     }
   },
   "consent": {
@@ -1099,10 +1095,8 @@
     "visitSummary": "Riepilogo visita",
     "artworksDiscussed": "Opere discusse",
     "roomsVisited": "Sale visitate",
-    "visitDuration": "Durata della visita",
-    "messages": "messaggi",
-    "expertiseLevel": "Livello",
-    "noArtworks": "Nessuna opera discussa"
+    "messages_one": "{{count}} messaggio",
+    "messages_other": "{{count}} messaggi"
   },
   "reviews": {
     "title": "Recensioni",

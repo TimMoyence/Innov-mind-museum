@@ -11,6 +11,7 @@ import {
   type AttachmentActions,
 } from '@/features/chat/ui/AttachmentPickerSheetContent';
 import { CartelScannerSheetContent } from '@/features/chat/ui/CartelScannerSheetContent';
+import { ChatMenuSheetContent, type ChatMenuParams } from '@/features/chat/ui/ChatMenuSheetContent';
 import { DailyLimitSheetContent } from '@/features/chat/ui/DailyLimitSheetContent';
 import {
   MessageContextMenuSheetContent,
@@ -24,6 +25,7 @@ export type TranslationKey = ParseKeys;
 
 export type BottomSheetRouteId =
   | 'browser'
+  | 'chat-menu'
   | 'context-menu'
   | 'consent'
   | 'summary'
@@ -35,6 +37,7 @@ export type BottomSheetRouteId =
 
 export interface BottomSheetRouteParams {
   browser: { url: string };
+  'chat-menu': ChatMenuParams;
   'context-menu': MessageMenuParams;
   consent: {
     onAccept?: (grantedScopes?: readonly ThirdPartyAiScope[]) => void;
@@ -69,6 +72,13 @@ export const ROUTES: RoutesMap = {
     blocking: false,
     a11yAnnounceKey: 'a11y.browser.opened',
     Content: InAppBrowserSheetContent,
+  },
+  'chat-menu': {
+    id: 'chat-menu',
+    presentation: 'sheet',
+    blocking: false,
+    a11yAnnounceKey: 'a11y.chatMenu.opened',
+    Content: ChatMenuSheetContent,
   },
   'context-menu': {
     id: 'context-menu',
@@ -107,7 +117,7 @@ export const ROUTES: RoutesMap = {
   },
   'ai-disclosure': {
     id: 'ai-disclosure',
-    presentation: 'fullscreen',
+    presentation: 'card',
     blocking: false,
     a11yAnnounceKey: 'a11y.aiDisclosure.opened',
     Content: AiDisclosureSheetContent,

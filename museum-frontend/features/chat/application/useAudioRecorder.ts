@@ -48,7 +48,7 @@ const captureFixture = (): Capture => ({
   stop: async () => ({ audioUri: await resolveMaestroAudioFixtureUri() }),
 });
 
-const captureOnWeb = async (): Promise<Capture | Refusal> => {
+const captureOnWeb = async (onStopped: () => void): Promise<Capture | Refusal> => {
   if (
     typeof navigator === 'undefined' ||
     !(navigator.mediaDevices as MediaDevices | undefined)?.getUserMedia ||
@@ -64,25 +64,28 @@ const captureOnWeb = async (): Promise<Capture | Refusal> => {
   };
   const chunks: BlobPart[] = [];
   let recorder: MediaRecorder;
+  let stopped: Promise<void>;
   try {
     recorder = new MediaRecorder(stream);
     recorder.ondataavailable = ({ data }) => {
       if (data.size > 0) chunks.push(data);
     };
+    stopped = new Promise((resolve) => {
+      recorder.onstop = () => {
+        resolve();
+      };
+    });
     recorder.start();
   } catch (error) {
     closeMicrophone();
     throw error;
   }
+  void stopped.then(onStopped);
   return {
     readStatus: wallClock(),
     stop: async () => {
-      await new Promise<void>((resolve) => {
-        recorder.onstop = () => {
-          resolve();
-        };
-        recorder.stop();
-      });
+      if (recorder.state !== 'inactive') recorder.stop();
+      await stopped;
       closeMicrophone();
       const audioBlob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
       if (audioBlob.size === 0) throw new Error('Empty recording');
@@ -189,7 +192,7 @@ export const useAudioRecorder = () => {
       const capture = isMaestroAudioFixtureEnabled()
         ? captureFixture()
         : await (Platform.OS === 'web'
-            ? captureOnWeb()
+            ? captureOnWeb(holdCapture)
             : captureOnPhone(nativeRecorder, forgetAbsence));
       if (typeof capture === 'string') {
         Alert.alert(t(`audio.${capture}_title`), t(`audio.${capture}_body`));

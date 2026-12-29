@@ -1,188 +1,69 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { I18nManager, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { SottoVoceToggle } from '@/features/chat/ui/SottoVoceToggle';
-import { GlassCard } from '@/shared/ui/GlassCard';
+import { RoundButton } from '@/features/chat/ui/RoundButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space, radius, fontSize } from '@/shared/ui/tokens';
+import { fontSize, semantic } from '@/shared/ui/tokens';
 
-export interface ChatHeaderProps {
+interface ChatHeaderProps {
   sessionTitle: string | null;
   isClosing: boolean;
   onClose: () => void;
-  onSummary?: () => void;
-  audioDescriptionEnabled?: boolean;
-  onToggleAudioDescription?: () => void;
-  sottoVoceEnabled?: boolean;
-  onToggleSottoVoce?: () => void;
-  onOpenAiDisclosure?: () => void;
-  collapsed?: boolean;
+  onOpenMenu: () => void;
 }
 
-export function ChatHeader({
-  sessionTitle,
-  isClosing,
-  onClose,
-  onSummary,
-  audioDescriptionEnabled,
-  onToggleAudioDescription,
-  sottoVoceEnabled,
-  onToggleSottoVoce,
-  onOpenAiDisclosure,
-  collapsed = false,
-}: ChatHeaderProps) {
+export function ChatHeader({ sessionTitle, isClosing, onClose, onOpenMenu }: ChatHeaderProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
 
   return (
-    <GlassCard style={styles.headerShell} intensity={58}>
-      <View style={styles.headerRow}>
-        <View style={styles.headerContent}>
-          <View style={styles.titleRow}>
-            <Text
-              style={[
-                styles.header,
-                collapsed ? styles.headerCollapsed : null,
-                { color: theme.textPrimary },
-              ]}
-              numberOfLines={1}
-              testID="chat-header-title"
-            >
-              {sessionTitle ?? t('chat.fallback_title')}
-            </Text>
-            {onOpenAiDisclosure ? (
-              <Pressable
-                onPress={onOpenAiDisclosure}
-                style={[
-                  styles.aiBadge,
-                  { backgroundColor: theme.primaryTint, borderColor: theme.primary },
-                ]}
-                testID="ai-disclosure-badge"
-                accessibilityRole="button"
-                accessibilityLabel={t('voice.disclosure.badgeA11y')}
-                hitSlop={8}
-              >
-                <Text style={[styles.aiBadgeText, { color: theme.primary }]}>
-                  {t('voice.disclosure.badgeLabel')}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-        <View style={styles.headerActions}>
-          {onToggleAudioDescription ? (
-            <Pressable
-              onPress={onToggleAudioDescription}
-              style={[
-                styles.closeButton,
-                {
-                  borderColor: audioDescriptionEnabled ? theme.primary : theme.inputBorder,
-                  backgroundColor: theme.surface,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={
-                audioDescriptionEnabled ? t('chat.audio_mode_off') : t('chat.audio_mode_on')
-              }
-            >
-              <Ionicons
-                name={audioDescriptionEnabled ? 'headset' : 'headset-outline'}
-                size={20}
-                color={audioDescriptionEnabled ? theme.primary : theme.textSecondary}
-              />
-            </Pressable>
-          ) : null}
-          {onToggleSottoVoce ? (
-            <SottoVoceToggle enabled={sottoVoceEnabled ?? false} onToggle={onToggleSottoVoce} />
-          ) : null}
-          {onSummary ? (
-            <Pressable
-              onPress={onSummary}
-              style={[
-                styles.closeButton,
-                { borderColor: theme.inputBorder, backgroundColor: theme.surface },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={t('visitSummary.visitSummary')}
-            >
-              <Ionicons name="document-text-outline" size={20} color={theme.primary} />
-            </Pressable>
-          ) : null}
-          <Pressable
-            onPress={() => {
-              if (!isClosing) onClose();
-            }}
-            style={[
-              styles.closeButton,
-              { borderColor: theme.inputBorder, backgroundColor: theme.surface },
-            ]}
-            accessibilityState={{ disabled: isClosing }}
-            accessibilityRole="button"
-            accessibilityLabel={t('a11y.chat.close')}
-          >
-            {isClosing ? (
-              <ActivityIndicator size="small" color={theme.textSecondary} />
-            ) : (
-              <Ionicons name="close" size={20} color={theme.textPrimary} />
-            )}
-          </Pressable>
-        </View>
+    <View style={styles.header}>
+      <RoundButton
+        testID="chat-back-button"
+        icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
+        label={t('a11y.chat.close')}
+        isDisabled={isClosing}
+        onPress={onClose}
+      />
+      <View style={styles.titles}>
+        <Text
+          style={[styles.title, { color: theme.textPrimary }]}
+          numberOfLines={1}
+          accessibilityRole="header"
+          testID="chat-header-title"
+        >
+          {sessionTitle ?? t('chat.fallback_title')}
+        </Text>
+        <Text style={[styles.assistant, { color: theme.textSecondary }]}>
+          {t('chat.assistant_label')}
+        </Text>
       </View>
-    </GlassCard>
+      <RoundButton
+        testID="chat-menu-button"
+        icon="ellipsis-horizontal"
+        label={t('chat.menu.open')}
+        onPress={onOpenMenu}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  headerShell: {
-    marginBottom: semantic.section.gap,
-  },
-  headerRow: {
-    paddingHorizontal: semantic.chat.bubblePaddingX,
-    paddingVertical: semantic.list.itemPaddingY,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space['2.5'],
-  },
-  headerActions: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: semantic.chat.gap,
+    marginBottom: semantic.section.gapSmall,
   },
-  headerContent: {
+  titles: {
     flex: 1,
+    alignItems: 'center',
   },
-  header: {
-    fontSize: fontSize['2xl'],
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  headerCollapsed: {
+  title: {
     fontSize: fontSize.base,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space['2'],
-  },
-  aiBadge: {
-    paddingHorizontal: space['2'],
-    paddingVertical: space['0.5'],
-    borderRadius: radius.full,
-    borderWidth: semantic.input.borderWidth,
-  },
-  aiBadgeText: {
-    fontSize: fontSize.xs,
     fontWeight: '700',
-    letterSpacing: 0.5,
   },
-  closeButton: {
-    borderRadius: radius.full,
-    borderWidth: semantic.input.borderWidth,
-    width: space['9'],
-    height: space['9'],
-    alignItems: 'center',
-    justifyContent: 'center',
+  assistant: {
+    fontSize: fontSize.xs,
   },
 });

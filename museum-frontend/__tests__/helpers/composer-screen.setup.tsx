@@ -1,4 +1,6 @@
 import type * as ReactTypes from 'react';
+import { useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Modal, type AppStateStatus } from 'react-native';
 
 import { act, fireEvent, render, screen } from './render-chat-screen';
@@ -6,18 +8,35 @@ import { speakAppLanguage } from './real-i18n';
 import { makeAppError, makePostMessageResponse } from '@/__tests__/helpers/factories';
 
 export const mockServer = {
+  postMessage: jest.fn(),
   getSession: jest.fn(),
   postAudioMessage: jest.fn(),
   sendMessageSmart: jest.fn(),
+  synthesizeSpeech: jest.fn(),
+  deleteSessionIfEmpty: jest.fn(),
   compare: jest.fn(),
 };
 jest.mock('@/features/chat/infrastructure/chatApi', () => ({
   chatApi: {
     getSession: (...args: unknown[]) => mockServer.getSession(...args),
+    postMessage: (...args: unknown[]) => mockServer.postMessage(...args),
     postAudioMessage: (...args: unknown[]) => mockServer.postAudioMessage(...args),
     sendMessageSmart: (...args: unknown[]) => mockServer.sendMessageSmart(...args),
-    deleteSessionIfEmpty: jest.fn(),
+    synthesizeSpeech: (...args: unknown[]) => mockServer.synthesizeSpeech(...args),
+    deleteSessionIfEmpty: (...args: unknown[]) => mockServer.deleteSessionIfEmpty(...args),
   },
+}));
+
+export const mockAccount = { read: jest.fn(), save: jest.fn() };
+jest.mock('@/features/auth/infrastructure/authApi', () => ({
+  authService: { me: () => mockAccount.read() },
+}));
+jest.mock('@/shared/api/openapiClient', () => ({
+  openApiRequest: ({ json }: { json: unknown }) => mockAccount.save(json),
+}));
+jest.mock('@sentry/react-native', () => ({
+  addBreadcrumb: jest.fn(),
+  captureException: jest.fn(),
 }));
 
 jest.mock('@/features/chat/application/useCompareTrigger', () => ({
@@ -58,19 +77,9 @@ jest.mock('@/features/settings/application/useRuntimeSettings', () => ({
   useRuntimeSettings: () => ({ locale: 'fr-FR', museumMode: true, guideLevel: 'beginner' }),
 }));
 
-jest.mock('@/features/settings/application/useAudioDescriptionMode', () => ({
-  useAudioDescriptionMode: () => ({ enabled: false, isLoading: false, toggle: jest.fn() }),
-}));
-
-jest.mock('@/features/chat/application/useAutoTts', () => ({
-  useAutoTts: () => ({ stopAutoPlay: jest.fn(), loading: false }),
-}));
-
 jest.mock('@/features/museum/application/useMuseumPrefetch', () => ({
   useMuseumPrefetch: jest.fn(),
 }));
-
-jest.mock('@/features/chat/ui/ChatHeader', () => ({ ChatHeader: () => null }));
 
 jest.mock('@/shared/ui/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
 
@@ -94,10 +103,32 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: () => Promise.resolve(),
 }));
 
+const mockVoices = { started: [] as string[], playing: [] as string[], isUnreadable: false };
+const mockStartVoice = (voice: string) => {
+  mockVoices.started.push(voice);
+  mockVoices.playing.push(voice);
+};
+const mockStopVoice = (isStopped: (voice: string) => boolean) => {
+  mockVoices.playing = mockVoices.playing.filter((voice) => !isStopped(voice));
+};
+export const speaker = {
+  playing: () => mockVoices.playing,
+  started: () => mockVoices.started,
+  breakFiles: () => {
+    mockVoices.isUnreadable = true;
+  },
+};
 jest.mock('expo-speech', () => ({
-  speak: jest.fn(),
-  stop: jest.fn().mockResolvedValue(undefined),
+  speak: (text: string) => {
+    mockStartVoice(`phone: ${text}`);
+  },
+  stop: () => {
+    mockStopVoice((voice) => voice.startsWith('phone: '));
+    return Promise.resolve();
+  },
 }));
+
+jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: null }));
 
 const mockPhone = {
   openGallery: jest.fn(),
@@ -169,7 +200,20 @@ const mockRecorder = {
 jest.mock('expo-audio', () => ({
   RecordingPresets: { HIGH_QUALITY: { extension: '.m4a' } },
   useAudioRecorder: () => mockRecorder,
-  createAudioPlayer: jest.fn(),
+  createAudioPlayer: ({ uri }: { uri: string }) => {
+    const voice = atob(uri.split(',')[1] ?? '');
+    return {
+      isLoaded: !mockVoices.isUnreadable,
+      play: () => {
+        if (mockVoices.isUnreadable) return;
+        mockStartVoice(voice);
+      },
+      remove: () => {
+        mockStopVoice((other) => other === voice);
+      },
+      addListener: jest.fn(),
+    };
+  },
   setAudioModeAsync: ({ allowsRecording = false }: { allowsRecording?: boolean }) => {
     mockMicrophone.sessionAllowsRecording = allowsRecording;
     if (!allowsRecording) mockMicrophone.startedAt = null;
@@ -182,7 +226,11 @@ jest.mock('expo-audio', () => ({
 
 import ChatSessionScreen from '@/app/(stack)/chat/[sessionId]';
 import { OfflineQueueProvider } from '@/features/chat/application/useOfflineQueue';
+import type { ApiMessage } from '@/features/chat/application/chatSessionLogic.pure';
 import { useChatSessionStore } from '@/features/chat/infrastructure/chatSessionStore';
+import { useAudioDescriptionMode } from '@/features/settings/application/useAudioDescriptionMode';
+import { useAudioDescriptionStore } from '@/features/settings/infrastructure/audioDescriptionStore';
+import { resetBootstrapProfileGuard } from '@/shared/infrastructure/bootstrapProfile';
 
 type ConsentState = 'given' | 'never' | 'unread';
 
@@ -191,14 +239,46 @@ interface ComposerScreenSetup {
   isVoiceIntroAccepted?: boolean;
   isMicrophoneAllowed?: boolean;
   isOnline?: boolean;
-  intent?: 'audio';
+  intent?: 'audio' | 'walk';
   isSessionSlow?: boolean;
+  messages?: ApiMessage[];
+  isReadAloud?: boolean;
+  sottoVoce?: 'true' | 'false';
 }
+
+const SOTTO_VOCE = 'settings.sotto_voce_mode';
+
+export const readSottoVoce = (): Promise<string | null> => AsyncStorage.getItem(SOTTO_VOCE);
+
+const startApp = async ({ isReadAloud = false, sottoVoce }: ComposerScreenSetup): Promise<void> => {
+  useAudioDescriptionStore.setState(useAudioDescriptionStore.getInitialState());
+  await AsyncStorage.clear();
+  await AsyncStorage.setItem(
+    'musaium.audioDescription',
+    JSON.stringify({ state: { enabled: isReadAloud }, version: 1 }),
+  );
+  if (sottoVoce) await AsyncStorage.setItem(SOTTO_VOCE, sottoVoce);
+  resetBootstrapProfileGuard();
+  await useAudioDescriptionStore.persist.rehydrate();
+};
+
+export const speechOf = (messageId: string): ArrayBuffer =>
+  new TextEncoder().encode(messageId).buffer;
 
 export const wait = (milliseconds = 1_000): Promise<void> =>
   act(async () => {
     await jest.advanceTimersByTimeAsync(milliseconds);
   });
+
+let isSettingOn = false;
+export const settingIsOn = (): boolean => isSettingOn;
+const AudioDescriptionSetting = () => {
+  const { enabled } = useAudioDescriptionMode();
+  useEffect(() => {
+    isSettingOn = enabled;
+  }, [enabled]);
+  return null;
+};
 
 let appStateListeners: ((state: AppStateStatus) => void)[] = [];
 
@@ -206,6 +286,8 @@ export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
   jest.useFakeTimers();
   speakAppLanguage('fr');
   useChatSessionStore.setState({ sessions: {} });
+  await startApp(setup);
+  Object.assign(mockVoices, { started: [], playing: [], isUnreadable: false });
 
   let finishLoading: () => void = () => undefined;
   const loaded = new Promise<void>((resolve) => {
@@ -216,11 +298,16 @@ export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
     await loaded;
     return {
       session: { title: 'Bordeaux', museumName: null, museumMode: true },
-      messages: [],
+      messages: setup.messages ?? [],
     };
   });
   mockServer.sendMessageSmart.mockResolvedValue(makePostMessageResponse());
   mockServer.postAudioMessage.mockResolvedValue(makePostMessageResponse());
+  mockServer.synthesizeSpeech.mockImplementation((messageId: string) =>
+    Promise.resolve(speechOf(messageId)),
+  );
+  mockServer.deleteSessionIfEmpty.mockResolvedValue(undefined);
+  mockAccount.save.mockResolvedValue({});
   mockPhone.openGallery.mockResolvedValue({
     canceled: false,
     assets: [{ uri: 'file:///galerie.jpg' }],
@@ -263,6 +350,7 @@ export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
 
   const app = (
     <OfflineQueueProvider>
+      <AudioDescriptionSetting />
       <ChatSessionScreen />
     </OfflineQueueProvider>
   );
@@ -270,6 +358,9 @@ export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
   await wait();
 
   return {
+    leave: () => {
+      view.unmount();
+    },
     finishLoading: async () => {
       finishLoading();
       await wait();
@@ -284,6 +375,7 @@ export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
       mockNetwork.isOnline = isOnline;
       view.rerender(
         <OfflineQueueProvider>
+          <AudioDescriptionSetting />
           <ChatSessionScreen />
         </OfflineQueueProvider>,
       );

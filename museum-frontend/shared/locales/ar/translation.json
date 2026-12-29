@@ -9,9 +9,7 @@
       "aiNotice": "أنا ذكاء اصطناعي. قد أرتكب أخطاء.",
       "startButton": "ابدأ",
       "audioGreeting": "مرحبًا، أنت تتفاعل مع مساعد Musaium الذكي. قد أرتكب أخطاء. لنبدأ.",
-      "badgeLabel": "ذكاء اصطناعي",
-      "badgeA11y": "مساعد ذكاء اصطناعي — انقر لعرض تفاصيل الإفصاح",
-      "modalTitle": "الإفصاح عن الذكاء الاصطناعي",
+      "modalTitle": "حول الذكاء الاصطناعي",
       "modalLearnMore": "اعرف المزيد",
       "modalClose": "إغلاق",
       "audioPreparing": "جارٍ تجهيز التحية الصوتية",
@@ -442,8 +440,7 @@
     "status": {
       "analyzing-image": "جارٍ تحليل العمل…",
       "searching-collection": "البحث في المجموعة…",
-      "composing": "صياغة الإجابة…",
-      "synthesizing-voice": "تحضير الصوت…"
+      "composing": "صياغة الإجابة…"
     },
     "fallback_title": "جلسة فنية",
     "report_thanks_title": "شكرًا",
@@ -546,8 +543,6 @@
     "tts_unavailable": "الصوت غير متاح",
     "sendFailed": "فشل الإرسال",
     "offlineImageFailed": "تعذّر حفظ الصورة للإرسال دون اتصال. تمت إضافة رسالتك إلى قائمة الانتظار بدون الصورة.",
-    "audio_mode_on": "الوصف الصوتي مفعّل",
-    "audio_mode_off": "الوصف الصوتي معطّل",
     "lowDataBadge": {
       "label": "وضع توفير البيانات",
       "a11yLabel": "وضع توفير البيانات نشط. الردود الصوتية متوقفة مؤقتًا. يفتح إعدادات البيانات."
@@ -565,13 +560,6 @@
       "headerLabel": "جولة مرشدة",
       "suggestionsLabel": "اقتراحات الجولة",
       "suggestionHint": "إرسال هذا الاقتراح كرسالتك التالية"
-    },
-    "sottoVoce": {
-      "a11y_label": "وضع الهمس",
-      "a11y_hint_on": "الصوت مكتوم — انقر لإعادة التفعيل",
-      "a11y_hint_off": "اكتم الصوت في الأماكن الهادئة",
-      "announcement_on": "وضع الهمس مفعّل. تم كتم الردود الصوتية.",
-      "announcement_off": "وضع الهمس معطّل. عادت الردود الصوتية."
     },
     "resumption": {
       "title_with_artwork": "متابعة الحديث عن {{title}}",
@@ -596,6 +584,11 @@
       "cta_a11y_hint": "يفتح محادثة صوتية جديدة",
       "a11y_dismiss": "إخفاء اقتراح المتحف",
       "icon_a11y_label": "علامة الموقع"
+    },
+    "assistant_label": "مساعد ذكاء اصطناعي",
+    "menu": {
+      "open": "قائمة المحادثة",
+      "read_aloud": "القراءة بصوت عالٍ"
     }
   },
   "dailyLimit": {
@@ -1011,6 +1004,9 @@
     },
     "bottomSheet": {
       "dismiss": "إغلاق الورقة"
+    },
+    "chatMenu": {
+      "opened": "تم فتح قائمة المحادثة"
     }
   },
   "consent": {
@@ -1102,10 +1098,12 @@
     "visitSummary": "ملخص الزيارة",
     "artworksDiscussed": "الأعمال الفنية التي تمت مناقشتها",
     "roomsVisited": "القاعات التي تمت زيارتها",
-    "visitDuration": "مدة الزيارة",
-    "messages": "رسائل",
-    "expertiseLevel": "المستوى",
-    "noArtworks": "لم تتم مناقشة أي أعمال فنية"
+    "messages_zero": "{{count}} رسالة",
+    "messages_one": "رسالة واحدة",
+    "messages_two": "رسالتان",
+    "messages_few": "{{count}} رسائل",
+    "messages_many": "{{count}} رسالة",
+    "messages_other": "{{count}} رسالة"
   },
   "reviews": {
     "title": "التقييمات",

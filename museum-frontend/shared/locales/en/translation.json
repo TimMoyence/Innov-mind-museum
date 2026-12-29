@@ -9,9 +9,7 @@
       "aiNotice": "I'm an artificial intelligence. I can make mistakes.",
       "startButton": "Start",
       "audioGreeting": "Hello, you're interacting with the Musaium AI assistant. I can make mistakes. Let's begin.",
-      "badgeLabel": "AI",
-      "badgeA11y": "AI assistant — tap for disclosure details",
-      "modalTitle": "AI disclosure",
+      "modalTitle": "About the AI",
       "modalLearnMore": "Learn more",
       "modalClose": "Close",
       "audioPreparing": "Preparing audio greeting",
@@ -442,8 +440,7 @@
     "status": {
       "analyzing-image": "Looking at the artwork…",
       "searching-collection": "Searching the collection…",
-      "composing": "Composing the answer…",
-      "synthesizing-voice": "Preparing the voice…"
+      "composing": "Composing the answer…"
     },
     "fallback_title": "Art Session",
     "report_thanks_title": "Thank you",
@@ -542,8 +539,6 @@
     "tts_unavailable": "Audio unavailable",
     "sendFailed": "Failed to send",
     "offlineImageFailed": "The image could not be saved for offline sending. Your message was queued without the image.",
-    "audio_mode_on": "Audio description on",
-    "audio_mode_off": "Audio description off",
     "lowDataBadge": {
       "label": "Low-data mode",
       "a11yLabel": "Low-data mode active. Voice replies paused. Opens data settings."
@@ -561,13 +556,6 @@
       "headerLabel": "Guided walk",
       "suggestionsLabel": "Walk suggestions",
       "suggestionHint": "Sends this suggestion as your next prompt"
-    },
-    "sottoVoce": {
-      "a11y_label": "Sotto-voce mode",
-      "a11y_hint_on": "Audio muted — tap to re-enable",
-      "a11y_hint_off": "Mute audio for quiet spaces",
-      "announcement_on": "Sotto-voce on. Audio responses muted.",
-      "announcement_off": "Sotto-voce off. Audio responses resumed."
     },
     "resumption": {
       "title_with_artwork": "Continue about {{title}}",
@@ -592,6 +580,11 @@
       "cta_a11y_hint": "Opens a new voice conversation",
       "a11y_dismiss": "Dismiss museum suggestion",
       "icon_a11y_label": "Location marker"
+    },
+    "assistant_label": "AI assistant",
+    "menu": {
+      "open": "Conversation menu",
+      "read_aloud": "Read aloud"
     }
   },
   "dailyLimit": {
@@ -1007,6 +1000,9 @@
       "session_card": "{{title}}, {{museum}}, {{date}}, open visit",
       "session_card_no_date": "{{title}}, {{museum}}, open visit",
       "continue_hint": "Opens this past visit for reading"
+    },
+    "chatMenu": {
+      "opened": "Conversation menu opened"
     }
   },
   "consent": {
@@ -1099,10 +1095,8 @@
     "visitSummary": "Visit Summary",
     "artworksDiscussed": "Artworks Discussed",
     "roomsVisited": "Rooms Visited",
-    "visitDuration": "Visit Duration",
-    "messages": "messages",
-    "expertiseLevel": "Level",
-    "noArtworks": "No artworks discussed"
+    "messages_one": "{{count}} message",
+    "messages_other": "{{count}} messages"
   },
   "reviews": {
     "title": "Reviews",

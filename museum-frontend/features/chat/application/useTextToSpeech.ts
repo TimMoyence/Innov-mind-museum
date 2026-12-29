@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { createAudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import * as FileSystem from 'expo-file-system/legacy';
-import type { AudioPlayer } from 'expo-audio';
+import * as Speech from 'expo-speech';
 
 import { chatApi } from '@/features/chat/infrastructure/chatApi';
 import { getCurrentDataMode } from '@/shared/infrastructure/dataMode/currentDataMode';
+import { reportError } from '@/shared/observability/errorReporting';
+
+interface PhoneSpeech {
+  text: string;
+  language: string;
+}
 
 interface UseTextToSpeech {
   isPlaying: boolean;
@@ -13,7 +19,7 @@ interface UseTextToSpeech {
   activeMessageId: string | null;
   failedMessageId: string | null;
   skippedLowDataMessageId: string | null;
-  togglePlayback: (messageId: string) => Promise<void>;
+  togglePlayback: (messageId: string, phoneSpeech?: PhoneSpeech) => Promise<boolean>;
   stopPlayback: () => void;
 }
 
@@ -27,6 +33,31 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
 }
 
 const TTS_CACHE_DIR_NAME = 'tts';
+const LOAD_TIMEOUT_MS = 3_000;
+
+const playOnPhone = async (player: AudioPlayer, onEnd: () => void): Promise<boolean> => {
+  const isLoaded = new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => {
+      resolve(false);
+    }, LOAD_TIMEOUT_MS);
+    const start = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    if (player.isLoaded) start();
+    player.addListener('playbackStatusUpdate', (status) => {
+      if (status.isLoaded) start();
+      if (status.didJustFinish) onEnd();
+    });
+  });
+  player.play();
+  return isLoaded;
+};
+
+const forgetFile = (uri: string): void => {
+  if (uri.startsWith('data:')) return;
+  FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+};
 
 function getTtsCacheDir(): string | null {
   if (Platform.OS === 'web') return null;
@@ -72,120 +103,119 @@ export function useTextToSpeech(): UseTextToSpeech {
   const [failedMessageId, setFailedMessageId] = useState<string | null>(null);
   const [skippedLowDataMessageId, setSkippedLowDataMessageId] = useState<string | null>(null);
 
-  const nativePlayerRef = useRef<AudioPlayer | null>(null);
-  const webAudioRef = useRef<HTMLAudioElement | null>(null);
+  const requestRef = useRef(0);
+  const activeIdRef = useRef<string | null>(null);
+  const stopVoiceRef = useRef<(() => void) | null>(null);
 
-  const cleanup = useCallback(() => {
-    if (Platform.OS === 'web') {
-      if (webAudioRef.current) {
-        webAudioRef.current.pause();
-        webAudioRef.current = null;
-      }
-    } else if (nativePlayerRef.current) {
-      try {
-        nativePlayerRef.current.remove();
-      } catch {}
-      nativePlayerRef.current = null;
-    }
+  const stopPlayback = useCallback(() => {
+    requestRef.current += 1;
+    activeIdRef.current = null;
+    try {
+      stopVoiceRef.current?.();
+    } catch {}
+    stopVoiceRef.current = null;
     setIsPlaying(false);
     setIsLoading(false);
     setActiveMessageId(null);
   }, []);
 
-  const stopPlayback = useCallback(() => {
-    cleanup();
-  }, [cleanup]);
-
   const togglePlayback = useCallback(
-    async (messageId: string) => {
-      if (activeMessageId === messageId) {
-        stopPlayback();
-        return;
-      }
+    async (messageId: string, phoneSpeech?: PhoneSpeech): Promise<boolean> => {
+      const isActive = activeIdRef.current === messageId;
+      stopPlayback();
+      if (isActive) return true;
 
-      cleanup();
       setFailedMessageId(null);
       setSkippedLowDataMessageId(null);
-
-      setIsLoading(true);
+      activeIdRef.current = messageId;
       setActiveMessageId(messageId);
 
-      try {
-        const cachedUri = await getCachedTtsUri(messageId);
+      const request = requestRef.current;
+      const isReplaced = () => request !== requestRef.current;
+      const finish = () => {
+        if (!isReplaced()) stopPlayback();
+      };
+      let hasFailed = false;
+      const fail = () => {
+        if (hasFailed) return false;
+        if (isReplaced()) return true;
+        hasFailed = true;
+        stopPlayback();
+        setFailedMessageId(messageId);
+        return false;
+      };
 
-        let uri: string;
-        if (cachedUri) {
-          uri = cachedUri;
-        } else {
+      try {
+        if (phoneSpeech) {
+          stopVoiceRef.current = () => {
+            Speech.stop().catch((error: unknown) => {
+              reportError(error, { component: 'useTextToSpeech', action: 'stop' });
+            });
+          };
+          setIsPlaying(true);
+          Speech.speak(phoneSpeech.text, {
+            language: phoneSpeech.language,
+            onDone: finish,
+            onError: () => {
+              fail();
+            },
+          });
+          return true;
+        }
+
+        setIsLoading(true);
+        let uri = await getCachedTtsUri(messageId);
+        if (isReplaced()) return true;
+        if (!uri) {
           if (getCurrentDataMode() === 'low') {
-            cleanup();
+            stopPlayback();
             setSkippedLowDataMessageId(messageId);
-            return;
+            return false;
           }
           const audioBuffer = await chatApi.synthesizeSpeech(messageId);
-
+          if (isReplaced()) return true;
           if (!audioBuffer) {
-            cleanup();
-            return;
+            stopPlayback();
+            return false;
           }
-
           const base64 = arrayBufferToBase64(audioBuffer);
-
-          const cachePath = await writeTtsCache(messageId, base64);
-          uri = cachePath ?? `data:audio/mpeg;base64,${base64}`;
+          uri = (await writeTtsCache(messageId, base64)) ?? `data:audio/mpeg;base64,${base64}`;
+          if (isReplaced()) return true;
         }
 
         if (Platform.OS === 'web') {
-          const audioElement = new window.Audio(uri);
-          webAudioRef.current = audioElement;
-
-          audioElement.onended = () => {
-            setIsPlaying(false);
-            setActiveMessageId(null);
-            webAudioRef.current = null;
-          };
-          audioElement.onerror = () => {
-            setIsPlaying(false);
-            setActiveMessageId(null);
-            webAudioRef.current = null;
-          };
-
           setIsLoading(false);
           setIsPlaying(true);
+          const audioElement = new window.Audio(uri);
+          stopVoiceRef.current = () => {
+            audioElement.pause();
+          };
+          audioElement.onended = finish;
+          audioElement.onerror = fail;
           await audioElement.play();
-          return;
+          return true;
         }
-
         const player = createAudioPlayer({ uri });
-        nativePlayerRef.current = player;
-
+        stopVoiceRef.current = () => {
+          player.remove();
+        };
+        const isLoaded = await playOnPhone(player, finish);
+        if (isReplaced()) return true;
+        if (!isLoaded) {
+          forgetFile(uri);
+          return fail();
+        }
         setIsLoading(false);
         setIsPlaying(true);
-
-        player.addListener('playbackStatusUpdate', (status) => {
-          if (status.didJustFinish) {
-            setIsPlaying(false);
-            setActiveMessageId(null);
-            player.remove();
-            nativePlayerRef.current = null;
-          }
-        });
-
-        player.play();
+        return true;
       } catch {
-        const failedId = messageId;
-        cleanup();
-        setFailedMessageId(failedId);
+        return fail();
       }
     },
-    [activeMessageId, stopPlayback, cleanup],
+    [stopPlayback],
   );
 
-  useEffect(() => {
-    return () => {
-      cleanup();
-    };
-  }, [cleanup]);
+  useEffect(() => stopPlayback, [stopPlayback]);
 
   return {
     isPlaying,

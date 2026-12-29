@@ -29,10 +29,6 @@ import { useStreamingState } from './useStreamingState';
 import { useOfflineSync } from './useOfflineSync';
 import { useSessionLoader } from './useSessionLoader';
 
-import * as Speech from 'expo-speech';
-
-import { reportError } from '@/shared/observability/errorReporting';
-
 export type { ChatUiMessage, ChatUiMessageMetadata };
 
 export const useChatSession = (sessionId: string) => {
@@ -71,7 +67,7 @@ export const useChatSession = (sessionId: string) => {
   const imageFallbackLabel = t('chat.optimistic.image_placeholder');
   const audioFallbackLabel = t('chat.optimistic.voice_placeholder');
 
-  useOfflineSync({
+  const deliveredId = useOfflineSync({
     sessionId,
     isConnected,
     isSending,
@@ -93,28 +89,6 @@ export const useChatSession = (sessionId: string) => {
     if (messages.length === 0) return;
     storeUpdateMessages(sessionId, messages);
   }, [messages, sessionId, storeUpdateMessages]);
-
-  const autoPlayedImageDescIdsRef = useRef<Set<string>>(new Set());
-  useEffect(() => {
-    if (!audioDescriptionMode) return;
-    if (isStreamingRef.current) return;
-    const last = messages[messages.length - 1];
-    if (last?.role !== 'assistant') return;
-    const desc = last.metadata?.imageDescription;
-    if (!desc || autoPlayedImageDescIdsRef.current.has(last.id)) return;
-    if (last.text.trim()) return;
-    autoPlayedImageDescIdsRef.current.add(last.id);
-    try {
-      Speech.speak(desc, { language: locale });
-    } catch (error) {
-      reportError(error, { component: 'useChatSession', action: 'image_description_speak' });
-    }
-    return () => {
-      void Speech.stop().catch((error: unknown) => {
-        reportError(error, { component: 'useChatSession', action: 'image_description_stop' });
-      });
-    };
-  }, [messages, audioDescriptionMode, locale]);
 
   const runWithSending = useCallback(async (fn: () => Promise<boolean>): Promise<boolean> => {
     setIsSending(true);
@@ -266,6 +240,7 @@ export const useChatSession = (sessionId: string) => {
     isSending,
     isStreaming,
     hasQueuedMessage,
+    deliveredId,
     isOffline,
     pendingCount,
     error,

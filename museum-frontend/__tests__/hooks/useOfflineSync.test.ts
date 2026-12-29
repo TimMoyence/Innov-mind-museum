@@ -2,7 +2,11 @@ import { renderHook, waitFor } from '@testing-library/react-native';
 
 import { useOfflineSync } from '@/features/chat/application/useOfflineSync';
 import type { ChatUiMessage } from '@/features/chat/application/chatSessionLogic.pure';
-import { makeChatUiMessage, makeGetSessionResponse } from '@/__tests__/helpers/factories';
+import {
+  makeChatUiMessage,
+  makeGetSessionResponse,
+  makeQueuedMessage,
+} from '@/__tests__/helpers/factories';
 
 const mockPostMessage = jest.fn<Promise<unknown>, [unknown]>();
 const mockGetSession = jest.fn();
@@ -22,10 +26,6 @@ interface QueueItem {
   imageUri?: string;
 }
 
-interface PeekedItem extends QueueItem {
-  id: string;
-}
-
 const passthroughRetry = <T>(op: () => Promise<T>): Promise<T> => op();
 
 const makeDefaultParams = (overrides?: {
@@ -34,10 +34,9 @@ const makeDefaultParams = (overrides?: {
   setMessages?: React.Dispatch<React.SetStateAction<ChatUiMessage[]>>;
   isRetryable?: (error: unknown) => boolean;
 }) => {
-  const queue: PeekedItem[] = (overrides?.peekQueue ?? []).map((item, index) => ({
-    id: `queued-${String(index)}`,
-    ...item,
-  }));
+  const queue = (overrides?.peekQueue ?? []).map((item, index) =>
+    makeQueuedMessage({ id: `queued-${String(index)}`, text: undefined, ...item }),
+  );
   let queueIndex = 0;
 
   const peek = jest.fn(() => (queueIndex < queue.length ? queue[queueIndex] : undefined));

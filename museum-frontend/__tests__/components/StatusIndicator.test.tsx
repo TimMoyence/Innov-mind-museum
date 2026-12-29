@@ -11,7 +11,6 @@ const EXPECTED_PHASES: readonly ChatPipelinePhase[] = [
   'analyzing-image',
   'searching-collection',
   'composing',
-  'synthesizing-voice',
   'done',
 ];
 
@@ -19,7 +18,6 @@ const DISPLAYABLE_PHASES: readonly Exclude<ChatPipelinePhase, 'done'>[] = [
   'analyzing-image',
   'searching-collection',
   'composing',
-  'synthesizing-voice',
 ];
 
 const SHIPPED_LOCALES = ['ar', 'de', 'en', 'es', 'fr', 'it', 'ja', 'zh'] as const;
@@ -28,7 +26,6 @@ const STATUS_KEYS = [
   'chat.status.analyzing-image',
   'chat.status.searching-collection',
   'chat.status.composing',
-  'chat.status.synthesizing-voice',
 ] as const;
 
 const MAX_STATUS_LEN = 35;

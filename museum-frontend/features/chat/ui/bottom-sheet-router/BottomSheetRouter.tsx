@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Keyboard } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -57,6 +57,7 @@ export const BottomSheetRouter = ({ onRouteClose }: BottomSheetRouterProps) => {
     if (state.kind === 'opening' || state.kind === 'open') {
       if (announcedRouteRef.current !== state.route) {
         announcedRouteRef.current = state.route;
+        Keyboard.dismiss();
         const definition = ROUTES[state.route];
         const announceKey = definition?.a11yAnnounceKey;
         if (announceKey) {

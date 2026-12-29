@@ -20,7 +20,13 @@ describe('AnswerImage', () => {
 
 describe('AnswerText', () => {
   const answer = (isArriving: boolean, onRevealed: (id: string) => void) => (
-    <AnswerText messageId="a" text="1822." isArriving={isArriving} onRevealed={onRevealed} />
+    <AnswerText
+      messageId="a"
+      text="1822."
+      isArriving={isArriving}
+      isReadAloud={false}
+      onRevealed={onRevealed}
+    />
   );
 
   beforeEach(() => {

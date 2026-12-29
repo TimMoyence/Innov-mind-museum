@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space, radius, fontSize } from '@/shared/ui/tokens';
+import { semantic, space, fontSize } from '@/shared/ui/tokens';
 
 interface AiDisclosureSheetContentProps {
   close: () => void;
@@ -15,54 +15,46 @@ export const AiDisclosureSheetContent = ({ close, onLearnMore }: AiDisclosureShe
   const { theme } = useTheme();
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.modalOverlay }]}>
-      <View style={[styles.card, { backgroundColor: theme.cardBackground }]}>
-        <View style={styles.headerRow}>
-          <Text style={[styles.title, { color: theme.textPrimary }]} accessibilityRole="header">
-            {t('voice.disclosure.modalTitle')}
-          </Text>
-          <Pressable
-            onPress={close}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={t('voice.disclosure.modalClose')}
-          >
-            <Ionicons name="close" size={22} color={theme.textPrimary} />
-          </Pressable>
-        </View>
-
-        <ScrollView contentContainerStyle={styles.bodyContent}>
-          <Text style={[styles.body, { color: theme.textSecondary }]}>
-            {t('voice.disclosure.aiNotice')}
-          </Text>
-          {onLearnMore ? (
-            <Pressable
-              onPress={onLearnMore}
-              accessibilityRole="link"
-              accessibilityLabel={t('voice.disclosure.modalLearnMore')}
-            >
-              <Text style={[styles.link, { color: theme.primary }]}>
-                {t('voice.disclosure.modalLearnMore')}
-              </Text>
-            </Pressable>
-          ) : null}
-        </ScrollView>
+    <View style={styles.card}>
+      <View style={styles.headerRow}>
+        <Text style={[styles.title, { color: theme.textPrimary }]} accessibilityRole="header">
+          {t('voice.disclosure.modalTitle')}
+        </Text>
+        <Pressable
+          onPress={close}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t('voice.disclosure.modalClose')}
+        >
+          <Ionicons name="close" size={22} color={theme.textPrimary} />
+        </Pressable>
       </View>
+
+      <ScrollView contentContainerStyle={styles.bodyContent}>
+        <Text style={[styles.body, { color: theme.textSecondary }]}>
+          {t('voice.disclosure.aiNotice')}
+        </Text>
+        {onLearnMore ? (
+          <Pressable
+            onPress={onLearnMore}
+            accessibilityRole="link"
+            accessibilityLabel={t('voice.disclosure.modalLearnMore')}
+          >
+            <Text style={[styles.link, { color: theme.primary }]}>
+              {t('voice.disclosure.modalLearnMore')}
+            </Text>
+          </Pressable>
+        ) : null}
+      </ScrollView>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: semantic.screen.paddingXL,
-  },
   card: {
-    borderRadius: radius.lg,
-    padding: semantic.card.padding,
+    flexShrink: 1,
+    padding: semantic.modal.padding,
     gap: semantic.form.gapLarge,
-    maxHeight: '70%',
   },
   headerRow: {
     flexDirection: 'row',

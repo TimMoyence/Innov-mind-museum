@@ -80,10 +80,6 @@ jest.mock('@/features/chat/application/useTextToSpeech', () => ({
   }),
 }));
 
-jest.mock('@/features/chat/application/useAutoTts', () => ({
-  useAutoTts: () => ({ stopAutoPlay: jest.fn(), loading: false }),
-}));
-
 jest.mock('@/features/chat/hooks/useVoiceDisclosure', () => ({
   useVoiceDisclosure: () => ({
     shouldShowDisclosure: false,

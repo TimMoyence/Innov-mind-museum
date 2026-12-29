@@ -4,6 +4,7 @@ import type { AccessibilityRole, LayoutChangeEvent, PanResponderInstance } from 
 import { Animated, PanResponder, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { forceOpaque } from '@/shared/ui/colorUtils';
 import { useHardwareBack } from '@/shared/ui/hooks/useHardwareBack';
 import { useReducedMotion } from '@/shared/ui/hooks/useReducedMotion';
 import { useTheme } from '@/shared/ui/ThemeContext';
@@ -38,6 +39,7 @@ export const BottomSheetContainer = ({
   children,
 }: BottomSheetContainerProps) => {
   const { theme } = useTheme();
+  const backgroundColor = forceOpaque(theme.cardBackground);
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const opacity = useMemo(() => new Animated.Value(0), []);
@@ -148,29 +150,23 @@ export const BottomSheetContainer = ({
 
   const presentationStyle = useMemo(() => {
     if (presentation === 'fullscreen') {
-      return [styles.fullscreen, { backgroundColor: theme.cardBackground }];
+      return [styles.fullscreen, { backgroundColor }];
     }
     if (presentation === 'card') {
       return [styles.cardWrap];
     }
     return [styles.sheetWrap];
-  }, [presentation, theme.cardBackground]);
+  }, [presentation, backgroundColor]);
 
   const innerStyle = useMemo(() => {
     if (presentation === 'card') {
-      return [
-        styles.card,
-        { backgroundColor: theme.cardBackground, borderColor: theme.cardBorder },
-      ];
+      return [styles.card, { backgroundColor, borderColor: theme.cardBorder }];
     }
     if (presentation === 'sheet') {
-      return [
-        styles.sheet,
-        { backgroundColor: theme.cardBackground, borderColor: theme.cardBorder },
-      ];
+      return [styles.sheet, { backgroundColor, borderColor: theme.cardBorder }];
     }
     return [styles.fullscreenInner];
-  }, [presentation, theme.cardBackground, theme.cardBorder]);
+  }, [presentation, backgroundColor, theme.cardBorder]);
 
   const dialogRole = 'dialog' as AccessibilityRole;
 
@@ -227,6 +223,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 520,
+    maxHeight: '100%',
     borderRadius: 24,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',

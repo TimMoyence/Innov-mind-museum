@@ -8,6 +8,7 @@ import {
   decideMarkdownLinkAction,
   type CitationSource,
 } from '@/features/chat/application/chatSessionLogic.pure';
+import { forceOpaque } from '@/shared/ui/colorUtils';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { fontSize, semantic, space } from '@/shared/ui/tokens';
 
@@ -77,7 +78,7 @@ export const SourceCitation = memo(function SourceCitation({
           edges={['bottom']}
           style={[
             styles.sheet,
-            { backgroundColor: theme.cardBackground, borderColor: theme.cardBorder },
+            { backgroundColor: forceOpaque(theme.cardBackground), borderColor: theme.cardBorder },
           ]}
         >
           <View style={[styles.handle, { backgroundColor: theme.separator }]} />

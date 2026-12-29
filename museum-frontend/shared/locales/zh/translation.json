@@ -9,9 +9,7 @@
       "aiNotice": "我是人工智能，可能会出错。",
       "startButton": "开始",
       "audioGreeting": "您好，您正在与 Musaium AI 助手交互。我可能会出错。让我们开始吧。",
-      "badgeLabel": "AI",
-      "badgeA11y": "AI 助手 — 轻触查看披露详情",
-      "modalTitle": "AI 披露",
+      "modalTitle": "关于 AI",
       "modalLearnMore": "了解更多",
       "modalClose": "关闭",
       "audioPreparing": "正在准备语音问候",
@@ -442,8 +440,7 @@
     "status": {
       "analyzing-image": "正在查看作品…",
       "searching-collection": "正在搜索藏品…",
-      "composing": "正在撰写回答…",
-      "synthesizing-voice": "正在准备语音…"
+      "composing": "正在撰写回答…"
     },
     "fallback_title": "艺术会话",
     "report_thanks_title": "感谢您",
@@ -541,8 +538,6 @@
     "tts_unavailable": "语音不可用",
     "sendFailed": "发送失败",
     "offlineImageFailed": "无法保存图片以供离线发送。您的消息已在没有图片的情况下排队。",
-    "audio_mode_on": "音频描述已开启",
-    "audio_mode_off": "音频描述已关闭",
     "lowDataBadge": {
       "label": "省流量模式",
       "a11yLabel": "省流量模式已开启。语音回复已暂停。打开数据设置。"
@@ -560,13 +555,6 @@
       "headerLabel": "导览游",
       "suggestionsLabel": "导览建议",
       "suggestionHint": "将该建议作为您的下一条消息发送"
-    },
-    "sottoVoce": {
-      "a11y_label": "轻声模式",
-      "a11y_hint_on": "音频已静音 — 点按重新启用",
-      "a11y_hint_off": "在安静场所静音音频",
-      "announcement_on": "轻声模式已开启。音频响应已静音。",
-      "announcement_off": "轻声模式已关闭。音频响应已恢复。"
     },
     "resumption": {
       "title_with_artwork": "继续了解 {{title}}",
@@ -591,6 +579,11 @@
       "cta_a11y_hint": "打开新的语音对话",
       "a11y_dismiss": "关闭博物馆建议",
       "icon_a11y_label": "位置标记"
+    },
+    "assistant_label": "AI 助手",
+    "menu": {
+      "open": "对话菜单",
+      "read_aloud": "朗读回复"
     }
   },
   "dailyLimit": {
@@ -1006,6 +999,9 @@
     },
     "bottomSheet": {
       "dismiss": "关闭面板"
+    },
+    "chatMenu": {
+      "opened": "对话菜单已打开"
     }
   },
   "consent": {
@@ -1097,10 +1093,7 @@
     "visitSummary": "访问摘要",
     "artworksDiscussed": "讨论的作品",
     "roomsVisited": "参观的展厅",
-    "visitDuration": "参观时长",
-    "messages": "条消息",
-    "expertiseLevel": "等级",
-    "noArtworks": "未讨论任何作品"
+    "messages_other": "{{count}} 条消息"
   },
   "reviews": {
     "title": "评价",

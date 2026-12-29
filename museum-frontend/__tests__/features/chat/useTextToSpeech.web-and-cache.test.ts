@@ -15,6 +15,7 @@ const mockPlayerPlay = jest.fn();
 const mockPlayerRemove = jest.fn();
 const mockPlayerAddListener = jest.fn();
 const mockCreateAudioPlayer = jest.fn().mockReturnValue({
+  isLoaded: true,
   play: mockPlayerPlay,
   remove: mockPlayerRemove,
   addListener: mockPlayerAddListener,
@@ -66,6 +67,7 @@ const setPlatform = (os: 'ios' | 'android' | 'web') => {
 };
 
 interface AudioStub {
+  isLoaded: true;
   play: jest.Mock;
   pause: jest.Mock;
   onended: (() => void) | null;
@@ -76,6 +78,7 @@ const installWindowAudio = () => {
   const created: AudioStub[] = [];
   const ctor = jest.fn().mockImplementation((_uri: string) => {
     const inst: AudioStub = {
+      isLoaded: true,
       play: jest.fn().mockResolvedValue(undefined),
       pause: jest.fn(),
       onended: null,
@@ -212,6 +215,7 @@ describe('useTextToSpeech — native FS cache', () => {
     fsState.written = {};
     setPlatform('ios');
     mockCreateAudioPlayer.mockReturnValue({
+      isLoaded: true,
       play: mockPlayerPlay,
       remove: mockPlayerRemove,
       addListener: mockPlayerAddListener,
