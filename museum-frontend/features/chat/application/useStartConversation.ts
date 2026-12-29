@@ -25,7 +25,6 @@ interface StartConversationOptions {
   museumName?: string;
   museumAddress?: string;
   coordinates?: { lat: number; lng: number };
-  initialPrompt?: string;
   autoDetectMuseum?: boolean;
 }
 
@@ -129,9 +128,6 @@ export const useStartConversation = (): UseStartConversationReturn => {
         const response = await chatApi.createSession(payload);
         const query: string[] = [];
         if (intent !== 'default') query.push(`intent=${intent}`);
-        if (options?.initialPrompt) {
-          query.push(`initialPrompt=${encodeURIComponent(options.initialPrompt)}`);
-        }
         const suffix = query.length ? `?${query.join('&')}` : '';
         router.push(`/(stack)/chat/${response.session.id}${suffix}`);
       } catch (createError) {

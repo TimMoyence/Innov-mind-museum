@@ -40,13 +40,11 @@ jest.mock('@/features/chat/application/useChatSession', () => ({
 
 jest.mock('@/features/chat/application/useAudioRecorder', () => ({
   useAudioRecorder: () => ({
-    isRecording: false,
-    recordedAudioUri: null,
-    recordedAudioBlob: null,
-    isPlayingAudio: false,
-    toggleRecording: jest.fn(),
-    playRecordedAudio: jest.fn(),
-    clearRecordedAudio: jest.fn(),
+    phase: 'idle',
+    readStatus: jest.fn(),
+    startRecording: jest.fn(async () => {}),
+    finishRecording: jest.fn(),
+    cancelRecording: jest.fn(),
   }),
 }));
 
@@ -56,6 +54,7 @@ jest.mock('@/features/chat/application/useImagePicker', () => ({
     onPickImage: jest.fn(),
     onTakePicture: jest.fn(),
     clearSelectedImage: jest.fn(),
+    setSelectedImage: jest.fn(),
   }),
 }));
 

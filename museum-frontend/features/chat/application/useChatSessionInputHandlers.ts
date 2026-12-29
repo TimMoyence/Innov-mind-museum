@@ -1,26 +1,16 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 import { router } from 'expo-router';
 
 import { chatApi } from '@/features/chat/infrastructure/chatApi';
 import type { useChatSession } from './useChatSession';
 
-interface SendArgs {
-  text?: string;
-  imageUri?: string;
-  audioUri?: string;
-  audioBlob?: Blob;
-}
-
 interface ChatSessionInputHandlersParams {
   sessionId: string;
   isEmpty: boolean;
   navigationCanGoBack: () => boolean;
   selectedImage: string | null;
-  recordedAudioUri: string | null;
-  recordedAudioBlob: Blob | null;
-  clearSelectedImage: () => void;
-  clearRecordedAudio: () => void;
+  setSelectedImage: (uri: string | null) => void;
   sendMessage: ReturnType<typeof useChatSession>['sendMessage'];
 }
 
@@ -28,8 +18,8 @@ interface ChatSessionInputHandlers {
   text: string;
   setText: (value: string) => void;
   isClosing: boolean;
-  clearMedia: () => void;
-  onSend: (overrideText?: string) => Promise<void>;
+  onSend: () => Promise<void>;
+  sendOrKeep: (text: string, imageUri?: string | null) => Promise<void>;
   sendFollowUp: (followUp: string) => void;
   onClose: () => Promise<void>;
 }
@@ -40,36 +30,35 @@ export const useChatSessionInputHandlers = (
   const [text, setText] = useState('');
   const [isClosing, setIsClosing] = useState(false);
 
-  const clearMedia = useCallback(() => {
-    params.clearSelectedImage();
-    params.clearRecordedAudio();
-  }, [params]);
+  const { selectedImage, setSelectedImage, sendMessage } = params;
+  const draftRef = useRef('');
+  useEffect(() => {
+    draftRef.current = text.trim() || (selectedImage ?? '');
+  }, [text, selectedImage]);
 
-  const onSend = useCallback(
-    async (overrideText?: string) => {
-      Keyboard.dismiss();
-      const nextText = (overrideText ?? text).trim();
-      if (!nextText && !params.selectedImage && !params.recordedAudioUri) return;
-
-      const currentText = nextText;
-      const currentImage = params.selectedImage;
-      const currentAudioUri = params.recordedAudioUri;
-      const currentAudioBlob = params.recordedAudioBlob;
-      setText('');
-      clearMedia();
-
-      const sent = await params.sendMessage({
-        text: currentText || undefined,
-        imageUri: currentImage ?? undefined,
-        audioUri: currentAudioUri ?? undefined,
-        audioBlob: currentAudioBlob ?? undefined,
-      } satisfies SendArgs);
-      if (!sent) {
-        setText(currentText);
-      }
+  const sendOrKeep = useCallback(
+    async (nextText: string, imageUri: string | null = null) => {
+      const sent = await sendMessage({
+        text: nextText || undefined,
+        imageUri: imageUri ?? undefined,
+      });
+      if (sent || draftRef.current) return;
+      setText(nextText);
+      setSelectedImage(imageUri);
     },
-    [text, params, clearMedia],
+    [sendMessage, setSelectedImage],
   );
+
+  const onSend = useCallback(async () => {
+    Keyboard.dismiss();
+    const currentText = text.trim();
+    if (!currentText && !selectedImage) return;
+
+    setText('');
+    setSelectedImage(null);
+    draftRef.current = '';
+    await sendOrKeep(currentText, selectedImage);
+  }, [text, selectedImage, setSelectedImage, sendOrKeep]);
 
   const isFollowUpLeavingRef = useRef(false);
   const sendFollowUp = useCallback(
@@ -103,8 +92,8 @@ export const useChatSessionInputHandlers = (
     text,
     setText,
     isClosing,
-    clearMedia,
     onSend,
+    sendOrKeep,
     sendFollowUp,
     onClose,
   };

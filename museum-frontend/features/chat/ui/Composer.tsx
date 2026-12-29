@@ -1,11 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 
 import { ChatInput } from '@/features/chat/ui/ChatInput';
+import { RoundButton } from '@/features/chat/ui/RoundButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, radius, space } from '@/shared/ui/tokens';
+import { semantic, space } from '@/shared/ui/tokens';
 
 interface ComposerProps {
   readonly text: string;
@@ -13,11 +14,10 @@ interface ComposerProps {
   readonly onSend: () => void;
   readonly isSending: boolean;
   readonly disabled?: boolean;
+  readonly isMicDisabled?: boolean;
   readonly imageUri?: string | null;
   readonly onClearImage?: () => void;
-  readonly recordedAudioUri: string | null;
-  readonly isRecording: boolean;
-  readonly toggleRecording: () => Promise<void> | void;
+  readonly onSpeak: () => void;
   readonly onOpenAttachments: () => void;
 }
 
@@ -27,118 +27,72 @@ export const Composer = React.memo(function Composer({
   onSend,
   isSending,
   disabled = false,
+  isMicDisabled = disabled,
   imageUri,
   onClearImage,
-  recordedAudioUri,
-  isRecording,
-  toggleRecording,
+  onSpeak,
   onOpenAttachments,
 }: ComposerProps) {
   const { theme } = useTheme();
   const { t } = useTranslation();
-  const hasAudio = recordedAudioUri !== null;
 
   return (
-    <View style={styles.row}>
-      <View style={styles.leadingColumn}>
-        <Pressable
-          testID="composer-mic-button"
-          onPress={() => void toggleRecording()}
-          accessibilityRole="button"
-          accessibilityLabel={
-            isRecording ? t('chat.composer.a11y.mic_recording') : t('chat.composer.a11y.mic')
-          }
-          accessibilityState={{ busy: isRecording }}
-          style={[
-            styles.iconButton,
-            {
-              backgroundColor: isRecording ? theme.error : theme.surface,
-              borderColor: theme.cardBorder,
-            },
-          ]}
-          hitSlop={6}
-        >
-          <Ionicons
-            name={isRecording ? 'stop-circle-outline' : 'mic-outline'}
-            size={22}
-            color={isRecording ? theme.primaryContrast : theme.textPrimary}
-          />
-        </Pressable>
-        <Pressable
-          testID="composer-attach-button"
-          onPress={onOpenAttachments}
-          accessibilityRole="button"
-          accessibilityLabel={t('chat.composer.a11y.open_attachments')}
-          accessibilityHint={t('chat.composer.a11y.open_attachments_hint')}
-          style={[
-            styles.iconButton,
-            { backgroundColor: theme.surface, borderColor: theme.cardBorder },
-          ]}
-          hitSlop={6}
-        >
-          <Ionicons name="add-circle-outline" size={22} color={theme.textPrimary} />
-        </Pressable>
-      </View>
-
-      <View style={styles.inputWrap}>
-        <ChatInput
-          value={text}
-          onChangeText={onChangeText}
-          onSend={onSend}
-          isSending={isSending}
-          disabled={disabled}
-          imageUri={imageUri}
-          onClearImage={onClearImage}
+    <View
+      style={[
+        styles.bar,
+        { backgroundColor: theme.inputBackground, borderColor: theme.inputBorder },
+      ]}
+    >
+      <RoundButton
+        testID="composer-attach-button"
+        icon="add"
+        label={t('chat.composer.a11y.open_attachments')}
+        hint={t('chat.composer.a11y.open_attachments_hint')}
+        onPress={onOpenAttachments}
+        isDisabled={disabled}
+      />
+      <ChatInput
+        value={text}
+        onChangeText={onChangeText}
+        disabled={disabled}
+        imageUri={imageUri}
+        onClearImage={onClearImage}
+      />
+      {text.trim() || imageUri ? (
+        <RoundButton
+          testID="send-button"
+          icon="arrow-up"
+          label={t('a11y.chat.send')}
+          hint={t('a11y.chat.send_hint')}
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onSend();
+          }}
+          isDisabled={isSending || disabled}
+          isMain
         />
-      </View>
-
-      {hasAudio ? (
-        <Pressable
-          testID="composer-audio-pill"
-          onPress={onOpenAttachments}
-          accessibilityRole="button"
-          accessibilityLabel={t('chat.composer.a11y.audio_pill')}
-          style={[styles.audioPill, { backgroundColor: theme.primary }]}
-          hitSlop={6}
-        >
-          <Ionicons name="musical-notes" size={14} color={theme.primaryContrast} />
-        </Pressable>
-      ) : null}
+      ) : (
+        <RoundButton
+          testID="composer-mic-button"
+          icon="mic"
+          label={t('chat.composer.a11y.mic')}
+          onPress={onSpeak}
+          isDisabled={isSending || isMicDisabled}
+          isMain
+        />
+      )}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  row: {
+  bar: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: semantic.chat.gap,
+    gap: space['1.5'],
     marginTop: semantic.screen.gapSmall,
-  },
-  leadingColumn: {
-    flexDirection: 'column',
-    gap: semantic.chat.gap,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  inputWrap: {
-    flex: 1,
-  },
-  iconButton: {
-    width: semantic.media.sendButtonSize,
-    height: semantic.media.sendButtonSize,
-    borderRadius: radius.full,
+    padding: space['1.5'],
+    borderRadius: 30,
     borderWidth: semantic.input.borderWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  audioPill: {
-    minWidth: 32,
-    height: 32,
-    borderRadius: radius.full,
-    paddingHorizontal: space['2'],
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
   },
 });

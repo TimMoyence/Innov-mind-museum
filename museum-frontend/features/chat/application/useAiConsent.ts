@@ -8,22 +8,31 @@ import type { ThirdPartyAiScope } from '@/features/chat/domain/consentScopes';
 export { clearConsentAcceptedFlag } from '@/features/chat/infrastructure/consentStorageService';
 
 export const useAiConsent = () => {
-  const [showAiConsent, setShowAiConsent] = useState(false);
+  const [showAiConsent, setIsConsentShown] = useState(false);
   const [consentResolved, setConsentResolved] = useState(false);
 
-  useEffect(() => {
+  const setShowAiConsent = useCallback((isShown: boolean) => {
+    setIsConsentShown(isShown);
+    if (!isShown) setConsentResolved(false);
+  }, []);
+
+  const recheckConsent = useCallback(() => {
     consentStorageService
       .readAccepted()
       .then((v) => {
-        if (v !== 'true') setShowAiConsent(true);
+        if (v !== 'true') setIsConsentShown(true);
       })
       .catch(() => {
-        setShowAiConsent(true);
+        setIsConsentShown(true);
       })
       .finally(() => {
         setConsentResolved(true);
       });
   }, []);
+
+  useEffect(() => {
+    recheckConsent();
+  }, [recheckConsent]);
 
   const acceptAiConsent = useCallback(async (grantedScopes?: readonly ThirdPartyAiScope[]) => {
     if (grantedScopes && grantedScopes.length > 0) {
@@ -38,18 +47,7 @@ export const useAiConsent = () => {
       }
     }
     await consentStorageService.setAccepted();
-    setShowAiConsent(false);
-  }, []);
-
-  const recheckConsent = useCallback(() => {
-    consentStorageService
-      .readAccepted()
-      .then((v) => {
-        if (v !== 'true') setShowAiConsent(true);
-      })
-      .catch(() => {
-        setShowAiConsent(true);
-      });
+    setIsConsentShown(false);
   }, []);
 
   return {

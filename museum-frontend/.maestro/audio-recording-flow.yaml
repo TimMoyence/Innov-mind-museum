@@ -17,12 +17,17 @@ appId: com.musaium.mobile.preview
     optional: true
 - waitForAnimationToEnd
 
+- extendedWaitUntil:
+    visible:
+      id: 'voice-capture-cancel'
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: 'voice-capture-send'
+      enabled: true
+    timeout: 15000
 - tapOn:
-    id: 'composer-mic-button'
-- waitForAnimationToEnd
-
-- tapOn:
-    id: 'send-button'
+    id: 'voice-capture-send'
 - waitForAnimationToEnd:
     timeout: 30000
 

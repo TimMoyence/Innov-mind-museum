@@ -42,6 +42,11 @@ export interface ChatUiMessageMetadata {
   sources?: CitationSource[];
 }
 
+export interface VoiceClip {
+  audioUri?: string;
+  audioBlob?: Blob;
+}
+
 export interface ChatUiMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
@@ -56,6 +61,7 @@ export interface ChatUiMessage {
   transcription?: { text: string } | null;
   sendFailed?: boolean;
   hasFallbackText?: boolean;
+  voice?: VoiceClip;
   cached?: boolean;
   suggestions?: string[];
 }

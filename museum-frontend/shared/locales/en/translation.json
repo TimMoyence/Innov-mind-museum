@@ -460,15 +460,9 @@
     "link_confirm_title": "Open link?",
     "link_confirm_body": "This link will take you to {{host}}. Continue?",
     "link_confirm_open": "Open",
-    "recording_hint": "Recording voice input...",
+    "voice_listening": "I'm listening",
     "voice_ready": "Voice message ready",
-    "playing": "Playing...",
-    "play": "Play",
-    "clear": "Clear",
-    "gallery": "Gallery",
     "lens": "Camera",
-    "stop_audio": "Stop Audio",
-    "audio": "Audio",
     "image_sent": "[Image sent]",
     "share_footer": "Shared via Musaium — Your museum companion\nhttps://musaium.com",
     "share_response": "Share",
@@ -484,20 +478,15 @@
     "composer": {
       "a11y": {
         "open_attachments": "Open attachments",
-        "open_attachments_hint": "Camera, gallery, audio options",
-        "mic": "Voice message",
-        "mic_recording": "Stop voice recording",
-        "audio_pill": "Voice message ready, tap to review"
+        "open_attachments_hint": "Photo, gallery, scan, compare",
+        "mic": "Voice message"
       }
     },
     "attachmentPicker": {
-      "title": "Attach to message",
-      "camera": "Take a photo",
-      "gallery": "Pick from gallery",
-      "record_audio": "Record voice message",
-      "stop_audio": "Stop recording",
-      "scan_cartel": "Scan the artwork QR code",
-      "compare": "Compare this artwork"
+      "camera": "Photo",
+      "gallery": "Gallery",
+      "scan_cartel": "Scan",
+      "compare": "Compare"
     },
     "cartelScanner": {
       "title": "Scan the cartel QR",
@@ -611,8 +600,7 @@
     "reset_hint": "Your message allowance resets at midnight (UTC)."
   },
   "chatInput": {
-    "placeholder": "Ask about an artwork, monument, or send voice/photo...",
-    "send": "Send"
+    "placeholder": "Your question"
   },
   "guideLevel": {
     "beginner": "Beginner",
@@ -715,9 +703,7 @@
     "permission_title": "Permission required",
     "permission_body": "Microphone access is required for voice input.",
     "error_title": "Audio error",
-    "error_body": "Recording could not be started. Please try again.",
-    "playback_error_title": "Playback error",
-    "playback_error_body": "Unable to play this recording."
+    "error_body": "Recording failed. Please try again."
   },
   "biometric": {
     "lock_title": "App Locked",
@@ -879,14 +865,8 @@
     "chat": {
       "close": "Close conversation",
       "close_hint": "Returns to conversations list",
-      "play_audio": "Play recorded audio",
-      "clear_audio": "Clear recorded audio",
-      "gallery": "Pick image from gallery",
-      "gallery_hint": "Opens photo library to attach an image",
       "lens": "Open camera",
       "lens_hint": "Opens camera to photograph artwork",
-      "start_recording": "Start recording",
-      "stop_recording": "Stop recording",
       "send": "Send message",
       "send_hint": "Sends your message to the museum assistant",
       "message_input": "Type your message",

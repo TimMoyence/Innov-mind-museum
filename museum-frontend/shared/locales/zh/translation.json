@@ -460,15 +460,9 @@
     "link_confirm_title": "打开链接？",
     "link_confirm_body": "此链接将带您前往 {{host}}。是否继续？",
     "link_confirm_open": "打开",
-    "recording_hint": "正在录制语音...",
+    "voice_listening": "我在听",
     "voice_ready": "语音消息已就绪",
-    "playing": "播放中...",
-    "play": "播放",
-    "clear": "清除",
-    "gallery": "相册",
     "lens": "相机",
-    "stop_audio": "停止音频",
-    "audio": "语音",
     "image_sent": "[已发送图片]",
     "share_footer": "通过Musaium分享 — 您的博物馆伴侣\nhttps://musaium.com",
     "replace_image": "替换",
@@ -483,20 +477,15 @@
     "composer": {
       "a11y": {
         "open_attachments": "打开附件",
-        "open_attachments_hint": "相机、相册、音频选项",
-        "mic": "语音消息",
-        "mic_recording": "停止录音",
-        "audio_pill": "语音消息已就绪，点击查看"
+        "open_attachments_hint": "拍照、相册、扫描、比较",
+        "mic": "语音消息"
       }
     },
     "attachmentPicker": {
-      "title": "附加到消息",
       "camera": "拍照",
-      "gallery": "从相册选择",
-      "record_audio": "录制语音消息",
-      "stop_audio": "停止录制",
-      "scan_cartel": "扫描作品二维码",
-      "compare": "比较这件作品"
+      "gallery": "相册",
+      "scan_cartel": "扫描",
+      "compare": "比较"
     },
     "cartelScanner": {
       "title": "扫描说明牌二维码",
@@ -610,8 +599,7 @@
     "reset_hint": "您的消息配额将在午夜（UTC）重置。"
   },
   "chatInput": {
-    "placeholder": "询问关于艺术品、古迹的问题，或发送语音/照片...",
-    "send": "发送"
+    "placeholder": "您的问题"
   },
   "guideLevel": {
     "beginner": "初学者",
@@ -714,9 +702,7 @@
     "permission_title": "需要权限",
     "permission_body": "语音输入需要麦克风访问权限。",
     "error_title": "音频错误",
-    "error_body": "无法开始录音，请重试。",
-    "playback_error_title": "播放错误",
-    "playback_error_body": "无法播放此录音。"
+    "error_body": "录音失败，请重试。"
   },
   "biometric": {
     "lock_title": "应用已锁定",
@@ -878,14 +864,8 @@
     "chat": {
       "close": "关闭对话",
       "close_hint": "返回对话列表",
-      "play_audio": "播放录制的音频",
-      "clear_audio": "清除录制的音频",
-      "gallery": "从相册选择图片",
-      "gallery_hint": "打开照片库以附加图片",
       "lens": "打开相机",
       "lens_hint": "打开相机拍摄艺术品",
-      "start_recording": "开始录音",
-      "stop_recording": "停止录音",
       "send": "发送消息",
       "send_hint": "将您的消息发送给博物馆助手",
       "message_input": "输入您的消息",

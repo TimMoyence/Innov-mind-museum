@@ -460,15 +460,9 @@
     "link_confirm_title": "リンクを開きますか？",
     "link_confirm_body": "このリンクは {{host}} に移動します。続行しますか？",
     "link_confirm_open": "開く",
-    "recording_hint": "音声入力を録音中...",
+    "voice_listening": "お話しください",
     "voice_ready": "音声メッセージ準備完了",
-    "playing": "再生中...",
-    "play": "再生",
-    "clear": "クリア",
-    "gallery": "ギャラリー",
     "lens": "カメラ",
-    "stop_audio": "オーディオを停止",
-    "audio": "オーディオ",
     "image_sent": "[画像送信]",
     "share_footer": "Musaiumでシェア — あなたの美術館コンパニオン\nhttps://musaium.com",
     "replace_image": "置き換え",
@@ -483,20 +477,15 @@
     "composer": {
       "a11y": {
         "open_attachments": "添付ファイルを開く",
-        "open_attachments_hint": "カメラ、ギャラリー、音声",
-        "mic": "音声メッセージ",
-        "mic_recording": "録音を停止",
-        "audio_pill": "音声メッセージ準備完了、タップで確認"
+        "open_attachments_hint": "写真、ギャラリー、スキャン、比較",
+        "mic": "音声メッセージ"
       }
     },
     "attachmentPicker": {
-      "title": "メッセージに添付",
-      "camera": "写真を撮る",
-      "gallery": "ギャラリーから選択",
-      "record_audio": "音声メッセージを録音",
-      "stop_audio": "録音を停止",
-      "scan_cartel": "作品のQRコードをスキャン",
-      "compare": "この作品を比較"
+      "camera": "写真",
+      "gallery": "ギャラリー",
+      "scan_cartel": "スキャン",
+      "compare": "比較"
     },
     "cartelScanner": {
       "title": "作品解説のQRをスキャン",
@@ -610,8 +599,7 @@
     "reset_hint": "メッセージの上限は毎日午前0時（UTC）にリセットされます。"
   },
   "chatInput": {
-    "placeholder": "美術品や建造物について質問、または音声・写真を送信...",
-    "send": "送信"
+    "placeholder": "質問を入力"
   },
   "guideLevel": {
     "beginner": "初級",
@@ -714,9 +702,7 @@
     "permission_title": "許可が必要です",
     "permission_body": "音声入力にはマイクへのアクセスが必要です。",
     "error_title": "音声エラー",
-    "error_body": "録音を開始できませんでした。もう一度お試しください。",
-    "playback_error_title": "再生エラー",
-    "playback_error_body": "この録音を再生できません。"
+    "error_body": "録音に失敗しました。もう一度お試しください。"
   },
   "biometric": {
     "lock_title": "アプリがロックされています",
@@ -878,14 +864,8 @@
     "chat": {
       "close": "会話を閉じる",
       "close_hint": "会話一覧に戻ります",
-      "play_audio": "録音した音声を再生",
-      "clear_audio": "録音した音声を削除",
-      "gallery": "ギャラリーから画像を選択",
-      "gallery_hint": "フォトライブラリを開いて画像を添付します",
       "lens": "カメラを開く",
       "lens_hint": "カメラを開いて作品を撮影します",
-      "start_recording": "録音を開始",
-      "stop_recording": "録音を停止",
       "send": "メッセージを送信",
       "send_hint": "ミュージアムアシスタントにメッセージを送信します",
       "message_input": "メッセージを入力",

@@ -21,14 +21,13 @@ import {
   buildVisitSummary,
   findLastAssistantMessage,
 } from '@/features/chat/application/chatSessionLogic.pure';
-import { useAudioRecorder } from '@/features/chat/application/useAudioRecorder';
 import { useImagePicker } from '@/features/chat/application/useImagePicker';
 import { useCompareImagePicker } from '@/features/chat/application/useCompareImagePicker';
 import { useCompareTrigger } from '@/features/chat/application/useCompareTrigger';
 import { useAiConsent } from '@/features/chat/application/useAiConsent';
 import { useAutoTts } from '@/features/chat/application/useAutoTts';
 import { useSottoVoce } from '@/features/chat/application/useSottoVoce';
-import { useVoiceDisclosure } from '@/features/chat/hooks/useVoiceDisclosure';
+import { useVoiceMessage } from '@/features/chat/application/useVoiceMessage';
 import { useAudioDescriptionMode } from '@/features/settings/application/useAudioDescriptionMode';
 import { useMuseumPrefetch } from '@/features/museum/application/useMuseumPrefetch';
 import { useChatSessionActions } from '@/features/chat/application/useChatSessionActions';
@@ -39,6 +38,7 @@ import { ArtworkHeroModal } from '@/features/chat/ui/ArtworkHeroModal';
 import { ChatHeader } from '@/features/chat/ui/ChatHeader';
 import { ChatSessionSurface } from '@/features/chat/ui/ChatSessionSurface';
 import { Composer } from '@/features/chat/ui/Composer';
+import { VoiceCaptureModal } from '@/features/chat/ui/VoiceCaptureModal';
 import { LowDataBadge } from '@/features/chat/ui/LowDataBadge';
 import { BottomSheetRouter, useBottomSheetRouter } from '@/features/chat/ui/bottom-sheet-router';
 import type { MusaiumDeeplink } from '@/features/chat/application/sanitizeCartelCode';
@@ -57,24 +57,17 @@ export default function ChatSessionScreen() {
   const params = useLocalSearchParams<{
     sessionId: string;
     intent?: string;
-    initialPrompt?: string;
   }>();
   const sessionId = useMemo(() => params.sessionId || '', [params.sessionId]);
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-
-  const [pendingVoiceAction, setPendingVoiceAction] = useState(false);
 
   const bottomSheetRouter = useBottomSheetRouter();
   const openSheet = bottomSheetRouter.open;
   const closeSheet = bottomSheetRouter.close;
   const { showAiConsent, setShowAiConsent, consentResolved, acceptAiConsent, recheckConsent } =
     useAiConsent();
-  const {
-    shouldShowDisclosure: shouldShowVoiceDisclosure,
-    isAcknowledged: voiceDisclosureAcknowledged,
-    acknowledge: acknowledgeVoiceDisclosure,
-  } = useVoiceDisclosure(sessionId);
+  const isAiBlocked = !consentResolved || showAiConsent;
 
   const {
     messages,
@@ -118,33 +111,10 @@ export default function ChatSessionScreen() {
     setTopBarCollapsed((prev) => deriveTopBarCollapsed(y, prev));
   }, []);
 
-  const {
-    isRecording,
-    recordedAudioUri,
-    recordedAudioBlob,
-    isPlayingAudio,
-    toggleRecording: rawToggleRecording,
-    playRecordedAudio,
-    clearRecordedAudio,
-  } = useAudioRecorder();
+  const voice = useVoiceMessage({ sessionId, locale, isAiBlocked, openSheet, sendMessage });
 
-  const toggleRecording = useCallback(async () => {
-    if (!voiceDisclosureAcknowledged) {
-      setPendingVoiceAction(true);
-      return;
-    }
-    await rawToggleRecording();
-  }, [voiceDisclosureAcknowledged, rawToggleRecording]);
-
-  const onAcknowledgeVoiceDisclosure = useCallback(async () => {
-    await acknowledgeVoiceDisclosure();
-    if (pendingVoiceAction) {
-      setPendingVoiceAction(false);
-      await rawToggleRecording();
-    }
-  }, [acknowledgeVoiceDisclosure, pendingVoiceAction, rawToggleRecording]);
-
-  const { selectedImage, onPickImage, onTakePicture, clearSelectedImage } = useImagePicker();
+  const { selectedImage, setSelectedImage, onPickImage, onTakePicture, clearSelectedImage } =
+    useImagePicker();
 
   const { pickForCompare } = useCompareImagePicker();
   const compareLocale = locale === 'fr' ? 'fr' : 'en';
@@ -176,12 +146,9 @@ export default function ChatSessionScreen() {
 
   const { isWalkMode } = useChatSessionIntents({
     intent: params.intent,
-    initialPrompt: params.initialPrompt,
-    isLoading,
     error,
     onTakePicture,
-    toggleRecording,
-    sendMessage,
+    requestVoice: voice.requestVoice,
   });
 
   const lastAssistantMessage = useMemo(() => findLastAssistantMessage(messages), [messages]);
@@ -196,19 +163,14 @@ export default function ChatSessionScreen() {
     [messages, sessionTitle],
   );
 
-  const isAiBlocked = !consentResolved || showAiConsent;
   const areFollowUpsBlocked = isSending || isAiBlocked || hasQueuedMessage;
-  const voiceIntroVisible = shouldShowVoiceDisclosure && pendingVoiceAction;
 
   const inputHandlers = useChatSessionInputHandlers({
     sessionId,
     isEmpty,
     navigationCanGoBack: () => navigation.canGoBack(),
     selectedImage,
-    recordedAudioUri,
-    recordedAudioBlob,
-    clearSelectedImage,
-    clearRecordedAudio,
+    setSelectedImage,
     sendMessage,
   });
 
@@ -275,17 +237,6 @@ export default function ChatSessionScreen() {
     }
   }, [dailyLimitReached, clearDailyLimit, openSheet]);
 
-  useEffect(() => {
-    if (voiceIntroVisible) {
-      openSheet('voice-intro', {
-        locale,
-        onAcknowledge: () => {
-          void onAcknowledgeVoiceDisclosure();
-        },
-      });
-    }
-  }, [voiceIntroVisible, locale, onAcknowledgeVoiceDisclosure, openSheet]);
-
   const openSummary = useCallback(() => {
     openSheet('summary', { summary: visitSummary });
   }, [openSheet, visitSummary]);
@@ -299,12 +250,11 @@ export default function ChatSessionScreen() {
     });
   }, [openSheet, closeSheet]);
 
+  const { sendOrKeep } = inputHandlers;
   const handleCartelScanned = useCallback(
     (payload: string | MusaiumDeeplink) => {
       if (typeof payload === 'string') {
-        void sendMessage({
-          text: t('chat.cartelScanner.lookup_template', { code: payload }),
-        });
+        void sendOrKeep(t('chat.cartelScanner.lookup_template', { code: payload }));
         return;
       }
       void setSessionContext({
@@ -312,9 +262,9 @@ export default function ChatSessionScreen() {
         currentArtworkId: payload.artworkId,
         currentRoom: payload.roomId,
       }).catch(() => undefined);
-      void sendMessage({ text: t('chat.cartelScanner.detected_artwork.title') });
+      void sendOrKeep(t('chat.cartelScanner.detected_artwork.title'));
     },
-    [sendMessage, t, sessionId],
+    [sendOrKeep, t, sessionId],
   );
 
   const onOpenCartelScanner = useCallback(() => {
@@ -323,30 +273,12 @@ export default function ChatSessionScreen() {
 
   const onOpenAttachments = useCallback(() => {
     openSheet('attachment-picker', {
-      recordedAudioUri,
-      isPlayingAudio,
-      isRecording,
       onPickImage: () => void onPickImage(),
       onTakePicture: () => void onTakePicture(),
-      toggleRecording,
-      playRecordedAudio: () => void playRecordedAudio(),
-      clearMedia: inputHandlers.clearMedia,
       onOpenScanner: onOpenCartelScanner,
       onCompareImage,
     });
-  }, [
-    openSheet,
-    recordedAudioUri,
-    isPlayingAudio,
-    isRecording,
-    onPickImage,
-    onTakePicture,
-    toggleRecording,
-    playRecordedAudio,
-    inputHandlers.clearMedia,
-    onOpenCartelScanner,
-    onCompareImage,
-  ]);
+  }, [openSheet, onPickImage, onTakePicture, onOpenCartelScanner, onCompareImage]);
 
   return (
     <LiquidScreen
@@ -358,12 +290,6 @@ export default function ChatSessionScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}
       >
-        {isRecording ? (
-          <Text style={[styles.recordingStatus, { color: theme.error }]}>
-            {t('chat.recording_hint')}
-          </Text>
-        ) : null}
-
         <Pressable onPress={Keyboard.dismiss} accessible={false}>
           <ChatHeader
             sessionTitle={sessionTitle}
@@ -452,17 +378,26 @@ export default function ChatSessionScreen() {
             onSend={() => void inputHandlers.onSend()}
             isSending={isSending}
             disabled={isAiBlocked}
+            isMicDisabled={showAiConsent}
             imageUri={selectedImage}
             onClearImage={clearSelectedImage}
-            recordedAudioUri={recordedAudioUri}
-            isRecording={isRecording}
-            toggleRecording={toggleRecording}
+            onSpeak={voice.requestVoice}
             onOpenAttachments={onOpenAttachments}
           />
         </Pressable>
       </KeyboardAvoidingView>
 
       <BottomSheetRouter />
+
+      {voice.phase === 'idle' ? null : (
+        <VoiceCaptureModal
+          phase={voice.phase}
+          isSendDisabled={isSending}
+          readStatus={voice.readStatus}
+          onSend={() => void voice.sendVoice()}
+          onCancel={voice.cancelVoice}
+        />
+      )}
 
       <ArtworkHeroModal visible={heroModalVisible} model={heroModel} onClose={onHeroModalClose} />
     </LiquidScreen>

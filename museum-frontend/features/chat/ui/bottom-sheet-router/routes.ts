@@ -6,7 +6,10 @@ import type { MusaiumDeeplink } from '@/features/chat/application/sanitizeCartel
 import type { ThirdPartyAiScope } from '@/features/chat/domain/consentScopes';
 import { AiConsentSheetContent } from '@/features/chat/ui/AiConsentSheetContent';
 import { AiDisclosureSheetContent } from '@/features/chat/ui/AiDisclosureSheetContent';
-import { AttachmentPickerSheetContent } from '@/features/chat/ui/AttachmentPickerSheetContent';
+import {
+  AttachmentPickerSheetContent,
+  type AttachmentActions,
+} from '@/features/chat/ui/AttachmentPickerSheetContent';
 import { CartelScannerSheetContent } from '@/features/chat/ui/CartelScannerSheetContent';
 import { DailyLimitSheetContent } from '@/features/chat/ui/DailyLimitSheetContent';
 import {
@@ -41,18 +44,7 @@ export interface BottomSheetRouteParams {
   'daily-limit': { onDismiss?: () => void };
   'voice-intro': { locale: string; onAcknowledge?: () => void };
   'ai-disclosure': { onLearnMore?: () => void };
-  'attachment-picker': {
-    recordedAudioUri: string | null;
-    isPlayingAudio: boolean;
-    isRecording: boolean;
-    onPickImage: () => void;
-    onTakePicture: () => void;
-    toggleRecording: () => Promise<void> | void;
-    playRecordedAudio: () => Promise<void> | void;
-    clearMedia: () => void;
-    onOpenScanner: () => void;
-    onCompareImage: () => void;
-  };
+  'attachment-picker': AttachmentActions;
   'cartel-scanner': {
     onScanned: (payload: string | MusaiumDeeplink) => void;
   };

@@ -46,6 +46,7 @@ export const BottomSheetContainer = ({
   const [openWithoutMotion] = useState(reduceMotion);
 
   useEffect(() => {
+    if (phase !== 'opening') return;
     if (openWithoutMotion) {
       opacity.setValue(1);
       translateY.setValue(0);
@@ -68,7 +69,7 @@ export const BottomSheetContainer = ({
         dispatchBottomSheetEvent({ type: 'OPEN_DONE' });
       }
     });
-  }, [opacity, translateY, openWithoutMotion]);
+  }, [phase, opacity, translateY, openWithoutMotion]);
 
   useEffect(() => {
     if (phase !== 'closing') return;

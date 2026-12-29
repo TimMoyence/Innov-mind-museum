@@ -1,8 +1,8 @@
-export interface SendAttempt {
+import type { VoiceClip } from './chatSessionLogic.pure';
+
+export interface SendAttempt extends VoiceClip {
   text?: string;
   imageUri?: string;
-  audioUri?: string;
-  audioBlob?: Blob;
 }
 
 export interface StrategyContext {
@@ -29,6 +29,10 @@ export const pickSendStrategy = (
 ): StrategyKind | null => {
   if (!hasContent(attempt)) return null;
 
+  if (attempt.audioUri || attempt.audioBlob) {
+    return 'audio';
+  }
+
   const trimmedText = attempt.text?.trim();
 
   if (
@@ -43,10 +47,6 @@ export const pickSendStrategy = (
 
   if (context.isOffline) {
     return 'offline';
-  }
-
-  if (attempt.audioUri || attempt.audioBlob) {
-    return 'audio';
   }
 
   return 'streaming';

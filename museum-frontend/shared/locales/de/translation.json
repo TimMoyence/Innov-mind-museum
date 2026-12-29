@@ -460,15 +460,9 @@
     "link_confirm_title": "Link öffnen?",
     "link_confirm_body": "Dieser Link führt Sie zu {{host}}. Fortfahren?",
     "link_confirm_open": "Öffnen",
-    "recording_hint": "Spracheingabe wird aufgenommen...",
+    "voice_listening": "Ich höre zu",
     "voice_ready": "Sprachnachricht bereit",
-    "playing": "Wird abgespielt...",
-    "play": "Abspielen",
-    "clear": "Löschen",
-    "gallery": "Galerie",
     "lens": "Kamera",
-    "stop_audio": "Audio stoppen",
-    "audio": "Audio",
     "image_sent": "[Bild gesendet]",
     "share_footer": "Geteilt über Musaium — Ihr Museumsbegleiter\nhttps://musaium.com",
     "replace_image": "Ersetzen",
@@ -484,20 +478,15 @@
     "composer": {
       "a11y": {
         "open_attachments": "Anhänge öffnen",
-        "open_attachments_hint": "Kamera, Galerie, Audio",
-        "mic": "Sprachnachricht",
-        "mic_recording": "Sprachaufnahme stoppen",
-        "audio_pill": "Sprachnachricht bereit, zum Prüfen tippen"
+        "open_attachments_hint": "Foto, Galerie, Scannen, Vergleichen",
+        "mic": "Sprachnachricht"
       }
     },
     "attachmentPicker": {
-      "title": "An Nachricht anhängen",
-      "camera": "Foto aufnehmen",
-      "gallery": "Aus Galerie wählen",
-      "record_audio": "Sprachnachricht aufnehmen",
-      "stop_audio": "Aufnahme stoppen",
-      "scan_cartel": "QR-Code des Kunstwerks scannen",
-      "compare": "Dieses Werk vergleichen"
+      "camera": "Foto",
+      "gallery": "Galerie",
+      "scan_cartel": "Scannen",
+      "compare": "Vergleichen"
     },
     "cartelScanner": {
       "title": "QR-Code des Schilds scannen",
@@ -611,8 +600,7 @@
     "reset_hint": "Ihr Nachrichtenkontingent wird um Mitternacht (UTC) zurückgesetzt."
   },
   "chatInput": {
-    "placeholder": "Fragen Sie zu einem Kunstwerk, Denkmal, oder senden Sie Sprache/Foto...",
-    "send": "Senden"
+    "placeholder": "Ihre Frage"
   },
   "guideLevel": {
     "beginner": "Einsteiger",
@@ -715,9 +703,7 @@
     "permission_title": "Berechtigung erforderlich",
     "permission_body": "Mikrofonzugriff ist für die Spracheingabe erforderlich.",
     "error_title": "Audiofehler",
-    "error_body": "Aufnahme konnte nicht gestartet werden. Bitte erneut versuchen.",
-    "playback_error_title": "Wiedergabefehler",
-    "playback_error_body": "Diese Aufnahme kann nicht abgespielt werden."
+    "error_body": "Die Aufnahme ist fehlgeschlagen. Bitte erneut versuchen."
   },
   "biometric": {
     "lock_title": "App gesperrt",
@@ -879,14 +865,8 @@
     "chat": {
       "close": "Unterhaltung schließen",
       "close_hint": "Kehrt zur Unterhaltungsliste zurück",
-      "play_audio": "Aufgenommenes Audio abspielen",
-      "clear_audio": "Aufgenommenes Audio löschen",
-      "gallery": "Bild aus Galerie auswählen",
-      "gallery_hint": "Öffnet die Fotomediathek zum Anhängen eines Bildes",
       "lens": "Kamera öffnen",
       "lens_hint": "Öffnet die Kamera zum Fotografieren eines Kunstwerks",
-      "start_recording": "Aufnahme starten",
-      "stop_recording": "Aufnahme stoppen",
       "send": "Nachricht senden",
       "send_hint": "Sendet Ihre Nachricht an den Museumsassistenten",
       "message_input": "Nachricht eingeben",

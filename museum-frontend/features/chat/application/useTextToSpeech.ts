@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { createAudioPlayer } from 'expo-audio';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { AudioPlayer } from 'expo-audio';
 
@@ -180,14 +180,6 @@ export function useTextToSpeech(): UseTextToSpeech {
     },
     [activeMessageId, stopPlayback, cleanup],
   );
-
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    void setAudioModeAsync({
-      shouldPlayInBackground: true,
-      playsInSilentMode: true,
-    });
-  }, []);
 
   useEffect(() => {
     return () => {

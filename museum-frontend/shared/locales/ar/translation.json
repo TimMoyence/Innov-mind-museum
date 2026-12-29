@@ -460,15 +460,9 @@
     "link_confirm_title": "فتح الرابط؟",
     "link_confirm_body": "سينقلك هذا الرابط إلى {{host}}. هل تريد المتابعة؟",
     "link_confirm_open": "فتح",
-    "recording_hint": "جارٍ تسجيل الإدخال الصوتي...",
+    "voice_listening": "أنا أستمع إليك",
     "voice_ready": "الرسالة الصوتية جاهزة",
-    "playing": "جارٍ التشغيل...",
-    "play": "تشغيل",
-    "clear": "مسح",
-    "gallery": "المعرض",
     "lens": "الكاميرا",
-    "stop_audio": "إيقاف الصوت",
-    "audio": "صوتي",
     "image_sent": "[تم إرسال صورة]",
     "share_footer": "تمت المشاركة عبر Musaium — رفيقك في المتحف\nhttps://musaium.com",
     "replace_image": "استبدال",
@@ -488,20 +482,15 @@
     "composer": {
       "a11y": {
         "open_attachments": "فتح المرفقات",
-        "open_attachments_hint": "الكاميرا، المعرض، الصوت",
-        "mic": "رسالة صوتية",
-        "mic_recording": "إيقاف التسجيل الصوتي",
-        "audio_pill": "الرسالة الصوتية جاهزة، انقر للمراجعة"
+        "open_attachments_hint": "صورة، المعرض، مسح، مقارنة",
+        "mic": "رسالة صوتية"
       }
     },
     "attachmentPicker": {
-      "title": "إرفاق بالرسالة",
-      "camera": "التقاط صورة",
-      "gallery": "اختيار من المعرض",
-      "record_audio": "تسجيل رسالة صوتية",
-      "stop_audio": "إيقاف التسجيل",
-      "scan_cartel": "مسح رمز QR للعمل الفني",
-      "compare": "قارن هذا العمل"
+      "camera": "صورة",
+      "gallery": "المعرض",
+      "scan_cartel": "مسح",
+      "compare": "مقارنة"
     },
     "cartelScanner": {
       "title": "مسح رمز QR للافتة",
@@ -615,8 +604,7 @@
     "reset_hint": "يتم تجديد حصة رسائلك عند منتصف الليل (UTC)."
   },
   "chatInput": {
-    "placeholder": "اسأل عن عمل فني أو معلم، أو أرسل صوتًا/صورة...",
-    "send": "إرسال"
+    "placeholder": "سؤالك"
   },
   "guideLevel": {
     "beginner": "مبتدئ",
@@ -719,9 +707,7 @@
     "permission_title": "الإذن مطلوب",
     "permission_body": "الوصول إلى الميكروفون مطلوب للإدخال الصوتي.",
     "error_title": "خطأ صوتي",
-    "error_body": "تعذّر بدء التسجيل. يرجى المحاولة مرة أخرى.",
-    "playback_error_title": "خطأ في التشغيل",
-    "playback_error_body": "تعذّر تشغيل هذا التسجيل."
+    "error_body": "فشل التسجيل. يرجى المحاولة مرة أخرى."
   },
   "museumDirectory": {
     "title": "متاحف قريبة",
@@ -883,14 +869,8 @@
     "chat": {
       "close": "إغلاق المحادثة",
       "close_hint": "العودة إلى قائمة المحادثات",
-      "play_audio": "تشغيل الصوت المسجّل",
-      "clear_audio": "مسح الصوت المسجّل",
-      "gallery": "اختيار صورة من المعرض",
-      "gallery_hint": "يفتح مكتبة الصور لإرفاق صورة",
       "lens": "فتح الكاميرا",
       "lens_hint": "يفتح الكاميرا لتصوير عمل فني",
-      "start_recording": "بدء التسجيل",
-      "stop_recording": "إيقاف التسجيل",
       "send": "إرسال الرسالة",
       "send_hint": "يرسل رسالتك إلى مساعد المتحف",
       "message_input": "اكتب رسالتك",

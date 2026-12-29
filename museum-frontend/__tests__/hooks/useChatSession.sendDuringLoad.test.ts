@@ -254,7 +254,7 @@ describe('a photo sent without text', () => {
 });
 
 describe('a voice message whose sending failed', () => {
-  it('keeps its place when it cannot be sent again', async () => {
+  it('sends the same recording again', async () => {
     mockGetSession.mockResolvedValue(serverSession(BEFORE));
     mockPostAudioMessage.mockRejectedValue(makeAppError({ kind: 'Validation', status: 400 }));
     const session = openSession('voice');
@@ -269,6 +269,10 @@ describe('a voice message whose sending failed', () => {
     });
     await settle();
 
-    expect(session.current.messages).toContainEqual(failed);
+    expect(mockPostAudioMessage).toHaveBeenCalledTimes(2);
+    expect(mockPostAudioMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ audioUri: 'file:///voice.m4a' }),
+    );
+    expect(session.current.messages.filter(({ sendFailed }) => sendFailed)).toHaveLength(1);
   });
 });

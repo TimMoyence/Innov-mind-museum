@@ -45,13 +45,11 @@ jest.mock('@/features/chat/application/useChatSession', () => ({
 }));
 
 const mockAudioRecorderState = {
-  isRecording: false,
-  recordedAudioUri: null as string | null,
-  recordedAudioBlob: null as Blob | null,
-  isPlayingAudio: false,
-  toggleRecording: jest.fn(),
-  playRecordedAudio: jest.fn(),
-  clearRecordedAudio: jest.fn(),
+  phase: 'idle',
+  readStatus: jest.fn(),
+  startRecording: jest.fn(async () => {}),
+  finishRecording: jest.fn(),
+  cancelRecording: jest.fn(),
 };
 jest.mock('@/features/chat/application/useAudioRecorder', () => ({
   useAudioRecorder: () => mockAudioRecorderState,
@@ -69,6 +67,7 @@ const mockImagePickerState = {
   onPickImage: jest.fn(),
   onTakePicture: jest.fn(),
   clearSelectedImage: jest.fn(),
+  setSelectedImage: jest.fn(),
 };
 jest.mock('@/features/chat/application/useImagePicker', () => ({
   useImagePicker: () => mockImagePickerState,
@@ -265,12 +264,7 @@ beforeEach(() => {
   mockRouterClose.mockClear();
   setParams();
   mockNavCanGoBack.mockReturnValue(true);
-  mockAudioRecorderState.isRecording = false;
-  mockAudioRecorderState.recordedAudioUri = null;
-  mockAudioRecorderState.recordedAudioBlob = null;
-  mockAudioRecorderState.toggleRecording.mockClear();
-  mockAudioRecorderState.playRecordedAudio.mockClear();
-  mockAudioRecorderState.clearRecordedAudio.mockClear();
+  mockAudioRecorderState.startRecording.mockClear();
   mockImagePickerState.selectedImage = null;
   mockImagePickerState.onPickImage.mockClear();
   mockImagePickerState.onTakePicture.mockClear();
@@ -314,7 +308,7 @@ describe('ChatSessionScreen — initial intent', () => {
     render(<ChatSessionScreen />);
 
     expect(mockImagePickerState.onTakePicture).toHaveBeenCalledTimes(1);
-    expect(mockAudioRecorderState.toggleRecording).not.toHaveBeenCalled();
+    expect(mockAudioRecorderState.startRecording).not.toHaveBeenCalled();
   });
 
   it('intent=audio does NOT call onTakePicture (camera path is gated to intent=camera)', () => {
@@ -323,46 +317,20 @@ describe('ChatSessionScreen — initial intent', () => {
     expect(mockImagePickerState.onTakePicture).not.toHaveBeenCalled();
   });
 
-  it('intent=audio schedules a 500 ms setTimeout for the delayed toggleRecording', () => {
-    const setTimeoutSpy = jest.spyOn(globalThis, 'setTimeout');
-    try {
-      setParams({ intent: 'audio' });
-      render(<ChatSessionScreen />);
-
-      const audioTimerCall = setTimeoutSpy.mock.calls.find((c) => c[1] === 500);
-      expect(audioTimerCall).toBeDefined();
-    } finally {
-      setTimeoutSpy.mockRestore();
-    }
-  });
-
   it('intent=walk does NOT auto-start camera or audio', () => {
     setParams({ intent: 'walk' });
     render(<ChatSessionScreen />);
 
     expect(mockImagePickerState.onTakePicture).not.toHaveBeenCalled();
-    expect(mockAudioRecorderState.toggleRecording).not.toHaveBeenCalled();
+    expect(mockAudioRecorderState.startRecording).not.toHaveBeenCalled();
   });
 });
 
-describe('ChatSessionScreen — initialPrompt', () => {
-  it('sends the initialPrompt once when not loading', async () => {
+describe('ChatSessionScreen — question carried by a link', () => {
+  it('never sends anything by itself', () => {
     setParams({ initialPrompt: 'Tell me about Monet' });
     const sendMessage = jest.fn().mockResolvedValue(true);
     mockUseChatSession.mockReturnValue(defaultSession({ sendMessage }));
-
-    render(<ChatSessionScreen />);
-
-    await waitFor(() => {
-      expect(sendMessage).toHaveBeenCalledWith({ text: 'Tell me about Monet' });
-    });
-    expect(sendMessage).toHaveBeenCalledTimes(1);
-  });
-
-  it('does NOT send the initialPrompt while isLoading=true', () => {
-    setParams({ initialPrompt: 'Tell me about Monet' });
-    const sendMessage = jest.fn().mockResolvedValue(true);
-    mockUseChatSession.mockReturnValue(defaultSession({ isLoading: true, sendMessage }));
 
     render(<ChatSessionScreen />);
 
@@ -833,23 +801,6 @@ describe('ChatSessionScreen — ChatMessageList passthrough', () => {
   });
 });
 
-describe('ChatSessionScreen — recording status banner', () => {
-  it('renders the recording_hint while audioRecorder.isRecording=true', () => {
-    mockAudioRecorderState.isRecording = true;
-    try {
-      const { getByText } = render(<ChatSessionScreen />);
-      expect(getByText('chat.recording_hint')).toBeTruthy();
-    } finally {
-      mockAudioRecorderState.isRecording = false;
-    }
-  });
-
-  it('hides the recording_hint when not recording', () => {
-    const { queryByText } = render(<ChatSessionScreen />);
-    expect(queryByText('chat.recording_hint')).toBeNull();
-  });
-});
-
 describe('ChatSessionScreen — report Alert button branches', () => {
   const reasons: ('offensive' | 'inaccurate' | 'inappropriate' | 'other')[] = [
     'offensive',
@@ -926,23 +877,7 @@ describe('ChatSessionScreen — onSend full path', () => {
 });
 
 describe('ChatSessionScreen — Composer media wiring (A1)', () => {
-  it('forwards toggleRecording, recordedAudioUri and isRecording to Composer (R23)', () => {
-    render(<ChatSessionScreen />);
-    const props = lastProps('Composer') as {
-      toggleRecording: () => Promise<void> | void;
-      recordedAudioUri: string | null;
-      isRecording: boolean;
-      onOpenAttachments: () => void;
-    };
-
-    expect(typeof props.toggleRecording).toBe('function');
-    expect(typeof props.onOpenAttachments).toBe('function');
-
-    void props.toggleRecording();
-    expect(mockAudioRecorderState.toggleRecording).toHaveBeenCalledTimes(1);
-  });
-
-  it('opens the attachment-picker route with wired media + audio handles (R22)', () => {
+  it('opens the attachment-picker route with wired media handles (R22)', () => {
     render(<ChatSessionScreen />);
     const { onOpenAttachments } = lastProps('Composer') as {
       onOpenAttachments: () => void;
@@ -954,9 +889,6 @@ describe('ChatSessionScreen — Composer media wiring (A1)', () => {
     const params = openedCall?.[1] as {
       onPickImage: () => void;
       onTakePicture: () => void;
-      toggleRecording: () => Promise<void> | void;
-      playRecordedAudio: () => Promise<void> | void;
-      clearMedia: () => void;
     };
 
     params.onPickImage();
@@ -964,13 +896,30 @@ describe('ChatSessionScreen — Composer media wiring (A1)', () => {
 
     params.onTakePicture();
     expect(mockImagePickerState.onTakePicture).toHaveBeenCalledTimes(1);
+  });
+});
 
-    void params.playRecordedAudio();
-    expect(mockAudioRecorderState.playRecordedAudio).toHaveBeenCalledTimes(1);
+describe('ChatSessionScreen — artwork label scanned during an answer', () => {
+  it('keeps the question in the field when it could not leave', async () => {
+    const sendMessage = jest.fn().mockResolvedValue(false);
+    mockUseChatSession.mockReturnValue(defaultSession({ sendMessage }));
+    render(<ChatSessionScreen />);
+    const openedWith = (route: string) =>
+      mockRouterOpen.mock.calls.find(([name]) => name === route)?.[1] as Record<
+        string,
+        (code?: string) => void
+      >;
 
-    params.clearMedia();
-    expect(mockImagePickerState.clearSelectedImage).toHaveBeenCalled();
-    expect(mockAudioRecorderState.clearRecordedAudio).toHaveBeenCalled();
+    (lastProps('Composer') as { onOpenAttachments: () => void }).onOpenAttachments();
+    openedWith('attachment-picker').onOpenScanner?.();
+    await act(async () => {
+      openedWith('cartel-scanner').onScanned?.('ART-42');
+      await Promise.resolve();
+    });
+
+    expect((lastProps('Composer') as { text: string }).text).toBe(
+      'chat.cartelScanner.lookup_template',
+    );
   });
 });
 

@@ -16,14 +16,8 @@ import {
 } from './dismiss-test-harness';
 
 const ATTACHMENT_PICKER_PARAMS = {
-  recordedAudioUri: null,
-  isPlayingAudio: false,
-  isRecording: false,
   onPickImage: () => undefined,
   onTakePicture: () => undefined,
-  toggleRecording: async () => undefined,
-  playRecordedAudio: async () => undefined,
-  clearMedia: () => undefined,
   onOpenScanner: () => undefined,
 } as const;
 

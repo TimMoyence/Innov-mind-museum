@@ -90,6 +90,7 @@ export const useImagePicker = () => {
 
   return {
     selectedImage,
+    setSelectedImage,
     onPickImage,
     onTakePicture,
     clearSelectedImage,

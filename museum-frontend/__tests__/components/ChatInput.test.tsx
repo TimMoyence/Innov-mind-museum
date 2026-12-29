@@ -8,8 +8,6 @@ describe('ChatInput', () => {
   const defaultProps = {
     value: '',
     onChangeText: jest.fn(),
-    onSend: jest.fn(),
-    isSending: false,
   };
 
   beforeEach(() => jest.clearAllMocks());
@@ -23,11 +21,6 @@ describe('ChatInput', () => {
     const { getByPlaceholderText } = render(<ChatInput {...defaultProps} />);
     fireEvent.changeText(getByPlaceholderText('chatInput.placeholder'), 'Hello');
     expect(defaultProps.onChangeText).toHaveBeenCalledWith('Hello');
-  });
-
-  it('renders send button with accessibility label', () => {
-    const { getByLabelText } = render(<ChatInput {...defaultProps} value="Hello" />);
-    expect(getByLabelText('a11y.chat.send')).toBeTruthy();
   });
 
   it('renders with disabled state', () => {

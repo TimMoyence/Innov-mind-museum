@@ -460,15 +460,9 @@
     "link_confirm_title": "¿Abrir enlace?",
     "link_confirm_body": "Este enlace te llevará a {{host}}. ¿Continuar?",
     "link_confirm_open": "Abrir",
-    "recording_hint": "Grabando entrada de voz...",
+    "voice_listening": "Te escucho",
     "voice_ready": "Mensaje de voz listo",
-    "playing": "Reproduciendo...",
-    "play": "Reproducir",
-    "clear": "Borrar",
-    "gallery": "Galería",
     "lens": "Cámara",
-    "stop_audio": "Detener audio",
-    "audio": "Audio",
     "image_sent": "[Imagen enviada]",
     "share_footer": "Compartido con Musaium — Tu compañero de museo\nhttps://musaium.com",
     "replace_image": "Reemplazar",
@@ -484,20 +478,15 @@
     "composer": {
       "a11y": {
         "open_attachments": "Abrir adjuntos",
-        "open_attachments_hint": "Cámara, galería, audio",
-        "mic": "Mensaje de voz",
-        "mic_recording": "Detener grabación de voz",
-        "audio_pill": "Mensaje de voz listo, tocar para revisar"
+        "open_attachments_hint": "Foto, galería, escanear, comparar",
+        "mic": "Mensaje de voz"
       }
     },
     "attachmentPicker": {
-      "title": "Adjuntar al mensaje",
-      "camera": "Tomar una foto",
-      "gallery": "Elegir de la galería",
-      "record_audio": "Grabar mensaje de voz",
-      "stop_audio": "Detener grabación",
-      "scan_cartel": "Escanear el QR de la obra",
-      "compare": "Comparar esta obra"
+      "camera": "Foto",
+      "gallery": "Galería",
+      "scan_cartel": "Escanear",
+      "compare": "Comparar"
     },
     "cartelScanner": {
       "title": "Escanear el QR de la cartela",
@@ -611,8 +600,7 @@
     "reset_hint": "Tu cuota de mensajes se restablece a medianoche (UTC)."
   },
   "chatInput": {
-    "placeholder": "Pregunta sobre una obra de arte, monumento, o envía voz/foto...",
-    "send": "Enviar"
+    "placeholder": "Tu pregunta"
   },
   "guideLevel": {
     "beginner": "Principiante",
@@ -715,9 +703,7 @@
     "permission_title": "Permiso requerido",
     "permission_body": "Se requiere acceso al micrófono para la entrada de voz.",
     "error_title": "Error de audio",
-    "error_body": "No se pudo iniciar la grabación. Inténtelo de nuevo.",
-    "playback_error_title": "Error de reproducción",
-    "playback_error_body": "No se puede reproducir esta grabación."
+    "error_body": "La grabación ha fallado. Inténtelo de nuevo."
   },
   "biometric": {
     "lock_title": "Aplicación bloqueada",
@@ -879,14 +865,8 @@
     "chat": {
       "close": "Cerrar conversación",
       "close_hint": "Vuelve a la lista de conversaciones",
-      "play_audio": "Reproducir audio grabado",
-      "clear_audio": "Eliminar audio grabado",
-      "gallery": "Elegir imagen de la galería",
-      "gallery_hint": "Abre la galería de fotos para adjuntar una imagen",
       "lens": "Abrir cámara",
       "lens_hint": "Abre la cámara para fotografiar una obra de arte",
-      "start_recording": "Iniciar grabación",
-      "stop_recording": "Detener grabación",
       "send": "Enviar mensaje",
       "send_hint": "Envía tu mensaje al asistente del museo",
       "message_input": "Escribe tu mensaje",

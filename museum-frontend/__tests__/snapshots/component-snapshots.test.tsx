@@ -3,9 +3,6 @@ import React from 'react';
 import { Text } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 
-import { ChatInput } from '@/features/chat/ui/ChatInput';
-import { nonNull } from '../helpers/nonNull';
-
 jest.mock('@/shared/i18n/i18n', () => ({
   __esModule: true,
   default: {
@@ -98,31 +95,5 @@ describe('ChatMessageBubble — role-based rendering', () => {
     );
     fireEvent.press(getByLabelText(/messageMenu\.more|more options/i));
     expect(onOpenMenu).toHaveBeenCalledWith('msg-snap-1');
-  });
-});
-
-describe('ChatInput — disabled/sending state', () => {
-  it('renders an accessible send button in the default (not sending) state', () => {
-    const onSend = jest.fn();
-    const onChangeText = jest.fn();
-    const { getByRole } = render(
-      <ChatInput value="" onChangeText={onChangeText} onSend={onSend} isSending={false} />,
-    );
-    const sendButton = getByRole('button', { name: /send/i });
-    expect(sendButton).toBeTruthy();
-    const isDisabled =
-      sendButton.props.accessibilityState?.disabled ?? sendButton.props.disabled ?? false;
-    expect(isDisabled).toBeFalsy();
-  });
-
-  it('disables send when isSending is true', () => {
-    const onSend = jest.fn();
-    const { queryByRole } = render(
-      <ChatInput value="Hello" onChangeText={jest.fn()} onSend={onSend} isSending={true} />,
-    );
-    const sendButton = queryByRole('button', { name: /send/i });
-    expect(sendButton).not.toBeNull();
-    const button = nonNull(sendButton);
-    expect(button.props.accessibilityState?.disabled ?? button.props.disabled).toBeTruthy();
   });
 });

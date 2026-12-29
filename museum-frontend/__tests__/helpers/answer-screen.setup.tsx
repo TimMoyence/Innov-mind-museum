@@ -52,6 +52,7 @@ const mockPicker = { selectedImage: null as string | null, clearSelectedImage: j
 jest.mock('@/features/chat/application/useImagePicker', () => ({
   useImagePicker: () => ({
     ...mockPicker,
+    setSelectedImage: jest.fn(),
     onPickImage: jest.fn(),
     onTakePicture: jest.fn(),
   }),
@@ -59,13 +60,11 @@ jest.mock('@/features/chat/application/useImagePicker', () => ({
 
 jest.mock('@/features/chat/application/useAudioRecorder', () => ({
   useAudioRecorder: () => ({
-    isRecording: false,
-    recordedAudioUri: null,
-    recordedAudioBlob: null,
-    isPlayingAudio: false,
-    toggleRecording: jest.fn(),
-    playRecordedAudio: jest.fn(),
-    clearRecordedAudio: jest.fn(),
+    phase: 'idle',
+    readStatus: jest.fn(),
+    startRecording: jest.fn(async () => {}),
+    finishRecording: jest.fn(),
+    cancelRecording: jest.fn(),
   }),
 }));
 

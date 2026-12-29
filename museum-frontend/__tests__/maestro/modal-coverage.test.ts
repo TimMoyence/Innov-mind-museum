@@ -32,6 +32,12 @@ const MODALS: ModalSpec[] = [
     ],
   },
   {
+    name: 'VoiceCaptureModal',
+    source: 'features/chat/ui/VoiceCaptureModal.tsx',
+    flow: 'audio-recording-flow.yaml',
+    newTestIds: ['voice-capture-cancel', 'voice-capture-send'],
+  },
+  {
     name: 'SourceCitation',
     source: 'features/chat/ui/SourceCitation.tsx',
     flow: 'modal-chat-source-citation.yaml',

@@ -186,10 +186,7 @@ export const useChatSession = (sessionId: string) => {
 
       if (strategy === 'audio') {
         return runWithSending(() =>
-          sendMessageAudio(
-            { text: trimmedText, audioUri: params.audioUri, audioBlob: params.audioBlob },
-            context,
-          ),
+          sendMessageAudio({ audioUri: params.audioUri, audioBlob: params.audioBlob }, context),
         );
       }
 
@@ -230,11 +227,12 @@ export const useChatSession = (sessionId: string) => {
 
   const retryMessage = useCallback(
     (failedMessage: ChatUiMessage) => {
-      if (failedMessage.hasFallbackText && !failedMessage.image) return;
+      if (isSendingRef.current) return;
       setMessages((prev) => prev.filter((m) => m.id !== failedMessage.id));
       void sendMessage({
         text: failedMessage.hasFallbackText ? undefined : failedMessage.text || undefined,
         imageUri: failedMessage.image?.url ?? undefined,
+        ...failedMessage.voice,
       });
     },
     [sendMessage],

@@ -70,7 +70,7 @@ jest.mock('@/features/auth/infrastructure/authTokenStore', () => ({
 
 import AuthScreen from '@/app/auth';
 import SettingsScreen from '@/app/(stack)/settings';
-import { ChatInput } from '@/features/chat/ui/ChatInput';
+import { Composer } from '@/features/chat/ui/Composer';
 
 describe('AuthScreen a11y', () => {
   beforeEach(() => {
@@ -189,29 +189,31 @@ describe('SettingsScreen a11y', () => {
   });
 });
 
-describe('ChatInput a11y', () => {
+describe('Composer a11y', () => {
   const defaultProps = {
-    value: '',
+    text: 'Suite',
     onChangeText: jest.fn(),
     onSend: jest.fn(),
     isSending: false,
+    onSpeak: jest.fn(),
+    onOpenAttachments: jest.fn(),
   };
 
   it('text input has accessibilityLabel', () => {
-    render(<ChatInput {...defaultProps} />);
+    render(<Composer {...defaultProps} />);
     const input = screen.getByLabelText('a11y.chat.message_input');
     expect(input).toBeTruthy();
   });
 
   it('send button has accessibilityRole=button and accessibilityLabel', () => {
-    render(<ChatInput {...defaultProps} />);
+    render(<Composer {...defaultProps} />);
     const sendBtn = screen.getByLabelText('a11y.chat.send');
     expect(sendBtn).toBeTruthy();
     expect(sendBtn.props.accessibilityRole).toBe('button');
   });
 
   it('send button has accessibilityHint', () => {
-    render(<ChatInput {...defaultProps} />);
+    render(<Composer {...defaultProps} />);
     const sendBtn = screen.getByLabelText('a11y.chat.send');
     expect(sendBtn.props.accessibilityHint).toBe('a11y.chat.send_hint');
   });

@@ -15,9 +15,7 @@ afterEach(() => {
 });
 
 export const speakAppLanguage = (language: AppLanguage): void => {
-  mocked.useTranslation = () => ({
-    t: i18n.getFixedT(language),
-    i18n: { language },
-  });
+  const translation = { t: i18n.getFixedT(language), i18n: { language } };
+  mocked.useTranslation = () => translation;
   void i18n.changeLanguage(language);
 };

@@ -460,15 +460,9 @@
     "link_confirm_title": "Ouvrir le lien ?",
     "link_confirm_body": "Ce lien vous mènera vers {{host}}. Continuer ?",
     "link_confirm_open": "Ouvrir",
-    "recording_hint": "Enregistrement vocal en cours...",
+    "voice_listening": "Je vous écoute",
     "voice_ready": "Message vocal prêt",
-    "playing": "Lecture...",
-    "play": "Lire",
-    "clear": "Effacer",
-    "gallery": "Galerie",
     "lens": "Caméra",
-    "stop_audio": "Arrêter l'audio",
-    "audio": "Audio",
     "image_sent": "[Image envoyée]",
     "share_footer": "Partagé via Musaium — Votre compagnon de musée\nhttps://musaium.com",
     "share_response": "Partager",
@@ -484,20 +478,15 @@
     "composer": {
       "a11y": {
         "open_attachments": "Ouvrir les pièces jointes",
-        "open_attachments_hint": "Caméra, galerie, audio",
-        "mic": "Message vocal",
-        "mic_recording": "Arrêter l'enregistrement",
-        "audio_pill": "Message vocal prêt"
+        "open_attachments_hint": "Photo, galerie, scanner, comparer",
+        "mic": "Message vocal"
       }
     },
     "attachmentPicker": {
-      "title": "Joindre au message",
-      "camera": "Prendre une photo",
-      "gallery": "Choisir dans la galerie",
-      "record_audio": "Enregistrer un message vocal",
-      "stop_audio": "Arrêter l'enregistrement",
-      "scan_cartel": "Scanner le QR de l'œuvre",
-      "compare": "Comparer cette œuvre"
+      "camera": "Photo",
+      "gallery": "Galerie",
+      "scan_cartel": "Scanner",
+      "compare": "Comparer"
     },
     "cartelScanner": {
       "title": "Scanner le QR du cartel",
@@ -611,8 +600,7 @@
     "reset_hint": "Votre quota de messages se réinitialise à minuit (UTC)."
   },
   "chatInput": {
-    "placeholder": "Posez une question sur une œuvre, un monument, ou envoyez une photo/voix...",
-    "send": "Envoyer"
+    "placeholder": "Votre question"
   },
   "guideLevel": {
     "beginner": "Débutant",
@@ -715,9 +703,7 @@
     "permission_title": "Autorisation requise",
     "permission_body": "L'accès au microphone est nécessaire pour la saisie vocale.",
     "error_title": "Erreur audio",
-    "error_body": "L'enregistrement n'a pas pu démarrer. Veuillez réessayer.",
-    "playback_error_title": "Erreur de lecture",
-    "playback_error_body": "Impossible de lire cet enregistrement."
+    "error_body": "L'enregistrement a échoué. Veuillez réessayer."
   },
   "biometric": {
     "lock_title": "Application verrouillée",
@@ -879,14 +865,8 @@
     "chat": {
       "close": "Fermer la conversation",
       "close_hint": "Retourne à la liste des conversations",
-      "play_audio": "Lire l'audio enregistré",
-      "clear_audio": "Supprimer l'audio enregistré",
-      "gallery": "Choisir une image depuis la galerie",
-      "gallery_hint": "Ouvre la photothèque pour joindre une image",
       "lens": "Ouvrir l'appareil photo",
       "lens_hint": "Ouvre l'appareil photo pour photographier une œuvre",
-      "start_recording": "Démarrer l'enregistrement",
-      "stop_recording": "Arrêter l'enregistrement",
       "send": "Envoyer le message",
       "send_hint": "Envoie votre message à l'assistant du musée",
       "message_input": "Saisissez votre message",

@@ -5,6 +5,7 @@ import {
   sortByTime,
   type ChatUiMessage,
   type ChatUiMessageMetadata,
+  type VoiceClip,
 } from '../chatSessionLogic.pure';
 import { incrementCompletedSessions } from '@/shared/infrastructure/inAppReview';
 import { handleSendError, logEmptyAssistantResponse } from './sendStrategy.shared';
@@ -13,14 +14,16 @@ import type { ContentPreference } from '@/shared/types/content-preference';
 import type { GuideLevel } from '@/features/settings/runtimeSettings';
 
 export const sendMessageAudio = async (
-  attempt: { text?: string; audioUri?: string; audioBlob?: Blob },
+  voice: VoiceClip,
   context: SendMessageContext,
 ): Promise<SendResult> => {
-  const optimisticMessage = buildOptimisticMessage({
-    text: attempt.text,
-    hasAudio: true,
-    audioFallbackLabel: context.audioFallbackLabel,
-  });
+  const optimisticMessage: ChatUiMessage = {
+    ...buildOptimisticMessage({
+      hasAudio: true,
+      audioFallbackLabel: context.audioFallbackLabel,
+    }),
+    voice,
+  };
 
   context.setMessages((prev) => sortByTime([...prev, optimisticMessage]));
   context.setError(null);
@@ -28,8 +31,7 @@ export const sendMessageAudio = async (
   try {
     const response = await context.chatApi.postAudioMessage({
       sessionId: context.sessionId,
-      audioUri: attempt.audioUri,
-      audioBlob: attempt.audioBlob,
+      ...voice,
       museumMode: context.museumMode,
       guideLevel: context.guideLevel as GuideLevel,
       locale: context.locale,
