@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 
 import { evaluateGithubCondition } from '../../helpers/workflow/github-condition';
 
@@ -11,14 +10,12 @@ interface Job {
   block: string;
 }
 
-const jobsOf = (file: string): Job[] => {
-  const workflow = readFileSync(resolve(__dirname, '../../../../.github/workflows', file), 'utf8');
-  return workflow
+const jobsOf = (workflow: string): Job[] =>
+  workflow
     .slice(workflow.indexOf('\njobs:\n'))
     .split(/^(?= {2}[a-z][a-z0-9-]*:$)/m)
     .slice(1)
     .map((block) => ({ name: block.slice(2, block.indexOf(':')), block }));
-};
 
 const conditionOf = (block: string, indent: number): string => {
   const margin = ' '.repeat(indent);
@@ -36,20 +33,24 @@ const needsOf = (block: string): string => /^ {4}needs: (.*)$/m.exec(block)?.[1]
 
 const APPS = [
   {
-    file: 'ci-cd-mobile.yml',
+    workflow: readFileSync('../.github/workflows/ci-cd-mobile.yml', 'utf8'),
     app: 'museum-frontend',
     events: ['pull_request', 'push', 'workflow_dispatch'],
   },
   {
-    file: 'ci-cd-backend.yml',
+    workflow: readFileSync('../.github/workflows/ci-cd-backend.yml', 'utf8'),
     app: 'museum-backend',
     events: ['pull_request', 'push', 'workflow_dispatch'],
   },
-  { file: 'ci-cd-web.yml', app: 'museum-web', events: ['pull_request', 'push'] },
+  {
+    workflow: readFileSync('../.github/workflows/ci-cd-web.yml', 'utf8'),
+    app: 'museum-web',
+    events: ['pull_request', 'push'],
+  },
 ];
 
-describe.each(APPS)('NUIT-AUDIT-1 · $file', ({ file, app, events }) => {
-  const jobs = jobsOf(file);
+describe.each(APPS)('NUIT-AUDIT-1 · $app', ({ workflow, app, events }) => {
+  const jobs = jobsOf(workflow);
   const job = (name: string): string => jobs.find((j) => j.name === name)?.block ?? '';
   const quality = job('quality');
   const audit = job(AUDIT_JOB);

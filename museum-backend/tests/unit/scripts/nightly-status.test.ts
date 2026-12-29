@@ -1,16 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { delimiter, join, resolve } from 'node:path';
+import { delimiter, resolve } from 'node:path';
 
 const SCRIPT = resolve(__dirname, '../../../../scripts/nightly-status.mjs');
+const FAKE_GH_DIR = resolve(__dirname, '../../helpers/workflow/fake-gh');
 const RUN_ID = 4242;
-
-const FAKE_GH = `#!${process.execPath}
-const [, command] = process.argv.slice(2);
-if (process.env.GH_DOWN) process.exit(1);
-process.stdout.write(command === 'list' ? process.env.GH_RUNS : process.env.GH_JOBS);
-`;
 
 interface Night {
   jobs: Record<string, string>;
@@ -18,18 +11,6 @@ interface Night {
   running?: boolean;
   down?: boolean;
 }
-
-let bin: string;
-
-beforeAll(() => {
-  bin = mkdtempSync(join(tmpdir(), 'nightly-status-'));
-  writeFileSync(join(bin, 'gh'), FAKE_GH);
-  chmodSync(join(bin, 'gh'), 0o755);
-});
-
-afterAll(() => {
-  rmSync(bin, { recursive: true, force: true });
-});
 
 const nightStatus = ({ jobs, workflow = '--mobile', running = false, down = false }: Night) => {
   const conclusion = Object.values(jobs).includes('failure') ? 'failure' : 'success';
@@ -45,7 +26,7 @@ const nightStatus = ({ jobs, workflow = '--mobile', running = false, down = fals
   const played = spawnSync(process.execPath, [SCRIPT, workflow], {
     encoding: 'utf8',
     env: {
-      PATH: [bin, process.env.PATH].join(delimiter),
+      PATH: [FAKE_GH_DIR, process.env.PATH].join(delimiter),
       GH_RUNS: JSON.stringify([run]),
       GH_JOBS: JSON.stringify({
         jobs: Object.entries(jobs).map(([name, conclusion]) => ({ name, conclusion })),
