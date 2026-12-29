@@ -5,6 +5,7 @@ import { fetchMediaWiki, searchTitles } from './mediawiki-api';
 import type {
   ImageSourceClient,
   ImageSourcePhoto,
+  PhotoCredit,
 } from '@modules/chat/domain/ports/image-source.port';
 
 export class WikimediaCommonsClient implements ImageSourceClient {
@@ -41,23 +42,10 @@ export class WikimediaCommonsClient implements ImageSourceClient {
   }
 
   private async fetchImageInfo(titles: string[], signal: AbortSignal): Promise<ImageSourcePhoto[]> {
-    const data = await fetchMediaWiki<{
-      query?: { pages?: Record<string, { title?: string } | null> };
-    }>(
-      'commons',
-      {
-        titles: titles.join('|'),
-        prop: 'imageinfo',
-        iiprop: 'url|extmetadata|size',
-        iiurlwidth: String(THUMBNAIL_WIDTH_PX),
-      },
-      signal,
-    );
-    const pages = data.query?.pages;
-    if (!pages || typeof pages !== 'object') return [];
+    const pages = await fetchPages(titles, signal);
     const rankOf = (page: { title?: string } | null) => titles.indexOf(page?.title ?? '');
-    return Object.values(pages)
-      .sort((a, b) => rankOf(a) - rankOf(b))
+    return pages
+      .toSorted((a, b) => rankOf(a) - rankOf(b))
       .map((page) => this.mapPage(page))
       .filter((p): p is ImageSourcePhoto => p !== null);
   }
@@ -72,9 +60,38 @@ export class WikimediaCommonsClient implements ImageSourceClient {
       caption: buildCaption(meta, page),
       width: typeof info.width === 'number' ? info.width : 0,
       height: typeof info.height === 'number' ? info.height : 0,
-      photographerName: pickPhotographer(meta),
+      ...toCredit(meta, page),
     };
   }
+}
+
+async function fetchPages(
+  titles: string[],
+  signal: AbortSignal,
+): Promise<({ title?: string } | null)[]> {
+  const data = await fetchMediaWiki<{
+    query?: { pages?: Record<string, { title?: string } | null> };
+  }>(
+    'commons',
+    {
+      titles: titles.join('|'),
+      prop: 'imageinfo',
+      iiprop: 'url|extmetadata|size',
+      iiurlwidth: String(THUMBNAIL_WIDTH_PX),
+    },
+    signal,
+  );
+  return Object.values(data.query?.pages ?? {});
+}
+
+export async function fetchCommonsCredit(title: string, signal: AbortSignal): Promise<PhotoCredit> {
+  const [page] = await fetchPages([title], signal);
+  const info = extractImageInfo(page);
+  return info ? toCredit(extractMeta(info), page) : { photographerName: '' };
+}
+
+export function commonsPageUrl(title: string): string {
+  return `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(title.replace(/^File:/, ''))}`;
 }
 
 interface ParsedImageInfo {
@@ -131,11 +148,14 @@ function buildCaption(meta: CommonsMeta, page: unknown): string {
     .join(' ');
 }
 
-function pickPhotographer(meta: CommonsMeta): string {
-  const author = stripHtml(meta.author);
-  if (author) return author;
-  const license = stripHtml(meta.license);
-  return license ? `via ${license}` : 'Wikimedia Commons';
+function toCredit(meta: CommonsMeta, page: unknown): PhotoCredit {
+  const { title } = page as { title?: unknown };
+  const license = stripHtml(meta.license, HIDDEN);
+  return {
+    photographerName: stripHtml(meta.author, HIDDEN),
+    ...(license ? { license } : {}),
+    ...(typeof title === 'string' ? { pageUrl: commonsPageUrl(title) } : {}),
+  };
 }
 
 function readMetaValue(field: unknown): string {
@@ -144,7 +164,37 @@ function readMetaValue(field: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-function stripHtml(html: string): string {
+const HIDDEN = /^<(?!(?:img|br|hr|wbr|input)\b).*display:\s*none/is;
+const ENTITY = /&(?:#(\d{1,7})|#x([\da-f]{1,6})|(amp|lt|gt|quot|apos|nbsp));/gi;
+const NAMED_ENTITIES = new Map([
+  ['amp', '&'],
+  ['lt', '<'],
+  ['gt', '>'],
+  ['quot', '"'],
+  ['apos', "'"],
+  ['nbsp', ' '],
+]);
+const MAX_CODE_POINT = 0x10ffff;
+
+const isCharacter = (code: number): boolean =>
+  code > 0 && code <= MAX_CODE_POINT && (code < 0xd800 || code > 0xdfff);
+
+function decodeEntities(text: string): string {
+  return text.replace(ENTITY, (entity, decimal?: string, hex?: string, name?: string) => {
+    if (name) return NAMED_ENTITIES.get(name.toLowerCase()) ?? entity;
+    const code = decimal ? Number.parseInt(decimal, 10) : Number.parseInt(hex ?? '', 16);
+    return isCharacter(code) ? String.fromCodePoint(code) : entity;
+  });
+}
+
+function endOfHidden(html: string, open: number, afterTag: number): number {
+  const [name = ''] = html.slice(open + 1, afterTag).split(/[\s>]/, 1);
+  const closing = html.indexOf(`</${name}`, afterTag);
+  const end = closing === -1 ? -1 : html.indexOf('>', closing);
+  return end === -1 ? html.length : end + 1;
+}
+
+function stripHtml(html: string, skipped?: RegExp): string {
   let text = '';
   let from = 0;
   for (let open = html.indexOf('<'); open !== -1; open = html.indexOf('<', from)) {
@@ -156,8 +206,8 @@ function stripHtml(html: string): string {
       continue;
     }
     text += `${html.slice(from, open)} `;
-    from = close + 1;
+    from = skipped?.test(html.slice(open, close)) ? endOfHidden(html, open, close + 1) : close + 1;
   }
   text += html.slice(from);
-  return text.replace(/\s+/g, ' ').trim();
+  return decodeEntities(text).replace(/\s+/g, ' ').trim();
 }

@@ -203,8 +203,11 @@ jest.mock('@/shared/ui/ErrorState', () => {
 });
 
 jest.mock('@shopify/flash-list', () => {
+  const { createElement, forwardRef } = require('react');
   const { FlatList } = require('react-native');
-  return {
-    FlashList: FlatList,
-  };
+  const FlashList = forwardRef((props: object, ref: unknown) =>
+    createElement(FlatList, { onScrollToIndexFailed: () => undefined, ...props, ref }),
+  );
+  FlashList.displayName = 'FlashList';
+  return { FlashList };
 });

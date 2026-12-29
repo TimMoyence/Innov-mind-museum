@@ -18,13 +18,6 @@ jest.mock('@/features/chat/ui/ChatMessageBubble', () => {
   };
 });
 
-jest.mock('@/features/chat/ui/MessageActions', () => {
-  const { View: RNView } = require('react-native');
-  return {
-    MessageActions: () => <RNView testID="message-actions" />,
-  };
-});
-
 jest.mock('@/features/chat/ui/StatusIndicator', () => {
   const { View: RNView } = require('react-native');
   return {

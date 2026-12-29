@@ -8,11 +8,13 @@ import { semantic, space } from '@/shared/ui/tokens';
 export interface WalkSuggestionChipsProps {
   suggestions: string[];
   onSelect: (text: string) => void;
+  disabled?: boolean;
 }
 
 export function WalkSuggestionChips({
   suggestions,
   onSelect,
+  disabled = false,
 }: WalkSuggestionChipsProps): ReactElement | null {
   const { theme } = useTheme();
   const { t } = useTranslation();
@@ -28,12 +30,14 @@ export function WalkSuggestionChips({
       {suggestions.map((s) => (
         <Pressable
           key={s}
+          disabled={disabled}
           onPress={() => {
             onSelect(s);
           }}
           style={[
             styles.chip,
             { backgroundColor: theme.primaryTint, borderColor: theme.primaryBorderSubtle },
+            disabled && styles.chipDisabled,
           ]}
           accessibilityRole="button"
           accessibilityHint={t('chat.walk.suggestionHint', {
@@ -55,5 +59,6 @@ const styles = StyleSheet.create({
     borderRadius: semantic.badge.radiusFull,
     borderWidth: semantic.input.borderWidth,
   },
+  chipDisabled: { opacity: 0.5 },
   chipText: { fontSize: 14, fontWeight: '600' },
 });

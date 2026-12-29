@@ -1,3 +1,4 @@
+import { CREDIT_TIMEOUT_MS } from '@modules/chat/domain/ports/image-source.port';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
 import { maskPersonalData } from '@shared/pii/mask-personal-data';
@@ -12,6 +13,7 @@ import type {
 import type {
   ImageSourceClient,
   ImageSourcePhoto,
+  PhotoCredit,
 } from '@modules/chat/domain/ports/image-source.port';
 
 export interface ImageEnrichmentConfig {
@@ -77,12 +79,14 @@ export class ImageEnrichmentService {
         async ([source, client]) => await this.searchSource(client, source, subject),
       ),
     );
-    const image = batches
+    const best = batches
       .flatMap((batch) => batch ?? [])
       .sort((a, b) => b.score - a.score)
       .at(0);
+    const credit = best ? await this.findCredit(best, subject) : {};
+    const image = best && { ...best, ...credit };
 
-    if (!batches.includes(null)) {
+    if (!batches.includes(null) && credit) {
       this.evictIfNeeded();
       this.cache.set(cacheKey, { image, expiresAt: Date.now() + this.config.cacheTtlMs });
     }
@@ -95,16 +99,8 @@ export class ImageEnrichmentService {
     source: EnrichedImageSource,
     subject: string,
   ): Promise<FoundImage[] | null> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const photos = await Promise.race([
-        client.searchPhotos(subject),
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => {
-            reject(new Error('IMAGE_ENRICHMENT_TIMEOUT'));
-          }, this.config.fetchTimeoutMs);
-        }),
-      ]);
+      const photos = await within(this.config.fetchTimeoutMs, client.searchPhotos(subject));
       return photos.flatMap((photo, index) =>
         showsSubject(photo, source, subject) ? [toFoundImage(photo, index, source, subject)] : [],
       );
@@ -114,8 +110,20 @@ export class ImageEnrichmentService {
         error: errorMessage(err),
       });
       return null;
-    } finally {
-      clearTimeout(timer);
+    }
+  }
+
+  private async findCredit(
+    { source, url }: FoundImage,
+    subject: string,
+  ): Promise<Partial<FoundImage> | null> {
+    const client = this.sources.find(([name]) => name === source)?.[1];
+    if (!client?.findCredit) return {};
+    try {
+      return toCreditFields(source, await within(CREDIT_TIMEOUT_MS, client.findCredit(url)));
+    } catch (err) {
+      logger.warn('image_credit_failed', { searchTerm: subject, error: errorMessage(err) });
+      return null;
     }
   }
 
@@ -125,6 +133,20 @@ export class ImageEnrichmentService {
     if (oldestKey !== undefined) {
       this.cache.delete(oldestKey);
     }
+  }
+}
+
+async function within<T>(timeoutMs: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('IMAGE_ENRICHMENT_TIMEOUT'));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([work, deadline]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -143,7 +165,7 @@ function toFoundImage(
   source: EnrichedImageSource,
   subject: string,
 ): FoundImage {
-  const { url, thumbnailUrl, caption, width, height, photographerName } = photo;
+  const { url, thumbnailUrl, caption, width, height } = photo;
   return {
     url,
     thumbnailUrl,
@@ -151,7 +173,18 @@ function toFoundImage(
     score: OFFICIAL_SOURCES.includes(source)
       ? 1
       : scoreImage({ caption, source, width, height, apiPosition: index }, subject),
+    ...toCreditFields(source, photo),
+  };
+}
+
+function toCreditFields(
+  source: EnrichedImageSource,
+  { photographerName, license, pageUrl }: PhotoCredit,
+): Pick<FoundImage, 'attribution' | 'license' | 'pageUrl'> {
+  return {
     ...buildAttribution(source, photographerName),
+    ...(license ? { license } : {}),
+    ...(pageUrl ? { pageUrl } : {}),
   };
 }
 
@@ -161,6 +194,6 @@ function buildAttribution(
 ): { attribution?: string } {
   if (!photographerName) return {};
   if (source === 'unsplash') return { attribution: `Photo by ${photographerName} on Unsplash` };
-  if (source === 'commons') return { attribution: photographerName };
-  return {};
+  if (source === 'musaium') return {};
+  return { attribution: photographerName };
 }

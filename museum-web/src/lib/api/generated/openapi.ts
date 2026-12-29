@@ -4282,8 +4282,15 @@ export interface components {
           source: 'wikidata' | 'unsplash' | 'commons' | 'musaium';
           /** @description Relevance score */
           score: number;
-          /** @description Photo credit (required for Unsplash) */
+          /** @description Photo author, or the credit line Unsplash requires */
           attribution?: string;
+          /** @description License short name, e.g. CC BY-SA 4.0 */
+          license?: string;
+          /**
+           * Format: uri
+           * @description Page of the photo on Wikimedia Commons, with its author and license
+           */
+          pageUrl?: string;
         }[];
       } & {
         [key: string]: unknown;

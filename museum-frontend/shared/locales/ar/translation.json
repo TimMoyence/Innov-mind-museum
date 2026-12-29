@@ -116,7 +116,6 @@
     "subtitle": "جلسات المتحف الأخيرة. اسحب للأسفل للتحديث.",
     "filter": "تصفية",
     "saved": "المحفوظة",
-    "share": "مشاركة",
     "start_new": "بدء محادثة جديدة",
     "sorted_by_recency": "مرتبة حسب الأحدث",
     "sorted_by_messages": "مرتبة حسب عدد الرسائل",
@@ -471,25 +470,20 @@
     "stop_audio": "إيقاف الصوت",
     "audio": "صوتي",
     "image_sent": "[تم إرسال صورة]",
-    "voice_message": "[رسالة صوتية]",
     "share_footer": "تمت المشاركة عبر Musaium — رفيقك في المتحف\nhttps://musaium.com",
     "replace_image": "استبدال",
     "remove_image": "إزالة",
     "share_response": "مشاركة",
     "crop": "اقتصاص",
-    "imageAttribution": "تصوير {{photographer}} على Unsplash",
-    "imageLoadError": "تعذر تحميل الصورة",
     "viewFullscreen": "عرض بالحجم الكامل",
-    "enrichment": {
-      "rationale_fallback": "المزيد عن هذا العمل الفني.",
-      "skeleton_loading": "جاري البحث عن الصور السياقية…"
-    },
     "sources": {
-      "viewSource": "عرض المصدر",
-      "openLink": "فتح الرابط",
-      "quoteFromSource": "اقتباس من المصدر",
       "closeSheet": "إغلاق",
-      "noQuote": "لا يوجد اقتباس متاح لهذا المصدر."
+      "count_zero": "{{count}} مصدر",
+      "count_one": "مصدر واحد",
+      "count_two": "مصدران",
+      "count_few": "{{count}} مصادر",
+      "count_many": "{{count}} مصدرًا",
+      "count_other": "{{count}} مصدر"
     },
     "composer": {
       "a11y": {
@@ -561,8 +555,6 @@
     "listen": "استماع",
     "listening": "جاري التشغيل...",
     "tts_unavailable": "الصوت غير متاح",
-    "thumbsUp": "مفيد",
-    "thumbsDown": "غير مفيد",
     "sendFailed": "فشل الإرسال",
     "offlineImageFailed": "تعذّر حفظ الصورة للإرسال دون اتصال. تمت إضافة رسالتك إلى قائمة الانتظار بدون الصورة.",
     "audio_mode_on": "الوصف الصوتي مفعّل",
@@ -638,9 +630,6 @@
       "low": "منخفضة"
     }
   },
-  "recommendationChips": {
-    "section_label": "أفكار للاستكشاف"
-  },
   "camera": {
     "requesting_permission": "جارٍ طلب إذن الكاميرا...",
     "close": "إغلاق",
@@ -654,7 +643,9 @@
   "messageMenu": {
     "copy": "نسخ",
     "report": "إبلاغ",
-    "speak": "قراءة"
+    "like": "أعجبني",
+    "dislike": "لم يعجبني",
+    "more": "المزيد من الخيارات"
   },
   "messageActions": {
     "learn_more": "اعرف المزيد"
@@ -903,12 +894,9 @@
       "send": "إرسال الرسالة",
       "send_hint": "يرسل رسالتك إلى مساعد المتحف",
       "message_input": "اكتب رسالتك",
-      "assistant_message": "رسالة المساعد",
       "attached_image": "صورة مرفقة بالرسالة",
       "loading": "جارٍ تحميل الرد",
       "user_message": "رسالتك",
-      "long_press_hint": "اضغط مطوّلًا لمزيد من الخيارات",
-      "recommendation_hint": "يملأ حقل الإدخال بهذا الاقتراح",
       "suggestion_hint": "يبدأ المحادثة بهذا الموضوع",
       "camera_suggestion_hint": "يفتح الكاميرا لتصوير عمل فني",
       "fullscreen_close": "إغلاق",

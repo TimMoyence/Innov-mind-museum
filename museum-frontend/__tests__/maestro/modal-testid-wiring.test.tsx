@@ -74,20 +74,19 @@ describe('C2 modal testID wiring (runtime resolve + handler)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('SourceCitation: marker opens sheet; open-url hands off to Linking; close dismisses', () => {
-    const openUrlSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  it('SourceCitation: marker opens sheet; close dismisses; open-url hands the link over', () => {
+    const onLinkPress = jest.fn(() => false);
     const source = makeCitationSource({ url: 'https://museum.test/source', quote: 'A quote.' });
-    render(<SourceCitation source={source} index={1} />);
+    render(<SourceCitation sources={[source]} onLinkPress={onLinkPress} />);
 
     fireEvent.press(screen.getByTestId('source-citation-marker'));
 
-    fireEvent.press(screen.getByTestId('source-citation-open-url'));
-    expect(openUrlSpy).toHaveBeenCalledWith('https://museum.test/source');
+    fireEvent.press(screen.getByTestId('source-citation-close'));
+    expect(screen.queryByTestId('source-citation-open-url')).toBeNull();
 
-    expect(() => {
-      fireEvent.press(screen.getByTestId('source-citation-close'));
-    }).not.toThrow();
-    openUrlSpy.mockRestore();
+    fireEvent.press(screen.getByTestId('source-citation-marker'));
+    fireEvent.press(screen.getByTestId('source-citation-open-url'));
+    expect(onLinkPress).toHaveBeenCalledWith('https://museum.test/source');
   });
 
   it('BiometricSetupSheet: LiquidButton forwards testID — activate/skip fire their handlers', async () => {

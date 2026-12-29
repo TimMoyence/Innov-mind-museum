@@ -10,15 +10,11 @@ import { fontSize, radius, semantic, space } from '@/shared/ui/tokens';
 
 interface FeedbackSectionProps {
   message: ChatUiMessage;
-  isAssistant: boolean;
-  isStreaming: boolean;
   onRetry?: (message: ChatUiMessage) => void;
 }
 
 export const FeedbackSection = memo(function FeedbackSection({
   message,
-  isAssistant,
-  isStreaming,
   onRetry,
 }: FeedbackSectionProps) {
   const { theme } = useTheme();
@@ -43,7 +39,7 @@ export const FeedbackSection = memo(function FeedbackSection({
           </Pressable>
         </View>
       ) : null}
-      {!isStreaming && isAssistant && message.cached ? (
+      {message.role === 'assistant' && message.cached ? (
         <Text style={[styles.cachedBadge, { color: theme.timestamp }]}>
           {t('chat.cachedResponse')}
         </Text>

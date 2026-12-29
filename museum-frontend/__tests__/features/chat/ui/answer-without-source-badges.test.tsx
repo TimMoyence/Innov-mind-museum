@@ -19,10 +19,8 @@ const renderAnswer = (sources: ReturnType<typeof makeCitationSource>[]) =>
         { text: 'Le Pont de Pierre a été achevé en 1822.' },
         { sources },
       )}
-      isStreaming={false}
       locale="fr"
       onImageError={jest.fn()}
-      onReport={jest.fn()}
     />,
   );
 

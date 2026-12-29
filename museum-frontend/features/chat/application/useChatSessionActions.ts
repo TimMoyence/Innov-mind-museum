@@ -4,14 +4,11 @@ import { useTranslation } from 'react-i18next';
 
 import { chatApi } from '@/features/chat/infrastructure/chatApi';
 import { decideMarkdownLinkAction } from '@/features/chat/application/chatSessionLogic.pure';
-import type { ChatUiMessage } from '@/features/chat/application/useChatSession';
 
 type ReportReason = 'offensive' | 'inaccurate' | 'inappropriate' | 'other';
 
 interface ChatSessionActionsParams {
-  messages: ChatUiMessage[];
   refreshMessageImageUrl: (messageId: string) => Promise<unknown>;
-  onMessageLongPress: (msg: ChatUiMessage) => void;
   setBrowserUrl: (url: string | null) => void;
 }
 
@@ -19,7 +16,6 @@ interface ChatSessionActions {
   onReportMessage: (messageId: string) => void;
   onMessageLinkPress: (url: string) => boolean;
   onMessageImageError: (messageId: string) => void;
-  onMessageLongPress: (messageId: string) => void;
 }
 
 export const useChatSessionActions = (params: ChatSessionActionsParams): ChatSessionActions => {
@@ -101,13 +97,5 @@ export const useChatSessionActions = (params: ChatSessionActionsParams): ChatSes
     [params],
   );
 
-  const onMessageLongPress = useCallback(
-    (messageId: string) => {
-      const msg = params.messages.find((m) => m.id === messageId);
-      if (msg) params.onMessageLongPress(msg);
-    },
-    [params],
-  );
-
-  return { onReportMessage, onMessageLinkPress, onMessageImageError, onMessageLongPress };
+  return { onReportMessage, onMessageLinkPress, onMessageImageError };
 };

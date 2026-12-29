@@ -6,6 +6,8 @@ export interface ChatUiEnrichedImage {
   source: 'wikidata' | 'unsplash' | 'commons' | 'musaium';
   score: number;
   attribution?: string | null;
+  license?: string | null;
+  pageUrl?: string | null;
 }
 
 import type { components } from '@/shared/api/generated/openapi';
@@ -34,7 +36,6 @@ export interface ChatUiMessageMetadata {
   recommendations?: string[];
   expertiseSignal?: 'beginner' | 'intermediate' | 'expert';
   deeperContext?: string;
-  openQuestion?: string;
   imageDescription?: string;
   images?: ChatUiEnrichedImage[];
   compareResults?: components['schemas']['CompareResult'];
@@ -54,9 +55,24 @@ export interface ChatUiMessage {
   metadata?: ChatUiMessageMetadata | null;
   transcription?: { text: string } | null;
   sendFailed?: boolean;
+  hasFallbackText?: boolean;
   cached?: boolean;
   suggestions?: string[];
 }
+
+const SOURCE_CREDITS: Partial<Record<ChatUiEnrichedImage['source'], string>> = {
+  wikidata: 'Wikimedia Commons',
+  commons: 'Wikimedia Commons',
+  musaium: 'Musaium',
+};
+
+export const photoCredit = ({
+  attribution,
+  license,
+  source,
+}: Partial<ChatUiEnrichedImage>): string | null =>
+  [attribution, license].filter(Boolean).join(' · ') ||
+  (source ? (SOURCE_CREDITS[source] ?? null) : null);
 
 export const findLastAssistantMessage = (
   messages: readonly ChatUiMessage[],
@@ -68,10 +84,34 @@ export const findLastAssistantMessage = (
   return null;
 };
 
+export const toSpokenText = (markdown: string): string =>
+  markdown
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^ {0,3}(?:#{1,6}|>|[-*+]) +/gm, '')
+    .replace(/[*_`~]/g, '');
+
 export const sortByTime = (messages: ChatUiMessage[]): ChatUiMessage[] => {
   return [...messages].sort(
     (left, right) => new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime(),
   );
+};
+
+const isSameQuestion = (one: ChatUiMessage, other: ChatUiMessage): boolean => {
+  const [text, otherText] = [one, other].map((m) => (m.hasFallbackText ? '' : m.text));
+  const havePhotos = [one, other].every((m) => Boolean(m.image ?? m.imageRef));
+  return one.role === other.role && text === otherText && (text !== '' || havePhotos);
+};
+
+export const keepUnsent = (
+  loaded: readonly ChatUiMessage[],
+  current: readonly ChatUiMessage[],
+  isQueued: (id: string) => boolean,
+): ChatUiMessage[] => {
+  const unsent = current.filter(({ id, sendFailed }) => sendFailed === true || isQueued(id));
+  const last = loaded.at(-1);
+  const shown = last?.role === 'user' ? current.filter((m) => isSameQuestion(m, last)) : [];
+  const isShownAsFailed = shown.length > 0 && shown.every(({ sendFailed }) => sendFailed);
+  return sortByTime([...(isShownAsFailed ? loaded.slice(0, -1) : loaded), ...unsent]);
 };
 
 export interface ApiMessage {
@@ -204,6 +244,7 @@ export const buildOptimisticMessage = (params: BuildOptimisticMessageParams): Ch
     id: params.id ?? `${String(Date.now())}-user`,
     role: 'user',
     text: trimmed || fallback,
+    ...(trimmed ? {} : { hasFallbackText: true }),
     createdAt: new Date().toISOString(),
     image: params.imageUri ? { url: params.imageUri, expiresAt: '' } : null,
   };

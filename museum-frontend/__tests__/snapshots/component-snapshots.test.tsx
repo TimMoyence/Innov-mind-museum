@@ -1,7 +1,7 @@
 import '../helpers/test-utils';
 import React from 'react';
 import { Text } from 'react-native';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 import { ChatInput } from '@/features/chat/ui/ChatInput';
 import { nonNull } from '../helpers/nonNull';
@@ -81,23 +81,23 @@ describe('ChatMessageBubble — role-based rendering', () => {
         message={{ ...baseMessage, role: 'user' as const }}
         locale="en"
         onImageError={jest.fn()}
-        onReport={jest.fn()}
       />,
     );
     expect(getByText('Hello, how can I help?')).toBeTruthy();
   });
 
-  it('exposes a report affordance on assistant messages', () => {
-    const onReport = jest.fn();
+  it('opens the feedback and report menu from an assistant message', () => {
+    const onOpenMenu = jest.fn();
     const { getByLabelText } = render(
       <ChatMessageBubble
         message={{ ...baseMessage, role: 'assistant' as const }}
         locale="en"
         onImageError={jest.fn()}
-        onReport={onReport}
+        onOpenMenu={onOpenMenu}
       />,
     );
-    expect(getByLabelText(/report/i)).toBeTruthy();
+    fireEvent.press(getByLabelText(/messageMenu\.more|more options/i));
+    expect(onOpenMenu).toHaveBeenCalledWith('msg-snap-1');
   });
 });
 

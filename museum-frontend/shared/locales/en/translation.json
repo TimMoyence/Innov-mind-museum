@@ -116,7 +116,6 @@
     "subtitle": "Your recent museum sessions. Pull down to refresh.",
     "filter": "Filter",
     "saved": "Saved",
-    "share": "Share",
     "start_new": "Start New Conversation",
     "sorted_by_recency": "Sorted by recency",
     "sorted_by_messages": "Sorted by message count",
@@ -471,25 +470,16 @@
     "stop_audio": "Stop Audio",
     "audio": "Audio",
     "image_sent": "[Image sent]",
-    "voice_message": "[Voice message]",
     "share_footer": "Shared via Musaium — Your museum companion\nhttps://musaium.com",
     "share_response": "Share",
     "replace_image": "Replace",
     "remove_image": "Remove",
     "crop": "Crop",
-    "imageAttribution": "Photo by {{photographer}} on Unsplash",
-    "imageLoadError": "Image could not be loaded",
     "viewFullscreen": "View full size",
-    "enrichment": {
-      "rationale_fallback": "More about this artwork.",
-      "skeleton_loading": "Looking up contextual images…"
-    },
     "sources": {
-      "viewSource": "View source",
-      "openLink": "Open link",
-      "quoteFromSource": "Quote from source",
       "closeSheet": "Close",
-      "noQuote": "No quote available for this source."
+      "count_one": "{{count}} source",
+      "count_other": "{{count}} sources"
     },
     "composer": {
       "a11y": {
@@ -561,8 +551,6 @@
     "listen": "Listen",
     "listening": "Playing...",
     "tts_unavailable": "Audio unavailable",
-    "thumbsUp": "Helpful",
-    "thumbsDown": "Not helpful",
     "sendFailed": "Failed to send",
     "offlineImageFailed": "The image could not be saved for offline sending. Your message was queued without the image.",
     "audio_mode_on": "Audio description on",
@@ -638,9 +626,6 @@
       "low": "Low"
     }
   },
-  "recommendationChips": {
-    "section_label": "Ideas to explore"
-  },
   "camera": {
     "requesting_permission": "Requesting camera permission...",
     "close": "Close",
@@ -654,7 +639,9 @@
   "messageMenu": {
     "copy": "Copy",
     "report": "Report",
-    "speak": "Speak"
+    "like": "Like",
+    "dislike": "Dislike",
+    "more": "More options"
   },
   "messageActions": {
     "learn_more": "Learn more"
@@ -903,12 +890,9 @@
       "send": "Send message",
       "send_hint": "Sends your message to the museum assistant",
       "message_input": "Type your message",
-      "assistant_message": "Assistant message",
       "attached_image": "Image attached to message",
       "loading": "Loading response",
       "user_message": "Your message",
-      "long_press_hint": "Long press for more options",
-      "recommendation_hint": "Fills input with this suggestion",
       "suggestion_hint": "Starts conversation with this topic",
       "camera_suggestion_hint": "Opens camera to photograph artwork",
       "fullscreen_close": "Close",

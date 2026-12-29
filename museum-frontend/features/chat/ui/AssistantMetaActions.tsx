@@ -1,170 +1,112 @@
-import React from 'react';
+import { memo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space } from '@/shared/ui/tokens';
+import { fontSize, space } from '@/shared/ui/tokens';
+
+export type SpeechState = 'idle' | 'loading' | 'playing' | 'failed' | 'low-data';
 
 interface AssistantMetaActionsProps {
-  messageId: string;
-  feedbackValue?: 'positive' | 'negative' | null;
-  onFeedback?: (messageId: string, value: 'positive' | 'negative') => void;
-  ttsPlaying: boolean;
-  ttsLoading: boolean;
-  ttsFailed?: boolean;
-  ttsSkippedLowData?: boolean;
-  onToggleTts?: (messageId: string) => Promise<void>;
-  onReport: (messageId: string) => void;
+  speech: SpeechState;
+  onToggleSpeech?: () => void;
+  onCopy?: () => void;
+  onShare?: () => void;
+  onOpenMenu?: () => void;
 }
 
-export const AssistantMetaActions = React.memo(function AssistantMetaActions({
-  messageId,
-  feedbackValue,
-  onFeedback,
-  ttsPlaying,
-  ttsLoading,
-  ttsFailed = false,
-  ttsSkippedLowData = false,
-  onToggleTts,
-  onReport,
+interface ActionButtonProps {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  isBusy?: boolean;
+  onPress: () => void;
+}
+
+const ActionButton = ({ icon, label, isBusy = false, onPress }: ActionButtonProps) => {
+  const { theme } = useTheme();
+  return (
+    <Pressable
+      style={styles.button}
+      onPress={() => {
+        void Haptics.selectionAsync();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy: isBusy }}
+    >
+      {isBusy ? (
+        <ActivityIndicator size="small" color={theme.textSecondary} />
+      ) : (
+        <Ionicons name={icon} size={20} color={theme.textSecondary} />
+      )}
+    </Pressable>
+  );
+};
+
+export const AssistantMetaActions = memo(function AssistantMetaActions({
+  speech,
+  onToggleSpeech,
+  onCopy,
+  onShare,
+  onOpenMenu,
 }: AssistantMetaActionsProps) {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const unavailable =
+    speech === 'failed'
+      ? t('chat.tts_unavailable')
+      : speech === 'low-data'
+        ? t('chat.tts.disabled_low_data')
+        : null;
 
   return (
-    <View style={styles.metaActions}>
-      {onFeedback ? (
-        <>
-          <Pressable
-            style={styles.actionButton}
-            onPress={() => {
-              void Haptics.selectionAsync();
-              onFeedback(messageId, 'positive');
-            }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('chat.thumbsUp')}
-          >
-            <Ionicons
-              name={feedbackValue === 'positive' ? 'thumbs-up' : 'thumbs-up-outline'}
-              size={13}
-              color={feedbackValue === 'positive' ? semantic.mapMarker.success : theme.timestamp}
-            />
-          </Pressable>
-          <Pressable
-            style={styles.actionButton}
-            onPress={() => {
-              void Haptics.selectionAsync();
-              onFeedback(messageId, 'negative');
-            }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('chat.thumbsDown')}
-          >
-            <Ionicons
-              name={feedbackValue === 'negative' ? 'thumbs-down' : 'thumbs-down-outline'}
-              size={13}
-              color={feedbackValue === 'negative' ? semantic.mapMarker.error : theme.timestamp}
-            />
-          </Pressable>
-        </>
+    <View style={styles.row}>
+      {onToggleSpeech && unavailable === null ? (
+        <ActionButton
+          icon={speech === 'playing' ? 'pause-outline' : 'volume-high-outline'}
+          label={speech === 'playing' ? t('chat.listening') : t('chat.listen')}
+          isBusy={speech === 'loading'}
+          onPress={onToggleSpeech}
+        />
       ) : null}
-      {onToggleTts ? (
-        <Pressable
-          style={[styles.actionButton, (ttsFailed || ttsSkippedLowData) && styles.actionDisabled]}
-          onPress={() => {
-            void Haptics.selectionAsync();
-            void onToggleTts(messageId);
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={
-            ttsSkippedLowData
-              ? t('chat.tts.disabled_low_data')
-              : ttsFailed
-                ? t('chat.tts_unavailable')
-                : ttsPlaying
-                  ? t('chat.listening')
-                  : t('chat.listen')
-          }
-        >
-          {ttsLoading ? (
-            <ActivityIndicator size="small" color={theme.timestamp} />
-          ) : (
-            <Ionicons
-              name={
-                ttsSkippedLowData
-                  ? 'cellular-outline'
-                  : ttsFailed
-                    ? 'volume-mute-outline'
-                    : ttsPlaying
-                      ? 'pause-outline'
-                      : 'volume-high-outline'
-              }
-              size={13}
-              color={
-                ttsSkippedLowData ? theme.warningText : ttsFailed ? theme.error : theme.timestamp
-              }
-            />
-          )}
-          <Text
-            style={[
-              styles.actionLabel,
-              {
-                color: ttsSkippedLowData
-                  ? theme.warningText
-                  : ttsFailed
-                    ? theme.error
-                    : theme.timestamp,
-              },
-            ]}
-          >
-            {ttsSkippedLowData
-              ? t('chat.tts.disabled_low_data')
-              : ttsFailed
-                ? t('chat.tts_unavailable')
-                : ttsPlaying
-                  ? t('chat.listening')
-                  : t('chat.listen')}
-          </Text>
-        </Pressable>
+      {onCopy ? (
+        <ActionButton icon="copy-outline" label={t('messageMenu.copy')} onPress={onCopy} />
       ) : null}
-      <Pressable
-        style={styles.actionButton}
-        onPress={() => {
-          void Haptics.selectionAsync();
-          onReport(messageId);
-        }}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={t('messageMenu.report')}
-      >
-        <Ionicons name="flag-outline" size={13} color={theme.timestamp} />
-        <Text style={[styles.actionLabel, { color: theme.timestamp }]}>
-          {t('messageMenu.report')}
-        </Text>
-      </Pressable>
+      {onShare ? (
+        <ActionButton icon="share-outline" label={t('chat.share_response')} onPress={onShare} />
+      ) : null}
+      {onOpenMenu ? (
+        <ActionButton
+          icon="ellipsis-horizontal"
+          label={t('messageMenu.more')}
+          onPress={onOpenMenu}
+        />
+      ) : null}
+      {onToggleSpeech && unavailable !== null ? (
+        <Text style={[styles.unavailable, { color: theme.textSecondary }]}>{unavailable}</Text>
+      ) : null}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  metaActions: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space['2.5'],
+    marginStart: -space['3'],
   },
-  actionButton: {
-    flexDirection: 'row',
+  button: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
-    gap: 3,
+    justifyContent: 'center',
   },
-  actionDisabled: {
-    opacity: 0.5,
-  },
-  actionLabel: {
-    fontSize: semantic.section.labelSize,
+  unavailable: {
+    flex: 1,
+    marginStart: space['3'],
+    fontSize: fontSize['sm-'],
   },
 });

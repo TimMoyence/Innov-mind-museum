@@ -34,10 +34,8 @@ describe('Œuvres similaires — une œuvre sans artiste connu', () => {
     render(
       <ChatMessageBubble
         message={makeAssistantMessage({}, { compareResults: makeCompareResult([nympheas]) })}
-        isStreaming={false}
         locale="fr-FR"
         onImageError={jest.fn()}
-        onReport={jest.fn()}
       />,
     );
 

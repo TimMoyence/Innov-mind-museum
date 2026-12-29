@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
-type PreferenceChangeEvent = 'reduceMotionChanged' | 'reduceTransparencyChanged';
+type PreferenceChangeEvent = 'reduceMotionChanged' | 'screenReaderChanged';
 
 export function useAccessibilityPreference(
   read: () => Promise<boolean>,

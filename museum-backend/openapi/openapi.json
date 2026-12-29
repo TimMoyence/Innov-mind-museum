@@ -483,7 +483,16 @@
                     },
                     "attribution": {
                       "type": "string",
-                      "description": "Photo credit (required for Unsplash)"
+                      "description": "Photo author, or the credit line Unsplash requires"
+                    },
+                    "license": {
+                      "type": "string",
+                      "description": "License short name, e.g. CC BY-SA 4.0"
+                    },
+                    "pageUrl": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "Page of the photo on Wikimedia Commons, with its author and license"
                     }
                   },
                   "required": ["url", "thumbnailUrl", "caption", "rationale", "source", "score"]

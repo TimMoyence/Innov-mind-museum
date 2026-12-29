@@ -1,43 +1,41 @@
-import React, { useState } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 
 import type { ChatUiMessage } from '@/features/chat/application/useChatSession';
+import { AnswerImage } from '@/features/chat/ui/AnswerImage';
+import { AnswerText } from '@/features/chat/ui/AnswerText';
 import { ArtworkCard } from '@/features/chat/ui/ArtworkCard';
-import { ImageCarousel } from '@/features/chat/ui/ImageCarousel';
-import { ImageCarouselSkeleton } from '@/features/chat/ui/ImageCarouselSkeleton';
+import { AssistantMetaActions, type SpeechState } from '@/features/chat/ui/AssistantMetaActions';
 import { compareMatchCredit } from '@/features/chat/ui/ImageCompareCard';
 import { ImageCompareCarousel } from '@/features/chat/ui/ImageCompareCarousel';
 import { ImageFullscreenModal } from '@/features/chat/ui/ImageFullscreenModal';
 import type { FullscreenImage } from '@/features/chat/ui/ImageFullscreenModal';
+import { MarkdownBubble } from '@/features/chat/ui/MarkdownBubble';
 import { SourceCitation } from '@/features/chat/ui/SourceCitation';
 import type { components } from '@/shared/api/generated/openapi';
 import { forceOpaque } from '@/shared/ui/colorUtils';
-import { useReducedTransparency } from '@/shared/ui/hooks/useReducedTransparency';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic } from '@/shared/ui/tokens';
+import { fontSize, semantic } from '@/shared/ui/tokens';
 
-import { FeedbackSection, ImageSection, StreamingBody, TtsSection } from './bubbleSections';
-
-export const ASSISTANT_BUBBLE_BLUR_INTENSITY = 42;
+import { FeedbackSection, ImageSection } from './bubbleSections';
 
 interface ChatMessageBubbleProps {
   message: ChatUiMessage;
   locale: string;
-  isStreaming?: boolean;
+  isArriving?: boolean;
+  isUnfolded?: boolean;
+  speech?: SpeechState;
   onImageError: (messageId: string) => void;
-  onReport: (messageId: string) => void;
-  ttsPlaying?: boolean;
-  ttsLoading?: boolean;
-  ttsFailed?: boolean;
-  ttsSkippedLowData?: boolean;
+  onRevealed?: (messageId: string) => void;
+  onUnfold?: (messageId: string) => void;
+  onToggleSpeech?: (messageId: string) => Promise<void>;
+  onCopy?: (message: ChatUiMessage) => Promise<void>;
+  onShare?: (message: ChatUiMessage) => Promise<void>;
+  onOpenMenu?: (messageId: string) => void;
   onLinkPress?: (url: string) => boolean;
-  onToggleTts?: (messageId: string) => Promise<void>;
   onRetry?: (message: ChatUiMessage) => void;
-  feedbackValue?: 'positive' | 'negative' | null;
-  onFeedback?: (messageId: string, value: 'positive' | 'negative') => void;
   onArtworkPress?: (message: ChatUiMessage) => void;
 }
 
@@ -54,65 +52,28 @@ const compareMatchImage = (match: CompareMatch): FullscreenImage => ({
   attribution: match.attribution,
 });
 
-export const ChatMessageBubble = React.memo(
-  ({
-    message,
-    locale,
-    isStreaming = false,
-    onImageError,
-    onReport,
-    ttsPlaying = false,
-    ttsLoading = false,
-    ttsFailed = false,
-    ttsSkippedLowData = false,
-    onLinkPress,
-    onToggleTts,
-    onRetry,
-    feedbackValue,
-    onFeedback,
-    onArtworkPress,
-  }: ChatMessageBubbleProps) => {
-    const { theme } = useTheme();
-    const { t } = useTranslation();
-    const reduceTransparency = useReducedTransparency();
-    const isAssistant = message.role === 'assistant';
-    const [fullscreen, setFullscreen] = useState<FullscreenView | null>(null);
+const UserMessage = ({
+  message,
+  locale,
+  onImageError,
+  onRetry,
+}: Pick<ChatMessageBubbleProps, 'message' | 'locale' | 'onImageError' | 'onRetry'>) => {
+  const { theme } = useTheme();
+  const { t } = useTranslation();
 
-    const hasImages = (message.metadata?.images?.length ?? 0) > 0;
-    const showSkeleton = isStreaming && !hasImages;
-    const sources = message.metadata?.sources;
-    const hasSources = (sources?.length ?? 0) > 0;
-
-    const bubbleContent = (
-      <>
-        {isAssistant ? (
-          <View style={styles.assistantBody}>
-            {showSkeleton ? <ImageCarouselSkeleton /> : null}
-            {!isStreaming && hasImages && message.metadata?.images ? (
-              <ImageCarousel
-                images={message.metadata.images}
-                onImagePress={(index) => {
-                  setFullscreen({ images: message.metadata?.images ?? [], index });
-                }}
-              />
-            ) : null}
-            <StreamingBody
-              text={message.text}
-              isStreaming={isStreaming}
-              onLinkPress={onLinkPress}
-            />
-            {!isStreaming && hasSources && sources ? (
-              <View style={styles.sourcesRow}>
-                {sources.map((s, i) => (
-                  <SourceCitation key={`${s.url}-${String(i)}`} source={s} index={i + 1} />
-                ))}
-              </View>
-            ) : null}
-          </View>
-        ) : (
-          <Text style={{ color: theme.primaryContrast }}>{message.text}</Text>
-        )}
-        {!isStreaming && message.image?.url ? (
+  return (
+    <View>
+      <View
+        testID="chat-bubble-user"
+        style={[
+          styles.userBubble,
+          { backgroundColor: forceOpaque(theme.userBubble), borderColor: theme.userBubbleBorder },
+        ]}
+        accessibilityRole="text"
+        accessibilityLabel={t('a11y.chat.user_message')}
+      >
+        <Text style={[styles.userText, { color: theme.primaryContrast }]}>{message.text}</Text>
+        {message.image?.url ? (
           <ImageSection
             messageId={message.id}
             url={message.image.url}
@@ -120,180 +81,223 @@ export const ChatMessageBubble = React.memo(
             onImageError={onImageError}
           />
         ) : null}
-        {!isStreaming ? (
-          <TtsSection
-            messageId={message.id}
-            createdAt={message.createdAt}
-            locale={locale}
-            isAssistant={isAssistant}
-            ttsPlaying={ttsPlaying}
-            ttsLoading={ttsLoading}
-            ttsFailed={ttsFailed}
-            ttsSkippedLowData={ttsSkippedLowData}
-            onToggleTts={onToggleTts}
-            onReport={onReport}
-            feedbackValue={feedbackValue}
-            onFeedback={onFeedback}
-          />
-        ) : null}
-      </>
-    );
-
-    return (
-      <View>
-        {isAssistant ? (
-          <Pressable
-            onLongPress={() => {
-              if (isStreaming) return;
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              onReport(message.id);
-            }}
-            accessibilityHint={t('a11y.chat.long_press_hint')}
-          >
-            {reduceTransparency ? (
-              <View
-                testID="chat-bubble-assistant"
-                style={[
-                  styles.bubble,
-                  styles.bubbleAssistantOpaque,
-                  {
-                    backgroundColor: forceOpaque(theme.assistantBubble),
-                    borderColor: theme.assistantBubbleBorder,
-                  },
-                ]}
-              >
-                {bubbleContent}
-              </View>
-            ) : (
-              <BlurView
-                testID="chat-bubble-assistant"
-                intensity={ASSISTANT_BUBBLE_BLUR_INTENSITY}
-                tint={theme.blurTint}
-                style={[
-                  styles.bubble,
-                  styles.bubbleAssistantBlur,
-                  {
-                    backgroundColor: theme.assistantBubble,
-                    borderColor: theme.assistantBubbleBorder,
-                  },
-                ]}
-              >
-                {bubbleContent}
-              </BlurView>
-            )}
-          </Pressable>
-        ) : (
-          <View
-            testID="chat-bubble-user"
-            style={[
-              styles.bubble,
-              styles.bubbleUser,
-              {
-                backgroundColor: forceOpaque(theme.userBubble),
-                borderColor: theme.userBubbleBorder,
-              },
-            ]}
-            accessibilityRole="text"
-            accessibilityLabel={t('a11y.chat.user_message')}
-          >
-            {bubbleContent}
-          </View>
-        )}
-
-        <FeedbackSection
-          message={message}
-          isAssistant={isAssistant}
-          isStreaming={isStreaming}
-          onRetry={onRetry}
-        />
-
-        {!isStreaming && isAssistant && message.metadata?.detectedArtwork?.title ? (
-          <ArtworkCard
-            title={message.metadata.detectedArtwork.title}
-            artist={message.metadata.detectedArtwork.artist}
-            museum={message.metadata.detectedArtwork.museum}
-            room={message.metadata.detectedArtwork.room}
-            confidence={message.metadata.detectedArtwork.confidence}
-            artworkId={message.metadata.detectedArtwork.artworkId}
-            onPress={
-              onArtworkPress
-                ? () => {
-                    onArtworkPress(message);
-                  }
-                : undefined
-            }
-          />
-        ) : null}
-
-        {!isStreaming && isAssistant && message.metadata?.compareResults ? (
-          <ImageCompareCarousel
-            matches={message.metadata.compareResults.matches}
-            onMatchPress={(qid) => {
-              const matches = message.metadata?.compareResults?.matches ?? [];
-              const index = matches.findIndex((match) => match.qid === qid);
-              if (index >= 0) setFullscreen({ images: matches.map(compareMatchImage), index });
-            }}
-          />
-        ) : null}
-
-        {fullscreen ? (
-          <ImageFullscreenModal
-            images={fullscreen.images}
-            initialIndex={fullscreen.index}
-            visible
-            onClose={() => {
-              setFullscreen(null);
-            }}
-          />
-        ) : null}
+        <Text style={[styles.timestamp, { color: theme.primaryContrast }]}>
+          {new Date(message.createdAt).toLocaleTimeString(locale || undefined, {
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+        </Text>
       </View>
-    );
-  },
-  (prev, next) => {
-    if (prev.isStreaming || next.isStreaming) {
-      return prev.message.text === next.message.text && prev.isStreaming === next.isStreaming;
-    }
-    return (
-      prev.message.id === next.message.id &&
-      prev.message.text === next.message.text &&
-      prev.message.image?.url === next.message.image?.url &&
-      prev.message.sendFailed === next.message.sendFailed &&
-      prev.message.cached === next.message.cached &&
-      prev.locale === next.locale &&
-      prev.ttsPlaying === next.ttsPlaying &&
-      prev.ttsLoading === next.ttsLoading &&
-      prev.ttsFailed === next.ttsFailed &&
-      prev.ttsSkippedLowData === next.ttsSkippedLowData &&
-      prev.feedbackValue === next.feedbackValue
-    );
-  },
+      <FeedbackSection message={message} onRetry={onRetry} />
+    </View>
+  );
+};
+
+const AssistantAnswer = ({
+  message,
+  isArriving = false,
+  isUnfolded = false,
+  speech = 'idle',
+  onRevealed,
+  onUnfold,
+  onToggleSpeech,
+  onCopy,
+  onShare,
+  onOpenMenu,
+  onLinkPress,
+  onArtworkPress,
+}: ChatMessageBubbleProps) => {
+  const { theme } = useTheme();
+  const { t } = useTranslation();
+  const [fullscreen, setFullscreen] = useState<FullscreenView | null>(null);
+
+  const { id, text, metadata, cached = false } = message;
+  const image = metadata?.images?.[0];
+  const artwork = metadata?.detectedArtwork;
+  const matches = metadata?.compareResults?.matches;
+  const hasText = text.trim() !== '';
+  const openMenu =
+    onOpenMenu && !cached
+      ? () => {
+          onOpenMenu(id);
+        }
+      : undefined;
+
+  return (
+    <View>
+      <Pressable
+        testID="chat-bubble-assistant"
+        style={styles.answer}
+        onLongPress={
+          openMenu
+            ? () => {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                openMenu();
+              }
+            : undefined
+        }
+        accessible={false}
+      >
+        {image ? (
+          <AnswerImage
+            key={image.url}
+            image={image}
+            onPress={() => {
+              setFullscreen({ images: [image], index: 0 });
+            }}
+          />
+        ) : null}
+        {hasText ? (
+          <AnswerText
+            messageId={id}
+            text={text}
+            isArriving={isArriving}
+            onRevealed={onRevealed}
+            onLinkPress={onLinkPress}
+          />
+        ) : null}
+        {metadata?.deeperContext && isUnfolded ? (
+          <MarkdownBubble text={metadata.deeperContext} onLinkPress={onLinkPress} />
+        ) : null}
+        {metadata?.deeperContext && !isUnfolded ? (
+          <Pressable
+            onPress={() => {
+              onUnfold?.(id);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('messageActions.learn_more')}
+            style={styles.learnMore}
+          >
+            <Text style={[styles.learnMoreText, { color: theme.primary }]}>
+              {t('messageActions.learn_more')}
+            </Text>
+          </Pressable>
+        ) : null}
+        {metadata?.sources ? (
+          <SourceCitation sources={metadata.sources} onLinkPress={onLinkPress} />
+        ) : null}
+      </Pressable>
+
+      {artwork?.title ? (
+        <ArtworkCard
+          title={artwork.title}
+          artist={artwork.artist}
+          museum={artwork.museum}
+          room={artwork.room}
+          confidence={artwork.confidence}
+          artworkId={artwork.artworkId}
+          onPress={
+            onArtworkPress
+              ? () => {
+                  onArtworkPress(message);
+                }
+              : undefined
+          }
+        />
+      ) : null}
+
+      {matches ? (
+        <ImageCompareCarousel
+          matches={matches}
+          onMatchPress={(qid) => {
+            const index = matches.findIndex((match) => match.qid === qid);
+            if (index >= 0) setFullscreen({ images: matches.map(compareMatchImage), index });
+          }}
+        />
+      ) : null}
+
+      <AssistantMetaActions
+        speech={speech}
+        onToggleSpeech={
+          onToggleSpeech && !cached
+            ? () => {
+                void onToggleSpeech(id);
+              }
+            : undefined
+        }
+        onCopy={
+          onCopy && hasText
+            ? () => {
+                void onCopy(message);
+              }
+            : undefined
+        }
+        onShare={
+          onShare && hasText
+            ? () => {
+                void onShare(message);
+              }
+            : undefined
+        }
+        onOpenMenu={openMenu}
+      />
+      <FeedbackSection message={message} />
+
+      {fullscreen ? (
+        <ImageFullscreenModal
+          images={fullscreen.images}
+          initialIndex={fullscreen.index}
+          visible
+          onLinkPress={onLinkPress}
+          onClose={() => {
+            setFullscreen(null);
+          }}
+        />
+      ) : null}
+    </View>
+  );
+};
+
+export const ChatMessageBubble = memo(
+  (props: ChatMessageBubbleProps) =>
+    props.message.role === 'assistant' ? (
+      <AssistantAnswer key={props.message.id} {...props} />
+    ) : (
+      <UserMessage {...props} />
+    ),
+  (prev, next) =>
+    prev.message.id === next.message.id &&
+    prev.message.text === next.message.text &&
+    prev.message.metadata === next.message.metadata &&
+    prev.message.image?.url === next.message.image?.url &&
+    prev.message.sendFailed === next.message.sendFailed &&
+    prev.message.cached === next.message.cached &&
+    prev.locale === next.locale &&
+    prev.isArriving === next.isArriving &&
+    prev.isUnfolded === next.isUnfolded &&
+    prev.speech === next.speech &&
+    prev.onOpenMenu === next.onOpenMenu &&
+    prev.onToggleSpeech === next.onToggleSpeech,
 );
 ChatMessageBubble.displayName = 'ChatMessageBubble';
 
 const styles = StyleSheet.create({
-  bubble: {
-    borderRadius: semantic.chat.bubbleRadius,
-    padding: semantic.chat.bubblePadding,
-    maxWidth: '85%',
-    borderWidth: semantic.input.borderWidth,
-    gap: semantic.chat.gap,
-  },
-  assistantBody: {
-    gap: semantic.chat.gapSmall,
-  },
-  bubbleUser: {
+  userBubble: {
     alignSelf: 'flex-end',
+    maxWidth: '85%',
+    gap: semantic.chat.gap,
+    padding: semantic.chat.bubblePadding,
+    borderRadius: semantic.chat.bubbleRadius,
+    borderWidth: semantic.input.borderWidth,
   },
-  bubbleAssistantOpaque: {
+  userText: {
+    fontSize: fontSize.base,
+  },
+  timestamp: {
+    alignSelf: 'flex-end',
+    fontSize: semantic.chat.timestampSize,
+    opacity: 0.8,
+  },
+  answer: {
+    gap: semantic.chat.bubblePadding,
+  },
+  learnMore: {
     alignSelf: 'flex-start',
+    justifyContent: 'center',
+    minHeight: 44,
   },
-  bubbleAssistantBlur: {
-    alignSelf: 'flex-start',
-    overflow: 'hidden',
-  },
-  sourcesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: semantic.chat.gapSmall,
+  learnMoreText: {
+    fontSize: fontSize.base,
+    fontWeight: '600',
   },
 });

@@ -77,6 +77,7 @@ const mockPeek = jest.fn().mockReturnValue(undefined);
 let mockIsOffline = false;
 let mockPendingCount = 0;
 
+const mockIsQueued = () => false;
 jest.mock('@/features/chat/application/useOfflineQueue', () => ({
   useOfflineQueue: () => ({
     isOffline: mockIsOffline,
@@ -84,6 +85,7 @@ jest.mock('@/features/chat/application/useOfflineQueue', () => ({
     dequeue: mockDequeue,
     peek: mockPeek,
     pendingCount: mockPendingCount,
+    isQueued: mockIsQueued,
   }),
 }));
 

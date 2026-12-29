@@ -1,11 +1,16 @@
-import { THUMBNAIL_WIDTH_PX } from '@modules/chat/domain/ports/image-source.port';
+import {
+  CREDIT_TIMEOUT_MS,
+  THUMBNAIL_WIDTH_PX,
+} from '@modules/chat/domain/ports/image-source.port';
 import { wordCoverage } from '@modules/chat/useCase/image/image-scoring';
 
 import { fetchMediaWiki, searchTitles } from './mediawiki-api';
+import { commonsPageUrl, fetchCommonsCredit } from './wikimedia-commons.client';
 
 import type {
   ImageSourceClient,
   ImageSourcePhoto,
+  PhotoCredit,
 } from '@modules/chat/domain/ports/image-source.port';
 
 interface Text {
@@ -49,6 +54,11 @@ export class WikidataPhotoClient implements ImageSourceClient {
     return entities
       .toSorted((a, b) => isByNamedAuthor(b) - isByNamedAuthor(a) || notability(b) - notability(a))
       .flatMap(toPhoto);
+  }
+
+  async findCredit(url: string): Promise<PhotoCredit> {
+    const file = decodeURIComponent(url.slice(FILE_PATH.length + 1));
+    return await fetchCommonsCredit(`File:${file}`, AbortSignal.timeout(CREDIT_TIMEOUT_MS));
   }
 }
 
@@ -112,6 +122,7 @@ function toPhoto(entity: WikidataEntity): ImageSourcePhoto[] {
       thumbnailUrl: `${url}?width=${String(THUMBNAIL_WIDTH_PX)}`,
       caption: [...namesOf(entity), ...descriptions].join(' '),
       photographerName: '',
+      pageUrl: commonsPageUrl(file),
     },
   ];
 }

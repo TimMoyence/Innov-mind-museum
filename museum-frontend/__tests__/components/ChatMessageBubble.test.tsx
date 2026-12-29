@@ -17,13 +17,6 @@ jest.mock('@/features/chat/ui/ArtworkCard', () => {
   };
 });
 
-jest.mock('@/features/chat/ui/ImageCarousel', () => {
-  const { View } = require('react-native');
-  return {
-    ImageCarousel: () => <View testID="image-carousel" />,
-  };
-});
-
 jest.mock('@/features/chat/ui/ImageFullscreenModal', () => {
   const { View } = require('react-native');
   return {
@@ -35,12 +28,10 @@ import { ChatMessageBubble } from '@/features/chat/ui/ChatMessageBubble';
 
 describe('ChatMessageBubble', () => {
   const onImageError = jest.fn();
-  const onReport = jest.fn();
 
   const defaultProps = {
     locale: 'en-US',
     onImageError,
-    onReport,
   };
 
   beforeEach(() => {
@@ -71,7 +62,6 @@ describe('ChatMessageBubble', () => {
     render(<ChatMessageBubble {...defaultProps} message={message} />);
     expect(screen.getByText('Hello visitor')).toBeTruthy();
     expect(screen.queryByLabelText('a11y.chat.assistant_message')).toBeNull();
-    expect(screen.getByA11yHint('a11y.chat.long_press_hint')).toBeTruthy();
   });
 
   it('displays timestamp for non-streaming messages', () => {
@@ -149,71 +139,24 @@ describe('ChatMessageBubble', () => {
     expect(screen.queryByTestId('artwork-card')).toBeNull();
   });
 
-  it('renders report button on assistant messages', () => {
-    const message = makeAssistantMessage({ text: 'Some response' });
-    render(<ChatMessageBubble {...defaultProps} message={message} />);
-    expect(screen.getByLabelText('messageMenu.report')).toBeTruthy();
-  });
-
-  it('fires onReport when report button is pressed', () => {
-    const message = makeAssistantMessage({ text: 'Some response' });
-    render(<ChatMessageBubble {...defaultProps} message={message} />);
-    fireEvent.press(screen.getByLabelText('messageMenu.report'));
-    expect(onReport).toHaveBeenCalledWith(message.id);
-  });
-
-  it('renders thumbs up/down buttons when onFeedback is provided', () => {
-    const onFeedback = jest.fn();
-    const message = makeAssistantMessage({ text: 'Great art!' });
-    render(<ChatMessageBubble {...defaultProps} message={message} onFeedback={onFeedback} />);
-    expect(screen.getByLabelText('chat.thumbsUp')).toBeTruthy();
-    expect(screen.getByLabelText('chat.thumbsDown')).toBeTruthy();
-  });
-
-  it('fires onFeedback with positive when thumbs up is pressed', () => {
-    const onFeedback = jest.fn();
-    const message = makeAssistantMessage({ text: 'Great art!' });
-    render(<ChatMessageBubble {...defaultProps} message={message} onFeedback={onFeedback} />);
-    fireEvent.press(screen.getByLabelText('chat.thumbsUp'));
-    expect(onFeedback).toHaveBeenCalledWith(message.id, 'positive');
-  });
-
-  it('fires onFeedback with negative when thumbs down is pressed', () => {
-    const onFeedback = jest.fn();
-    const message = makeAssistantMessage({ text: 'Great art!' });
-    render(<ChatMessageBubble {...defaultProps} message={message} onFeedback={onFeedback} />);
-    fireEvent.press(screen.getByLabelText('chat.thumbsDown'));
-    expect(onFeedback).toHaveBeenCalledWith(message.id, 'negative');
-  });
-
-  it('renders listen button when onToggleTts is provided', () => {
+  it('renders listen button when onToggleSpeech is provided', () => {
     const onToggleTts = jest.fn().mockResolvedValue(undefined);
     const message = makeAssistantMessage({ text: 'Listen to this' });
-    render(<ChatMessageBubble {...defaultProps} message={message} onToggleTts={onToggleTts} />);
+    render(<ChatMessageBubble {...defaultProps} message={message} onToggleSpeech={onToggleTts} />);
     expect(screen.getByLabelText('chat.listen')).toBeTruthy();
   });
 
-  it('shows listening label when ttsPlaying is true', () => {
+  it('shows listening label while the answer is playing', () => {
     const onToggleTts = jest.fn().mockResolvedValue(undefined);
     const message = makeAssistantMessage({ text: 'Playing now' });
     render(
       <ChatMessageBubble
         {...defaultProps}
         message={message}
-        onToggleTts={onToggleTts}
-        ttsPlaying
+        onToggleSpeech={onToggleTts}
+        speech="playing"
       />,
     );
     expect(screen.getByLabelText('chat.listening')).toBeTruthy();
-  });
-
-  it('does not show timestamp or metadata while streaming', () => {
-    const message = makeAssistantMessage(
-      { text: 'Streaming...' },
-      { detectedArtwork: { title: 'Should not show' } },
-    );
-    render(<ChatMessageBubble {...defaultProps} message={message} isStreaming />);
-    expect(screen.queryByTestId('artwork-card')).toBeNull();
-    expect(screen.queryByLabelText('messageMenu.report')).toBeNull();
   });
 });

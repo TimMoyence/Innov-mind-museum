@@ -1,89 +1,55 @@
 import '../helpers/test-utils';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 
-import { makeChatUiMessage } from '../helpers/factories';
 import { MessageContextMenuSheetContent } from '@/features/chat/ui/MessageContextMenuSheetContent';
 
 describe('MessageContextMenuSheetContent', () => {
-  const onCopy = jest.fn();
-  const onShare = jest.fn();
+  const onFeedback = jest.fn();
   const onReport = jest.fn();
   const close = jest.fn();
+
+  const renderMenu = (feedback: 'positive' | 'negative' | null = null) =>
+    render(
+      <MessageContextMenuSheetContent
+        feedback={feedback}
+        onFeedback={onFeedback}
+        onReport={onReport}
+        close={close}
+      />,
+    );
 
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('renders copy and share actions for a user message with text', () => {
-    const message = makeChatUiMessage({ role: 'user', text: 'Hello world' });
-    render(
-      <MessageContextMenuSheetContent
-        message={message}
-        onCopy={onCopy}
-        onShare={onShare}
-        onReport={onReport}
-        close={close}
-      />,
-    );
-    expect(screen.getByLabelText('messageMenu.copy')).toBeTruthy();
-    expect(screen.getByLabelText('conversations.share')).toBeTruthy();
+  it.each([
+    ['messageMenu.like', 'positive'],
+    ['messageMenu.dislike', 'negative'],
+  ])('%s sends %s feedback then closes', (label, value) => {
+    renderMenu();
+    fireEvent.press(screen.getByLabelText(label));
+    expect(onFeedback).toHaveBeenCalledWith(value);
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
-  it('renders report action for assistant messages', () => {
-    const message = makeChatUiMessage({ role: 'assistant', text: 'I can help with that.' });
-    render(
-      <MessageContextMenuSheetContent
-        message={message}
-        onCopy={onCopy}
-        onShare={onShare}
-        onReport={onReport}
-        close={close}
-      />,
-    );
-    expect(screen.getByLabelText('messageMenu.report')).toBeTruthy();
+  it('checks only the feedback already given', () => {
+    renderMenu('negative');
+    expect(screen.getByLabelText('messageMenu.dislike')).toBeChecked();
+    expect(screen.getByLabelText('messageMenu.like')).not.toBeChecked();
   });
 
-  it('does not render report action for user messages', () => {
-    const message = makeChatUiMessage({ role: 'user', text: 'My question' });
-    render(
-      <MessageContextMenuSheetContent
-        message={message}
-        onCopy={onCopy}
-        onShare={onShare}
-        onReport={onReport}
-        close={close}
-      />,
-    );
-    expect(screen.queryByLabelText('messageMenu.report')).toBeNull();
+  it('reports then closes', () => {
+    renderMenu();
+    fireEvent.press(screen.getByLabelText('messageMenu.report'));
+    expect(onReport).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
   it('calls close when cancel button is pressed', () => {
-    const message = makeChatUiMessage({ role: 'user', text: 'Hello' });
-    render(
-      <MessageContextMenuSheetContent
-        message={message}
-        onCopy={onCopy}
-        onShare={onShare}
-        onReport={onReport}
-        close={close}
-      />,
-    );
+    renderMenu();
     fireEvent.press(screen.getByLabelText('a11y.contextMenu.cancel'));
     expect(close).toHaveBeenCalled();
-  });
-
-  it('shows message preview text truncated to 60 chars', () => {
-    const longText = 'A'.repeat(80);
-    const message = makeChatUiMessage({ role: 'user', text: longText });
-    render(
-      <MessageContextMenuSheetContent
-        message={message}
-        onCopy={onCopy}
-        onShare={onShare}
-        onReport={onReport}
-        close={close}
-      />,
-    );
-    expect(screen.getByText(longText.slice(0, 60))).toBeTruthy();
+    expect(onFeedback).not.toHaveBeenCalled();
+    expect(onReport).not.toHaveBeenCalled();
   });
 });

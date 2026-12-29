@@ -5,6 +5,7 @@ import {
   buildS3SignedReadUrlFromRef,
   isS3ImageRef,
 } from '@modules/chat/adapters/secondary/storage/image-storage.s3';
+import { CREDIT_TIMEOUT_MS } from '@modules/chat/domain/ports/image-source.port';
 import { invalidInput } from '@shared/errors/app.error';
 import { nonEmpty } from '@shared/utils/defaults';
 import { env } from '@src/config/env';
@@ -19,6 +20,7 @@ export const chatRouteSocketCeilingMs =
   env.llm.totalBudgetMs +
   serialGuardrailBudgetMs() +
   env.imageEnrichment.fetchTimeoutMs +
+  CREDIT_TIMEOUT_MS +
   CHAT_ROUTE_TIMEOUT_MARGIN_MS;
 
 export const extendTimeoutForUpload: RequestHandler = (req, res, next) => {

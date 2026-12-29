@@ -1,7 +1,6 @@
 import type React from 'react';
 import type { ParseKeys } from 'i18next';
 
-import type { ChatUiMessage } from '@/features/chat/application/useChatSession';
 import type { VisitSummary } from '@/features/chat/application/chatSessionLogic.pure';
 import type { MusaiumDeeplink } from '@/features/chat/application/sanitizeCartelCode';
 import type { ThirdPartyAiScope } from '@/features/chat/domain/consentScopes';
@@ -10,7 +9,10 @@ import { AiDisclosureSheetContent } from '@/features/chat/ui/AiDisclosureSheetCo
 import { AttachmentPickerSheetContent } from '@/features/chat/ui/AttachmentPickerSheetContent';
 import { CartelScannerSheetContent } from '@/features/chat/ui/CartelScannerSheetContent';
 import { DailyLimitSheetContent } from '@/features/chat/ui/DailyLimitSheetContent';
-import { MessageContextMenuSheetContent } from '@/features/chat/ui/MessageContextMenuSheetContent';
+import {
+  MessageContextMenuSheetContent,
+  type MessageMenuParams,
+} from '@/features/chat/ui/MessageContextMenuSheetContent';
 import { VisitSummarySheetContent } from '@/features/chat/ui/VisitSummarySheetContent';
 import { VoiceSessionIntroSheetContent } from '@/features/chat/ui/VoiceSessionIntroSheetContent';
 import { InAppBrowserSheetContent } from '@/shared/ui/InAppBrowserSheetContent';
@@ -30,12 +32,7 @@ export type BottomSheetRouteId =
 
 export interface BottomSheetRouteParams {
   browser: { url: string };
-  'context-menu': {
-    message: ChatUiMessage;
-    onCopy?: (message: ChatUiMessage) => void;
-    onShare?: (message: ChatUiMessage) => void;
-    onReport?: (messageId: string) => void;
-  };
+  'context-menu': MessageMenuParams;
   consent: {
     onAccept?: (grantedScopes?: readonly ThirdPartyAiScope[]) => void;
     onPrivacy?: () => void;

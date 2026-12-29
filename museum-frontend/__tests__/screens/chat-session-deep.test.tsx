@@ -594,61 +594,16 @@ describe('ChatSessionScreen — onMessageImageError', () => {
   });
 });
 
-describe('ChatSessionScreen — long press + report', () => {
-  it('opens the context-menu route with the matching message on long press', () => {
-    const targetMessage = makeAssistantMessage({ id: 'msg-99', text: 'hello' });
-    mockUseChatSession.mockReturnValue(
-      defaultSession({ messages: [targetMessage], isEmpty: false }),
-    );
-
-    render(<ChatSessionScreen />);
-
-    expect(openedRoutes()).not.toContain('context-menu');
-
-    const onReport = (lastProps('ChatMessageList') as { onReport: (id: string) => void }).onReport;
-    act(() => {
-      onReport('msg-99');
-    });
-
-    const params = lastRouteParams('context-menu') as { message: ChatUiMessage } | undefined;
-    expect(params?.message.id).toBe('msg-99');
-    expect(params?.message.text).toBe('hello');
-  });
-
-  it('does nothing when long-pressed id does not match any message', () => {
-    mockUseChatSession.mockReturnValue(
-      defaultSession({
-        messages: [makeAssistantMessage({ id: 'msg-1' })],
-        isEmpty: false,
-      }),
-    );
-    render(<ChatSessionScreen />);
-
-    const onReport = (lastProps('ChatMessageList') as { onReport: (id: string) => void }).onReport;
-    act(() => {
-      onReport('does-not-exist');
-    });
-
-    expect(openedRoutes()).not.toContain('context-menu');
-  });
-
+describe('ChatSessionScreen — report', () => {
   it('Alert.alert from onReport surfaces 5 buttons (4 reasons + cancel)', () => {
     const alertSpy = jest.spyOn(Alert, 'alert');
     const target = makeAssistantMessage({ id: 'msg-x' });
     mockUseChatSession.mockReturnValue(defaultSession({ messages: [target], isEmpty: false }));
     render(<ChatSessionScreen />);
 
-    const onLongPress = (lastProps('ChatMessageList') as { onReport: (id: string) => void })
-      .onReport;
+    const { onReport } = lastProps('ChatMessageList') as { onReport: (id: string) => void };
     act(() => {
-      onLongPress('msg-x');
-    });
-    const params = lastRouteParams('context-menu') as
-      | { onReport: (id: string) => void }
-      | undefined;
-    expect(params).toBeDefined();
-    act(() => {
-      params?.onReport('msg-x');
+      onReport('msg-x');
     });
 
     expect(alertSpy).toHaveBeenCalledTimes(1);
@@ -665,16 +620,9 @@ describe('ChatSessionScreen — long press + report', () => {
     mockUseChatSession.mockReturnValue(defaultSession({ messages: [target], isEmpty: false }));
     render(<ChatSessionScreen />);
 
-    const onLongPress = (lastProps('ChatMessageList') as { onReport: (id: string) => void })
-      .onReport;
+    const { onReport } = lastProps('ChatMessageList') as { onReport: (id: string) => void };
     act(() => {
-      onLongPress('msg-x');
-    });
-    const params = lastRouteParams('context-menu') as
-      | { onReport: (id: string) => void }
-      | undefined;
-    act(() => {
-      params?.onReport('msg-x');
+      onReport('msg-x');
     });
     const buttons = alertSpy.mock.calls[0]?.[2] ?? [];
     act(() => {
@@ -697,16 +645,9 @@ describe('ChatSessionScreen — long press + report', () => {
     mockUseChatSession.mockReturnValue(defaultSession({ messages: [target], isEmpty: false }));
     render(<ChatSessionScreen />);
 
-    const onLongPress = (lastProps('ChatMessageList') as { onReport: (id: string) => void })
-      .onReport;
+    const { onReport } = lastProps('ChatMessageList') as { onReport: (id: string) => void };
     act(() => {
-      onLongPress('msg-x');
-    });
-    const params = lastRouteParams('context-menu') as
-      | { onReport: (id: string) => void }
-      | undefined;
-    act(() => {
-      params?.onReport('msg-x');
+      onReport('msg-x');
     });
     const buttons = alertSpy.mock.calls[0]?.[2] ?? [];
     act(() => {
@@ -872,7 +813,7 @@ describe('ChatSessionScreen — ChatMessageList passthrough', () => {
     expect(retryMessage).toHaveBeenCalledWith('msg-1');
   });
 
-  it('onRecommendationPress: a recommendation tap only fills the input, never sends', () => {
+  it('onRecommendationPress: a recommendation tap sends it and leaves the input alone', () => {
     const sendMessage = jest.fn().mockResolvedValue(true);
     mockUseChatSession.mockReturnValue(defaultSession({ sendMessage }));
 
@@ -886,7 +827,9 @@ describe('ChatSessionScreen — ChatMessageList passthrough', () => {
     act(() => {
       onRecommendationPress('Try Sisley next');
     });
-    expect(sendMessage).not.toHaveBeenCalled();
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith({ text: 'Try Sisley next' });
+    expect((lastProps('Composer') as { text: string }).text).toBe('');
   });
 });
 
@@ -924,16 +867,9 @@ describe('ChatSessionScreen — report Alert button branches', () => {
       mockUseChatSession.mockReturnValue(defaultSession({ messages: [target], isEmpty: false }));
       render(<ChatSessionScreen />);
 
-      const onLongPress = (lastProps('ChatMessageList') as { onReport: (id: string) => void })
-        .onReport;
+      const { onReport } = lastProps('ChatMessageList') as { onReport: (id: string) => void };
       act(() => {
-        onLongPress('msg-x');
-      });
-      const params = lastRouteParams('context-menu') as
-        | { onReport: (id: string) => void }
-        | undefined;
-      act(() => {
-        params?.onReport('msg-x');
+        onReport('msg-x');
       });
 
       const buttons = alertSpy.mock.calls[0]?.[2] ?? [];

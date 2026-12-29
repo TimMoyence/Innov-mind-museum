@@ -132,11 +132,11 @@ describe('ImageFullscreenModal', () => {
     expect(caption.props.numberOfLines).toBe(2);
   });
 
-  it('truncates attribution to 1 line (numberOfLines=1 contract)', () => {
+  it('shows the whole attribution, however long', () => {
     const images = [makeEnrichedImage({ attribution: 'Long attribution' })];
     render(<ImageFullscreenModal images={images} initialIndex={0} visible onClose={jest.fn()} />);
     const attribution = screen.getByText('Long attribution');
-    expect(attribution.props.numberOfLines).toBe(1);
+    expect(attribution.props.numberOfLines).toBeUndefined();
   });
 
   it('reduceMotion=false: tapping next-zone schedules animation; index updates after timer fires', () => {

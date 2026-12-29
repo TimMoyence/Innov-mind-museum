@@ -6,6 +6,7 @@ import { chatApi } from '../infrastructure/chatApi';
 import { useChatSessionStore } from '../infrastructure/chatSessionStore';
 import {
   isRenderableAssistantContent,
+  keepUnsent,
   mapApiMessageToUiMessage,
   sortByTime,
   type ChatUiMessage,
@@ -15,10 +16,21 @@ interface CancellationTick {
   cancelled: boolean;
 }
 
-export const useSessionLoader = (
-  sessionId: string,
-  setMessages: React.Dispatch<React.SetStateAction<ChatUiMessage[]>>,
-) => {
+interface SessionLoaderParams {
+  sessionId: string;
+  isSending: boolean;
+  isSendingRef: React.RefObject<boolean>;
+  isQueued: (id: string) => boolean;
+  setMessages: React.Dispatch<React.SetStateAction<ChatUiMessage[]>>;
+}
+
+export const useSessionLoader = ({
+  sessionId,
+  isSending,
+  isSendingRef,
+  isQueued,
+  setMessages,
+}: SessionLoaderParams) => {
   const storeSetSession = useChatSessionStore((s) => s.setSession);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -29,7 +41,18 @@ export const useSessionLoader = (
 
   const loadTickRef = useRef<CancellationTick | null>(null);
 
-  const loadSession = useCallback(async () => {
+  const isDeferredRef = useRef(false);
+  const [failedBefore] = useState(
+    () =>
+      new Set(
+        useChatSessionStore
+          .getState()
+          .sessions[sessionId]?.messages.filter(({ sendFailed }) => sendFailed)
+          .map(({ id }) => id),
+      ),
+  );
+
+  const load = useCallback(async () => {
     if (loadTickRef.current) {
       loadTickRef.current.cancelled = true;
     }
@@ -37,10 +60,14 @@ export const useSessionLoader = (
     loadTickRef.current = tick;
 
     setIsLoading(true);
-    setError(null);
 
     try {
       const response = await chatApi.getSession(sessionId);
+      if (loadTickRef.current !== tick) return;
+      if (isSendingRef.current) {
+        isDeferredRef.current = true;
+        return;
+      }
       const title = response.session.title ?? null;
       const museum = response.session.museumName ?? null;
       const sorted = sortByTime(
@@ -55,7 +82,13 @@ export const useSessionLoader = (
       setSessionTitle(title);
       setMuseumName(museum);
       setSessionMuseumMode(response.session.museumMode);
-      setMessages(sorted);
+      setMessages((prev) =>
+        keepUnsent(
+          sorted,
+          prev.filter(({ id }) => !failedBefore.has(id)),
+          isQueued,
+        ),
+      );
     } catch (loadError) {
       Sentry.captureException(loadError, { tags: { flow: 'chat.loadSession' } });
       if (tick.cancelled) return;
@@ -68,19 +101,41 @@ export const useSessionLoader = (
       }
     } finally {
       if (!tick.cancelled) {
+        loadTickRef.current = null;
         setIsLoading(false);
       }
     }
-  }, [sessionId, storeSetSession, setMessages]);
+  }, [sessionId, storeSetSession, setMessages, isSendingRef, isQueued, failedBefore]);
+
+  const loadSession = useCallback(async () => {
+    setError(null);
+    if (isSendingRef.current) {
+      isDeferredRef.current = true;
+      return;
+    }
+    await load();
+  }, [load, isSendingRef]);
 
   useEffect(() => {
-    void loadSession();
+    if (isSending) {
+      if (!loadTickRef.current) return;
+      loadTickRef.current.cancelled = true;
+      loadTickRef.current = null;
+      isDeferredRef.current = true;
+    } else if (isDeferredRef.current) {
+      isDeferredRef.current = false;
+      void load();
+    }
+  }, [isSending, load]);
+
+  useEffect(() => {
+    void load();
     return () => {
       if (loadTickRef.current) {
         loadTickRef.current.cancelled = true;
       }
     };
-  }, [loadSession]);
+  }, [load]);
 
   return {
     isLoading,

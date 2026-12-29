@@ -17,11 +17,6 @@ jest.mock('@/features/chat/ui/ArtworkCard', () => {
   };
 });
 
-jest.mock('@/features/chat/ui/ImageCarousel', () => {
-  const { View } = require('react-native');
-  return { ImageCarousel: () => <View testID="image-carousel" /> };
-});
-
 jest.mock('@/features/chat/ui/ImageFullscreenModal', () => {
   const { View } = require('react-native');
   return { ImageFullscreenModal: () => <View testID="image-fullscreen-modal" /> };
@@ -33,7 +28,6 @@ describe('ChatMessageBubble a11y text exposure (I-CMP3(5) / R8)', () => {
   const defaultProps = {
     locale: 'en-US',
     onImageError: jest.fn(),
-    onReport: jest.fn(),
   };
 
   beforeEach(() => {
@@ -47,19 +41,19 @@ describe('ChatMessageBubble a11y text exposure (I-CMP3(5) / R8)', () => {
     expect(screen.getByText('The Mona Lisa is a 16th-century portrait.')).toBeTruthy();
   });
 
+  it('announces the response text through a polite live region', () => {
+    const message = makeAssistantMessage({ text: 'Final answer.' });
+    render(<ChatMessageBubble {...defaultProps} message={message} />);
+
+    expect(screen.getByTestId('answer-text').props.accessibilityLiveRegion).toBe('polite');
+  });
+
   it('does NOT mask the response text behind a static assistant_message label', () => {
     const message = makeAssistantMessage({ text: 'Caravaggio used dramatic chiaroscuro.' });
     render(<ChatMessageBubble {...defaultProps} message={message} />);
 
     const maskingLabel = screen.queryByLabelText('a11y.chat.assistant_message');
     expect(maskingLabel).toBeNull();
-  });
-
-  it('preserves the long-press affordance hint on the assistant bubble', () => {
-    const message = makeAssistantMessage({ text: 'Rembrandt mastered self-portraiture.' });
-    render(<ChatMessageBubble {...defaultProps} message={message} />);
-
-    expect(screen.getByA11yHint('a11y.chat.long_press_hint')).toBeTruthy();
   });
 
   it('keeps the real user message text reachable in the a11y tree (T-C05-1, guard)', () => {
@@ -69,8 +63,9 @@ describe('ChatMessageBubble a11y text exposure (I-CMP3(5) / R8)', () => {
     expect(screen.getByText('Bonjour le musée')).toBeTruthy();
   });
 
-  it('exposes assistant text AND the attached image label together (T-C05-2)', () => {
-    const message = makeAssistantMessage({
+  it('exposes the user text AND the attached image label together (T-C05-2)', () => {
+    const message = makeChatUiMessage({
+      role: 'user',
       text: 'A bronze cast from 1880.',
       image: { url: 'file:///tmp/attachment.jpg', expiresAt: '' },
     });

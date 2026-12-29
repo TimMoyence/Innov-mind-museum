@@ -60,7 +60,7 @@ export const useChatSession = (sessionId: string) => {
   const messagesLengthRef = useRef(0);
 
   const { isLoading, error, setError, sessionTitle, museumName, sessionMuseumMode, loadSession } =
-    useSessionLoader(sessionId, setMessages);
+    useSessionLoader({ sessionId, isSending, isSendingRef, isQueued, setMessages });
 
   const museumMode = sessionMuseumMode ?? settingsMuseumMode;
 
@@ -230,9 +230,10 @@ export const useChatSession = (sessionId: string) => {
 
   const retryMessage = useCallback(
     (failedMessage: ChatUiMessage) => {
+      if (failedMessage.hasFallbackText && !failedMessage.image) return;
       setMessages((prev) => prev.filter((m) => m.id !== failedMessage.id));
       void sendMessage({
-        text: failedMessage.text || undefined,
+        text: failedMessage.hasFallbackText ? undefined : failedMessage.text || undefined,
         imageUri: failedMessage.image?.url ?? undefined,
       });
     },
@@ -248,6 +249,7 @@ export const useChatSession = (sessionId: string) => {
   }, []);
 
   const isEmpty = messages.length === 0;
+  const hasQueuedMessage = messages.some(({ id }) => isQueued(id));
 
   const lastAssistantPending = useMemo(() => {
     if (!isSending) return false;
@@ -265,6 +267,7 @@ export const useChatSession = (sessionId: string) => {
     isLoading,
     isSending,
     isStreaming,
+    hasQueuedMessage,
     isOffline,
     pendingCount,
     error,

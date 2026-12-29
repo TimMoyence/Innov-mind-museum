@@ -35,6 +35,7 @@ jest.mock('@/shared/infrastructure/connectivity/useConnectivity', () => ({
 const mockEnqueue = jest.fn((message: { text?: string }) =>
   Promise.resolve({ ...message, id: 'queued-1' }),
 );
+const mockIsQueued = () => false;
 jest.mock('@/features/chat/application/useOfflineQueue', () => ({
   useOfflineQueue: () => ({
     isOffline: !mockOnline,
@@ -42,6 +43,7 @@ jest.mock('@/features/chat/application/useOfflineQueue', () => ({
     dequeue: jest.fn(),
     peek: () => undefined,
     pendingCount: 0,
+    isQueued: mockIsQueued,
   }),
 }));
 

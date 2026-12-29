@@ -14,6 +14,8 @@ export interface EnrichedImage {
   source: EnrichedImageSource;
   score: number;
   attribution?: string;
+  license?: string;
+  pageUrl?: string;
 }
 
 export type ChatRole = 'user' | 'assistant' | 'system';

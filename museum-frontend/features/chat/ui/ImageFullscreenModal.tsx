@@ -14,17 +14,23 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
-import type { ChatUiEnrichedImage } from '@/features/chat/application/chatSessionLogic.pure';
+import {
+  decideMarkdownLinkAction,
+  photoCredit,
+  type ChatUiEnrichedImage,
+} from '@/features/chat/application/chatSessionLogic.pure';
 import { useReducedMotion } from '@/shared/ui/hooks/useReducedMotion';
 import { semantic, space, fontSize } from '@/shared/ui/tokens';
 
-export type FullscreenImage = Pick<ChatUiEnrichedImage, 'url' | 'caption' | 'attribution'>;
+export type FullscreenImage = Pick<ChatUiEnrichedImage, 'url' | 'caption'> &
+  Partial<Pick<ChatUiEnrichedImage, 'attribution' | 'license' | 'pageUrl' | 'source'>>;
 
 interface ImageFullscreenModalProps {
   images: readonly FullscreenImage[];
   initialIndex: number;
   visible: boolean;
   onClose: () => void;
+  onLinkPress?: (url: string) => boolean;
 }
 
 const SWIPE_THRESHOLD = 150;
@@ -34,7 +40,7 @@ const ATTRIBUTION_COLOR = semantic.fullscreenModal.captionColor;
 const COUNTER_COLOR = semantic.fullscreenModal.counterColor;
 
 export const ImageFullscreenModal = React.memo(
-  ({ images, initialIndex, visible, onClose }: ImageFullscreenModalProps) => {
+  ({ images, initialIndex, visible, onClose, onLinkPress }: ImageFullscreenModalProps) => {
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
     const [currentIndex, setCurrentIndex] = useState(initialIndex);
@@ -124,6 +130,8 @@ export const ImageFullscreenModal = React.memo(
 
     const current = images[currentIndex];
     if (!current) return null;
+    const credit = photoCredit(current);
+    const { pageUrl } = current;
 
     return (
       <Modal
@@ -174,6 +182,7 @@ export const ImageFullscreenModal = React.memo(
             </View>
 
             <Image
+              testID="image-fullscreen-photo"
               source={{ uri: current.url }}
               style={[styles.fullImage, { width: screenWidth }]}
               resizeMode="contain"
@@ -185,14 +194,26 @@ export const ImageFullscreenModal = React.memo(
             <Text style={styles.caption} numberOfLines={2}>
               {current.caption}
             </Text>
-            {current.attribution ? (
-              <Text style={styles.attribution} numberOfLines={1}>
-                {current.attribution}
+            {credit && onLinkPress && pageUrl && decideMarkdownLinkAction(pageUrl) === 'in-app' ? (
+              <Pressable
+                onPress={() => {
+                  onClose();
+                  onLinkPress(pageUrl);
+                }}
+                accessibilityRole="link"
+                accessibilityLabel={credit}
+                hitSlop={12}
+              >
+                <Text style={[styles.attribution, styles.attributionLink]}>{credit}</Text>
+              </Pressable>
+            ) : credit ? (
+              <Text style={styles.attribution}>{credit}</Text>
+            ) : null}
+            {images.length > 1 ? (
+              <Text style={styles.counter}>
+                {`${String(currentIndex + 1)} / ${String(images.length)}`}
               </Text>
             ) : null}
-            <Text style={styles.counter}>
-              {`${String(currentIndex + 1)} / ${String(images.length)}`}
-            </Text>
           </View>
         </SafeAreaView>
       </Modal>
@@ -248,6 +269,9 @@ const styles = StyleSheet.create({
     color: ATTRIBUTION_COLOR,
     fontSize: fontSize.xs,
     marginBottom: semantic.card.gapTiny,
+  },
+  attributionLink: {
+    textDecorationLine: 'underline',
   },
   counter: {
     color: COUNTER_COLOR,

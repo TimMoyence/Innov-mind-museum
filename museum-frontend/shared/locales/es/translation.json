@@ -116,7 +116,6 @@
     "subtitle": "Tus sesiones de museo recientes. Desliza hacia abajo para actualizar.",
     "filter": "Filtrar",
     "saved": "Guardadas",
-    "share": "Compartir",
     "start_new": "Nueva conversación",
     "sorted_by_recency": "Ordenado por fecha",
     "sorted_by_messages": "Ordenado por cantidad de mensajes",
@@ -471,25 +470,16 @@
     "stop_audio": "Detener audio",
     "audio": "Audio",
     "image_sent": "[Imagen enviada]",
-    "voice_message": "[Mensaje de voz]",
     "share_footer": "Compartido con Musaium — Tu compañero de museo\nhttps://musaium.com",
     "replace_image": "Reemplazar",
     "remove_image": "Eliminar",
     "share_response": "Compartir",
     "crop": "Recortar",
-    "imageAttribution": "Foto de {{photographer}} en Unsplash",
-    "imageLoadError": "No se pudo cargar la imagen",
     "viewFullscreen": "Ver en pantalla completa",
-    "enrichment": {
-      "rationale_fallback": "Mas sobre esta obra.",
-      "skeleton_loading": "Buscando imagenes contextuales…"
-    },
     "sources": {
-      "viewSource": "Ver la fuente",
-      "openLink": "Abrir enlace",
-      "quoteFromSource": "Cita de la fuente",
       "closeSheet": "Cerrar",
-      "noQuote": "No hay cita disponible para esta fuente."
+      "count_one": "{{count}} fuente",
+      "count_other": "{{count}} fuentes"
     },
     "composer": {
       "a11y": {
@@ -561,8 +551,6 @@
     "listen": "Escuchar",
     "listening": "Reproduciendo...",
     "tts_unavailable": "Audio no disponible",
-    "thumbsUp": "Útil",
-    "thumbsDown": "No útil",
     "sendFailed": "Error al enviar",
     "offlineImageFailed": "No se pudo guardar la imagen para el envío sin conexión. Tu mensaje fue puesto en cola sin la imagen.",
     "audio_mode_on": "Audiodescripción activada",
@@ -638,9 +626,6 @@
       "low": "Baja"
     }
   },
-  "recommendationChips": {
-    "section_label": "Ideas para explorar"
-  },
   "camera": {
     "requesting_permission": "Solicitando permiso de cámara...",
     "close": "Cerrar",
@@ -654,7 +639,9 @@
   "messageMenu": {
     "copy": "Copiar",
     "report": "Reportar",
-    "speak": "Leer en voz alta"
+    "like": "Me gusta",
+    "dislike": "No me gusta",
+    "more": "Más opciones"
   },
   "messageActions": {
     "learn_more": "Más información"
@@ -903,12 +890,9 @@
       "send": "Enviar mensaje",
       "send_hint": "Envía tu mensaje al asistente del museo",
       "message_input": "Escribe tu mensaje",
-      "assistant_message": "Mensaje del asistente",
       "attached_image": "Imagen adjunta al mensaje",
       "loading": "Cargando la respuesta",
       "user_message": "Tu mensaje",
-      "long_press_hint": "Mantener pulsado para más opciones",
-      "recommendation_hint": "Rellena el campo con esta sugerencia",
       "suggestion_hint": "Inicia la conversación con este tema",
       "camera_suggestion_hint": "Abre la cámara para fotografiar una obra de arte",
       "fullscreen_close": "Cerrar",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -13,7 +13,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { useChatSession, type ChatUiMessage } from '@/features/chat/application/useChatSession';
+import { useChatSession } from '@/features/chat/application/useChatSession';
 import { useStatusPhase } from '@/features/chat/application/useStatusPhase';
 import { deriveHeroCollapsed, useArtworkHero } from '@/features/chat/application/useArtworkHero';
 import { deriveTopBarCollapsed } from '@/features/chat/application/useCollapsibleTopBar';
@@ -44,7 +44,6 @@ import { BottomSheetRouter, useBottomSheetRouter } from '@/features/chat/ui/bott
 import type { MusaiumDeeplink } from '@/features/chat/application/sanitizeCartelCode';
 import { setSessionContext } from '@/features/chat/infrastructure/chatApi/metadata';
 import { WalkSuggestionChips } from '@/features/chat/ui/WalkSuggestionChips';
-import { useMessageActions } from '@/features/chat/application/useMessageActions';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
@@ -83,6 +82,7 @@ export default function ChatSessionScreen() {
     isLoading,
     isSending,
     isStreaming,
+    hasQueuedMessage,
     error,
     clearError,
     dailyLimitReached,
@@ -196,6 +196,8 @@ export default function ChatSessionScreen() {
     [messages, sessionTitle],
   );
 
+  const isAiBlocked = !consentResolved || showAiConsent;
+  const areFollowUpsBlocked = isSending || isAiBlocked || hasQueuedMessage;
   const voiceIntroVisible = shouldShowVoiceDisclosure && pendingVoiceAction;
 
   const inputHandlers = useChatSessionInputHandlers({
@@ -209,26 +211,6 @@ export default function ChatSessionScreen() {
     clearRecordedAudio,
     sendMessage,
   });
-
-  const reportMessageRef = useRef<((messageId: string) => void) | null>(null);
-
-  const { copyText, shareText } = useMessageActions({
-    onReport: (id: string) => {
-      reportMessageRef.current?.(id);
-    },
-  });
-
-  const openContextMenu = useCallback(
-    (msg: ChatUiMessage) => {
-      openSheet('context-menu', {
-        message: msg,
-        onCopy: (m) => void copyText(m),
-        onShare: (m) => void shareText(m),
-        onReport: (messageId) => reportMessageRef.current?.(messageId),
-      });
-    },
-    [openSheet, copyText, shareText],
-  );
 
   const openBrowser = useCallback(
     (url: string) => {
@@ -246,15 +228,9 @@ export default function ChatSessionScreen() {
   );
 
   const sessionActions = useChatSessionActions({
-    messages,
     refreshMessageImageUrl,
-    onMessageLongPress: openContextMenu,
     setBrowserUrl: setBrowserUrlBridge,
   });
-
-  useEffect(() => {
-    reportMessageRef.current = sessionActions.onReportMessage;
-  }, [sessionActions.onReportMessage]);
 
   useFocusEffect(
     useCallback(() => {
@@ -448,10 +424,12 @@ export default function ChatSessionScreen() {
           isSending={isSending}
           isStreaming={isStreaming}
           locale={locale}
-          onRecommendationPress={inputHandlers.onRecommendationPress}
+          isWalkMode={isWalkMode}
+          isFollowUpDisabled={areFollowUpsBlocked}
+          onRecommendationPress={inputHandlers.sendFollowUp}
           onCamera={() => void onTakePicture()}
           onImageError={sessionActions.onMessageImageError}
-          onReport={sessionActions.onMessageLongPress}
+          onReport={sessionActions.onReportMessage}
           onLinkPress={sessionActions.onMessageLinkPress}
           onRetry={retryMessage}
           isAssistantPending={lastAssistantPending}
@@ -463,7 +441,8 @@ export default function ChatSessionScreen() {
 
         <WalkSuggestionChips
           suggestions={lastWalkSuggestions}
-          onSelect={inputHandlers.onWalkChipSelect}
+          onSelect={inputHandlers.sendFollowUp}
+          disabled={areFollowUpsBlocked}
         />
 
         <Pressable onPress={Keyboard.dismiss} accessible={false}>
@@ -472,7 +451,7 @@ export default function ChatSessionScreen() {
             onChangeText={inputHandlers.setText}
             onSend={() => void inputHandlers.onSend()}
             isSending={isSending}
-            disabled={!consentResolved || showAiConsent}
+            disabled={isAiBlocked}
             imageUri={selectedImage}
             onClearImage={clearSelectedImage}
             recordedAudioUri={recordedAudioUri}

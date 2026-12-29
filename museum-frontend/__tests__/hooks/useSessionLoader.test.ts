@@ -41,11 +41,12 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 const SESSION_ID = 'loader-session-1';
+const idle = { isSending: false, isSendingRef: { current: false }, isQueued: () => false };
 
 const renderLoader = (sessionId = SESSION_ID) => {
   const { result } = renderHook(() => {
     const [messages, setMessages] = useState<ChatUiMessage[]>([]);
-    const loader = useSessionLoader(sessionId, setMessages);
+    const loader = useSessionLoader({ sessionId, setMessages, ...idle });
     return { messages, ...loader };
   });
   return result;
@@ -349,7 +350,9 @@ describe('useSessionLoader', () => {
       const deferred = createDeferred<ReturnType<typeof makeGetSessionResponse>>();
       mockGetSession.mockImplementationOnce(() => deferred.promise);
 
-      const { unmount } = renderHook(() => useSessionLoader(SESSION_ID, setMessagesSpy));
+      const { unmount } = renderHook(() =>
+        useSessionLoader({ sessionId: SESSION_ID, setMessages: setMessagesSpy, ...idle }),
+      );
 
       unmount();
 
@@ -389,7 +392,8 @@ describe('useSessionLoader', () => {
       mockGetSession.mockImplementationOnce(() => deferB.promise);
 
       const { result, rerender } = renderHook(
-        ({ sessionId }: { sessionId: string }) => useSessionLoader(sessionId, setMessagesSpy),
+        ({ sessionId }: { sessionId: string }) =>
+          useSessionLoader({ sessionId, setMessages: setMessagesSpy, ...idle }),
         { initialProps: { sessionId: 'session-A' } },
       );
 
@@ -448,7 +452,9 @@ describe('useSessionLoader', () => {
       const deferred = createDeferred<ReturnType<typeof makeGetSessionResponse>>();
       mockGetSession.mockImplementationOnce(() => deferred.promise);
 
-      const { unmount } = renderHook(() => useSessionLoader(SESSION_ID, setMessagesSpy));
+      const { unmount } = renderHook(() =>
+        useSessionLoader({ sessionId: SESSION_ID, setMessages: setMessagesSpy, ...idle }),
+      );
       unmount();
 
       const Sentry = require('@sentry/react-native') as { captureException: jest.Mock };

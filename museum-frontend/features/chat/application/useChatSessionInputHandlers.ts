@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 import { router } from 'expo-router';
 
@@ -30,8 +30,7 @@ interface ChatSessionInputHandlers {
   isClosing: boolean;
   clearMedia: () => void;
   onSend: (overrideText?: string) => Promise<void>;
-  onRecommendationPress: (recommendationText: string) => void;
-  onWalkChipSelect: (chipText: string) => void;
+  sendFollowUp: (followUp: string) => void;
   onClose: () => Promise<void>;
 }
 
@@ -72,13 +71,14 @@ export const useChatSessionInputHandlers = (
     [text, params, clearMedia],
   );
 
-  const onRecommendationPress = useCallback((recommendationText: string) => {
-    setText(recommendationText);
-  }, []);
-
-  const onWalkChipSelect = useCallback(
-    (chipText: string) => {
-      void params.sendMessage({ text: chipText });
+  const isFollowUpLeavingRef = useRef(false);
+  const sendFollowUp = useCallback(
+    (followUp: string) => {
+      if (isFollowUpLeavingRef.current) return;
+      isFollowUpLeavingRef.current = true;
+      void params.sendMessage({ text: followUp }).finally(() => {
+        isFollowUpLeavingRef.current = false;
+      });
     },
     [params],
   );
@@ -105,8 +105,7 @@ export const useChatSessionInputHandlers = (
     isClosing,
     clearMedia,
     onSend,
-    onRecommendationPress,
-    onWalkChipSelect,
+    sendFollowUp,
     onClose,
   };
 };

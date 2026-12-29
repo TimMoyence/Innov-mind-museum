@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { runWithRetry, isRetryableError, DEFAULT_BACKOFF_MS } from '@/shared/lib/retry';
 import type { GuideLevel } from '@/features/settings/runtimeSettings.pure';
 import { chatApi } from '../infrastructure/chatApi';
-import { sortByTime, mapApiMessageToUiMessage, type ChatUiMessage } from './chatSessionLogic.pure';
+import { keepUnsent, mapApiMessageToUiMessage, type ChatUiMessage } from './chatSessionLogic.pure';
 
 export type OfflineSyncRetryRunner = <T>(op: () => Promise<T>) => Promise<T>;
 
@@ -56,10 +56,7 @@ export const useOfflineSync = ({
       const response = await chatApi.getSession(sessionId);
       if (current !== lastRefreshRef.current) return;
       setMessages((prev) =>
-        sortByTime([
-          ...response.messages.map(mapApiMessageToUiMessage),
-          ...prev.filter((message) => message.sendFailed === true || isQueued(message.id)),
-        ]),
+        keepUnsent(response.messages.map(mapApiMessageToUiMessage), prev, isQueued),
       );
     } catch {}
     if (current === lastRefreshRef.current) isStaleRef.current = false;
