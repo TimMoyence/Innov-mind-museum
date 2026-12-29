@@ -1,10 +1,4 @@
-import type { EnrichedImage, SuggestedImage } from '@modules/chat/domain/chat.types';
-import type { ArtworkFacts } from '@modules/chat/domain/ports/knowledge-base.port';
 import type { SearchResult } from '@modules/chat/domain/ports/web-search.port';
-import type {
-  ImageEnrichmentService,
-  SuggestedImageAnnotation,
-} from '@modules/chat/useCase/image/image-enrichment.service';
 import type { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
 import type { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
 import type { WebSearchService } from '@modules/chat/useCase/web-search/web-search.service';
@@ -13,7 +7,6 @@ import type { DbLookupService } from '@modules/knowledge-extraction/useCase/look
 interface EnrichmentDeps {
   userMemory?: UserMemoryService;
   knowledgeBase?: KnowledgeBaseService;
-  imageEnrichment?: ImageEnrichmentService;
   webSearch?: WebSearchService;
   dbLookup?: DbLookupService;
 }
@@ -37,33 +30,6 @@ export function extractSearchTerm(
   return null;
 }
 
-export function extractSuggestedImageEntries(
-  history: { role: string; metadata?: Record<string, unknown> | null }[],
-): SuggestedImage[] | null {
-  for (let i = history.length - 1; i >= 0; i--) {
-    const msg = history[i];
-    if (msg.role !== 'assistant' || !msg.metadata) continue;
-    const meta = msg.metadata as { suggestedImages?: unknown };
-    if (!Array.isArray(meta.suggestedImages) || meta.suggestedImages.length === 0) continue;
-    const entries = meta.suggestedImages
-      .filter((entry): entry is SuggestedImage => isV2SuggestedImage(entry))
-      .slice(0, 4);
-    if (entries.length > 0) return entries;
-  }
-  return null;
-}
-
-function isV2SuggestedImage(entry: unknown): entry is SuggestedImage {
-  if (!entry || typeof entry !== 'object') return false;
-  const e = entry as Record<string, unknown>;
-  return (
-    typeof e.query === 'string' &&
-    typeof e.description === 'string' &&
-    typeof e.rationale === 'string' &&
-    typeof e.caption === 'string'
-  );
-}
-
 function failOpen<T>(p: Promise<T>): Promise<T | undefined> {
   return p.catch<undefined>(() => Promise.resolve() as Promise<undefined>);
 }
@@ -84,42 +50,6 @@ function fetchKnowledgeBase(
 ): Promise<string | undefined> {
   if (!deps.knowledgeBase || !searchTerm) return NONE;
   return failOpen(deps.knowledgeBase.lookup(searchTerm));
-}
-
-function fetchKbFacts(
-  deps: EnrichmentDeps,
-  searchTerm: string | null,
-): Promise<ArtworkFacts | null | undefined> {
-  if (!deps.knowledgeBase || !deps.imageEnrichment || !searchTerm) {
-    return NONE;
-  }
-  return failOpen(deps.knowledgeBase.lookupFacts(searchTerm));
-}
-
-interface FetchImagesArgs {
-  searchTerm: string | null;
-  suggestedEntries: SuggestedImage[] | null;
-  museumMode: boolean;
-}
-
-function fetchImages(
-  deps: EnrichmentDeps,
-  args: FetchImagesArgs,
-): Promise<EnrichedImage[] | undefined> {
-  const { searchTerm, suggestedEntries, museumMode } = args;
-  if (!deps.imageEnrichment) return NONE;
-  if (suggestedEntries && suggestedEntries.length > 0) {
-    const queries = suggestedEntries.map((s) => s.query.trim()).filter(Boolean);
-    if (queries.length === 0) return NONE;
-    const annotations: SuggestedImageAnnotation[] = suggestedEntries.map((s) => ({
-      query: s.query,
-      caption: s.caption,
-      rationale: s.rationale,
-    }));
-    return failOpen(deps.imageEnrichment.enrich(queries, undefined, annotations, museumMode));
-  }
-  if (!searchTerm) return NONE;
-  return failOpen(deps.imageEnrichment.enrich(searchTerm, undefined, undefined, museumMode));
 }
 
 function fetchWebSearchRaw(
@@ -145,7 +75,6 @@ export interface FetchEnrichmentArgs {
   inputText: string | undefined;
   ownerId: number | undefined;
   locale?: string;
-  museumMode?: boolean;
 }
 
 export async function fetchEnrichmentData(args: FetchEnrichmentArgs): Promise<{
@@ -154,22 +83,14 @@ export async function fetchEnrichmentData(args: FetchEnrichmentArgs): Promise<{
   localKnowledgeBlock: string;
   webSearchBlock: string;
   webSearchResults: SearchResult[];
-  enrichedImages: EnrichedImage[];
 }> {
-  const { deps, history, inputText, ownerId, locale, museumMode } = args;
+  const { deps, history, inputText, ownerId, locale } = args;
   const searchTerm = extractSearchTerm(history, inputText);
-  const suggestedEntries = extractSuggestedImageEntries(history);
   const resolvedLocale = locale ?? 'en';
 
-  const [memory, kb, kbFacts, images, webResults, localKb] = await Promise.all([
+  const [memory, kb, webResults, localKb] = await Promise.all([
     fetchMemory(deps, ownerId),
     fetchKnowledgeBase(deps, searchTerm),
-    fetchKbFacts(deps, searchTerm),
-    fetchImages(deps, {
-      searchTerm,
-      suggestedEntries,
-      museumMode: museumMode === true,
-    }),
     fetchWebSearchRaw(deps, searchTerm),
     fetchLocalKnowledge(deps, searchTerm, resolvedLocale),
   ]);
@@ -183,21 +104,11 @@ export async function fetchEnrichmentData(args: FetchEnrichmentArgs): Promise<{
     webSearchBlock = buildWebSearchPromptBlock(safeWebResults);
   }
 
-  let enrichedImages = images ?? [];
-  if (kbFacts?.imageUrl && deps.imageEnrichment && searchTerm) {
-    enrichedImages = deps.imageEnrichment.mergeWikidataImage(
-      enrichedImages,
-      kbFacts.imageUrl,
-      searchTerm,
-    );
-  }
-
   return {
     userMemoryBlock: memory ?? '',
     knowledgeBaseBlock: kb ?? '',
     localKnowledgeBlock: localKb ?? '',
     webSearchBlock,
     webSearchResults: safeWebResults,
-    enrichedImages,
   };
 }

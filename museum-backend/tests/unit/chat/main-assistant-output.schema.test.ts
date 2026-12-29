@@ -20,7 +20,6 @@ function makeBasePayload(): Record<string, unknown> {
   return {
     text: 'Mona Lisa is a portrait painted by Leonardo da Vinci between 1503 and 1519.',
     deeperContext: null,
-    openQuestion: null,
     imageDescription: null,
     suggestedImages: null,
     detectedArtwork: null,

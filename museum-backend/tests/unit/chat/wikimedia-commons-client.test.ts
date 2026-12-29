@@ -64,7 +64,7 @@ describe('WikimediaCommonsClient (C2 v2)', () => {
     expect(photos[0]).toMatchObject({
       url: 'https://commons.example/MonaLisa.jpg',
       thumbnailUrl: 'https://commons.example/thumb.jpg',
-      caption: 'Mona Lisa portrait',
+      caption: 'Mona Lisa portrait MonaLisa.jpg',
       photographerName: 'Leonardo da Vinci',
       width: 800,
       height: 600,

@@ -1,11 +1,11 @@
-export const THUMBNAIL_WIDTH_PX = 330;
+export const THUMBNAIL_WIDTH_PX = 960;
 
 export interface ImageSourcePhoto {
   url: string;
   thumbnailUrl: string;
   caption: string;
-  width: number;
-  height: number;
+  width?: number;
+  height?: number;
   photographerName: string;
 }
 

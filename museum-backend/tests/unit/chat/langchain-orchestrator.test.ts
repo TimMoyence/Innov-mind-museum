@@ -58,7 +58,6 @@ function makeFakeModel(answer: string, extra: Record<string, unknown> = {}) {
   const structuredInvoke = jest.fn().mockResolvedValue({
     text: answer,
     deeperContext: null,
-    openQuestion: null,
     imageDescription: null,
     suggestedImages: null,
     detectedArtwork: null,
@@ -232,7 +231,6 @@ describe('LangChainChatOrchestrator', () => {
         return {
           text: 'response',
           deeperContext: null,
-          openQuestion: null,
           imageDescription: null,
           suggestedImages: null,
           detectedArtwork: null,

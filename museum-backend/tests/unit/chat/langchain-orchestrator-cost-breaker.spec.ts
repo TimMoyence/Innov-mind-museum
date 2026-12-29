@@ -74,7 +74,6 @@ function makeInput(overrides: Partial<OrchestratorInput> = {}): OrchestratorInpu
 const SUCCESS_SECTION_RESPONSE = {
   text: 'The Mona Lisa is a portrait.',
   deeperContext: null,
-  openQuestion: null,
   imageDescription: null,
   suggestedImages: null,
   detectedArtwork: null,

@@ -1,13 +1,13 @@
 import { THUMBNAIL_WIDTH_PX } from '@modules/chat/domain/ports/image-source.port';
 
+import { fetchMediaWiki, searchTitles } from './mediawiki-api';
+
 import type {
   ImageSourceClient,
   ImageSourcePhoto,
 } from '@modules/chat/domain/ports/image-source.port';
 
 export class WikimediaCommonsClient implements ImageSourceClient {
-  private readonly searchUrl = 'https://commons.wikimedia.org/w/api.php';
-  private readonly userAgent = 'Musaium/1.0 (https://musaium.com; contact@musaium.com)';
   private readonly timeoutMs: number;
 
   constructor(timeoutMs = 3000) {
@@ -24,7 +24,15 @@ export class WikimediaCommonsClient implements ImageSourceClient {
     }, this.timeoutMs);
 
     try {
-      const titles = await this.searchFileTitles(trimmed, perPage, controller.signal);
+      const titles = await searchTitles(
+        'commons',
+        {
+          srsearch: trimmed,
+          srnamespace: '6',
+          srlimit: String(Math.min(Math.max(perPage, 1), 50)),
+        },
+        controller.signal,
+      );
       if (titles.length === 0) return [];
       return await this.fetchImageInfo(titles, controller.signal);
     } finally {
@@ -32,59 +40,24 @@ export class WikimediaCommonsClient implements ImageSourceClient {
     }
   }
 
-  private async fetchJson<T>(params: URLSearchParams, signal: AbortSignal): Promise<T> {
-    const res = await fetch(`${this.searchUrl}?${params.toString()}`, {
-      headers: { 'User-Agent': this.userAgent },
-      signal,
-    });
-    if (!res.ok) throw new Error(`commons_http_${String(res.status)}`);
-    const data = (await res.json()) as T & { error?: { code?: unknown } };
-    if (data.error !== undefined) throw new Error(`commons_api_${String(data.error.code)}`);
-    return data;
-  }
-
-  private async searchFileTitles(
-    query: string,
-    perPage: number,
-    signal: AbortSignal,
-  ): Promise<string[]> {
-    const params = new URLSearchParams({
-      action: 'query',
-      list: 'search',
-      srsearch: query,
-      srnamespace: '6',
-      srlimit: String(Math.min(Math.max(perPage, 1), 50)),
-      format: 'json',
-      origin: '*',
-    });
-    const data = await this.fetchJson<{ query?: { search?: { title?: unknown }[] } }>(
-      params,
-      signal,
-    );
-    const search = data.query?.search;
-    if (!Array.isArray(search)) return [];
-    return search
-      .map((row) => (typeof row.title === 'string' ? row.title : null))
-      .filter((title): title is string => title !== null);
-  }
-
   private async fetchImageInfo(titles: string[], signal: AbortSignal): Promise<ImageSourcePhoto[]> {
-    const params = new URLSearchParams({
-      action: 'query',
-      titles: titles.join('|'),
-      prop: 'imageinfo',
-      iiprop: 'url|extmetadata|size',
-      iiurlwidth: String(THUMBNAIL_WIDTH_PX),
-      format: 'json',
-      origin: '*',
-    });
-    const data = await this.fetchJson<{ query?: { pages?: Record<string, unknown> } }>(
-      params,
+    const data = await fetchMediaWiki<{
+      query?: { pages?: Record<string, { title?: string } | null> };
+    }>(
+      'commons',
+      {
+        titles: titles.join('|'),
+        prop: 'imageinfo',
+        iiprop: 'url|extmetadata|size',
+        iiurlwidth: String(THUMBNAIL_WIDTH_PX),
+      },
       signal,
     );
     const pages = data.query?.pages;
     if (!pages || typeof pages !== 'object') return [];
+    const rankOf = (page: { title?: string } | null) => titles.indexOf(page?.title ?? '');
     return Object.values(pages)
+      .sort((a, b) => rankOf(a) - rankOf(b))
       .map((page) => this.mapPage(page))
       .filter((p): p is ImageSourcePhoto => p !== null);
   }
@@ -93,11 +66,10 @@ export class WikimediaCommonsClient implements ImageSourceClient {
     const info = extractImageInfo(page);
     if (!info) return null;
     const meta = extractMeta(info);
-    const caption = pickCaption(info, meta, page);
     return {
       url: info.url,
       thumbnailUrl: info.thumbnailUrl,
-      caption,
+      caption: buildCaption(meta, page),
       width: typeof info.width === 'number' ? info.width : 0,
       height: typeof info.height === 'number' ? info.height : 0,
       photographerName: pickPhotographer(meta),
@@ -151,13 +123,12 @@ function extractMeta(info: ParsedImageInfo): CommonsMeta {
   };
 }
 
-function pickCaption(_info: ParsedImageInfo, meta: CommonsMeta, page: unknown): string {
-  const fromDescription = stripHtml(meta.description);
-  if (fromDescription) return fromDescription;
-  const fromName = stripHtml(meta.objectName);
-  if (fromName) return fromName;
-  const p = page as Record<string, unknown>;
-  return typeof p.title === 'string' ? p.title.replace(/^File:/, '') : '';
+function buildCaption(meta: CommonsMeta, page: unknown): string {
+  const { title } = page as Record<string, unknown>;
+  const fileName = typeof title === 'string' ? title.replace(/^File:/, '') : '';
+  return [stripHtml(meta.description), stripHtml(meta.objectName), fileName]
+    .filter(Boolean)
+    .join(' ');
 }
 
 function pickPhotographer(meta: CommonsMeta): string {

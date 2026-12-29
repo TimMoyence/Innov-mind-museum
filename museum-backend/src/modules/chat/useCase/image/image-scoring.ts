@@ -1,3 +1,5 @@
+import { foldAccents } from '@shared/utils/fold-accents';
+
 import type { EnrichedImageSource } from '@modules/chat/domain/chat.types';
 
 export interface ImageCandidate {
@@ -6,31 +8,34 @@ export interface ImageCandidate {
   width?: number;
   height?: number;
   apiPosition: number;
-  aliases?: string[];
 }
 
 const WEIGHTS = { titleMatch: 0.4, resolution: 0.25, source: 0.2, position: 0.15 } as const;
 
-export const normalizeForScoring = (text: string): string =>
-  text.toLowerCase().trim().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const ARTICLES_AND_PREPOSITIONS = new Set(
+  [
+    'the a an of in on at by with from to for',
+    'le la les l un une de du des d au aux en sur sous dans par pour avec chez',
+    'el los las unos unas del al con por para',
+    'il lo gli uno dello della dei degli delle dell da dal dallo dalla dai dagli dalle dall',
+    'nel nello nella nei negli nelle nell allo alla ai agli alle all sul sulla per',
+    'der die das den dem ein eine einer eines einem einen von vom zu zum zur im am auf bei mit aus fur',
+  ].flatMap((words) => words.split(' ')),
+);
 
-const titleMatchScore = (
-  caption: string,
-  searchTerm: string,
-  aliases?: readonly string[],
-): number => {
-  const captionWords = new Set(normalizeForScoring(caption).split(/\s+/).filter(Boolean));
-  if (aliases && aliases.length > 0) {
-    for (const alias of aliases) {
-      for (const word of normalizeForScoring(alias).split(/\s+/).filter(Boolean)) {
-        captionWords.add(word);
-      }
-    }
-  }
-  const searchWords = normalizeForScoring(searchTerm).split(/\s+/).filter(Boolean);
-  if (searchWords.length === 0) return 0;
-  const matches = searchWords.filter((w) => captionWords.has(w)).length;
-  return matches / searchWords.length;
+export const significantWords = (text: string): Set<string> =>
+  new Set(
+    foldAccents(text)
+      .replace(/œ/g, 'oe')
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((word) => word.length > 0 && !ARTICLES_AND_PREPOSITIONS.has(word)),
+  );
+
+export const wordCoverage = (text: string, expected: string): number => {
+  const present = significantWords(text);
+  const words = [...significantWords(expected)];
+  if (words.length === 0) return 0;
+  return words.filter((word) => present.has(word)).length / words.length;
 };
 
 const resolutionScore = (width?: number, height?: number): number => {
@@ -57,7 +62,7 @@ const sourceScore = (source: EnrichedImageSource): number => {
 const positionScore = (position: number): number => Math.max(0, 1 - position * 0.2);
 
 export const scoreImage = (candidate: ImageCandidate, searchTerm: string): number =>
-  WEIGHTS.titleMatch * titleMatchScore(candidate.caption, searchTerm, candidate.aliases) +
+  WEIGHTS.titleMatch * wordCoverage(candidate.caption, searchTerm) +
   WEIGHTS.resolution * resolutionScore(candidate.width, candidate.height) +
   WEIGHTS.source * sourceScore(candidate.source) +
   WEIGHTS.position * positionScore(candidate.apiPosition);

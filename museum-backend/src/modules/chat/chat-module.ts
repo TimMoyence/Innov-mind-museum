@@ -27,6 +27,7 @@ import { SearxngClient } from '@modules/chat/adapters/secondary/search/searxng.c
 import { TavilyClient } from '@modules/chat/adapters/secondary/search/tavily.client';
 import { UnsplashClient } from '@modules/chat/adapters/secondary/search/unsplash.client';
 import { WikidataBreakerClient } from '@modules/chat/adapters/secondary/search/wikidata-breaker';
+import { WikidataPhotoClient } from '@modules/chat/adapters/secondary/search/wikidata-photo.client';
 import { WikidataWriteThroughProvider } from '@modules/chat/adapters/secondary/search/wikidata-write-through.provider';
 import { WikidataClient } from '@modules/chat/adapters/secondary/search/wikidata.client';
 import { WikimediaCommonsClient } from '@modules/chat/adapters/secondary/search/wikimedia-commons.client';
@@ -359,7 +360,7 @@ export class ChatModule {
     return new UserMemoryService(repo, cache, { artworkRepo });
   }
 
-  private buildImageEnrichment(): ImageEnrichmentService | undefined {
+  private buildImageEnrichment(): ImageEnrichmentService {
     const unsplashClient = env.imageEnrichment.unsplashAccessKey
       ? new UnsplashClient(env.imageEnrichment.unsplashAccessKey)
       : undefined;
@@ -371,10 +372,10 @@ export class ChatModule {
         cacheTtlMs: env.imageEnrichment.cacheTtlMs,
         cacheMaxEntries: env.imageEnrichment.cacheMaxEntries,
         fetchTimeoutMs: env.imageEnrichment.fetchTimeoutMs,
-        maxImagesPerResponse: env.imageEnrichment.maxImagesPerResponse,
       },
       commonsClient,
       musaiumClient,
+      new WikidataPhotoClient(env.imageEnrichment.fetchTimeoutMs),
     );
   }
 

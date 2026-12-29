@@ -181,7 +181,6 @@ export interface AppEnv {
     cacheTtlMs: number;
     cacheMaxEntries: number;
     fetchTimeoutMs: number;
-    maxImagesPerResponse: number;
   };
   visualSimilarity: {
     provider: EmbeddingsProvider;

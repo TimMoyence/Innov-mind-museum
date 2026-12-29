@@ -28,9 +28,7 @@ describe('MusaiumCatalogueClient (C2 v2)', () => {
     expect(photos[0]).toEqual({
       url: 'https://example.com/mona-lisa.jpg',
       thumbnailUrl: 'https://example.com/mona-lisa.jpg',
-      caption: 'Mona Lisa',
-      width: 0,
-      height: 0,
+      caption: 'Mona Lisa, Leonardo da Vinci, Louvre, Paris',
       photographerName: 'Musaium curated',
     });
   });
@@ -39,14 +37,14 @@ describe('MusaiumCatalogueClient (C2 v2)', () => {
     const client = new MusaiumCatalogueClient(fixtureCatalogue);
     const photos = await client.searchPhotos('mona lisa');
     expect(photos).toHaveLength(1);
-    expect(photos[0].caption).toBe('Mona Lisa');
+    expect(photos[0].caption).toBe('Mona Lisa, Leonardo da Vinci, Louvre, Paris');
   });
 
   it('matches with diacritic normalisation (mona lísa → Mona Lisa)', async () => {
     const client = new MusaiumCatalogueClient(fixtureCatalogue);
     const photos = await client.searchPhotos('Mona Lísa');
     expect(photos).toHaveLength(1);
-    expect(photos[0].caption).toBe('Mona Lisa');
+    expect(photos[0].caption).toBe('Mona Lisa, Leonardo da Vinci, Louvre, Paris');
   });
 
   it('returns [] when no title matches', async () => {
@@ -60,12 +58,11 @@ describe('MusaiumCatalogueClient (C2 v2)', () => {
     expect(await client.searchPhotos('   ')).toEqual([]);
   });
 
-  it('preserves multi-word titles exactly (no fuzzy match)', async () => {
+  it('ignores the article of a title but requires all its other words', async () => {
     const client = new MusaiumCatalogueClient(fixtureCatalogue);
-    expect(await client.searchPhotos('Starry Night')).toEqual([]);
-    const exact = await client.searchPhotos('The Starry Night');
-    expect(exact).toHaveLength(1);
-    expect(exact[0].caption).toBe('The Starry Night');
+    expect(await client.searchPhotos('Night')).toEqual([]);
+    const [photo] = await client.searchPhotos('Starry Night');
+    expect(photo.url).toBe('https://example.com/starry-night.jpg');
   });
 
   it('reads default catalogue when no override provided (smoke — uses real artworks.data)', async () => {

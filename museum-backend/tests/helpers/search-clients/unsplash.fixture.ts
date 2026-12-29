@@ -5,7 +5,7 @@ export function makeUnsplashPhoto(overrides: Partial<ImageSourcePhoto> = {}): Im
   return {
     url: 'https://unsplash.com/photo1.jpg',
     thumbnailUrl: 'https://unsplash.com/photo1_thumb.jpg',
-    caption: 'Test photo caption',
+    caption: 'Mona Lisa',
     width: 1920,
     height: 1080,
     photographerName: 'Test Photographer',
@@ -16,9 +16,8 @@ export function makeUnsplashPhoto(overrides: Partial<ImageSourcePhoto> = {}): Im
 export const makeUnsplashApiResult = (overrides: Record<string, unknown> = {}) => ({
   urls: {
     regular: 'https://img.unsplash.com/regular.jpg',
-    small: 'https://img.unsplash.com/small.jpg',
   },
-  description: 'A beautiful painting',
+  description: 'Mona Lisa',
   alt_description: 'oil on canvas',
   width: 1920,
   height: 1080,

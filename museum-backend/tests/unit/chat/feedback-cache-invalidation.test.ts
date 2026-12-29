@@ -155,9 +155,9 @@ describe('Feedback cache invalidation (non-tautological, UFR-022 PR-P0-1)', () =
   });
 
   describe.each<['generic' | 'museum-mode' | 'personalized', string]>([
-    ['generic', 'llm:v4:generic:'],
-    ['museum-mode', 'llm:v4:museum-mode:'],
-    ['personalized', 'llm:v4:personalized:'],
+    ['generic', 'llm:v5:generic:'],
+    ['museum-mode', 'llm:v5:museum-mode:'],
+    ['personalized', 'llm:v5:personalized:'],
   ])(
     'purges the exact LlmCacheServiceImpl entry for contextClass=%s',
     (variant, expectedPrefix) => {
@@ -308,7 +308,7 @@ describe('Feedback cache invalidation (non-tautological, UFR-022 PR-P0-1)', () =
   });
 
   it('does not throw when ChatMediaService is constructed without a cache (early return)', async () => {
-    const row = makeAssistantRow('llm:v4:museum-mode:7:42:abcdef');
+    const row = makeAssistantRow('llm:v5:museum-mode:7:42:abcdef');
     const repo = makeChatRepo({
       getMessageById: jest.fn().mockResolvedValue(row),
       upsertMessageFeedback: jest.fn().mockResolvedValue(undefined),

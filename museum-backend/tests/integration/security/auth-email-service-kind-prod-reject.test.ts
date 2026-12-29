@@ -113,7 +113,6 @@ function makeProductionEnvStub(overrides: Partial<AppEnv['auth']> = {}): AppEnv 
       cacheTtlMs: 3600000,
       cacheMaxEntries: 200,
       fetchTimeoutMs: 3000,
-      maxImagesPerResponse: 5,
     },
     visualSimilarity: {
       provider: 'siglip-onnx',

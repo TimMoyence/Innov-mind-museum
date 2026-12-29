@@ -40,10 +40,13 @@ const toRecommendations = (value: unknown): string[] | undefined => {
     return undefined;
   }
 
-  const filtered = value
-    .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-    .slice(0, 5);
-  return filtered.length ? filtered : undefined;
+  const distinct = new Set(
+    value
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter(Boolean),
+  );
+  return distinct.size > 0 ? [...distinct].slice(0, 2) : undefined;
 };
 
 const RATIONALE_FALLBACK_MARKER = '';
@@ -67,7 +70,7 @@ const toSuggestedImages = (value: unknown): SuggestedImage[] | undefined => {
       };
     })
     .filter((item): item is SuggestedImage => item !== null)
-    .slice(0, 4);
+    .slice(0, 1);
 
   return normalised.length > 0 ? normalised : undefined;
 };
@@ -125,7 +128,6 @@ export const extractMetadata = (parsed: Record<string, unknown>): ChatAssistantM
   metadata.citations = toCitations(parsed.citations);
   metadata.sources = toSources(parsed.sources);
   metadata.deeperContext = toOptionalString(parsed.deeperContext);
-  metadata.openQuestion = toOptionalString(parsed.openQuestion);
   metadata.imageDescription = toOptionalString(parsed.imageDescription);
   metadata.suggestedImages = toSuggestedImages(parsed.suggestedImages);
 

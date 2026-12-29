@@ -11,18 +11,13 @@ import { fireAndForget } from '@shared/utils/fire-and-forget';
 import { env } from '@src/config/env';
 
 import type { PostMessageResult } from './chat.service.types';
-import type {
-  CitationSource,
-  EnrichedImage,
-  PostMessageInput,
-} from '@modules/chat/domain/chat.types';
+import type { CitationSource, PostMessageInput } from '@modules/chat/domain/chat.types';
 import type { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
 import type { OrchestratorInput } from '@modules/chat/domain/ports/chat-orchestrator.port';
 import type { SearchResult } from '@modules/chat/domain/ports/web-search.port';
 import type { ChatRepository } from '@modules/chat/domain/session/chat.repository.interface';
 import type { ChatSession } from '@modules/chat/domain/session/chatSession.entity';
 import type { GuardrailEvaluationService } from '@modules/chat/useCase/guardrail/guardrail-evaluation.service';
-import type { ImageEnrichmentService } from '@modules/chat/useCase/image/image-enrichment.service';
 import type { ImageProcessingService } from '@modules/chat/useCase/image/image-processing.service';
 import type { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
 import type {
@@ -56,7 +51,6 @@ export interface PrepareReady {
   knowledgeBaseBlock?: string;
   localKnowledgeBlock?: string;
   webSearchBlock?: string;
-  enrichedImages?: EnrichedImage[];
   resolvedLocation?: ResolvedLocation;
   routerFacts?: readonly string[];
   routerSources?: readonly CitationSource[];
@@ -78,7 +72,6 @@ export interface PrepareMessagePipelineDeps {
   userMemory?: UserMemoryService;
   knowledgeBase?: KnowledgeBaseService;
   knowledgeRouter?: KnowledgeRouterPort;
-  imageEnrichment?: ImageEnrichmentService;
   webSearch?: WebSearchService;
   dbLookup?: DbLookupService;
   extractionQueue?: ExtractionQueuePort;
@@ -95,7 +88,6 @@ export class PrepareMessagePipeline {
   private readonly userMemory?: UserMemoryService;
   private readonly knowledgeBase?: KnowledgeBaseService;
   private readonly knowledgeRouter?: KnowledgeRouterPort;
-  private readonly imageEnrichment?: ImageEnrichmentService;
   private readonly webSearch?: WebSearchService;
   private readonly dbLookup?: DbLookupService;
   private readonly extractionQueue?: ExtractionQueuePort;
@@ -111,7 +103,6 @@ export class PrepareMessagePipeline {
     this.userMemory = deps.userMemory;
     this.knowledgeBase = deps.knowledgeBase;
     this.knowledgeRouter = deps.knowledgeRouter;
-    this.imageEnrichment = deps.imageEnrichment;
     this.webSearch = deps.webSearch;
     this.dbLookup = deps.dbLookup;
     this.extractionQueue = deps.extractionQueue;
@@ -311,7 +302,6 @@ export class PrepareMessagePipeline {
     knowledgeBaseBlock: string | undefined;
     localKnowledgeBlock: string | undefined;
     webSearchBlock: string | undefined;
-    enrichedImages: EnrichedImage[];
     resolvedLocation: ResolvedLocation | undefined;
     routerFacts: readonly string[];
     routerSources: readonly CitationSource[];
@@ -331,7 +321,6 @@ export class PrepareMessagePipeline {
         localKnowledgeBlock,
         webSearchBlock,
         webSearchResults,
-        enrichedImages,
       },
       resolvedLocation,
       { routerFacts, routerSources, routerSource },
@@ -340,7 +329,6 @@ export class PrepareMessagePipeline {
         deps: {
           userMemory: this.userMemory,
           knowledgeBase: this.knowledgeBase,
-          imageEnrichment: this.imageEnrichment,
           webSearch: this.webSearch,
           dbLookup: this.dbLookup,
         },
@@ -348,7 +336,6 @@ export class PrepareMessagePipeline {
         inputText: searchText,
         ownerId,
         locale: requestedLocale,
-        museumMode: input.context?.museumMode ?? session.museumMode,
       }),
       resolveLocationForMessage(this.locationResolver, input.context?.location, session, {
         userId: ownerId ?? currentUserId,
@@ -364,7 +351,6 @@ export class PrepareMessagePipeline {
       knowledgeBaseBlock,
       localKnowledgeBlock,
       webSearchBlock,
-      enrichedImages,
       resolvedLocation: resolvedLocation ?? undefined,
       routerFacts,
       routerSources,

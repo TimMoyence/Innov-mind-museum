@@ -1038,7 +1038,7 @@ describe('ChatMessageService', () => {
   describe('F1 — LLM cache input propagates voiceMode (C9.10)', () => {
     const makeLlmCacheMock = (): jest.Mocked<LlmCacheService> => ({
       classify: jest.fn().mockReturnValue('generic'),
-      computeKey: jest.fn().mockReturnValue('llm:v4:generic:none:anon:deadbeef'),
+      computeKey: jest.fn().mockReturnValue('llm:v5:generic:none:anon:deadbeef'),
       lookup: jest.fn().mockResolvedValue({ hit: false, value: null, contextClass: 'generic' }),
       store: jest.fn().mockResolvedValue(undefined),
       invalidateMuseum: jest.fn().mockResolvedValue(undefined),

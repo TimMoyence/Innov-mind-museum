@@ -1,17 +1,30 @@
 import {
   scoreImage,
-  normalizeForScoring,
+  significantWords,
+  wordCoverage,
   type ImageCandidate,
 } from '@src/modules/chat/useCase/image/image-scoring';
 
 describe('image-scoring', () => {
-  describe('normalizeForScoring', () => {
-    it('lowercases and strips diacritics', () => {
-      expect(normalizeForScoring('Café Résumé')).toBe('cafe resume');
+  describe('significantWords', () => {
+    it('ignores case, accents, punctuation, articles and prepositions', () => {
+      expect([...significantWords("  Le Musée d'Orsay, à Paris ")]).toEqual([
+        'musee',
+        'orsay',
+        'paris',
+      ]);
     });
+  });
 
-    it('trims whitespace', () => {
-      expect(normalizeForScoring('  hello  ')).toBe('hello');
+  describe('wordCoverage', () => {
+    it.each([
+      ['Pont de pierre, Bordeaux', 'Bordeaux Pont de pierre', 1],
+      ['Pont Neuf, Paris', 'Pont de pierre', 0.5],
+      ['', 'Pont de pierre', 0],
+      ['Pont de pierre', '', 0],
+      ['Pont de pierre', 'le la les', 0],
+    ])('"%s" covers "%s" at %d', (text, expected, coverage) => {
+      expect(wordCoverage(text, expected)).toBe(coverage);
     });
   });
 

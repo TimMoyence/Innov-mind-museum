@@ -8,11 +8,10 @@ import type { ChatAssistantMetadata } from '@modules/chat/domain/chat.types';
 export function buildBlockedOutputPayload(params: {
   reason: GuardrailBlockReason | undefined;
   requestedLocale: string | undefined;
-  metadata: ChatAssistantMetadata;
 }): { text: string; metadata: ChatAssistantMetadata; allowed: false } {
   return {
     text: buildGuardrailRefusal(params.requestedLocale, params.reason),
-    metadata: withPolicyCitation(params.metadata, params.reason),
+    metadata: withPolicyCitation({}, params.reason),
     allowed: false,
   };
 }

@@ -1159,61 +1159,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/chat/sessions/{id}/messages/stream': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Post a text message and receive the assistant response as an SSE stream */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          id: string;
-        };
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': {
-            text?: string;
-            context?: {
-              location?: string;
-              museumMode?: boolean;
-              /** @enum {string} */
-              guideLevel?: 'beginner' | 'intermediate' | 'expert';
-              locale?: string;
-            };
-          };
-        };
-      };
-      responses: {
-        /** @description SSE stream of token, guardrail, done, and error events */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'text/event-stream': string;
-          };
-        };
-        400: components['responses']['BadRequest'];
-        401: components['responses']['Unauthorized'];
-        404: components['responses']['NotFound'];
-        429: components['responses']['TooManyRequests'];
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/chat/sessions/{id}/audio': {
     parameters: {
       query?: never;
@@ -4313,9 +4258,8 @@ export interface components {
           confidence?: number;
         }[];
         deeperContext?: string;
-        openQuestion?: string;
         imageDescription?: string;
-        /** @description Enriched images from external sources (Wikidata, Unsplash, Wikimedia Commons, Musaium curated catalogue). C2 v2 (2026-05) adds rationale + commons/musaium sources. */
+        /** @description At most one image, whose original caption names the subject of the answer (Wikidata, Unsplash, Wikimedia Commons or the Musaium catalogue). */
         images?: {
           /**
            * Format: uri
@@ -4324,10 +4268,10 @@ export interface components {
           url: string;
           /**
            * Format: uri
-           * @description Thumbnail URL (~300px)
+           * @description Thumbnail URL (960 px wide)
            */
           thumbnailUrl: string;
-          /** @description Image description (LLM-authored when source != unsplash) */
+          /** @description Title written by the assistant, in the language of the reply */
           caption: string;
           /** @description LLM-authored 1-sentence explanation shown under the carousel thumb. Empty string when the v1 path was used (FE falls back to the i18n string `chat.enrichment.rationale_fallback`). */
           rationale: string;
@@ -4340,17 +4284,6 @@ export interface components {
           score: number;
           /** @description Photo credit (required for Unsplash) */
           attribution?: string;
-        }[];
-        /** @description LLM-suggested image search queries (v2 — adds rationale + caption authored by the LLM) */
-        suggestedImages?: {
-          /** @description Search term for image lookup */
-          query: string;
-          /** @description What the image should depict */
-          description: string;
-          /** @description 1-sentence LLM-authored explanation shown under the carousel thumb */
-          rationale: string;
-          /** @description <=8-word LLM-authored title for the thumb */
-          caption: string;
         }[];
       } & {
         [key: string]: unknown;

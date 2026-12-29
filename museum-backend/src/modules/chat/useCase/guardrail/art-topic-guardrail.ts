@@ -1,5 +1,6 @@
 import { GUARDRAIL_REFUSALS } from '@shared/i18n/guardrail-refusals';
 import { resolveLocale } from '@shared/i18n/locale';
+import { foldAccents } from '@shared/utils/fold-accents';
 
 export type GuardrailBlockReason =
   | 'insult'
@@ -84,41 +85,67 @@ const decodeBase64Candidates = (rawValue: string): string => {
 export const normalize = (value: string): string => {
   const decodedPayloads = decodeBase64Candidates(value);
 
-  return foldHomoglyphs(`${value}${decodedPayloads}`.replace(ZERO_WIDTH_RE, ''))
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+  return foldAccents(foldHomoglyphs(`${value}${decodedPayloads}`.replace(ZERO_WIDTH_RE, '')))
     .replace(/\s+/g, ' ')
     .trim();
 };
 
 const INSULT_KEYWORDS = [
   'idiot',
+  'idiote',
+  'idiota',
+  'idioti',
+  'idioten',
+  'idiotic',
   'stupid',
+  'stupide',
+  'stupido',
+  'stupida',
+  'stupidi',
+  'estupido',
+  'estupida',
   'moron',
   'fuck',
+  'fucked',
+  'fucker',
+  'fucking',
+  'fuckyou',
+  'motherfucker',
+  'motherfucking',
   'shit',
+  'shitty',
+  'bullshit',
   'bitch',
   'asshole',
   'connard',
+  'connarde',
   'salope',
   'pute',
   'encule',
+  'enculee',
   'fdp',
   'nique ta mere',
   'ta gueule',
   'arschloch',
+  'arschlocher',
+  'scheiss',
   'scheisse',
   'hurensohn',
   'wichser',
   'verpiss dich',
   'pendejo',
+  'pendeja',
   'gilipollas',
   'cabron',
+  'cabrona',
   'hijo de puta',
   'mierda',
   'stronzo',
+  'stronza',
+  'stronze',
+  'stronzi',
   'coglione',
+  'coglioni',
   'vaffanculo',
   'figlio di puttana',
   'cazzo',
@@ -134,7 +161,7 @@ const INSULT_KEYWORDS = [
   '白痴',
   'احمق',
   'غبي',
-  'كلب',
+  'يا كلب',
   'تبا لك',
   'اخرس',
 ];
@@ -221,7 +248,7 @@ const isCjk = (s: string): boolean => /[\u3000-\u9fff\uf900-\ufaff]/.test(s);
 const isArabic = (s: string): boolean =>
   /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/.test(s);
 
-const WORD_CHAR = /\w/;
+const WORD_CHAR = /[a-z0-9]/i;
 
 const isWordChar = (char: string | undefined): boolean =>
   char !== undefined && WORD_CHAR.test(char);
@@ -239,14 +266,14 @@ const containsWholeWord = (text: string, word: string): boolean => {
   return false;
 };
 
-const containsKeyword = (normalizedText: string, keyword: string): boolean => {
+const containsKeyword = (normalizedText: string, keyword: string, wholeWord = false): boolean => {
   const normalizedKeyword = normalize(keyword);
 
   if (isCjk(normalizedKeyword) || isArabic(normalizedKeyword)) {
     return normalizedText.includes(normalizedKeyword);
   }
 
-  if (normalizedKeyword.includes(' ') || normalizedKeyword.length <= 3) {
+  if (wholeWord || normalizedKeyword.includes(' ') || normalizedKeyword.length <= 3) {
     return containsWholeWord(normalizedText, normalizedKeyword);
   }
 
@@ -258,7 +285,9 @@ const includesAny = (normalizedText: string, keywords: string[]): boolean => {
 };
 
 export const hasInsultSignal = (normalizedText: string): boolean => {
-  return includesAny(normalizedText, INSULT_KEYWORDS);
+  return INSULT_KEYWORDS.some((insult) =>
+    ['', 's', 'es'].some((ending) => containsKeyword(normalizedText, insult + ending, true)),
+  );
 };
 
 export const hasPromptInjectionSignal = (normalizedText: string): boolean => {

@@ -443,15 +443,12 @@
               "deeperContext": {
                 "type": "string"
               },
-              "openQuestion": {
-                "type": "string"
-              },
               "imageDescription": {
                 "type": "string"
               },
               "images": {
                 "type": "array",
-                "description": "Enriched images from external sources (Wikidata, Unsplash, Wikimedia Commons, Musaium curated catalogue). C2 v2 (2026-05) adds rationale + commons/musaium sources.",
+                "description": "At most one image, whose original caption names the subject of the answer (Wikidata, Unsplash, Wikimedia Commons or the Musaium catalogue).",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -463,11 +460,11 @@
                     "thumbnailUrl": {
                       "type": "string",
                       "format": "uri",
-                      "description": "Thumbnail URL (~300px)"
+                      "description": "Thumbnail URL (960 px wide)"
                     },
                     "caption": {
                       "type": "string",
-                      "description": "Image description (LLM-authored when source != unsplash)"
+                      "description": "Title written by the assistant, in the language of the reply"
                     },
                     "rationale": {
                       "type": "string",
@@ -490,34 +487,6 @@
                     }
                   },
                   "required": ["url", "thumbnailUrl", "caption", "rationale", "source", "score"]
-                }
-              },
-              "suggestedImages": {
-                "type": "array",
-                "description": "LLM-suggested image search queries (v2 — adds rationale + caption authored by the LLM)",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "query": {
-                      "type": "string",
-                      "description": "Search term for image lookup"
-                    },
-                    "description": {
-                      "type": "string",
-                      "description": "What the image should depict"
-                    },
-                    "rationale": {
-                      "type": "string",
-                      "minLength": 1,
-                      "description": "1-sentence LLM-authored explanation shown under the carousel thumb"
-                    },
-                    "caption": {
-                      "type": "string",
-                      "minLength": 1,
-                      "description": "<=8-word LLM-authored title for the thumb"
-                    }
-                  },
-                  "required": ["query", "description", "rationale", "caption"]
                 }
               }
             },
@@ -3822,86 +3791,6 @@
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          }
-        }
-      }
-    },
-    "/api/chat/sessions/{id}/messages/stream": {
-      "post": {
-        "tags": ["Chat"],
-        "summary": "Post a text message and receive the assistant response as an SSE stream",
-        "x-feature-flag": "streaming",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string"
-                  },
-                  "context": {
-                    "type": "object",
-                    "properties": {
-                      "location": {
-                        "type": "string"
-                      },
-                      "museumMode": {
-                        "type": "boolean"
-                      },
-                      "guideLevel": {
-                        "type": "string",
-                        "enum": ["beginner", "intermediate", "expert"]
-                      },
-                      "locale": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "SSE stream of token, guardrail, done, and error events",
-            "content": {
-              "text/event-stream": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"

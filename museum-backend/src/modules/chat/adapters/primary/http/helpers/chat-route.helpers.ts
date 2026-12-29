@@ -16,7 +16,10 @@ const CHAT_ROUTE_TIMEOUT_MARGIN_MS = 2_000;
 const serialGuardrailBudgetMs = (): number => env.guardrails.judgeTimeoutMs;
 
 export const chatRouteSocketCeilingMs =
-  env.llm.totalBudgetMs + serialGuardrailBudgetMs() + CHAT_ROUTE_TIMEOUT_MARGIN_MS;
+  env.llm.totalBudgetMs +
+  serialGuardrailBudgetMs() +
+  env.imageEnrichment.fetchTimeoutMs +
+  CHAT_ROUTE_TIMEOUT_MARGIN_MS;
 
 export const extendTimeoutForUpload: RequestHandler = (req, res, next) => {
   const ceiling = req.is('multipart/form-data')

@@ -1,3 +1,5 @@
+import { foldAccents } from '@shared/utils/fold-accents';
+
 const FRENCH_STOP_TOKENS = new Set<string>([
   'musee',
   'museum',
@@ -17,7 +19,7 @@ const FRENCH_STOP_TOKENS = new Set<string>([
 export const DEFAULT_NAME_SIMILARITY_THRESHOLD = 0.85;
 
 export const normalizeMuseumName = (name: string): string => {
-  const lowered = name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const lowered = foldAccents(name);
 
   const tokens = lowered
     .split(/[^a-z0-9]+/)

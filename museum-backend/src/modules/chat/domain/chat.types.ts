@@ -161,7 +161,6 @@ export interface ChatAssistantMetadata {
   citations?: string[];
   sources?: CitationSource[];
   deeperContext?: string;
-  openQuestion?: string;
   imageDescription?: string;
   images?: EnrichedImage[];
   suggestedImages?: SuggestedImage[];

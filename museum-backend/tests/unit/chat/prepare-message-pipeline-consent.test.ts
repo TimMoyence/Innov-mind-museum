@@ -9,7 +9,6 @@ jest.mock('@modules/chat/useCase/enrichment/enrichment-fetcher', () => ({
       localKnowledgeBlock: undefined,
       webSearchBlock: undefined,
       webSearchResults: [],
-      enrichedImages: [],
     });
   }),
 }));

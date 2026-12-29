@@ -4,7 +4,6 @@ jest.mock('@shared/logger/logger', () => ({
 
 import { ArtworkEmbeddingRepositoryPg } from '@modules/chat/adapters/secondary/persistence/artwork-embedding.repository.pg';
 import { WikidataClient } from '@modules/chat/adapters/secondary/search/wikidata.client';
-import { ImageEnrichmentService } from '@modules/chat/useCase/image/image-enrichment.service';
 import { ChatSessionService } from '@modules/chat/useCase/session/chat-session.service';
 import { TypeOrmMuseumEnrichmentCacheAdapter } from '@modules/museum/adapters/secondary/enrichment/typeorm-museum-enrichment-cache.adapter';
 import { HttpWikidataMuseumClient } from '@modules/museum/adapters/secondary/external/wikidata-museum.client';
@@ -127,20 +126,6 @@ describe('M1 · une image Wikimedia venue de Wikidata est servie en https', () =
     const view = await adapter.findFresh({ museumId: 42, locale: 'fr', freshWindowMs: 60_000 });
 
     expect(view?.imageUrl).toBe(HTTPS_IMAGE);
-  });
-
-  it('M1 · une œuvre relue dans le dump ou le cache Wikidata avec une image http ressort en https dans les images du chat', () => {
-    const service = new ImageEnrichmentService(undefined, {
-      cacheTtlMs: 60_000,
-      cacheMaxEntries: 100,
-      fetchTimeoutMs: 5_000,
-      maxImagesPerResponse: 3,
-    });
-
-    const [image] = service.mergeWikidataImage([], HTTP_IMAGE, 'pont de pierre');
-
-    expect(image?.url).toBe(HTTPS_IMAGE);
-    expect(image?.thumbnailUrl.startsWith(`${HTTPS_IMAGE}?`)).toBe(true);
   });
 
   it('M1 · une image enregistrée en http dans un ancien message ressort en https à la relecture de la session', async () => {

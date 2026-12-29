@@ -44,7 +44,7 @@ describe('llm-sections', () => {
     expect(plan[0].prompt).not.toContain('[IMAGE ANALYSIS]');
   });
 
-  it('asks for deeperContext and openQuestion, never a follow-up question', () => {
+  it('asks for deeperContext, never an open or follow-up question', () => {
     const plan = createLlmSectionPlan({
       locale: 'en-US',
       museumMode: false,
@@ -53,7 +53,7 @@ describe('llm-sections', () => {
     });
 
     expect(plan[0].prompt).toContain('deeperContext');
-    expect(plan[0].prompt).toContain('openQuestion');
+    expect(plan[0].prompt).not.toContain('openQuestion');
     expect(plan[0].prompt).not.toContain('followUpQuestions');
   });
 
@@ -65,13 +65,10 @@ describe('llm-sections', () => {
       timeoutSummaryMs: 10000,
     });
     const prompt = plan[0].prompt;
-    expect(prompt).toContain('1-4 short search queries');
-    expect(prompt).toContain('single-subject answers');
-    expect(prompt).toContain('comparative or multi-subject answers');
-    expect(prompt).toContain('2-4 entries');
+    expect(prompt).toContain('exactly 1 entry: the main subject of your answer');
     expect(prompt).toContain('rationale');
     expect(prompt).toContain('caption');
-    expect(prompt).toContain('Rationale MUST NOT include any visitor PII');
+    expect(prompt).toContain('Query, caption and rationale MUST NOT include any visitor PII');
   });
 
   it('attaches the structured-output schema to the summary section (C2 fix 2026-05)', () => {
