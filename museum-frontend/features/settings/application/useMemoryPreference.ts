@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   accountPreference,
   settleWrite,
+  watchSession,
 } from '@/features/settings/infrastructure/accountPreference';
 import { memoryPreferenceApi } from '@/features/settings/infrastructure/memoryPreferenceApi';
 
@@ -16,9 +17,11 @@ export const useMemoryPreference = () => {
 
   useEffect(() => {
     let cancelled = false;
+    const isSameSession = watchSession();
     void memoryPreferenceApi
       .get()
       .then((res) => {
+        if (!isSameSession()) return;
         memoryOnAccount.accept(res.enabled);
         if (!cancelled) {
           setEnabled(res.enabled);

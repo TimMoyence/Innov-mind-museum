@@ -15,8 +15,15 @@ export const settleWrite = async (
 };
 
 const forgetters = new Set<() => void>();
+let session = {};
+
+export const watchSession = (): (() => boolean) => {
+  const started = session;
+  return () => started === session;
+};
 
 export const forgetAcceptedPreferences = (): void => {
+  session = {};
   for (const forget of forgetters) forget();
 };
 
@@ -35,8 +42,10 @@ export const accountPreference = <T>(save: (value: T) => Promise<Error | null>) 
       accepted ??= { value: current };
       const mine = { value };
       latest = mine;
+      const isSameSession = watchSession();
       apply(value);
       const refusal = await save(value);
+      if (!isSameSession()) return refusal;
       if (!refusal) accepted = mine;
       if (latest === mine) apply(refusal ? accepted.value : value);
       return refusal;

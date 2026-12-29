@@ -5,13 +5,9 @@ import { useSettingsActions } from '@/features/settings/application/useSettingsA
 import { makeAppError } from '@/__tests__/helpers/factories';
 
 const mockLogout = jest.fn<Promise<void>, []>().mockResolvedValue(undefined);
-const mockSetIsAuthenticated = jest.fn();
 
 jest.mock('@/features/auth/application/AuthContext', () => ({
-  useAuth: () => ({
-    logout: mockLogout,
-    setIsAuthenticated: mockSetIsAuthenticated,
-  }),
+  useAuth: () => ({ logout: mockLogout }),
 }));
 
 const mockExportData = jest.fn();
@@ -22,18 +18,6 @@ jest.mock('@/features/auth/infrastructure/authApi', () => ({
     exportData: () => mockExportData(),
     deleteAccount: () => mockDeleteAccount(),
   },
-}));
-
-const mockClearRefreshToken = jest.fn<Promise<void>, []>().mockResolvedValue(undefined);
-const mockClearAccessToken = jest.fn();
-
-jest.mock('@/features/auth/infrastructure/authTokenStore', () => ({
-  authStorage: { clearRefreshToken: () => mockClearRefreshToken() },
-  clearAccessToken: () => mockClearAccessToken(),
-}));
-
-jest.mock('@/features/auth/routes', () => ({
-  AUTH_ROUTE: '/auth',
 }));
 
 describe('useSettingsActions', () => {
@@ -243,8 +227,7 @@ describe('useSettingsActions', () => {
     });
 
     expect(mockDeleteAccount).not.toHaveBeenCalled();
-    expect(mockClearAccessToken).not.toHaveBeenCalled();
-    expect(mockSetIsAuthenticated).not.toHaveBeenCalled();
+    expect(mockLogout).not.toHaveBeenCalled();
     expect(result.current.isDeletingAccount).toBe(false);
   });
 });

@@ -2,6 +2,10 @@ import * as Sentry from '@sentry/react-native';
 
 import { authService } from '@/features/auth/infrastructure/authApi';
 import { useDataModePreferenceStore } from '@/features/settings/dataModeStore';
+import {
+  forgetAcceptedPreferences,
+  watchSession,
+} from '@/features/settings/infrastructure/accountPreference';
 import { useAudioDescriptionStore } from '@/features/settings/infrastructure/audioDescriptionStore';
 import { useRuntimeSettingsStore } from '@/features/settings/infrastructure/runtimeSettingsStore';
 import { useUserProfileStore } from '@/features/settings/infrastructure/userProfileStore';
@@ -32,11 +36,13 @@ export async function bootstrapProfile(): Promise<BootstrapOutcome> {
   if (inFlight) return inFlight;
 
   const startedAt = Date.now();
+  const isSameSession = watchSession();
   breadcrumb('bootstrap_profile.start', 'info');
 
   inFlight = (async (): Promise<BootstrapOutcome> => {
     try {
       const response = await authService.me();
+      if (!isSameSession()) return { outcome: 'failed', error: 'session_closed' };
       const user = response.user;
 
       useUserProfileStore.getState().mergeFromServer({
@@ -65,7 +71,7 @@ export async function bootstrapProfile(): Promise<BootstrapOutcome> {
       console.warn('[bootstrapProfile] failed:', error);
       return { outcome: 'failed', error };
     } finally {
-      inFlight = null;
+      if (isSameSession()) inFlight = null;
     }
   })();
 
@@ -75,4 +81,5 @@ export async function bootstrapProfile(): Promise<BootstrapOutcome> {
 export function resetBootstrapProfileGuard(): void {
   hasBootstrappedThisSession = false;
   inFlight = null;
+  forgetAcceptedPreferences();
 }

@@ -21,7 +21,10 @@ import { AUTH_ROUTE } from '@/features/auth/routes';
 import { useChatLocalCacheStore } from '@/features/chat/application/chatLocalCache';
 import { clearConsentAcceptedFlag } from '@/features/chat/application/useAiConsent';
 import { clearDailyArtStorage } from '@/features/daily-art/application/logoutCleanup';
-import { forgetAcceptedPreferences } from '@/features/settings/infrastructure/accountPreference';
+import {
+  forgetAcceptedPreferences,
+  watchSession,
+} from '@/features/settings/infrastructure/accountPreference';
 import { reportError } from '@/shared/observability/errorReporting';
 import {
   runAuthRefresh,
@@ -73,8 +76,6 @@ interface AuthContextType {
   loginWithSession: (session: SessionData) => Promise<void>;
   markOnboardingComplete: () => Promise<void>;
   logout: () => Promise<void>;
-  checkTokenValidity: () => Promise<boolean>;
-  setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>;
   isBiometricLocked: boolean;
   unlockBiometric: () => void;
 }
@@ -202,6 +203,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setTokenProvider(getAccessToken);
 
     setAuthRefreshHandler(async () => {
+      const isSameSession = watchSession();
       const refreshToken = await authStorage.getRefreshToken();
       if (!refreshToken) {
         return { kind: 'invalid' };
@@ -209,6 +211,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       try {
         const session = await authService.refresh(refreshToken);
+        if (!isSameSession()) return { kind: 'transient' };
         await persistSessionTokens(session.accessToken, session.refreshToken);
         setAccessToken(session.accessToken);
         setIsAuthenticated(true);
@@ -216,7 +219,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         identifySentryUser(session.accessToken);
         return { kind: 'success', accessToken: session.accessToken };
       } catch (error) {
-        if (isAuthInvalidError(error)) {
+        if (isSameSession() && isAuthInvalidError(error)) {
           return { kind: 'invalid' };
         }
         return { kind: 'transient' };
@@ -265,24 +268,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } catch {}
   };
 
-  const checkTokenValidity = async (): Promise<boolean> => {
-    const refreshToken = await authStorage.getRefreshToken();
-    if (!refreshToken) {
-      await clearPersistedTokens();
-      setIsAuthenticated(false);
-      return false;
-    }
-
-    const result = await runAuthRefresh();
-    if (result.kind === 'success') {
-      return true;
-    }
-    if (result.kind === 'invalid') {
-      return false;
-    }
-    return isAuthenticated;
-  };
-
   return (
     <AuthContext.Provider
       value={{
@@ -292,8 +277,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         loginWithSession,
         markOnboardingComplete,
         logout,
-        checkTokenValidity,
-        setIsAuthenticated,
         isBiometricLocked,
         unlockBiometric,
       }}

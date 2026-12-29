@@ -2,7 +2,6 @@ import type React from 'react';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { AuthProvider, useAuth } from '@/features/auth/application/AuthContext';
 import { useAudioDescriptionStore } from '@/features/settings/infrastructure/audioDescriptionStore';
-import { createAppError } from '@/shared/types/AppError';
 
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
@@ -288,62 +287,6 @@ describe('AuthProvider / useAuth', () => {
     expect(mockClearChatLocalCache).toHaveBeenCalledTimes(1);
     expect(mockClearDailyArtStorage).toHaveBeenCalledTimes(1);
     expect(biometricStore.clearBiometricPreference).toHaveBeenCalledTimes(1);
-  });
-
-  it('checkTokenValidity() returns true on successful refresh', async () => {
-    mockGetRefreshToken.mockResolvedValue(null);
-    const { result } = renderHook(() => useAuth(), { wrapper });
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    mockGetRefreshToken.mockResolvedValue('good-refresh');
-    mockRunAuthRefresh.mockResolvedValue({ kind: 'success', accessToken: 'fresh-access' });
-
-    let validity = false;
-    await act(async () => {
-      validity = await result.current.checkTokenValidity();
-    });
-
-    expect(validity).toBe(true);
-  });
-
-  it('checkTokenValidity() returns false on terminal refresh failure', async () => {
-    mockGetRefreshToken.mockResolvedValue('valid-refresh');
-    mockGetPersistedAccessToken.mockResolvedValue('cached');
-    mockIsAccessTokenExpired.mockReturnValue(false);
-    const { result } = renderHook(() => useAuth(), { wrapper });
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    mockRunAuthRefresh.mockResolvedValue({ kind: 'invalid' });
-
-    let validity = true;
-    await act(async () => {
-      validity = await result.current.checkTokenValidity();
-    });
-
-    expect(validity).toBe(false);
-  });
-
-  it('checkTokenValidity() returns false when no refreshToken', async () => {
-    mockGetRefreshToken.mockResolvedValue(null);
-    const { result } = renderHook(() => useAuth(), { wrapper });
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    let validity = true;
-    await act(async () => {
-      validity = await result.current.checkTokenValidity();
-    });
-
-    expect(validity).toBe(false);
-    expect(result.current.isAuthenticated).toBe(false);
   });
 
   it('unlockBiometric() sets isBiometricLocked=false', async () => {

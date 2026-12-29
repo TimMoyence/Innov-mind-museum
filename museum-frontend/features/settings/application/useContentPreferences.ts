@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import * as Sentry from '@sentry/react-native';
 
+import { watchSession } from '@/features/settings/infrastructure/accountPreference';
 import { userProfileApi } from '@/features/settings/infrastructure/userProfileApi';
 import { useUserProfileStore } from '@/features/settings/infrastructure/userProfileStore';
 import { getErrorMessage } from '@/shared/lib/errors';
@@ -22,15 +23,18 @@ export const useContentPreferences = () => {
 
       const previous = useUserProfileStore.getState().contentPreferences;
       const next = toggleContentPreference(preference);
+      const isSameSession = watchSession();
 
       setIsSaving(true);
       setError(null);
       try {
         const persisted = await userProfileApi.updateContentPreferences(next);
-        setContentPreferences(persisted);
+        if (isSameSession()) setContentPreferences(persisted);
       } catch (err) {
-        setContentPreferences(previous);
-        setError(getErrorMessage(err));
+        if (isSameSession()) {
+          setContentPreferences(previous);
+          setError(getErrorMessage(err));
+        }
         Sentry.captureException(err, { tags: { flow: 'contentPreferences.toggle' } });
       } finally {
         setIsSaving(false);

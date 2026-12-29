@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { Alert, Share } from 'react-native';
-import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 
-import { useAuth, authService, authStorage, clearAccessToken, AUTH_ROUTE } from '@/features/auth';
+import { useAuth, authService } from '@/features/auth';
 import { getErrorMessage } from '@/shared/lib/errors';
 
 export function useSettingsActions() {
   const { t } = useTranslation();
-  const { logout, setIsAuthenticated } = useAuth();
+  const { logout } = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -63,10 +62,7 @@ export function useSettingsActions() {
             setIsDeletingAccount(true);
             try {
               await authService.deleteAccount();
-              await authStorage.clearRefreshToken().catch(() => undefined);
-              clearAccessToken();
-              setIsAuthenticated(false);
-              router.replace(AUTH_ROUTE);
+              await logout();
             } catch (error) {
               Alert.alert(t('common.error'), getErrorMessage(error));
             } finally {

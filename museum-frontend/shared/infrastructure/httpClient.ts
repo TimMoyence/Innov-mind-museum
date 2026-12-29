@@ -1,6 +1,7 @@
 import axios, { type AxiosRequestConfig } from 'axios';
 import * as Sentry from '@sentry/react-native';
 
+import { watchSession } from '@/features/settings/infrastructure/accountPreference';
 import type { components } from '@/shared/api/generated/openapi';
 import type { QuotaInfo } from '@/shared/types/quota-info';
 
@@ -83,6 +84,7 @@ type HttpRequestConfig = {
   _retryCount?: number;
   _retriedAfterAuthRefresh?: boolean;
   _startedAt?: number;
+  _isSameSession?: () => boolean;
   skipQualitySample?: boolean;
 } & Record<string, unknown>;
 
@@ -115,6 +117,7 @@ httpClient.interceptors.request.use((config) => {
   const finalConfig = config as typeof config & HttpRequestConfig;
   finalConfig.baseURL = API_BASE_URL;
   finalConfig._startedAt = Date.now();
+  finalConfig._isSameSession ??= watchSession();
 
   const requestId = generateRequestId();
   finalConfig.headers.set('Accept-Language', getLocale());
@@ -218,11 +221,12 @@ httpClient.interceptors.response.use(
       isAuthRequired &&
       !isAuthRefreshRequest &&
       !config._retriedAfterAuthRefresh &&
+      config._isSameSession?.() &&
       authRefreshHandler &&
       axiosError?.config
     ) {
       const refreshResult = await runAuthRefresh();
-      if (refreshResult.kind === 'success') {
+      if (refreshResult.kind === 'success' && config._isSameSession()) {
         config._retriedAfterAuthRefresh = true;
         const headers = (axiosError.config.headers ?? {}) as Record<string, unknown>;
         axiosError.config.headers = {
