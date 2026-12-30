@@ -5,18 +5,8 @@ appId: com.musaium.mobile.preview
       true: "${typeof SESSION_OPEN === 'undefined' || SESSION_OPEN !== 'true'}"
     commands:
       - setAirplaneMode: disabled
-      - launchApp:
-          clearState: true
-      - extendedWaitUntil:
-          visible:
-            text: 'Bon retour|Welcome back|Pas de compte|Sign up'
-          timeout: 40000
-      - extendedWaitUntil:
-          visible:
-            id: 'analytics-consent-banner'
-          timeout: 15000
-      - tapOn:
-          id: 'analytics-consent-decline'
+      - runFlow:
+          file: first-launch.yaml
 - runFlow:
     when:
       true: "${typeof SESSION_OPEN !== 'undefined' && SESSION_OPEN === 'true'}"
@@ -31,24 +21,7 @@ appId: com.musaium.mobile.preview
     when:
       visible:
         id: 'email-input'
-    commands:
-      - tapOn:
-          id: 'email-input'
-      - inputText: 'e2e-test-login@test.musaium.dev'
-      - tapOn:
-          id: 'password-input'
-      - inputText: 'TestPassword123!'
-      - hideKeyboard
-      - tapOn:
-          id: 'auth-submit'
-      - runFlow:
-          file: dismiss-save-password.yaml
-      - tapOn:
-          id: 'analytics-consent-decline'
-          optional: true
-      - tapOn:
-          text: 'Passer|Skip'
-          optional: true
+    file: sign-in.yaml
 - extendedWaitUntil:
     visible:
       text: 'Que regardez-vous.*|What are you looking at.*'

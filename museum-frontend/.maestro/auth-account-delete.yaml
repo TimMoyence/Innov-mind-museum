@@ -1,49 +1,18 @@
 appId: com.musaium.mobile.preview
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: 'Welcome back|Bon retour'
-    timeout: 40000
-- extendedWaitUntil:
-    visible:
-      id: 'analytics-consent-banner'
-    timeout: 15000
-- tapOn:
-    id: 'analytics-consent-decline'
-
-- tapOn:
-    id: 'email-input'
-- inputText: 'e2e-delete@test.musaium.dev'
-- tapOn:
-    id: 'password-input'
-- inputText: 'TestPassword123!'
-- hideKeyboard
-- tapOn:
-    id: 'auth-submit'
 - runFlow:
-    file: helpers/dismiss-save-password.yaml
-- waitForAnimationToEnd:
-    timeout: 10000
-
+    file: helpers/first-launch.yaml
+- runFlow:
+    file: helpers/sign-in.yaml
+    env:
+      LOGIN_EMAIL: 'e2e-delete@test.musaium.dev'
 - tapOn:
-    text: 'Skip|Passer'
-    optional: true
-- waitForAnimationToEnd
-
+    id: 'home-settings-button'
 - extendedWaitUntil:
     visible:
-      text: 'Your museum companion|Votre compagnon de musée'
+      id: 'screen-header-title'
+      text: 'Paramètres|Settings'
     timeout: 40000
-
-- tapOn:
-    id: 'hero-settings-button'
-- waitForAnimationToEnd
-- extendedWaitUntil:
-    visible:
-      text: 'Settings|Paramètres'
-    timeout: 10000
 
 - scrollUntilVisible:
     element:
@@ -77,4 +46,4 @@ appId: com.musaium.mobile.preview
 - assertNotVisible:
     text: 'Danger zone|Zone de danger'
 - assertNotVisible:
-    text: 'Your museum companion|Votre compagnon de musée'
+    text: 'Que regardez-vous.*|What are you looking at.*'

@@ -2,11 +2,11 @@ appId: com.musaium.mobile.preview
 ---
 - runFlow:
     file: helpers/signed-in.yaml
-
 - tapOn:
-    id: 'hero-settings-button'
+    id: 'home-settings-button'
 - extendedWaitUntil:
     visible:
+      id: 'screen-header-title'
       text: 'Paramètres|Settings'
     timeout: 40000
 - runFlow:
@@ -15,24 +15,12 @@ appId: com.musaium.mobile.preview
       LINK: 'musaium:///(stack)/settings'
 - extendedWaitUntil:
     visible:
+      id: 'screen-header-title'
       text: 'Paramètres|Settings'
     timeout: 40000
-
-- tapOn:
-    text: 'Support'
-    index: 0
-- waitForAnimationToEnd
-- extendedWaitUntil:
-    visible:
-      text: 'Créer un ticket|Create Ticket'
-    timeout: 40000
-
-- swipe:
-    direction: UP
-    duration: 400
-- tapOn:
-    text: 'Retourner aux paramètres|Return to settings'
-- extendedWaitUntil:
-    visible:
-      text: 'Paramètres|Settings'
-    timeout: 40000
+- runFlow:
+    file: helpers/settings-page.yaml
+    env:
+      ROW: 'Support'
+      SHOWS: 'Créer un ticket|Create Ticket'
+      LINK: 'musaium:///(stack)/support'

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking, AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Linking, StyleSheet } from 'react-native';
 import { render, screen, fireEvent, act } from '@testing-library/react-native';
 
 import '../helpers/test-utils';
@@ -61,6 +61,10 @@ const openSettingsSpy = jest.spyOn(Linking, 'openSettings').mockImplementation(a
 
 import { CartelScannerSheetContent } from '@/features/chat/ui/CartelScannerSheetContent';
 
+const safeArea = jest.requireMock<{ useSafeAreaInsets: () => unknown }>(
+  'react-native-safe-area-context',
+);
+
 describe('CartelScannerSheetContent (B4)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -107,6 +111,18 @@ describe('CartelScannerSheetContent (B4)', () => {
   });
 
   describe('permission granted (R10, AC18)', () => {
+    it.each([
+      [20, 28],
+      [62, 70],
+    ])('APP-PARCOURS-4 · with a %i pt notch, the close button sits at %i pt', (top, expected) => {
+      jest
+        .spyOn(safeArea, 'useSafeAreaInsets')
+        .mockReturnValue({ top, bottom: 0, left: 0, right: 0 });
+      render(<CartelScannerSheetContent {...defaultProps} />);
+      const corner = screen.UNSAFE_getByProps({ pointerEvents: 'box-none' });
+      expect(StyleSheet.flatten(corner.props.style).top).toBe(expected);
+    });
+
     it('renders the CameraView with QR-only barcodeScannerSettings (R10)', () => {
       setPermission('granted');
       render(<CartelScannerSheetContent {...defaultProps} />);

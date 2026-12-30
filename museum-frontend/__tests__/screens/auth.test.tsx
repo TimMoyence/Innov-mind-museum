@@ -1,5 +1,6 @@
 import '../helpers/test-utils';
-import { Alert } from 'react-native';
+import { Alert, Keyboard } from 'react-native';
+import { router } from 'expo-router';
 import { screen, fireEvent, waitFor } from '@testing-library/react-native';
 import { renderWithQueryClient as render } from '../helpers/data/renderWithQueryClient';
 
@@ -44,6 +45,7 @@ jest.mock('expo-apple-authentication', () => {
 });
 
 import AuthScreen from '@/app/auth';
+import { GdprConsentCheckbox } from '@/features/auth/ui/GdprConsentCheckbox';
 
 describe('AuthScreen', () => {
   beforeEach(() => {
@@ -154,6 +156,28 @@ describe('AuthScreen', () => {
     await waitFor(() => {
       expect(registerButton.props.accessibilityState.disabled).toBe(false);
     });
+  });
+
+  it('APP-PARCOURS-3 · the guide closes the keyboard and opens', () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    render(<AuthScreen />);
+    fireEvent.press(screen.getByLabelText('auth.badge_guide'));
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith('/(stack)/onboarding');
+  });
+
+  it.each([
+    ['onOpenTerms', '/(stack)/terms'],
+    ['onOpenPrivacy', '/(stack)/privacy'],
+  ] as const)('APP-PARCOURS-3 · %s closes the keyboard and opens its page', (open, page) => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    render(<AuthScreen />);
+    fireEvent.press(screen.getByLabelText('a11y.auth.toggle_register'));
+    screen.UNSAFE_getByType(GdprConsentCheckbox).props[open]();
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith(page);
   });
 
   it('displays separator with social login text', () => {

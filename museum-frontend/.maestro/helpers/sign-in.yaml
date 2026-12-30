@@ -1,0 +1,11 @@
+appId: com.musaium.mobile.preview
+---
+- runFlow:
+    file: enter-credentials.yaml
+- tapOn:
+    text: "Passer l'introduction|Skip onboarding"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: 'Que regardez-vous.*|What are you looking at.*'
+    timeout: 40000

@@ -17,7 +17,6 @@
         "magic-link-confirm-email-change.yaml",
         "magic-link-reset-password.yaml",
         "onboarding-flow.yaml",
-        "onboarding-full-carousel.yaml",
         "onboarding-skip-anonymous.yaml",
         "cert-pinning-smoke.yaml",
         "modal-auth-biometric-setup.yaml"

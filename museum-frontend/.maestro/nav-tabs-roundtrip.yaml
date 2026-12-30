@@ -2,38 +2,39 @@ appId: com.musaium.mobile.preview
 ---
 - runFlow:
     file: helpers/signed-in.yaml
-
-- tapOn:
-    text: '.*(Tableau de bord|Dashboard).*'
-- extendedWaitUntil:
-    visible:
-      text: 'Commencer une nouvelle conversation|Start a new conversation'
-    timeout: 15000
-
 - tapOn:
     text: '.*(Musées|Museums).*'
 - extendedWaitUntil:
     visible:
       text: 'Musées à proximité|Nearby Museums'
     timeout: 15000
-
 - tapOn:
-    text: '.*(Accueil|Home).*'
+    text: '.*(Carnet|Notebook).*'
 - extendedWaitUntil:
     visible:
-      text: 'Votre compagnon de musée|Your museum companion'
+      id: 'conversation-list'
     timeout: 15000
-
 - tapOn:
-    text: '.*(Tableau de bord|Dashboard).*'
+    text: 'Musaium.*'
 - extendedWaitUntil:
     visible:
-      text: 'Commencer une nouvelle conversation|Start a new conversation'
+      text: 'Que regardez-vous.*|What are you looking at.*'
     timeout: 15000
-
 - tapOn:
-    text: '.*(Accueil|Home).*'
+    text: '.*(Musées|Museums).*'
 - extendedWaitUntil:
     visible:
-      text: 'Votre compagnon de musée|Your museum companion'
+      text: 'Musées à proximité|Nearby Museums'
+    timeout: 15000
+- tapOn:
+    text: '.*(Carnet|Notebook).*'
+- extendedWaitUntil:
+    visible:
+      id: 'conversation-list'
+    timeout: 15000
+- tapOn:
+    text: 'Musaium.*'
+- extendedWaitUntil:
+    visible:
+      text: 'Que regardez-vous.*|What are you looking at.*'
     timeout: 15000

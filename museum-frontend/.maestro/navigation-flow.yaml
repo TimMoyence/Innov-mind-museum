@@ -3,67 +3,55 @@ appId: com.musaium.mobile.preview
 - runFlow:
     file: helpers/signed-in.yaml
 - tapOn:
-    text: 'Plus tard|Not Now'
-    optional: true
-
-- tapOn:
-    text: '.*(Tableau de bord|Dashboard).*'
+    id: 'home-settings-button'
 - extendedWaitUntil:
     visible:
-      text: 'Tableau de bord|Dashboard'
-    timeout: 15000
-
-- tapOn:
-    text: '.*(Musées|Museums).*'
-- extendedWaitUntil:
-    visible:
-      text: 'Musées à proximité|Nearby Museums'
-    timeout: 15000
-
-- tapOn:
-    text: '.*(Accueil|Home).*'
-- extendedWaitUntil:
-    visible:
-      text: 'Votre compagnon de musée|Your museum companion'
-    timeout: 15000
-
-- tapOn:
-    id: 'hero-settings-button'
-- extendedWaitUntil:
-    visible:
+      id: 'screen-header-title'
       text: 'Paramètres|Settings'
-    timeout: 15000
-
+    timeout: 40000
 - scrollUntilVisible:
     element:
       text: 'Ouvrir les préférences|Open Preferences'
     direction: DOWN
     timeout: 60000
-
 - tapOn:
     text: 'Ouvrir les préférences|Open Preferences'
 - extendedWaitUntil:
     visible:
+      id: 'screen-header-title'
       text: 'Préférences|Preferences'
     timeout: 15000
-
 - tapOn:
-    text: 'Paramètres|Settings'
-- scrollUntilVisible:
-    element:
-      text: 'Ouvrir les préférences|Open Preferences'
-    direction: DOWN
-    timeout: 60000
-
-- scrollUntilVisible:
-    element:
-      text: "Return to home screen|Retourner à l'écran d'accueil"
-    direction: DOWN
-    timeout: 60000
-    visibilityPercentage: 1
-- tapOn:
-    text: "Return to home screen|Retourner à l'écran d'accueil"
+    id: 'screen-back-button'
 - extendedWaitUntil:
     visible:
-      text: 'Votre compagnon de musée|Your museum companion'
+      id: 'screen-header-title'
+      text: 'Paramètres|Settings'
+    timeout: 15000
+- tapOn:
+    id: 'screen-back-button'
+- extendedWaitUntil:
+    visible:
+      text: 'Que regardez-vous.*|What are you looking at.*'
+    timeout: 15000
+- tapOn:
+    text: '.*(Musées|Museums).*'
+- extendedWaitUntil:
+    visible:
+      id: 'museums-walk-button'
+    timeout: 15000
+- tapOn:
+    id: 'museums-walk-button'
+- tapOn:
+    text: 'Accepter tout|Accept all'
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: 'walk-mode-banner'
+    timeout: 40000
+- tapOn:
+    id: 'chat-back-button'
+- extendedWaitUntil:
+    visible:
+      id: 'museums-walk-button'
     timeout: 15000

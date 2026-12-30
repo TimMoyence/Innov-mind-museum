@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { CameraView, PermissionStatus, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -28,6 +29,7 @@ interface CartelScannerSheetContentProps {
 export function CartelScannerSheetContent({ onScanned, close }: CartelScannerSheetContentProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
   const scannedRef = useRef(false);
 
@@ -129,7 +131,10 @@ export function CartelScannerSheetContent({ onScanned, close }: CartelScannerShe
         testID="cartel-scanner-viewfinder"
         accessibilityLabel={t('a11y.cartelScanner.viewfinder_hint')}
       />
-      <View style={styles.overlayTop} pointerEvents="box-none">
+      <View
+        style={[styles.overlayTop, { top: insets.top + semantic.badge.paddingX }]}
+        pointerEvents="box-none"
+      >
         <Pressable
           onPress={close}
           testID="cartel-scanner-cancel"
@@ -174,7 +179,6 @@ const styles = StyleSheet.create({
   },
   overlayTop: {
     position: 'absolute',
-    top: space['4'],
     right: space['4'],
   },
   overlayBottom: {

@@ -1,0 +1,35 @@
+appId: com.musaium.mobile.preview
+---
+- scrollUntilVisible:
+    element:
+      text: "${ROW}"
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    text: "${ROW}"
+- extendedWaitUntil:
+    visible:
+      text: "${SHOWS}"
+    timeout: 15000
+- tapOn:
+    id: 'screen-back-button'
+- extendedWaitUntil:
+    visible:
+      id: 'screen-header-title'
+      text: 'Paramètres|Settings'
+    timeout: 15000
+- runFlow:
+    file: open-link.yaml
+    env:
+      LINK: '${LINK}'
+- extendedWaitUntil:
+    visible:
+      text: "${SHOWS}"
+    timeout: 15000
+- tapOn:
+    id: 'screen-back-button'
+- extendedWaitUntil:
+    visible:
+      id: 'screen-header-title'
+      text: 'Paramètres|Settings'
+    timeout: 15000

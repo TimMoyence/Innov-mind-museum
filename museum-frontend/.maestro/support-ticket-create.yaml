@@ -4,14 +4,19 @@ appId: com.musaium.mobile.preview
     file: helpers/signed-in.yaml
 
 - tapOn:
-    id: 'hero-settings-button'
+    id: 'home-settings-button'
 - extendedWaitUntil:
     visible:
+      id: 'screen-header-title'
       text: 'Paramètres|Settings'
     timeout: 40000
+- scrollUntilVisible:
+    element:
+      text: 'Support'
+    direction: DOWN
+    timeout: 60000
 - tapOn:
     text: 'Support'
-    index: 0
 - extendedWaitUntil:
     visible:
       text: 'Créer un ticket|Create Ticket'

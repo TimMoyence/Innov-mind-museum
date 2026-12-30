@@ -865,7 +865,7 @@
     "scope_location_coarse_hint": "Seuls ta ville et ton pays sont partagés avec l'IA — une option moins précise que le niveau quartier. Ta rue et ta localisation précise ne sont jamais partagées."
   },
   "dailyArt": {
-    "title": "Oeuvre du Jour",
+    "title": "Œuvre du jour",
     "skip": "Passer",
     "by": "par {{artist}}"
   },

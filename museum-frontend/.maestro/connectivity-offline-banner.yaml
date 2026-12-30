@@ -16,7 +16,7 @@ appId: com.musaium.mobile.preview
     optional: true
 
 - tapOn:
-    id: 'hero-settings-button'
+    id: 'home-settings-button'
     optional: true
 - waitForAnimationToEnd
 

@@ -2,23 +2,10 @@ appId: com.musaium.mobile.preview
 ---
 - runFlow:
     file: signed-in.yaml
-
-- tapOn:
-    text: '.*(Musées|Museums).*'
-- extendedWaitUntil:
-    visible:
-      id: 'museum-card'
-    timeout: 40000
-- tapOn:
-    id: 'museum-card'
-    index: 0
-- extendedWaitUntil:
-    visible:
-      id: 'museum-sheet-start-chat'
-    timeout: 40000
+- runFlow:
+    file: museum-sheet.yaml
 - tapOn:
     id: 'museum-sheet-start-chat'
-
 - waitForAnimationToEnd
 - tapOn:
     text: 'Accepter tout|Accept all'

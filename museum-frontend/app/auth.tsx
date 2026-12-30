@@ -1,5 +1,13 @@
 import { useCallback, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,6 +42,11 @@ import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { useTheme } from '@/shared/ui/ThemeContext';
+
+const openPage = (page: Extract<Parameters<typeof router.push>[0], string>) => () => {
+  Keyboard.dismiss();
+  router.push(page);
+};
 
 export default function AuthScreen() {
   const { t } = useTranslation();
@@ -223,12 +236,8 @@ export default function AuthScreen() {
                   isLoading={isLoading}
                   isSocialLoading={isSocialLoading}
                   onSubmit={onRegisterSubmit}
-                  onOpenTerms={() => {
-                    router.push('/(stack)/terms');
-                  }}
-                  onOpenPrivacy={() => {
-                    router.push('/(stack)/privacy');
-                  }}
+                  onOpenTerms={openPage('/(stack)/terms')}
+                  onOpenPrivacy={openPage('/(stack)/privacy')}
                 />
               )}
 
@@ -243,9 +252,7 @@ export default function AuthScreen() {
                 size="sm"
                 iconName="sparkles-outline"
                 label={t('auth.badge_guide')}
-                onPress={() => {
-                  router.push(ONBOARDING_ROUTE);
-                }}
+                onPress={openPage(ONBOARDING_ROUTE)}
               />
 
               <AuthSeparator />

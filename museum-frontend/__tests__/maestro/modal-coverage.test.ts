@@ -177,7 +177,7 @@ describe('C2 — Maestro modal coverage', () => {
         .join('\n');
       expect(exec).not.toContain('(dev)/paywall-preview');
       expect(exec).not.toContain('openLink');
-      expect(exec).toContain('Start a new conversation');
+      expect(exec).toContain('Which artwork should I discover today');
       expect(exec).toContain('assertVisible');
       expect(exec).toContain('quota-upsell-modal');
     });
