@@ -37,8 +37,6 @@
     "loadError": "ページを読み込めませんでした"
   },
   "permissions": {
-    "galleryTitle": "ギャラリーへのアクセス",
-    "galleryMessage": "ギャラリーへのアクセス許可が必要です。設定で有効にしてください。",
     "cameraTitle": "カメラへのアクセス",
     "cameraMessage": "カメラへのアクセス許可が必要です。設定で有効にしてください。"
   },

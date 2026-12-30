@@ -10,11 +10,6 @@ appId: com.musaium.mobile.preview
     id: 'attachment-picker-gallery'
 - waitForAnimationToEnd
 - tapOn:
-    text: 'Allow|Allow Access to All Photos|Autoriser|Tout autoriser|Select Photos|Sélectionner des photos'
-    optional: true
-- waitForAnimationToEnd
-
-- tapOn:
     text: 'test-artwork.jpg'
     optional: true
 - tapOn:

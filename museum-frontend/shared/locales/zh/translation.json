@@ -37,8 +37,6 @@
     "loadError": "无法加载页面"
   },
   "permissions": {
-    "galleryTitle": "相册访问",
-    "galleryMessage": "需要相册访问权限。请在设置中启用。",
     "cameraTitle": "相机访问",
     "cameraMessage": "需要相机访问权限。请在设置中启用。"
   },

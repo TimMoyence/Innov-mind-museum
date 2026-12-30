@@ -29,14 +29,13 @@ jest.mock('@/features/chat/application/imageUploadOptimization', () => ({
 
 const mockRequestMediaLibraryPermissionsAsync = jest.fn<Promise<{ status: string }>, []>();
 const mockLaunchImageLibraryAsync = jest.fn<
-  Promise<{ canceled: boolean; assets: { uri: string }[] }>,
+  Promise<{ canceled: boolean; assets: { uri: string }[] | null }>,
   []
 >();
 
 jest.mock('expo-image-picker', () => ({
   requestMediaLibraryPermissionsAsync: () => mockRequestMediaLibraryPermissionsAsync(),
   launchImageLibraryAsync: () => mockLaunchImageLibraryAsync(),
-  PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
 }));
 
 import { useCompareImagePicker } from '@/features/chat/application/useCompareImagePicker';
@@ -47,7 +46,7 @@ const setDataMode = (overrides: Partial<typeof mockDataMode>): void => {
 };
 
 const pickForCompare = async (): Promise<CompareImageFile | null> => {
-  mockRequestMediaLibraryPermissionsAsync.mockResolvedValue({ status: 'granted' });
+  mockRequestMediaLibraryPermissionsAsync.mockResolvedValue({ status: 'denied' });
   mockLaunchImageLibraryAsync.mockResolvedValue({
     canceled: false,
     assets: [{ uri: 'file:///tmp/picked.jpg' }],
@@ -114,6 +113,24 @@ describe('useCompareImagePicker × useDataMode (cost+quality compression, D-06)'
     expect(decisionArg.upload.maxDimensionPx).toBe(1600);
     expect(decisionArg.upload.format).toBe('jpeg');
     expect(file?.type).toBe('image/jpeg');
+  });
+
+  it('APP-PHOTO-1 · opens the gallery without asking for access', async () => {
+    mockOptimizeImageAdaptive.mockResolvedValue({ uploadUri: 'file:///tmp/upload.jpg' });
+
+    expect(await pickForCompare()).not.toBeNull();
+    expect(mockRequestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('APP-PHOTO-1 · closing the gallery compares nothing', async () => {
+    mockLaunchImageLibraryAsync.mockResolvedValue({ canceled: true, assets: null });
+    const { result } = renderHook(() => useCompareImagePicker());
+
+    await act(async () => {
+      expect(await result.current.pickForCompare()).toBeNull();
+    });
+
+    expect(mockOptimizeImageAdaptive).not.toHaveBeenCalled();
   });
 
   it('WebP fallback to JPEG → MIME image/jpeg from the .jpg URI', async () => {

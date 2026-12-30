@@ -178,6 +178,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'android.permission.ACCESS_FINE_LOCATION',
         'android.permission.ACCESS_COARSE_LOCATION',
       ],
+      blockedPermissions: [
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'com.google.android.gms.permission.AD_ID',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+      ],
       adaptiveIcon: {
         foregroundImage: BRAND_ANDROID_ADAPTIVE_FOREGROUND,
         backgroundColor: BRAND_BACKGROUND_COLOR,
@@ -195,12 +200,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         {
           android: {
             usesCleartextTraffic: variant === 'development',
-            blockedPermissions: [
-              'android.permission.READ_EXTERNAL_STORAGE',
-              'android.permission.WRITE_EXTERNAL_STORAGE',
-              'com.google.android.gms.permission.AD_ID',
-              'android.permission.SYSTEM_ALERT_WINDOW',
-            ],
           },
           ios: {
             buildReactNativeFromSource: true,

@@ -37,8 +37,6 @@
     "loadError": "Could not load page"
   },
   "permissions": {
-    "galleryTitle": "Gallery Access",
-    "galleryMessage": "Gallery permission is required. Please enable it in Settings.",
     "cameraTitle": "Camera Access",
     "cameraMessage": "Camera permission is required. Please enable it in Settings."
   },

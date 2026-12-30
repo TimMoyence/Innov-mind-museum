@@ -12,10 +12,6 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'attachment-picker-compare'
 - tapOn:
-    text: 'Allow|Allow Access to All Photos|Autoriser'
-    optional: true
-- waitForAnimationToEnd
-- tapOn:
     text: 'test-artwork.jpg'
     optional: true
 - tapOn:

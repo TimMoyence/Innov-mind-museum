@@ -145,8 +145,6 @@ const mockPhone = {
 };
 export const phone = mockPhone;
 jest.mock('expo-image-picker', () => ({
-  PermissionStatus: { GRANTED: 'granted' },
-  requestMediaLibraryPermissionsAsync: () => Promise.resolve({ status: 'granted' }),
   requestCameraPermissionsAsync: () => Promise.resolve({ status: mockPhone.cameraAccess }),
   launchImageLibraryAsync: () => mockPhone.openGallery(),
   launchCameraAsync: () => mockPhone.openCamera(),

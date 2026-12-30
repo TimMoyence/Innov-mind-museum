@@ -37,8 +37,6 @@
     "loadError": "No se pudo cargar la página"
   },
   "permissions": {
-    "galleryTitle": "Acceso a galería",
-    "galleryMessage": "Se requiere acceso a la galería. Actívalo en Ajustes.",
     "cameraTitle": "Acceso a cámara",
     "cameraMessage": "Se requiere acceso a la cámara. Actívalo en Ajustes."
   },

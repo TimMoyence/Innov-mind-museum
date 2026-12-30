@@ -37,8 +37,6 @@
     "loadError": "Seite konnte nicht geladen werden"
   },
   "permissions": {
-    "galleryTitle": "Galeriezugriff",
-    "galleryMessage": "Galeriezugriff ist erforderlich. Bitte in den Einstellungen aktivieren.",
     "cameraTitle": "Kamerazugriff",
     "cameraMessage": "Kamerazugriff ist erforderlich. Bitte in den Einstellungen aktivieren."
   },

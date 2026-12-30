@@ -37,8 +37,6 @@
     "loadError": "Impossible de charger la page"
   },
   "permissions": {
-    "galleryTitle": "Accès galerie",
-    "galleryMessage": "L'accès à la galerie est requis. Veuillez l'activer dans les Réglages.",
     "cameraTitle": "Accès caméra",
     "cameraMessage": "L'accès à la caméra est requis. Veuillez l'activer dans les Réglages."
   },
