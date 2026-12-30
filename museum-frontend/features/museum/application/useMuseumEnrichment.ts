@@ -7,18 +7,16 @@ import {
   type MuseumEnrichmentResponse,
   type MuseumEnrichmentView,
 } from '../infrastructure/museumApi';
-
-export type UseMuseumEnrichmentStatus = 'idle' | 'loading' | 'ready' | 'error';
+import { MUSEUM_GC_TIME_MS, museumQueryStatus, type MuseumQueryStatus } from './museumQuery';
 
 export interface UseMuseumEnrichmentResult {
   data: MuseumEnrichmentView | null;
-  status: UseMuseumEnrichmentStatus;
+  status: MuseumQueryStatus;
   refresh: () => void;
 }
 
 const POLL_INTERVAL_MS = 1500;
 const POLL_TIMEOUT_MS = 30_000;
-const GC_TIME_MS = 30 * 60_000;
 
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => {
@@ -68,7 +66,7 @@ export const useMuseumEnrichment = (
     },
     enabled,
     staleTime: ({ state }) => (state.data ? Infinity : 0),
-    gcTime: GC_TIME_MS,
+    gcTime: MUSEUM_GC_TIME_MS,
     refetchOnWindowFocus: false,
     networkMode: 'always',
     refetchOnReconnect: true,
@@ -80,20 +78,9 @@ export const useMuseumEnrichment = (
     void query.refetch();
   }, [query]);
 
-  let status: UseMuseumEnrichmentStatus;
-  if (!enabled) {
-    status = 'idle';
-  } else if (query.isError) {
-    status = 'error';
-  } else if (query.isPending || query.isFetching) {
-    status = 'loading';
-  } else {
-    status = 'ready';
-  }
-
   return {
     data: query.data ?? null,
-    status,
+    status: museumQueryStatus(enabled, query),
     refresh,
   };
 };

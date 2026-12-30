@@ -1,4 +1,4 @@
-import type { AppError } from '@/shared/types/AppError';
+import type { AppError, AppErrorKind } from '@/shared/types/AppError';
 
 type TranslateFn = (key: string, opts?: { defaultValue: string }) => string;
 
@@ -168,54 +168,42 @@ const authCodeMessage = (code: string | undefined): string | null => {
   }
 };
 
-export const getErrorMessage = (error: unknown): string => {
-  if (isAppError(error)) {
-    switch (error.kind) {
-      case 'Network':
-        return t('error.network', 'Network unavailable. Check your connection and try again.');
-      case 'Unauthorized': {
-        const authSpecific = authCodeMessage(error.code);
-        return authSpecific ?? t('error.unauthorized', 'Session expired. Please log in again.');
-      }
-      case 'Forbidden': {
-        const authSpecific = authCodeMessage(error.code);
-        return authSpecific ?? t('error.forbidden', 'You do not have access to this action.');
-      }
-      case 'NotFound':
-        return t('error.notFound', 'Content not found.');
-      case 'Validation': {
-        const authSpecific = authCodeMessage(error.code);
-        return authSpecific ?? t('error.validation', 'Please review your input and try again.');
-      }
-      case 'RateLimited':
-        return t('error.rateLimited', 'Too many requests. Please wait a moment.');
-      case 'DailyLimitReached':
-        return t('error.dailyLimitReached', 'Daily message limit reached. Come back tomorrow!');
-      case 'Timeout':
-        return t('error.timeout', 'Request timed out. Please try again.');
-      case 'SocialAuth':
-        return socialAuthMessage(error.code);
-      case 'Contract':
-        return contractMessage(error.code);
-      case 'Streaming':
-        return streamingMessage(error.code);
-      case 'Location':
-        return locationMessage(error.code);
-      case 'OfflinePack':
-        return offlinePackMessage(error.code);
-      case 'Review':
-        return reviewMessage(error.code);
-      case 'Unknown':
-        return error.code === 'COMPARE_ENCODER_UNAVAILABLE'
-          ? t(
-              'chat.compare.error.unavailable',
-              'Visual similarity is temporarily unavailable. Please try again in a moment.',
-            )
-          : t('error.unknown', 'Something went wrong. Please try again.');
-    }
-  }
+const authMessageOr =
+  (key: string, defaultValue: string) =>
+  (code?: string): string =>
+    authCodeMessage(code) ?? t(key, defaultValue);
 
-  return t('error.unknown', 'Something went wrong. Please try again.');
+const unknownMessage = (code?: string): string =>
+  code === 'COMPARE_ENCODER_UNAVAILABLE'
+    ? t(
+        'chat.compare.error.unavailable',
+        'Visual similarity is temporarily unavailable. Please try again in a moment.',
+      )
+    : t('error.unknown', 'Something went wrong. Please try again.');
+
+const MESSAGES: Record<AppErrorKind, (code?: string) => string> = {
+  Network: () => t('error.network', 'Network unavailable. Check your connection and try again.'),
+  Unauthorized: authMessageOr('error.unauthorized', 'Session expired. Please log in again.'),
+  Forbidden: authMessageOr('error.forbidden', 'You do not have access to this action.'),
+  NotFound: () => t('error.notFound', 'Content not found.'),
+  Validation: authMessageOr('error.validation', 'Please review your input and try again.'),
+  RateLimited: () => t('error.rateLimited', 'Too many requests. Please wait a moment.'),
+  DailyLimitReached: () =>
+    t('error.dailyLimitReached', 'Daily message limit reached. Come back tomorrow!'),
+  Timeout: () => t('error.timeout', 'Request timed out. Please try again.'),
+  SocialAuth: socialAuthMessage,
+  Contract: contractMessage,
+  Streaming: streamingMessage,
+  Location: locationMessage,
+  OfflinePack: offlinePackMessage,
+  Review: reviewMessage,
+  Unknown: unknownMessage,
+};
+
+export const getErrorMessage = (error: unknown): string => {
+  if (!isAppError(error)) return unknownMessage();
+  const describe = Object.hasOwn(MESSAGES, error.kind) ? MESSAGES[error.kind] : unknownMessage;
+  return describe(error.code);
 };
 
 export const isNotFound = (error: unknown): boolean =>

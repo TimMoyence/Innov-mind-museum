@@ -1,14 +1,14 @@
 import '../../../helpers/test-utils';
 import { render, screen } from '@testing-library/react-native';
 
-import type { UseMuseumEnrichmentStatus } from '@/features/museum/application/useMuseumEnrichment';
+import type { MuseumQueryStatus } from '@/features/museum/application/museumQuery';
 import type { MuseumEnrichmentView } from '@/features/museum/infrastructure/museumApi';
 import { MuseumDetailEnrichment } from '@/features/museum/ui/MuseumDetailEnrichment';
 import { makeMuseumEnrichmentView } from '../../../helpers/factories/museum.factories';
 
 const renderEnrichment = (
   data: MuseumEnrichmentView | null,
-  status: UseMuseumEnrichmentStatus = 'ready',
+  status: MuseumQueryStatus = 'ready',
 ) => {
   render(
     <MuseumDetailEnrichment enrichment={{ data, status, refresh: jest.fn() }} hasPhoto={false} />,

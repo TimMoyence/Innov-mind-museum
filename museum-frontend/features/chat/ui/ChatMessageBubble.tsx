@@ -14,12 +14,12 @@ import { ImageFullscreenModal } from '@/features/chat/ui/ImageFullscreenModal';
 import type { FullscreenImage } from '@/features/chat/ui/ImageFullscreenModal';
 import { MarkdownBubble } from '@/features/chat/ui/MarkdownBubble';
 import { SourceCitation } from '@/features/chat/ui/SourceCitation';
+import { UserMessage } from '@/features/chat/ui/UserMessage';
 import type { components } from '@/shared/api/generated/openapi';
-import { forceOpaque } from '@/shared/ui/colorUtils';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { fontSize, semantic } from '@/shared/ui/tokens';
 
-import { FeedbackSection, ImageSection } from './bubbleSections';
+import { FeedbackSection } from './bubbleSections';
 
 interface ChatMessageBubbleProps {
   message: ChatUiMessage;
@@ -53,89 +53,95 @@ const compareMatchImage = (match: CompareMatch): FullscreenImage => ({
   attribution: match.attribution,
 });
 
-const UserMessage = ({
-  message,
-  locale,
-  onImageError,
-  onRetry,
-}: Pick<ChatMessageBubbleProps, 'message' | 'locale' | 'onImageError' | 'onRetry'>) => {
+const DeeperContext = ({
+  text,
+  isUnfolded,
+  onUnfold,
+  onLinkPress,
+}: {
+  text: string;
+  isUnfolded: boolean;
+  onUnfold: () => void;
+  onLinkPress?: (url: string) => boolean;
+}) => {
   const { theme } = useTheme();
   const { t } = useTranslation();
-  const [isPhotoOpen, setIsPhotoOpen] = useState(false);
-
+  if (isUnfolded) return <MarkdownBubble text={text} onLinkPress={onLinkPress} />;
   return (
-    <View>
-      <View
-        testID="chat-bubble-user"
-        style={[
-          styles.userBubble,
-          { backgroundColor: forceOpaque(theme.userBubble), borderColor: theme.userBubbleBorder },
-        ]}
-        accessibilityRole="text"
-        accessibilityLabel={t('a11y.chat.user_message')}
-      >
-        <Text style={[styles.userText, { color: theme.primaryContrast }]}>{message.text}</Text>
-        {message.image?.url ? (
-          <Pressable
-            onPress={() => {
-              setIsPhotoOpen(true);
-            }}
-            accessibilityRole="imagebutton"
-          >
-            <ImageSection
-              messageId={message.id}
-              url={message.image.url}
-              expiresAt={message.image.expiresAt}
-              onImageError={onImageError}
-            />
-          </Pressable>
-        ) : null}
-        <Text style={[styles.timestamp, { color: theme.primaryContrast }]}>
-          {new Date(message.createdAt).toLocaleTimeString(locale || undefined, {
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-        </Text>
-      </View>
-      <FeedbackSection message={message} onRetry={onRetry} />
-      {message.image?.url && isPhotoOpen ? (
-        <ImageFullscreenModal
-          images={[{ url: message.image.url, cacheKey: message.id, caption: '' }]}
-          initialIndex={0}
-          visible
-          onClose={() => {
-            setIsPhotoOpen(false);
-          }}
-        />
-      ) : null}
-    </View>
+    <Pressable
+      onPress={onUnfold}
+      accessibilityRole="button"
+      accessibilityLabel={t('messageActions.learn_more')}
+      style={styles.learnMore}
+    >
+      <Text style={[styles.learnMoreText, { color: theme.primary }]}>
+        {t('messageActions.learn_more')}
+      </Text>
+    </Pressable>
   );
 };
 
-const AssistantAnswer = ({
-  message,
+const AnswerBody = ({
+  message: { id, text, metadata },
   isArriving = false,
   isUnfolded = false,
-  speech = 'idle',
   isReadAloud = false,
   onRevealed,
   onUnfold,
-  onToggleSpeech,
-  onCopy,
-  onShare,
-  onOpenMenu,
   onLinkPress,
-  onArtworkPress,
-}: ChatMessageBubbleProps) => {
-  const { theme } = useTheme();
-  const { t } = useTranslation();
+  onOpenImage,
+}: ChatMessageBubbleProps & { onOpenImage: (image: FullscreenImage) => void }) => {
+  const image = metadata?.images?.[0];
+  return (
+    <>
+      {image ? (
+        <AnswerImage
+          key={image.url}
+          image={image}
+          onPress={() => {
+            onOpenImage(image);
+          }}
+        />
+      ) : null}
+      {text.trim() ? (
+        <AnswerText
+          messageId={id}
+          text={text}
+          isArriving={isArriving}
+          isReadAloud={isReadAloud}
+          onRevealed={onRevealed}
+          onLinkPress={onLinkPress}
+        />
+      ) : null}
+      {metadata?.deeperContext ? (
+        <DeeperContext
+          text={metadata.deeperContext}
+          isUnfolded={isUnfolded}
+          onUnfold={() => onUnfold?.(id)}
+          onLinkPress={onLinkPress}
+        />
+      ) : null}
+      {metadata?.sources ? (
+        <SourceCitation sources={metadata.sources} onLinkPress={onLinkPress} />
+      ) : null}
+    </>
+  );
+};
+
+const AssistantAnswer = (props: ChatMessageBubbleProps) => {
+  const { message, speech = 'idle', onOpenMenu, onLinkPress } = props;
   const [fullscreen, setFullscreen] = useState<FullscreenView | null>(null);
 
-  const { id, text, metadata, cached = false } = message;
-  const image = metadata?.images?.[0];
-  const artwork = metadata?.detectedArtwork;
-  const matches = metadata?.compareResults?.matches;
+  const { id, text, metadata, cached } = message;
+  const { detectedArtwork: artwork, compareResults, imageDescription } = metadata ?? {};
+  const matches = compareResults?.matches;
   const hasText = text.trim() !== '';
+  const isSpeakable = !cached && (hasText || Boolean(imageDescription));
+  const withMessage = (action?: (message: ChatUiMessage) => unknown) =>
+    action &&
+    (() => {
+      void action(message);
+    });
   const openMenu =
     onOpenMenu && !cached
       ? () => {
@@ -158,45 +164,12 @@ const AssistantAnswer = ({
         }
         accessible={false}
       >
-        {image ? (
-          <AnswerImage
-            key={image.url}
-            image={image}
-            onPress={() => {
-              setFullscreen({ images: [image], index: 0 });
-            }}
-          />
-        ) : null}
-        {hasText ? (
-          <AnswerText
-            messageId={id}
-            text={text}
-            isArriving={isArriving}
-            isReadAloud={isReadAloud}
-            onRevealed={onRevealed}
-            onLinkPress={onLinkPress}
-          />
-        ) : null}
-        {metadata?.deeperContext && isUnfolded ? (
-          <MarkdownBubble text={metadata.deeperContext} onLinkPress={onLinkPress} />
-        ) : null}
-        {metadata?.deeperContext && !isUnfolded ? (
-          <Pressable
-            onPress={() => {
-              onUnfold?.(id);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('messageActions.learn_more')}
-            style={styles.learnMore}
-          >
-            <Text style={[styles.learnMoreText, { color: theme.primary }]}>
-              {t('messageActions.learn_more')}
-            </Text>
-          </Pressable>
-        ) : null}
-        {metadata?.sources ? (
-          <SourceCitation sources={metadata.sources} onLinkPress={onLinkPress} />
-        ) : null}
+        <AnswerBody
+          {...props}
+          onOpenImage={(image) => {
+            setFullscreen({ images: [image], index: 0 });
+          }}
+        />
       </Pressable>
 
       {artwork?.title ? (
@@ -207,13 +180,7 @@ const AssistantAnswer = ({
           room={artwork.room}
           confidence={artwork.confidence}
           artworkId={artwork.artworkId}
-          onPress={
-            onArtworkPress
-              ? () => {
-                  onArtworkPress(message);
-                }
-              : undefined
-          }
+          onPress={withMessage(props.onArtworkPress)}
         />
       ) : null}
 
@@ -229,27 +196,9 @@ const AssistantAnswer = ({
 
       <AssistantMetaActions
         speech={speech}
-        onToggleSpeech={
-          onToggleSpeech && !cached && (hasText || metadata?.imageDescription)
-            ? () => {
-                void onToggleSpeech(message);
-              }
-            : undefined
-        }
-        onCopy={
-          onCopy && hasText
-            ? () => {
-                void onCopy(message);
-              }
-            : undefined
-        }
-        onShare={
-          onShare && hasText
-            ? () => {
-                void onShare(message);
-              }
-            : undefined
-        }
+        onToggleSpeech={isSpeakable ? withMessage(props.onToggleSpeech) : undefined}
+        onCopy={hasText ? withMessage(props.onCopy) : undefined}
+        onShare={hasText ? withMessage(props.onShare) : undefined}
         onOpenMenu={openMenu}
       />
       <FeedbackSection message={message} />
@@ -269,6 +218,22 @@ const AssistantAnswer = ({
   );
 };
 
+const SHOWN_FIELDS = ['id', 'text', 'createdAt', 'metadata', 'sendFailed', 'cached'] as const;
+const SHOWN_PROPS = [
+  'locale',
+  'isArriving',
+  'isUnfolded',
+  'speech',
+  'isReadAloud',
+  'onOpenMenu',
+  'onToggleSpeech',
+] as const;
+
+const looksSame = (prev: ChatMessageBubbleProps, next: ChatMessageBubbleProps): boolean =>
+  SHOWN_FIELDS.every((field) => prev.message[field] === next.message[field]) &&
+  prev.message.image?.url === next.message.image?.url &&
+  SHOWN_PROPS.every((prop) => prev[prop] === next[prop]);
+
 export const ChatMessageBubble = memo(
   (props: ChatMessageBubbleProps) =>
     props.message.role === 'assistant' ? (
@@ -276,41 +241,11 @@ export const ChatMessageBubble = memo(
     ) : (
       <UserMessage key={props.message.id} {...props} />
     ),
-  (prev, next) =>
-    prev.message.id === next.message.id &&
-    prev.message.text === next.message.text &&
-    prev.message.createdAt === next.message.createdAt &&
-    prev.message.metadata === next.message.metadata &&
-    prev.message.image?.url === next.message.image?.url &&
-    prev.message.sendFailed === next.message.sendFailed &&
-    prev.message.cached === next.message.cached &&
-    prev.locale === next.locale &&
-    prev.isArriving === next.isArriving &&
-    prev.isUnfolded === next.isUnfolded &&
-    prev.speech === next.speech &&
-    prev.isReadAloud === next.isReadAloud &&
-    prev.onOpenMenu === next.onOpenMenu &&
-    prev.onToggleSpeech === next.onToggleSpeech,
+  looksSame,
 );
 ChatMessageBubble.displayName = 'ChatMessageBubble';
 
 const styles = StyleSheet.create({
-  userBubble: {
-    alignSelf: 'flex-end',
-    maxWidth: '85%',
-    gap: semantic.chat.gap,
-    padding: semantic.chat.bubblePadding,
-    borderRadius: semantic.chat.bubbleRadius,
-    borderWidth: semantic.input.borderWidth,
-  },
-  userText: {
-    fontSize: fontSize.base,
-  },
-  timestamp: {
-    alignSelf: 'flex-end',
-    fontSize: semantic.chat.timestampSize,
-    opacity: 0.8,
-  },
   answer: {
     gap: semantic.chat.bubblePadding,
   },

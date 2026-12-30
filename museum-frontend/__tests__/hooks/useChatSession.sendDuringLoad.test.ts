@@ -19,14 +19,13 @@ jest.mock('@/shared/infrastructure/inAppReview', () => ({
 }));
 
 const mockGetSession = jest.fn();
-const mockSendMessageSmart = jest.fn();
+const mockSendLive = jest.fn();
 const mockPostAudioMessage = jest.fn();
 jest.mock('@/features/chat/infrastructure/chatApi', () => ({
   chatApi: {
     getSession: () => mockGetSession() as unknown,
-    postMessage: jest.fn(),
     postAudioMessage: (params: unknown) => mockPostAudioMessage(params) as unknown,
-    sendMessageSmart: (params: unknown) => mockSendMessageSmart(params) as unknown,
+    postMessage: (params: unknown) => mockSendLive(params) as unknown,
   },
 }));
 
@@ -82,7 +81,7 @@ const askWhileLoading = async (sessionId: string) => {
   const load = deferred();
   const send = deferred();
   mockGetSession.mockReturnValueOnce(load.promise);
-  mockSendMessageSmart.mockReturnValue(send.promise);
+  mockSendLive.mockReturnValue(send.promise);
   const session = openSession(sessionId);
   act(() => {
     void session.current.sendMessage({ text: QUESTION });
@@ -165,7 +164,7 @@ describe('a question whose sending failed', () => {
   const failOnce = async (sessionId: string) => {
     mockOnline = true;
     mockGetSession.mockResolvedValue(serverSession(BEFORE));
-    mockSendMessageSmart.mockRejectedValue(makeAppError({ kind: 'Validation', status: 400 }));
+    mockSendLive.mockRejectedValue(makeAppError({ kind: 'Validation', status: 400 }));
     const view = renderHook(() => useChatSession(sessionId), { wrapper: OfflineQueueProvider });
     await settle();
     await act(async () => {
@@ -204,7 +203,7 @@ describe('a load overtaken by a question', () => {
     const reload = deferred();
     mockGetSession.mockReturnValueOnce(overtaken.promise).mockReturnValueOnce(reload.promise);
     const send = deferred();
-    mockSendMessageSmart.mockReturnValue(send.promise);
+    mockSendLive.mockReturnValue(send.promise);
     const session = openSession('overtaken');
     act(() => {
       void session.current.sendMessage({ text: QUESTION });
@@ -234,7 +233,7 @@ describe('a load overtaken by a question', () => {
 describe('a photo sent without text', () => {
   it('is sent again without the label shown in its place', async () => {
     mockGetSession.mockResolvedValue(serverSession(BEFORE));
-    mockSendMessageSmart.mockRejectedValue(makeAppError({ kind: 'Validation', status: 400 }));
+    mockSendLive.mockRejectedValue(makeAppError({ kind: 'Validation', status: 400 }));
     const session = openSession('photo');
     await settle();
     await act(async () => {
@@ -247,7 +246,7 @@ describe('a photo sent without text', () => {
     });
     await settle();
 
-    expect(mockSendMessageSmart).toHaveBeenLastCalledWith(
+    expect(mockSendLive).toHaveBeenLastCalledWith(
       expect.objectContaining({ text: undefined, imageUri: 'file:///photo.jpg' }),
     );
   });

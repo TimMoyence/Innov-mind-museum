@@ -14,6 +14,7 @@ import { chatApi } from '../infrastructure/chatApi';
 import { useChatSessionStore } from '../infrastructure/chatSessionStore';
 import {
   formatLocation,
+  isAnswerPlaceholder,
   type ChatUiMessage,
   type ChatUiMessageMetadata,
 } from './chatSessionLogic.pure';
@@ -25,7 +26,6 @@ import {
   sendMessageStreaming,
   type SendMessageContext,
 } from './sendStrategies';
-import { useStreamingState } from './useStreamingState';
 import { useOfflineSync } from './useOfflineSync';
 import { useSessionLoader } from './useSessionLoader';
 
@@ -38,7 +38,6 @@ export const useChatSession = (sessionId: string) => {
 
   const [messages, setMessages] = useState<ChatUiMessage[]>(() => cachedSession?.messages ?? []);
   const [isSending, setIsSending] = useState(false);
-  const [isStreaming, setIsStreaming] = useState(false);
   const [dailyLimitReached, setDailyLimitReached] = useState(false);
   const isSendingRef = useRef(false);
   const successfulSendsRef = useRef(0);
@@ -69,9 +68,6 @@ export const useChatSession = (sessionId: string) => {
 
   const museumMode = sessionMuseumMode ?? settingsMuseumMode;
 
-  const { streamTextRef, streamingIdRef, flushStreamText, scheduleFlush, resetStreaming } =
-    useStreamingState(setMessages);
-
   const locationString = useMemo(() => formatLocation(latitude, longitude), [latitude, longitude]);
   const imageFallbackLabel = t('chat.optimistic.image_placeholder');
   const audioFallbackLabel = t('chat.optimistic.voice_placeholder');
@@ -90,12 +86,9 @@ export const useChatSession = (sessionId: string) => {
     setMessages,
   });
 
-  const isStreamingRef = useRef(false);
-  isStreamingRef.current = isStreaming;
   messagesLengthRef.current = messages.length;
   useEffect(() => {
-    if (isStreamingRef.current) return;
-    if (messages.length === 0) return;
+    if (messages.length === 0 || messages.some(isAnswerPlaceholder)) return;
     storeUpdateMessages(sessionId, messages);
   }, [messages, sessionId, storeUpdateMessages]);
 
@@ -144,14 +137,8 @@ export const useChatSession = (sessionId: string) => {
         enqueue,
         classifyText,
         setMessages,
-        setIsStreaming,
         setError,
         setDailyLimitReached,
-        streamTextRef,
-        streamingIdRef,
-        scheduleFlush,
-        flushStreamText,
-        resetStreaming,
         successfulSendsRef,
       };
 
@@ -199,11 +186,6 @@ export const useChatSession = (sessionId: string) => {
       cacheStore,
       classifyText,
       setError,
-      streamTextRef,
-      streamingIdRef,
-      scheduleFlush,
-      flushStreamText,
-      resetStreaming,
       runWithSending,
     ],
   );
@@ -236,15 +218,9 @@ export const useChatSession = (sessionId: string) => {
   const isEmpty = messages.length === 0;
   const hasQueuedMessage = messages.some(({ id }) => isQueued(id));
 
-  const lastAssistantPending = useMemo(() => {
-    if (!isSending) return false;
-    if (messages.length === 0) return true;
-    const last = messages[messages.length - 1];
-    if (!last) return true;
-    if (last.role === 'user') return true;
-    if (last.role === 'assistant' && (!last.text || last.text.length === 0)) return true;
-    return false;
-  }, [isSending, messages]);
+  const last = messages.at(-1);
+  const lastAssistantPending =
+    isSending && (!last || last.role === 'user' || (last.role === 'assistant' && !last.text));
 
   return {
     messages,

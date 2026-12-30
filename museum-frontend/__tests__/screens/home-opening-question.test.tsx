@@ -102,7 +102,7 @@ describe('APP-ACCUEIL-2 · la question part une seule fois dans la nouvelle conv
     await openHome({ position: BORDEAUX });
     await touchIn(inHome(), 'Que voir près de moi ?');
 
-    expect(mockServer.sendMessageSmart).toHaveBeenCalledWith(
+    expect(mockServer.sendLive).toHaveBeenCalledWith(
       expect.objectContaining({ location: expect.stringContaining('44.84') }),
     );
   });
@@ -118,7 +118,7 @@ describe('APP-ACCUEIL-2 · la question part une seule fois dans la nouvelle conv
 
   it('keeps a refused question in the bar of the conversation', async () => {
     await openHome();
-    mockServer.sendMessageSmart.mockRejectedValue(makeAppError({ kind: 'DailyLimitReached' }));
+    mockServer.sendLive.mockRejectedValue(makeAppError({ kind: 'DailyLimitReached' }));
     await ask();
 
     expect(barOf(inChat())).toBe(QUESTION);

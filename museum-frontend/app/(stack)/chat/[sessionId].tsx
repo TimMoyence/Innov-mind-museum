@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Keyboard, Pressable, Text } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -19,6 +18,7 @@ import { useMuseumPrefetch } from '@/features/museum/application/useMuseumPrefet
 import { useChatSessionActions } from '@/features/chat/application/useChatSessionActions';
 import { useChatSessionInputHandlers } from '@/features/chat/application/useChatSessionInputHandlers';
 import { useChatSessionIntents } from '@/features/chat/application/useChatSessionIntents';
+import { useChatSheets } from '@/features/chat/application/useChatSheets';
 import { ChatHeader } from '@/features/chat/ui/ChatHeader';
 import { ChatSessionSurface } from '@/features/chat/ui/ChatSessionSurface';
 import { Composer } from '@/features/chat/ui/Composer';
@@ -43,15 +43,13 @@ export default function ChatSessionScreen() {
     intent?: string;
   }>();
   const sessionId = useMemo(() => params.sessionId || '', [params.sessionId]);
-  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
 
   const bottomSheetRouter = useBottomSheetRouter();
   const openSheet = bottomSheetRouter.open;
   const closeSheet = bottomSheetRouter.close;
-  const { showAiConsent, setShowAiConsent, consentResolved, acceptAiConsent, recheckConsent } =
-    useAiConsent();
-  const isAiBlocked = !consentResolved || showAiConsent;
+  const consent = useAiConsent();
+  const isAiBlocked = !consent.consentResolved || consent.showAiConsent;
 
   const {
     messages,
@@ -142,68 +140,13 @@ export default function ChatSessionScreen() {
     setBrowserUrl: setBrowserUrlBridge,
   });
 
-  useFocusEffect(
-    useCallback(() => {
-      recheckConsent();
-    }, [recheckConsent]),
-  );
-
-  useEffect(() => {
-    if (showAiConsent) {
-      openSheet('consent', {
-        onAccept: (grantedScopes) => {
-          void acceptAiConsent(grantedScopes);
-        },
-        onPrivacy: () => {
-          setShowAiConsent(false);
-          closeSheet();
-          router.push('/(stack)/privacy');
-          const unsub = navigation.addListener('focus', () => {
-            unsub();
-            recheckConsent();
-          });
-        },
-      });
-    }
-  }, [
-    showAiConsent,
-    acceptAiConsent,
-    setShowAiConsent,
-    recheckConsent,
-    navigation,
-    openSheet,
-    closeSheet,
-  ]);
-
-  useEffect(() => {
-    if (dailyLimitReached) {
-      openSheet('daily-limit', {
-        onDismiss: () => {
-          clearDailyLimit();
-        },
-      });
-    }
-  }, [dailyLimitReached, clearDailyLimit, openSheet]);
-
-  const openSummary = useCallback(() => {
-    openSheet('summary', { summary: visitSummary });
-  }, [openSheet, visitSummary]);
-
-  const openAiDisclosure = useCallback(() => {
-    openSheet('ai-disclosure', {
-      onLearnMore: () => {
-        closeSheet();
-        router.push('/(stack)/privacy');
-      },
-    });
-  }, [openSheet, closeSheet]);
-
-  const openMenu = () => {
-    openSheet('chat-menu', {
-      onSummary: isEmpty ? undefined : openSummary,
-      onAboutAi: openAiDisclosure,
-    });
-  };
+  const openMenu = useChatSheets({
+    router: bottomSheetRouter,
+    consent,
+    dailyLimitReached,
+    clearDailyLimit,
+    summary: isEmpty ? undefined : visitSummary,
+  });
 
   const { sendOrKeep } = inputHandlers;
   const handleCartelScanned = useCallback(
@@ -326,7 +269,7 @@ export default function ChatSessionScreen() {
             onSend={() => void inputHandlers.onSend()}
             isSending={isSending}
             disabled={isAiBlocked}
-            isMicDisabled={showAiConsent}
+            isMicDisabled={consent.showAiConsent}
             imageUri={selectedImage}
             onClearImage={clearSelectedImage}
             onSpeak={voice.requestVoice}

@@ -31,7 +31,7 @@ const draft = (): string => screen.getByTestId(FIELD).props.value as string;
 
 const holdAnswer = () => {
   let release: (isSent: boolean) => void = () => undefined;
-  mockServer.sendMessageSmart.mockImplementation(
+  mockServer.sendLive.mockImplementation(
     () =>
       new Promise((resolve, reject) => {
         release = (isSent) => {
@@ -81,7 +81,7 @@ describe('CHAT-SAI-1', () => {
     expect(mainButton()).toBe(SEND);
     expect(isEnabled(SEND)).toBe(false);
     await press(SEND);
-    expect(mockServer.sendMessageSmart).toHaveBeenCalledTimes(1);
+    expect(mockServer.sendLive).toHaveBeenCalledTimes(1);
     expect(draft()).toBe('Et le peintre ?');
 
     await answer(false);
@@ -91,13 +91,13 @@ describe('CHAT-SAI-1', () => {
 
   it('un envoi non parti rend le texte et la photo', async () => {
     await openComposerScreen();
-    mockServer.sendMessageSmart.mockRejectedValue(offlineError());
+    mockServer.sendLive.mockRejectedValue(offlineError());
     await choosePhoto();
     type('Bonjour');
     await press(SEND);
     await wait();
 
-    expect(mockServer.sendMessageSmart).toHaveBeenCalledTimes(1);
+    expect(mockServer.sendLive).toHaveBeenCalledTimes(1);
     expect(draft()).toBe('Bonjour');
     expect(screen.getByTestId('composer-photo').props.source).toEqual({
       uri: 'file:///galerie.jpg',
@@ -109,7 +109,7 @@ describe('CHAT-SAI-1', () => {
     type('Bonjour');
     await press(SEND);
 
-    expect(mockServer.sendMessageSmart).not.toHaveBeenCalled();
+    expect(mockServer.sendLive).not.toHaveBeenCalled();
     expect(screen.getByText('Bonjour')).toBeTruthy();
     expect(draft()).toBe('');
     expect(screen.queryByText("Échec de l'envoi")).toBeNull();
@@ -125,7 +125,7 @@ describe('CHAT-SAI-1', () => {
 
     type('Bonjour');
     expect(screen.queryByTestId(SEND)).toBeNull();
-    expect(mockServer.sendMessageSmart).not.toHaveBeenCalled();
+    expect(mockServer.sendLive).not.toHaveBeenCalled();
     expect(microphone.recordingsStarted).not.toHaveBeenCalled();
   });
 });

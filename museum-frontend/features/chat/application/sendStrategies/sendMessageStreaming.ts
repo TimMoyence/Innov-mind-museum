@@ -1,18 +1,19 @@
 import {
   appendMessage,
   buildOptimisticMessage,
-  bumpSuccessfulSend,
   dateQuestion,
   isRenderableAssistantContent,
   type ChatUiMessage,
-  type ChatUiMessageMetadata,
 } from '../chatSessionLogic.pure';
-import { incrementCompletedSessions } from '@/shared/infrastructure/inAppReview';
-import { handleSendError, logEmptyAssistantResponse } from './sendStrategy.shared';
 import { logPhaseTelemetry } from './phase-telemetry';
+import {
+  countSuccessfulSend,
+  handleSendError,
+  logEmptyAssistantResponse,
+  requestOf,
+  toAnswer,
+} from './sendStrategy.shared';
 import type { SendMessageContext, SendResult } from './sendStrategy.types';
-import type { ContentPreference } from '@/shared/types/content-preference';
-import type { GuideLevel } from '@/features/settings/runtimeSettings';
 
 interface StreamingAttempt {
   text?: string;
@@ -20,152 +21,73 @@ interface StreamingAttempt {
   isFirstTurn: boolean;
 }
 
+const rememberAnswer = (
+  { text, imageUri, isFirstTurn }: StreamingAttempt,
+  { text: answer, metadata }: ChatUiMessage,
+  { museumName, locale, guideLevel, cacheStore }: SendMessageContext,
+): void => {
+  if (!museumName || !text || imageUri || !isFirstTurn) return;
+  cacheStore({
+    question: text,
+    answer,
+    metadata: metadata as Record<string, unknown> | undefined,
+    museumId: museumName,
+    locale,
+    guideLevel,
+    cachedAt: Date.now(),
+    source: 'previous-call',
+  });
+};
+
 export const sendMessageStreaming = async (
   attempt: StreamingAttempt,
   context: SendMessageContext,
 ): Promise<SendResult> => {
-  const optimisticMessage = buildOptimisticMessage({
-    text: attempt.text,
-    imageUri: attempt.imageUri,
+  const { text, imageUri } = attempt;
+  const question = buildOptimisticMessage({
+    text,
+    imageUri,
     imageFallbackLabel: context.imageFallbackLabel,
   });
+  const placeholder: ChatUiMessage = {
+    id: `${String(Date.now())}-streaming`,
+    role: 'assistant',
+    text: '',
+    createdAt: new Date().toISOString(),
+    metadata: null,
+  };
 
-  context.setMessages((prev) => appendMessage(prev, optimisticMessage));
+  context.setMessages((prev) => appendMessage(appendMessage(prev, question), placeholder));
   context.setError(null);
 
   try {
-    const streamingPlaceholderId = `${String(Date.now())}-streaming`;
-    context.streamTextRef.current = '';
-    context.streamingIdRef.current = streamingPlaceholderId;
-
-    const streamingPlaceholder: ChatUiMessage = {
-      id: streamingPlaceholderId,
-      role: 'assistant',
-      text: '',
-      createdAt: new Date().toISOString(),
-      metadata: null,
-    };
-
-    context.setMessages((prev) => appendMessage(prev, streamingPlaceholder));
-    context.setIsStreaming(true);
-
-    const preClassified =
-      attempt.text && context.classifyText(attempt.text, context.locale) === 'art'
-        ? ('art' as const)
-        : undefined;
-
-    const response = await context.chatApi.sendMessageSmart({
-      sessionId: context.sessionId,
-      text: attempt.text,
-      imageUri: attempt.imageUri,
-      museumMode: context.museumMode,
-      guideLevel: context.guideLevel as GuideLevel,
-      locale: context.locale,
-      location: context.locationString,
-      preClassified,
-      audioDescriptionMode: context.audioDescriptionMode ? true : undefined,
+    const isArt = text && context.classifyText(text, context.locale) === 'art';
+    const response = await context.chatApi.postMessage({
+      ...requestOf(context),
+      text,
+      imageUri,
+      preClassified: isArt ? 'art' : undefined,
       lowDataMode: context.isLowData,
-      contentPreferences:
-        context.contentPreferences.length > 0
-          ? ([...context.contentPreferences] as ContentPreference[])
-          : undefined,
-      onToken: (chunk) => {
-        context.streamTextRef.current += chunk;
-        context.scheduleFlush();
-      },
-      onDone: (payload) => {
-        const finalText = context.streamTextRef.current;
-        context.resetStreaming();
-
-        logPhaseTelemetry(payload.metadata, {
-          sessionId: context.sessionId,
-          messageId: payload.messageId,
-        });
-
-        context.setMessages((prev) =>
-          dateQuestion(prev, optimisticMessage.id, payload.createdAt).map((m) =>
-            m.id === streamingPlaceholderId
-              ? {
-                  ...m,
-                  id: payload.messageId,
-                  text: finalText,
-                  createdAt: payload.createdAt,
-                  metadata: payload.metadata as ChatUiMessageMetadata,
-                  suggestions: (payload.metadata.suggestions as string[] | undefined) ?? undefined,
-                }
-              : m,
-          ),
-        );
-      },
-      onGuardrail: (guardrailText) => {
-        context.streamTextRef.current = guardrailText;
-        context.flushStreamText();
-      },
     });
+    const answer = toAnswer(response);
+    logPhaseTelemetry(answer.metadata, { sessionId: context.sessionId, messageId: answer.id });
 
-    if (response && context.streamingIdRef.current) {
-      context.resetStreaming();
-      logPhaseTelemetry(response.metadata, {
-        sessionId: context.sessionId,
-        messageId: response.message.id,
-      });
-      const responseMetadata = response.metadata as ChatUiMessageMetadata;
-      if (isRenderableAssistantContent(response.message.text, responseMetadata)) {
-        context.setMessages((prev) => {
-          const hasPlaceholder = prev.some((m) => m.id === streamingPlaceholderId);
-          if (!hasPlaceholder) return prev;
-
-          return dateQuestion(prev, optimisticMessage.id, response.message.createdAt).map((m) =>
-            m.id === streamingPlaceholderId
-              ? {
-                  id: response.message.id,
-                  role: response.message.role as 'assistant',
-                  text: response.message.text,
-                  createdAt: response.message.createdAt,
-                  metadata: responseMetadata,
-                  suggestions: response.message.suggestions ?? undefined,
-                  image: null,
-                }
-              : m,
-          );
-        });
-      } else {
-        logEmptyAssistantResponse('streaming');
-        context.setMessages((prev) => prev.filter((m) => m.id !== streamingPlaceholderId));
-      }
+    if (isRenderableAssistantContent(answer.text, answer.metadata)) {
+      context.setMessages((prev) =>
+        dateQuestion(prev, question.id, answer.createdAt).map((message) =>
+          message.id === placeholder.id ? answer : message,
+        ),
+      );
+      rememberAnswer(attempt, answer, context);
+    } else {
+      logEmptyAssistantResponse('streaming');
+      context.setMessages((prev) => prev.filter(({ id }) => id !== placeholder.id));
     }
 
-    context.setIsStreaming(false);
-
-    if (
-      response &&
-      context.museumName &&
-      attempt.text &&
-      !attempt.imageUri &&
-      attempt.isFirstTurn &&
-      isRenderableAssistantContent(
-        response.message.text,
-        response.metadata as ChatUiMessageMetadata,
-      )
-    ) {
-      context.cacheStore({
-        question: attempt.text,
-        answer: response.message.text,
-        metadata: response.metadata as Record<string, unknown> | undefined,
-        museumId: context.museumName,
-        locale: context.locale,
-        guideLevel: context.guideLevel,
-        cachedAt: Date.now(),
-        source: 'previous-call',
-      });
-    }
-
-    if (bumpSuccessfulSend(context.successfulSendsRef)) {
-      void incrementCompletedSessions();
-    }
+    countSuccessfulSend(context);
     return true;
   } catch (error) {
-    handleSendError(error, optimisticMessage.id, context);
+    handleSendError(error, question.id, context);
     return false;
   }
 };

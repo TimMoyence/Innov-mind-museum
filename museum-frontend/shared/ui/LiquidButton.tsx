@@ -5,13 +5,14 @@ import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import type { ThemePalette } from '@/shared/ui/themes';
 import { buttonTokens } from '@/shared/ui/tokens';
+import type { ButtonSize, ButtonVariant } from '@/shared/ui/tokens.generated';
 
 export interface LiquidButtonProps {
   label: string;
   onPress: () => void | Promise<void>;
   tint?: Pick<ThemePalette, 'primary' | 'primaryContrast'>;
-  variant?: 'primary' | 'secondary' | 'destructive';
-  size?: 'sm' | 'md' | 'lg';
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   iconName?: keyof typeof Ionicons.glyphMap;
   loading?: boolean;
   disabled?: boolean;
@@ -26,6 +27,21 @@ const tick = async () => {
   try {
     await Haptics.selectionAsync();
   } catch {}
+};
+
+const colorsOf = (
+  variant: ButtonVariant,
+  tint: LiquidButtonProps['tint'],
+  primary: string,
+  isDisabled: boolean,
+) => {
+  const { bg, bgDisabled, text } = buttonTokens.variants[variant];
+  const accent = tint?.primary ?? primary;
+  if (variant === 'secondary') {
+    return { accent, text: accent, fill: isDisabled && !tint ? bgDisabled : bg };
+  }
+  if (tint) return { accent, text: tint.primaryContrast, fill: accent };
+  return { accent, text, fill: isDisabled ? bgDisabled : bg };
 };
 
 export function LiquidButton({
@@ -44,15 +60,10 @@ export function LiquidButton({
   accessibilityRole = 'button',
 }: LiquidButtonProps): ReactElement {
   const { theme } = useTheme();
-  const variantTokens = buttonTokens.variants[variant];
-  const isOutlined = variant === 'secondary';
-  const accent = tint?.primary ?? theme.primary;
-  const textColor = isOutlined ? accent : (tint?.primaryContrast ?? variantTokens.text);
   const sizeTokens = buttonTokens.sizes[size];
   const isDisabled = disabled || loading;
 
-  const enabledFill = tint && !isOutlined ? accent : variantTokens.bg;
-  const fill = isDisabled && !tint ? variantTokens.bgDisabled : enabledFill;
+  const { accent, text: textColor, fill } = colorsOf(variant, tint, theme.primary, isDisabled);
 
   const handlePress = () => {
     if (isDisabled) return;
@@ -65,7 +76,7 @@ export function LiquidButton({
     {
       backgroundColor: fill,
       borderColor: accent,
-      borderWidth: isOutlined ? 1 : 0,
+      borderWidth: variant === 'secondary' ? 1 : 0,
       paddingVertical: sizeTokens.paddingV,
       paddingHorizontal: sizeTokens.paddingH,
       borderRadius: sizeTokens.radius,

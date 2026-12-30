@@ -32,7 +32,7 @@ const suggestions = (): string[] =>
   [NEARBY, ARTWORK, HOW_TO_LOOK].filter((label) => screen.queryByText(label) !== null);
 
 const sentTexts = (): unknown[] =>
-  mockServer.sendMessageSmart.mock.calls.map(([message]) => (message as { text?: string }).text);
+  mockServer.sendLive.mock.calls.map(([message]) => (message as { text?: string }).text);
 
 const touch = async (label: string) => {
   fireEvent.press(screen.getByText(label, { includeHiddenElements: true }));
@@ -115,7 +115,7 @@ describe('CHAT-VIDE-1 · une invitation qui agit', () => {
       await openComposerScreen({ consent });
       await touch(ARTWORK);
       await wait();
-      expect(mockServer.sendMessageSmart).not.toHaveBeenCalled();
+      expect(mockServer.sendLive).not.toHaveBeenCalled();
     },
   );
 

@@ -12,7 +12,7 @@ export const mockServer = {
   postMessage: jest.fn(),
   getSession: jest.fn(),
   postAudioMessage: jest.fn(),
-  sendMessageSmart: jest.fn(),
+  sendLive: jest.fn(),
   synthesizeSpeech: jest.fn(),
   deleteSessionIfEmpty: jest.fn(),
   compare: jest.fn(),
@@ -21,9 +21,9 @@ jest.mock('@/features/chat/infrastructure/chatApi', () => ({
   chatApi: {
     createSession: (...args: unknown[]) => mockServer.createSession(...args),
     getSession: (...args: unknown[]) => mockServer.getSession(...args),
-    postMessage: (...args: unknown[]) => mockServer.postMessage(...args),
+    postMessage: (params: { idempotencyKey?: string }) =>
+      (params.idempotencyKey ? mockServer.postMessage : mockServer.sendLive)(params),
     postAudioMessage: (...args: unknown[]) => mockServer.postAudioMessage(...args),
-    sendMessageSmart: (...args: unknown[]) => mockServer.sendMessageSmart(...args),
     synthesizeSpeech: (...args: unknown[]) => mockServer.synthesizeSpeech(...args),
     deleteSessionIfEmpty: (...args: unknown[]) => mockServer.deleteSessionIfEmpty(...args),
   },
@@ -309,7 +309,7 @@ export const prepareComposerScreen = async (setup: ComposerScreenSetup) => {
       messages: setup.messages ?? [],
     };
   });
-  mockServer.sendMessageSmart.mockResolvedValue(makePostMessageResponse());
+  mockServer.sendLive.mockResolvedValue(makePostMessageResponse());
   mockServer.postAudioMessage.mockResolvedValue(makePostMessageResponse());
   mockServer.synthesizeSpeech.mockImplementation((messageId: string) =>
     Promise.resolve(speechOf(messageId)),

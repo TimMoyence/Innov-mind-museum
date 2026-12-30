@@ -47,14 +47,14 @@ const answerAfterDelay = (route: jest.Mock, clockError: number, title?: string) 
 };
 
 const ask = async (question: string, clockError: number) => {
-  answerAfterDelay(mockServer.sendMessageSmart, clockError);
+  answerAfterDelay(mockServer.sendLive, clockError);
   type(question);
   await press(SEND);
   await wait(ANSWER_DELAY_MS + 1_000);
 };
 
 const photograph = async (uri: string, title: string, clockError: number) => {
-  answerAfterDelay(mockServer.sendMessageSmart, clockError, title);
+  answerAfterDelay(mockServer.sendLive, clockError, title);
   phone.openGallery.mockResolvedValueOnce({ canceled: false, assets: [{ uri }] });
   await press(ATTACH);
   await wait();

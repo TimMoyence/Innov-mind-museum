@@ -39,7 +39,7 @@ const history = ['ancienne-1', 'ancienne-2'].map((id, index) =>
 );
 
 const replyWith = (id: string, text = TEXT, metadata = {}) => {
-  mockServer.sendMessageSmart.mockResolvedValue(
+  mockServer.sendLive.mockResolvedValue(
     makePostMessageResponse({
       message: { id, role: 'assistant', text, createdAt: new Date().toISOString() },
       metadata,
@@ -273,7 +273,7 @@ describe('CHAT-ENT-2 · une seule voix', () => {
     await press(MIC);
     await wait();
     expect(screen.getByText('Je vous écoute')).toBeTruthy();
-    mockServer.sendMessageSmart.mockReturnValue(
+    mockServer.sendLive.mockReturnValue(
       new Promise((resolve) => {
         answer = resolve;
       }),

@@ -98,11 +98,11 @@ describe('CHAT-VOIX-1', () => {
 
     mockServer.postAudioMessage.mockClear();
     await setOnline(true);
-    expect(mockServer.sendMessageSmart).not.toHaveBeenCalled();
+    expect(mockServer.sendLive).not.toHaveBeenCalled();
     await retry();
 
     expect(sentFiles()).toEqual(['file:///voice-1.m4a']);
-    expect(mockServer.sendMessageSmart).not.toHaveBeenCalled();
+    expect(mockServer.sendLive).not.toHaveBeenCalled();
     expect(screen.getAllByText(FAILED)).toHaveLength(2);
   });
 

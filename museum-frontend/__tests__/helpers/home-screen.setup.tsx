@@ -256,7 +256,7 @@ export const barOf = (area: Area): string =>
   area.getByTestId('chat-input', { includeHiddenElements: true }).props.value as string;
 
 export const sentTexts = (): unknown[] =>
-  mockServer.sendMessageSmart.mock.calls.map(([message]) => (message as { text?: string }).text);
+  mockServer.sendLive.mock.calls.map(([message]) => (message as { text?: string }).text);
 
 beforeEach(() => {
   mockSuggestions.listSessions.mockResolvedValue({ sessions: [] });

@@ -9,9 +9,7 @@ import {
   setMessageFeedback,
   setSessionContext,
 } from './metadata';
-import { createSession, postMessage, sendMessageSmart } from './send';
-
-const sendMessageSmartBound = sendMessageSmart({ postMessage });
+import { createSession, postMessage } from './send';
 
 export const chatApi = {
   createSession,
@@ -26,7 +24,6 @@ export const chatApi = {
   reportMessage,
   setMessageFeedback,
   setSessionContext,
-  sendMessageSmart: sendMessageSmartBound,
 } as const;
 
 export {
@@ -43,6 +40,4 @@ export {
   createSession,
   postMessage,
 };
-export type { PostMessageParams, SendMessageSmartParams } from './send';
-export type { PostAudioMessageParams } from './audio';
 export type { SetSessionContextResult } from './metadata';

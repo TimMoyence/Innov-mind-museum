@@ -15,11 +15,11 @@ jest.mock('@/shared/infrastructure/inAppReview', () => ({
 }));
 
 const mockGetSession = jest.fn();
-const mockSendMessageSmart = jest.fn();
+const mockSendLive = jest.fn();
 jest.mock('@/features/chat/infrastructure/chatApi', () => ({
   chatApi: {
     getSession: () => mockGetSession() as unknown,
-    sendMessageSmart: (params: unknown) => mockSendMessageSmart(params) as unknown,
+    postMessage: (params: unknown) => mockSendLive(params) as unknown,
   },
 }));
 
@@ -94,7 +94,7 @@ describe('CHAT-LONG-1 · a long first message is sent, shown and answered', () =
     mockOnline = true;
     mockIsLowData = false;
     useChatLocalCacheStore.setState({ entries: {} });
-    mockSendMessageSmart.mockImplementation(() =>
+    mockSendLive.mockImplementation(() =>
       Promise.resolve(
         makePostMessageResponse({
           message: {
@@ -117,7 +117,7 @@ describe('CHAT-LONG-1 · a long first message is sent, shown and answered', () =
 
     expect(await send(result, LONG_QUESTION)).toBe(true);
 
-    expect(mockSendMessageSmart).toHaveBeenCalledTimes(1);
+    expect(mockSendLive).toHaveBeenCalledTimes(1);
     expect(bubbles(result)).toEqual(answered(LONG_QUESTION));
     expect(result.current.error).toBeNull();
   });
@@ -150,7 +150,7 @@ describe('CHAT-LONG-1 · a long first message is sent, shown and answered', () =
 
     expect(await send(again, CACHEABLE_QUESTION)).toBe(true);
 
-    expect(mockSendMessageSmart).toHaveBeenCalledTimes(1);
+    expect(mockSendLive).toHaveBeenCalledTimes(1);
     expect(bubbles(again)).toEqual(answered(CACHEABLE_QUESTION));
   });
 

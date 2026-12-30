@@ -1,7 +1,5 @@
 import { httpRequest } from '@/shared/api/httpRequest';
 import { openApiRequest } from '@/shared/api/openapiClient';
-import type { ContentPreference } from '@/shared/types/content-preference';
-import type { GuideLevel } from '@/features/settings/runtimeSettings';
 
 import type {
   CreateSessionRequestDTO,
@@ -14,34 +12,17 @@ import {
   MODEL_REPLY_TIMEOUT_MS,
   appendRnFile,
   ensureContract,
+  messageContextOf,
   normalizeImageMimeTypeFromExtension,
+  type MessageContext,
 } from './_internals';
 
-export interface PostMessageParams {
+export interface PostMessageParams extends MessageContext {
   sessionId: string;
   text?: string;
   imageUri?: string;
-  museumMode?: boolean;
-  location?: string;
-  guideLevel?: GuideLevel;
-  locale?: string;
-  preClassified?: 'art';
-  audioDescriptionMode?: boolean;
-  voiceMode?: boolean;
   lowDataMode?: boolean;
-  contentPreferences?: ContentPreference[];
   idempotencyKey?: string;
-}
-
-export interface SendMessageSmartParams extends PostMessageParams {
-  onToken?: (text: string) => void;
-  onDone?: (payload: {
-    messageId: string;
-    createdAt: string;
-    metadata: Record<string, unknown>;
-  }) => void;
-  onGuardrail?: (text: string, reason: string) => void;
-  signal?: AbortSignal;
 }
 
 export const createSession = async (
@@ -56,68 +37,25 @@ export const createSession = async (
   return ensureContract(data, isCreateSessionResponseDTO, 'create-session');
 };
 
+const withPhoto = (imageUri: string, text: string | undefined, context: MessageContext) => {
+  const name = imageUri.split('/').pop() ?? 'image.jpg';
+  const extension = name.includes('.') ? name.split('.').pop() : undefined;
+
+  const formData = new FormData();
+  if (text) formData.append('text', text);
+  formData.append('context', JSON.stringify(context));
+  appendRnFile(formData, 'image', {
+    uri: imageUri,
+    name,
+    type: normalizeImageMimeTypeFromExtension(extension),
+  });
+  return formData;
+};
+
 export const postMessage = async (params: PostMessageParams): Promise<PostMessageResponseDTO> => {
-  const {
-    sessionId,
-    text,
-    imageUri,
-    museumMode,
-    location,
-    guideLevel,
-    locale,
-    preClassified,
-    audioDescriptionMode,
-    voiceMode,
-    lowDataMode,
-    contentPreferences,
-    idempotencyKey,
-  } = params;
-
-  let payload: unknown;
-
-  if (imageUri) {
-    const fileName = imageUri.split('/').pop() ?? 'image.jpg';
-    const extension = fileName.includes('.') ? fileName.split('.').pop() : 'jpg';
-
-    const formData = new FormData();
-    if (text?.trim()) {
-      formData.append('text', text.trim());
-    }
-    formData.append(
-      'context',
-      JSON.stringify({
-        museumMode,
-        location,
-        guideLevel,
-        locale,
-        preClassified,
-        audioDescriptionMode,
-        voiceMode,
-        contentPreferences,
-      }),
-    );
-    appendRnFile(formData, 'image', {
-      uri: imageUri,
-      name: fileName,
-      type: normalizeImageMimeTypeFromExtension(extension),
-    });
-
-    payload = formData;
-  } else {
-    payload = JSON.stringify({
-      text: text?.trim() ?? undefined,
-      context: {
-        museumMode,
-        location,
-        guideLevel,
-        locale,
-        preClassified,
-        audioDescriptionMode,
-        voiceMode,
-        contentPreferences,
-      },
-    });
-  }
+  const { sessionId, imageUri, lowDataMode, idempotencyKey } = params;
+  const text = params.text?.trim();
+  const context = messageContextOf(params);
 
   const headers: Record<string, string> = {};
   if (lowDataMode !== undefined) {
@@ -129,19 +67,10 @@ export const postMessage = async (params: PostMessageParams): Promise<PostMessag
 
   const data = await httpRequest<unknown>(`${CHAT_BASE}/sessions/${sessionId}/messages`, {
     method: 'POST',
-    body: payload,
+    body: imageUri ? withPhoto(imageUri, text, context) : JSON.stringify({ text, context }),
     timeoutMs: MODEL_REPLY_TIMEOUT_MS,
     ...(Object.keys(headers).length > 0 ? { headers } : {}),
   });
 
   return ensureContract(data, isPostMessageResponseDTO, 'post-message');
 };
-
-interface SmartSendDeps {
-  postMessage: (params: PostMessageParams) => Promise<PostMessageResponseDTO>;
-}
-
-export const sendMessageSmart =
-  (deps: SmartSendDeps) =>
-  async (params: SendMessageSmartParams): Promise<PostMessageResponseDTO | null> =>
-    deps.postMessage(params);

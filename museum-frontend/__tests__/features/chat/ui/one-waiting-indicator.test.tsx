@@ -83,8 +83,8 @@ const expectOneIndicator = () => {
 
 describe('CHAT-ATT-1 · un seul indicateur d’attente', () => {
   it.each([
-    ['texte', sendText, mockServer.sendMessageSmart],
-    ['photo', sendPhoto, mockServer.sendMessageSmart],
+    ['texte', sendText, mockServer.sendLive],
+    ['photo', sendPhoto, mockServer.sendLive],
     ['vocal', sendVoice, mockServer.postAudioMessage],
   ])(
     'CHAT-ATT-1 · %s : « Musaium réfléchit… », une fois, puis la réponse',
@@ -106,7 +106,7 @@ describe('CHAT-ATT-1 · un seul indicateur d’attente', () => {
 
   it('CHAT-ATT-1 · l’indicateur part avec un envoi en échec', async () => {
     await openComposerScreen();
-    const held = holdAnswer(mockServer.sendMessageSmart);
+    const held = holdAnswer(mockServer.sendLive);
     await sendText();
     await wait();
     expectOneIndicator();

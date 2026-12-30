@@ -125,11 +125,10 @@ export default function AuthScreen() {
     onRegistrationComplete,
   });
 
-  const isLoading = emailPasswordAuth.isPending || forgot.isPending || social.isPending;
-  const errorMessage =
-    emailPasswordAuth.errorMessage ?? forgot.errorMessage ?? social.errorMessage ?? null;
-  const infoMessage =
-    emailPasswordAuth.infoMessage ?? forgot.infoMessage ?? social.infoMessage ?? null;
+  const attempts = [emailPasswordAuth, forgot, social];
+  const isLoading = attempts.some(({ isPending }) => isPending);
+  const errorMessage = attempts.find((attempt) => attempt.errorMessage !== null)?.errorMessage;
+  const infoMessage = attempts.find((attempt) => attempt.infoMessage !== null)?.infoMessage;
 
   const { handleAppleSignIn, handleGoogleSignIn, isSocialLoading, appleAuthAvailable } = social;
   const { handleForgotPassword } = forgot;
@@ -143,11 +142,9 @@ export default function AuthScreen() {
     void handleSubmit(() => handleRegister())();
   }, [handleSubmit, handleRegister]);
 
-  const handleDismissError = useCallback(() => {
-    emailPasswordAuth.clearError();
-    forgot.clearError();
-    social.clearError();
-  }, [emailPasswordAuth, forgot, social]);
+  const handleDismissError = () => {
+    for (const { clearError } of attempts) clearError();
+  };
 
   const toggleAuthMode = () => {
     if (isLoading || isSocialLoading) {
