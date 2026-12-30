@@ -298,7 +298,7 @@ export default function Arret({ stop, locale, quota, onQuota, onFocus }: ArretPr
             alt={`${title}, ${artist}`}
             width={width}
             height={height}
-            sizes="(min-width: 1024px) 56vw, 92vw"
+            sizes={`(min-width: 1024px) 56vw, min(92vw, ${String(Math.round((30 * width) / height))}vh)`}
             style={{
               scale: String(focus?.zoom ?? 1),
               transformOrigin: focus

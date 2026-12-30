@@ -34,13 +34,13 @@ const COPY = {
   },
 };
 
-const posterOf = (museum: string, width: number, height: number, sizes: string) =>
+const posterOf = (museum: string) =>
   getImageProps({
     src: `/images/visite/${museum}.webp`,
     alt: '',
-    width,
-    height,
-    sizes,
+    width: 2400,
+    height: 1000,
+    sizes: '130vh',
     priority: true,
   }).props;
 
@@ -65,15 +65,18 @@ export default function Parcours({ locale, stops, children }: ParcoursProps) {
   const [quota, setQuota] = useState<Quota>({ remaining: null, closed: '' });
   const { scene, walking } = useScene(root, first?.museum.id);
   if (!first) return null;
-  const narrow = posterOf(`${first.museum.id}-etroit`, 960, 1200, '60vh');
 
   return (
     <div ref={root} data-visite={scene ? '3d' : 'fixe'} data-marche={walking || undefined}>
       <section aria-labelledby="visite-titre" data-etape className="visite-rue">
         <div className="visite-porte">
           <picture>
-            <source media="(max-width: 1023px)" srcSet={narrow.srcSet} sizes={narrow.sizes} />
-            <img {...posterOf(first.museum.id, 2400, 1000, '130vh')} alt="" />
+            <source
+              media="(max-width: 1023px)"
+              type="image/avif"
+              srcSet={`/images/visite/${first.museum.id}-etroit.avif`}
+            />
+            <img {...posterOf(first.museum.id)} alt="" />
           </picture>
         </div>
         <div className="visite-seuil">
