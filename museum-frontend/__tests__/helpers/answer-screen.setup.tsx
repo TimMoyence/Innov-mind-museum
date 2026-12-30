@@ -135,10 +135,7 @@ export interface AnswerScreenSetup {
 const applySetup = (setup: AnswerScreenSetup): jest.Mock => {
   const sendMessage = setup.sendMessage ?? jest.fn().mockResolvedValue(true);
   const expoRouter = jest.requireMock<Record<string, unknown>>('expo-router');
-  expoRouter.useLocalSearchParams = () => ({
-    sessionId: 'session-1',
-    ...(setup.isWalk ? { intent: 'walk' } : {}),
-  });
+  expoRouter.useLocalSearchParams = () => ({ sessionId: 'session-1' });
   mockConsent.resolved = setup.hasConsent ?? true;
   mockPicker.selectedImage = setup.selectedImage ?? null;
   mockSpeech.failedMessageId = setup.speechFailedFor ?? null;
@@ -158,6 +155,7 @@ const applySetup = (setup: AnswerScreenSetup): jest.Mock => {
     locale: 'fr-FR',
     sessionTitle: 'Bordeaux',
     museumName: null,
+    isWalkMode: setup.isWalk ?? false,
     lastAssistantPending: false,
     reload: jest.fn(),
   };

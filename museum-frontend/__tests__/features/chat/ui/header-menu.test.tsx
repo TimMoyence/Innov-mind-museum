@@ -143,7 +143,7 @@ describe('CHAT-ENT-1', () => {
   });
 
   it('CHAT-ENT-1 · en balade, « Visite guidée » reste sous l’en-tête', async () => {
-    await openComposerScreen({ messages: conversation, intent: 'walk' });
+    await openComposerScreen({ messages: conversation, savedIntent: 'walk' });
     expect(screen.getByText('Visite guidée')).toBeTruthy();
     await openMenu();
     expect(choices()).toEqual([READ_ALOUD, SUMMARY, ABOUT_AI]);

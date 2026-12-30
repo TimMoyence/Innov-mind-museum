@@ -317,6 +317,7 @@ describe('useChatSession', () => {
       ]),
       'Test Session',
       'Louvre',
+      false,
     );
   });
 

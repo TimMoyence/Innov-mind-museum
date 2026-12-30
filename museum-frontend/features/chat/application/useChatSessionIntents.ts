@@ -8,17 +8,11 @@ interface ChatSessionIntentsParams {
   requestVoice: () => void;
 }
 
-interface ChatSessionIntents {
-  initialIntent: 'camera' | 'audio' | null;
-  isWalkMode: boolean;
-}
-
-export const useChatSessionIntents = (params: ChatSessionIntentsParams): ChatSessionIntents => {
+export const useChatSessionIntents = (params: ChatSessionIntentsParams): void => {
   const initialIntent = useMemo<'camera' | 'audio' | null>(() => {
     if (params.intent === 'camera' || params.intent === 'audio') return params.intent;
     return null;
   }, [params.intent]);
-  const isWalkMode = params.intent === 'walk';
 
   const intentHandledRef = useRef(false);
 
@@ -35,6 +29,4 @@ export const useChatSessionIntents = (params: ChatSessionIntentsParams): ChatSes
     }
     params.requestVoice();
   }, [initialIntent, params]);
-
-  return { initialIntent, isWalkMode };
 };

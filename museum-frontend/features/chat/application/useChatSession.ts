@@ -62,6 +62,7 @@ export const useChatSession = (sessionId: string) => {
     setError,
     sessionTitle,
     museumName,
+    isWalkMode,
     sessionMuseumMode,
     loadSession,
   } = useSessionLoader({ sessionId, isSending, isSendingRef, isQueued, setMessages });
@@ -268,6 +269,7 @@ export const useChatSession = (sessionId: string) => {
     museumMode,
     sessionTitle,
     museumName,
+    isWalkMode,
     lastAssistantPending,
   };
 };

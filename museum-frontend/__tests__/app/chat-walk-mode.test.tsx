@@ -22,9 +22,10 @@ function setParams(intent?: string) {
   });
 }
 
-function sessionWithSuggestions(suggestions: string[]) {
+function sessionWithSuggestions(suggestions: string[], isWalkMode: boolean) {
   return {
     ...defaultChatSession(),
+    isWalkMode,
     messages: [
       {
         id: 'msg-1',
@@ -44,31 +45,28 @@ describe('ChatSessionScreen — walk mode UX', () => {
     mockUseChatSession.mockReturnValue(defaultChatSession());
   });
 
-  it('renders walk header banner when intent=walk', () => {
-    setParams('walk');
-    mockUseChatSession.mockReturnValue(defaultChatSession());
+  it('renders walk header banner when the conversation is a walk', () => {
+    mockUseChatSession.mockReturnValue({ ...defaultChatSession(), isWalkMode: true });
     render(<ChatSessionScreen />);
     expect(screen.getByTestId('walk-mode-banner')).toBeTruthy();
     expect(screen.getByText('chat.walk.headerLabel')).toBeTruthy();
   });
 
-  it('renders WalkSuggestionChips when intent=walk and suggestions non-empty', () => {
-    setParams('walk');
-    mockUseChatSession.mockReturnValue(sessionWithSuggestions(['Mona Lisa', 'The Thinker']));
+  it('renders WalkSuggestionChips when the conversation is a walk and suggestions non-empty', () => {
+    mockUseChatSession.mockReturnValue(sessionWithSuggestions(['Mona Lisa', 'The Thinker'], true));
     render(<ChatSessionScreen />);
     expect(screen.getByTestId('walk-suggestion-chips')).toBeTruthy();
   });
 
-  it('does NOT render WalkSuggestionChips when intent=walk and suggestions empty', () => {
-    setParams('walk');
-    mockUseChatSession.mockReturnValue(sessionWithSuggestions([]));
+  it('does NOT render WalkSuggestionChips when the conversation is a walk and suggestions empty', () => {
+    mockUseChatSession.mockReturnValue(sessionWithSuggestions([], true));
     render(<ChatSessionScreen />);
     expect(screen.queryByTestId('walk-suggestion-chips')).toBeNull();
   });
 
-  it('does NOT render walk banner or chips when intent is not walk', () => {
+  it('does NOT render walk banner or chips in an ordinary conversation', () => {
     setParams(undefined);
-    mockUseChatSession.mockReturnValue(sessionWithSuggestions(['Mona Lisa']));
+    mockUseChatSession.mockReturnValue(sessionWithSuggestions(['Mona Lisa'], false));
     render(<ChatSessionScreen />);
     expect(screen.queryByTestId('walk-mode-banner')).toBeNull();
     expect(screen.queryByTestId('walk-suggestion-chips')).toBeNull();
@@ -82,8 +80,7 @@ describe('ChatSessionScreen — walk mode UX', () => {
   });
 
   it('fires sendMessage with chip text when chip is selected', () => {
-    setParams('walk');
-    const session = sessionWithSuggestions(['Mona Lisa']);
+    const session = sessionWithSuggestions(['Mona Lisa'], true);
     const mockSend = jest.fn().mockResolvedValue(true);
     mockUseChatSession.mockReturnValue({ ...session, sendMessage: mockSend });
     render(<ChatSessionScreen />);

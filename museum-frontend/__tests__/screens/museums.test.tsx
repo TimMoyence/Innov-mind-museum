@@ -47,11 +47,6 @@ jest.mock('@/features/museum/application/openInNativeMaps', () => ({
   openInNativeMaps: (input: unknown) => mockOpenInNativeMaps(input),
 }));
 
-const mockUseReducedMotion = jest.fn(() => false);
-jest.mock('@/shared/ui/hooks/useReducedMotion', () => ({
-  useReducedMotion: () => mockUseReducedMotion(),
-}));
-
 jest.mock('@/features/museum/ui/MuseumDirectoryList', () => {
   const ReactMock = require('react');
   const { Pressable, View } = require('react-native');
@@ -251,7 +246,6 @@ import { makeMuseumWithDistance } from '../helpers/factories/museum.factories';
 describe('MuseumsScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUseReducedMotion.mockReturnValue(false);
     mockUseLocation.mockReturnValue({
       latitude: 48.8566,
       longitude: 2.3522,
@@ -305,8 +299,7 @@ describe('MuseumsScreen', () => {
     expect(denied.props.accessibilityLiveRegion).toBe('polite');
   });
 
-  it('switches to map view instantly when reduceMotion is enabled', async () => {
-    mockUseReducedMotion.mockReturnValue(true);
+  it('switches to map view', async () => {
     render(<MuseumsScreen />);
 
     fireEvent.press(screen.getByTestId('vmt-to-map'));
@@ -317,8 +310,7 @@ describe('MuseumsScreen', () => {
     expect(screen.queryByTestId('museum-directory-list')).toBeNull();
   });
 
-  it('returns to list view and clears mapBbox when toggling back (reduce-motion)', async () => {
-    mockUseReducedMotion.mockReturnValue(true);
+  it('returns to list view and clears mapBbox when toggling back', async () => {
     render(<MuseumsScreen />);
 
     fireEvent.press(screen.getByTestId('vmt-to-map'));
@@ -333,24 +325,12 @@ describe('MuseumsScreen', () => {
     expect(screen.queryByTestId('museum-map-view')).toBeNull();
   });
 
-  it('no-ops when toggling to the current mode (reduce-motion path)', () => {
-    mockUseReducedMotion.mockReturnValue(true);
+  it('no-ops when toggling to the current mode', () => {
     render(<MuseumsScreen />);
 
     fireEvent.press(screen.getByTestId('vmt-to-list'));
     expect(screen.getByTestId('museum-directory-list')).toBeTruthy();
     expect(screen.queryByTestId('museum-map-view')).toBeNull();
-  });
-
-  it('completes the animated crossfade and lands on map view', async () => {
-    mockUseReducedMotion.mockReturnValue(false);
-    render(<MuseumsScreen />);
-
-    fireEvent.press(screen.getByTestId('vmt-to-map'));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('museum-map-view')).toBeTruthy();
-    });
   });
 
   it('forwards search query changes from the list to the directory hook', () => {
@@ -393,14 +373,12 @@ describe('MuseumsScreen', () => {
         museumName: 'Louvre',
         museumAddress: '99 Rue de Rivoli',
         coordinates: { lat: 48.86, lng: 2.34 },
-        skipSettings: true,
       }),
     );
     expect(screen.queryByTestId('museum-sheet')).toBeNull();
   });
 
   it('omits museumId and coordinates for synthetic OSM entries (id <= 0, no coords)', async () => {
-    mockUseReducedMotion.mockReturnValue(true);
     render(<MuseumsScreen />);
 
     fireEvent.press(screen.getByTestId('vmt-to-map'));
@@ -414,7 +392,6 @@ describe('MuseumsScreen', () => {
     expect(callArg).toMatchObject({
       museumMode: true,
       museumName: 'OSM Place',
-      skipSettings: true,
     });
     expect(callArg.museumId).toBeUndefined();
     expect(callArg.coordinates).toBeUndefined();
@@ -455,7 +432,6 @@ describe('MuseumsScreen', () => {
   });
 
   it('shows the "search this area" chip only after the user pans the map', async () => {
-    mockUseReducedMotion.mockReturnValue(true);
     render(<MuseumsScreen />);
 
     fireEvent.press(screen.getByTestId('vmt-to-map'));
@@ -470,7 +446,6 @@ describe('MuseumsScreen', () => {
   });
 
   it('invokes searchInBounds with the latest mapBbox when the chip is pressed', async () => {
-    mockUseReducedMotion.mockReturnValue(true);
     render(<MuseumsScreen />);
 
     fireEvent.press(screen.getByTestId('vmt-to-map'));
@@ -484,7 +459,6 @@ describe('MuseumsScreen', () => {
   });
 
   it('opens the sheet from a map marker selection', async () => {
-    mockUseReducedMotion.mockReturnValue(true);
     render(<MuseumsScreen />);
 
     fireEvent.press(screen.getByTestId('vmt-to-map'));

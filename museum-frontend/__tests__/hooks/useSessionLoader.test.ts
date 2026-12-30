@@ -149,6 +149,7 @@ describe('useSessionLoader', () => {
       expect.any(Array),
       'My Title',
       'Louvre',
+      false,
     );
   });
 
@@ -381,6 +382,7 @@ describe('useSessionLoader', () => {
         expect.any(Array),
         'Resolved-after-unmount',
         'Stale',
+        false,
       );
     });
 

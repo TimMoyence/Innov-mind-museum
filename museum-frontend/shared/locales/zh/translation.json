@@ -687,7 +687,8 @@
       "weekly_range": "{{start}}–{{end}} {{opens}}–{{closes}}",
       "weekly_single": "{{day}} {{opens}}–{{closes}}",
       "weekly_closed": "{{day}} 闭馆"
-    }
+    },
+    "walk": "文化漫步"
   },
   "museumBranding": {
     "logo_a11y": "{{name}}标志"

@@ -688,7 +688,8 @@
       "weekly_range": "{{start}}–{{end}} {{opens}}–{{closes}}",
       "weekly_single": "{{day}} {{opens}}–{{closes}}",
       "weekly_closed": "{{day}} Fermé"
-    }
+    },
+    "walk": "Marche culturelle"
   },
   "museumBranding": {
     "logo_a11y": "Logo {{name}}"

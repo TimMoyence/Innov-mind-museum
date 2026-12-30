@@ -38,6 +38,7 @@ export const useSessionLoader = ({
   const [error, setError] = useState<string | null>(null);
   const [sessionTitle, setSessionTitle] = useState<string | null>(null);
   const [museumName, setMuseumName] = useState<string | null>(null);
+  const [isWalkMode, setIsWalkMode] = useState(false);
   const [sessionMuseumMode, setSessionMuseumMode] = useState<boolean | null>(null);
 
   const loadTickRef = useRef<CancellationTick | null>(null);
@@ -71,6 +72,7 @@ export const useSessionLoader = ({
       }
       const title = response.session.title ?? null;
       const museum = response.session.museumName ?? null;
+      const isWalk = response.session.intent === 'walk';
       const sorted = sortByTime(
         response.messages
           .map(mapApiMessageToUiMessage)
@@ -78,11 +80,12 @@ export const useSessionLoader = ({
             (m) => m.role !== 'assistant' || isRenderableAssistantContent(m.text, m.metadata),
           ),
       );
-      storeSetSession(sessionId, sorted, title, museum);
+      storeSetSession(sessionId, sorted, title, museum, isWalk);
       if (tick.cancelled) return;
       setHasLoaded(true);
       setSessionTitle(title);
       setMuseumName(museum);
+      setIsWalkMode(isWalk);
       setSessionMuseumMode(response.session.museumMode);
       setMessages((prev) =>
         keepUnsent(
@@ -100,6 +103,7 @@ export const useSessionLoader = ({
         setMessages(cached.messages);
         setSessionTitle(cached.title);
         setMuseumName(cached.museumName);
+        setIsWalkMode(cached.isWalkMode ?? false);
       }
     } finally {
       if (!tick.cancelled) {
@@ -146,6 +150,7 @@ export const useSessionLoader = ({
     setError,
     sessionTitle,
     museumName,
+    isWalkMode,
     sessionMuseumMode,
     loadSession,
   };

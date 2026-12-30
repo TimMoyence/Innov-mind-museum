@@ -88,7 +88,6 @@ export default function MuseumDetailScreen() {
       museumName: params.name || undefined,
       museumAddress: params.address || undefined,
       coordinates,
-      skipSettings: true,
     });
   };
 

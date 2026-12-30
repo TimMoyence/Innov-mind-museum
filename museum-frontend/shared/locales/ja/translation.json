@@ -687,7 +687,8 @@
       "weekly_range": "{{start}}–{{end}} {{opens}}–{{closes}}",
       "weekly_single": "{{day}} {{opens}}–{{closes}}",
       "weekly_closed": "{{day}} 休館"
-    }
+    },
+    "walk": "文化散策"
   },
   "museumBranding": {
     "logo_a11y": "{{name}}のロゴ"

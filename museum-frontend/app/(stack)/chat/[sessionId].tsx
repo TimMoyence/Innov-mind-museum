@@ -71,6 +71,7 @@ export default function ChatSessionScreen() {
     locale,
     sessionTitle,
     museumName,
+    isWalkMode,
     lastAssistantPending,
     reload,
   } = useChatSession(sessionId);
@@ -97,7 +98,7 @@ export default function ChatSessionScreen() {
     })();
   }, [pickForCompare, triggerCompare]);
 
-  const { isWalkMode } = useChatSessionIntents({
+  useChatSessionIntents({
     intent: params.intent,
     error,
     onTakePicture,

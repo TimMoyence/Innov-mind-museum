@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
@@ -25,15 +17,13 @@ import { MuseumDirectoryList } from '@/features/museum/ui/MuseumDirectoryList';
 import { MuseumMapView } from '@/features/museum/ui/MuseumMapView';
 import { MuseumSheet } from '@/features/museum/ui/MuseumSheet';
 import { ViewModeToggle } from '@/features/museum/ui/ViewModeToggle';
-import { GlassCard } from '@/shared/ui/GlassCard';
-import { useReducedMotion } from '@/shared/ui/hooks/useReducedMotion';
+import { ErrorState } from '@/shared/ui/ErrorState';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, fontSize } from '@/shared/ui/tokens';
 
 type ViewMode = 'list' | 'map';
-
-const FADE_DURATION_MS = 180;
 
 export default function MuseumsScreen() {
   const { t } = useTranslation();
@@ -48,10 +38,7 @@ export default function MuseumsScreen() {
   const [mapBbox, setMapBbox] = useState<[number, number, number, number] | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [selectedMuseum, setSelectedMuseum] = useState<MuseumWithDistance | null>(null);
-  const reduceMotion = useReducedMotion();
-  const { isCreating: isStartingChat, startConversation } = useStartConversation();
-
-  const [fadeAnim] = useState(() => new Animated.Value(1));
+  const { isCreating: isStartingChat, error, setError, startConversation } = useStartConversation();
 
   const { museums, isLoading, searchQuery, setSearchQuery, refresh, searchInBounds } =
     useMuseumDirectory(latitude, longitude);
@@ -70,33 +57,10 @@ export default function MuseumsScreen() {
     }
   }, [museums, isLoading, t]);
 
-  const handleViewModeChange = useCallback(
-    (mode: ViewMode) => {
-      if (mode === viewMode) return;
-      if (reduceMotion) {
-        fadeAnim.setValue(1);
-        setViewMode(mode);
-        if (mode === 'list') setMapBbox(null);
-        return;
-      }
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: FADE_DURATION_MS,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }).start(() => {
-        setViewMode(mode);
-        if (mode === 'list') setMapBbox(null);
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: FADE_DURATION_MS,
-          easing: Easing.in(Easing.quad),
-          useNativeDriver: true,
-        }).start();
-      });
-    },
-    [viewMode, fadeAnim, reduceMotion],
-  );
+  const handleViewModeChange = (mode: ViewMode) => {
+    setViewMode(mode);
+    if (mode === 'list') setMapBbox(null);
+  };
 
   const handleMapMoved = useCallback(
     (_lat: number, _lng: number, bbox: [number, number, number, number]) => {
@@ -132,7 +96,6 @@ export default function MuseumsScreen() {
         museumName: museum.name,
         museumAddress: museum.address ?? undefined,
         coordinates,
-        skipSettings: true,
       });
     },
     [startConversation],
@@ -175,8 +138,8 @@ export default function MuseumsScreen() {
         },
       ]}
     >
-      <GlassCard style={styles.headerCard}>
-        <Text style={[styles.title, { color: theme.textPrimary }]}>
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>
           {t('museumDirectory.title')}
         </Text>
         {status === 'denied' && (
@@ -188,12 +151,28 @@ export default function MuseumsScreen() {
             {t('museumDirectory.location_denied')}
           </Text>
         )}
-        <View style={styles.toggleRow}>
-          <ViewModeToggle mode={viewMode} onToggle={handleViewModeChange} />
-        </View>
-      </GlassCard>
+        {error ? (
+          <ErrorState
+            title={error}
+            onDismiss={() => {
+              setError(null);
+            }}
+          />
+        ) : null}
+        <LiquidButton
+          variant="secondary"
+          iconName="walk-outline"
+          label={t('museumDirectory.walk')}
+          testID="museums-walk-button"
+          disabled={isStartingChat}
+          onPress={() => {
+            void startConversation({ intent: 'walk' });
+          }}
+        />
+        <ViewModeToggle mode={viewMode} onToggle={handleViewModeChange} />
+      </View>
 
-      <Animated.View style={[styles.contentContainer, { opacity: fadeAnim }]}>
+      <View style={styles.contentContainer}>
         {viewMode === 'list' ? (
           <MuseumDirectoryList
             museums={museums}
@@ -230,7 +209,7 @@ export default function MuseumsScreen() {
             ) : null}
           </View>
         )}
-      </Animated.View>
+      </View>
 
       <MuseumSheet
         museum={selectedMuseum}
@@ -248,11 +227,9 @@ const styles = StyleSheet.create({
   screen: {
     paddingHorizontal: semantic.card.paddingLarge,
   },
-  headerCard: {
-    paddingHorizontal: semantic.card.padding,
-    paddingVertical: semantic.card.paddingCompact,
-    alignItems: 'center',
-    marginBottom: semantic.card.gapSmall,
+  header: {
+    gap: semantic.card.gapSmall,
+    paddingBottom: semantic.card.gapSmall,
   },
   title: {
     fontSize: fontSize['2xl'],
@@ -260,12 +237,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   locationDenied: {
-    marginTop: semantic.section.gapTight,
+    textAlign: 'center',
     fontSize: semantic.card.captionSize,
     fontWeight: '600',
-  },
-  toggleRow: {
-    marginTop: semantic.section.gapTight,
   },
   contentContainer: {
     flex: 1,
