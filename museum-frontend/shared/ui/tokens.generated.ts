@@ -184,22 +184,10 @@ export const buttonTokens = {
 } as const;
 
 export const emptyStateTokens = {
-  variants: {
-    museums: {
-      iconName: 'business-outline',
-      iconColor: '#0EA5E9',
-      iconBg: '#E0F2FE',
-    },
-    reviews: {
-      iconName: 'star-outline',
-      iconColor: '#D4A853',
-      iconBg: '#FEF9EC',
-    },
-    conversations: {
-      iconName: 'albums-outline',
-      iconColor: '#0EA5E9',
-      iconBg: '#E0F2FE',
-    },
+  icons: {
+    museums: 'business-outline',
+    reviews: 'star-outline',
+    conversations: 'albums-outline',
   },
   layout: {
     padding: 32,
@@ -221,4 +209,4 @@ export const errorStateTokens = {
 
 export type ButtonVariant = keyof typeof buttonTokens.variants;
 export type ButtonSize = keyof typeof buttonTokens.sizes;
-export type EmptyStateVariant = keyof typeof emptyStateTokens.variants;
+export type EmptyStateVariant = keyof typeof emptyStateTokens.icons;

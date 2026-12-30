@@ -25,7 +25,6 @@ export function EmptyState({
   testID,
 }: EmptyStateProps): ReactElement {
   const { theme } = useTheme();
-  const v = emptyStateTokens.variants[variant];
   const layout = emptyStateTokens.layout;
 
   return (
@@ -35,10 +34,11 @@ export function EmptyState({
       accessibilityRole="summary"
     >
       <View
+        testID="empty-state-icon"
         style={[
           styles.iconBackplate,
           {
-            backgroundColor: v.iconBg,
+            backgroundColor: theme.primaryTint,
             width: layout.iconSize,
             height: layout.iconSize,
             borderRadius: layout.iconSize / 2,
@@ -46,9 +46,9 @@ export function EmptyState({
         ]}
       >
         <Ionicons
-          name={v.iconName as keyof typeof Ionicons.glyphMap}
+          name={emptyStateTokens.icons[variant]}
           size={layout.iconSize * 0.5}
-          color={v.iconColor}
+          color={theme.primary}
         />
       </View>
       <Text

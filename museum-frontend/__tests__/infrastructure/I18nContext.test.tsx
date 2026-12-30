@@ -32,7 +32,6 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 jest.mock('@/shared/i18n/rtl', () => ({
-  needsRTLReload: (from: string, to: string) => to === 'ar',
   applyRTLLayout: jest.fn(),
 }));
 

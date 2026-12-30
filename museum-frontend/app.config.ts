@@ -69,6 +69,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       buildNumber: '93',
       usesAppleSignIn: true,
       infoPlist: {
+        CFBundleLocalizations: ['en', 'fr', 'es', 'de', 'it', 'ja', 'zh', 'ar'],
         ITSAppUsesNonExemptEncryption: false,
         NSCameraUsageDescription:
           'Musaium uses your camera so you can photograph artworks, monuments and museum exhibits — the captured image is sent to our AI assistant which identifies the piece and gives you historical and contextual information about it.',

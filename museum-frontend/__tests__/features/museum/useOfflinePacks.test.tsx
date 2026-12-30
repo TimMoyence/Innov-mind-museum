@@ -49,6 +49,52 @@ describe('useOfflinePacks', () => {
     });
   });
 
+  it('FIN-4 · une ville interrompue se propose de nouveau au téléchargement', async () => {
+    mockedList.mockResolvedValue([
+      {
+        id: 'p1',
+        cityId: 'paris',
+        bounds: parisCity.bounds,
+        bytesOnDisk: 500,
+        percentage: 40,
+        state: 'inactive',
+      },
+    ]);
+    const { result } = renderHook(() => useOfflinePacks());
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(result.current.packsByCity.paris).toEqual({ status: 'absent' });
+  });
+
+  it('FIN-4 · une ville qui vient de démarrer garde sa progression', async () => {
+    const starting = {
+      id: 'p1',
+      cityId: 'paris',
+      bounds: parisCity.bounds,
+      bytesOnDisk: 0,
+      percentage: 0,
+      state: 'inactive' as const,
+    };
+    mockedList.mockResolvedValueOnce([]).mockResolvedValue([starting]);
+    mockedDownload.mockResolvedValue(starting);
+    const { result } = renderHook(() => useOfflinePacks());
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.download(parisCity);
+    });
+
+    expect(result.current.packsByCity.paris).toEqual({
+      status: 'active',
+      percentage: 0,
+      bytesOnDisk: 0,
+    });
+  });
+
   it('merges progress updates into state then reconciles with listPacks after download', async () => {
     mockedList.mockResolvedValueOnce([]).mockResolvedValueOnce([
       {

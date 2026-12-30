@@ -219,7 +219,7 @@ function buildReactNativeTS(): string {
   lines.push(
     'export type ButtonVariant = keyof typeof buttonTokens.variants;',
     'export type ButtonSize = keyof typeof buttonTokens.sizes;',
-    'export type EmptyStateVariant = keyof typeof emptyStateTokens.variants;',
+    'export type EmptyStateVariant = keyof typeof emptyStateTokens.icons;',
     '',
   );
 
