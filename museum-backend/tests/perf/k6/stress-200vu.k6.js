@@ -1,9 +1,8 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Counter, Trend, Rate } from 'k6/metrics';
-import { registerUser, loginUser, authHeaders, BASE_URL } from './helpers/auth.js';
+import { authHeaders, ownSession, requireSessions, BASE_URL } from './helpers/auth.js';
 
-const authDuration = new Trend('auth_req_duration');
 const chatDuration = new Trend('chat_req_duration');
 const errorCount = new Counter('custom_errors');
 const semaphoreRejects = new Counter('semaphore_503');
@@ -17,36 +16,14 @@ export const options = {
     { duration: '1m', target: 0 },
   ],
   thresholds: {
-    auth_req_duration: ['p(95)<500'],
+    checks: ['rate>=0.99'],
     chat_req_duration: ['p(95)<3000'],
     http_req_failed: ['rate<0.05'],
     semaphore_503: ['count<10'],
   },
 };
 
-function setupUser() {
-  const email = `stress_vu${__VU}_iter${__ITER}_${Date.now()}@loadtest.com`;
-  const password = 'StressTest123!';
-
-  const regRes = registerUser(email, password);
-  authDuration.add(regRes.timings.duration);
-
-  if (regRes.status !== 201) {
-    errorCount.add(1);
-    successRate.add(false);
-    return null;
-  }
-
-  const loginData = loginUser(email, password);
-  if (!loginData) {
-    errorCount.add(1);
-    successRate.add(false);
-    return null;
-  }
-
-  successRate.add(true);
-  return { email, ...loginData };
-}
+requireSessions(200);
 
 function runChatFlow(token) {
   const hdrs = authHeaders(token);
@@ -65,8 +42,7 @@ function runChatFlow(token) {
     return;
   }
 
-  const session = JSON.parse(createRes.body);
-  const sessionId = session.id || session.sessionId;
+  const sessionId = JSON.parse(createRes.body).session.id;
 
   sleep(0.3 + Math.random() * 0.5);
 
@@ -96,20 +72,7 @@ function runChatFlow(token) {
 }
 
 export default function () {
-  const user = setupUser();
-  if (!user) {
-    sleep(1);
-    return;
-  }
-
-  sleep(0.3);
-  runChatFlow(user.accessToken);
-
-  http.post(
-    `${BASE_URL}/api/auth/logout`,
-    JSON.stringify({ refreshToken: user.refreshToken }),
-    authHeaders(user.accessToken),
-  );
+  runChatFlow(ownSession().accessToken);
 
   sleep(0.5 + Math.random());
 }

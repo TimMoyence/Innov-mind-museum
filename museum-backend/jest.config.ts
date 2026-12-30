@@ -52,7 +52,7 @@ const config: Config.InitialOptions = {
   forceExit: true,
   workerIdleMemoryLimit: '1GB',
 
-  globalTeardown: '<rootDir>/tests/helpers/e2e/jest-global-teardown.cjs',
+  globalTeardown: '<rootDir>/tests/helpers/e2e/jest-global-teardown.ts',
 
   collectCoverage: true,
   coverageReporters: ['text-summary', 'lcov'],

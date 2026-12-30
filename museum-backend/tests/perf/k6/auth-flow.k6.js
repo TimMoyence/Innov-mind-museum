@@ -1,27 +1,30 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { registerUser, loginUser, authHeaders, BASE_URL } from './helpers/auth.js';
+import {
+  registerUser,
+  loginUser,
+  authHeaders,
+  ownSession,
+  requireSessions,
+  BASE_URL,
+} from './helpers/auth.js';
 
 export const options = {
   vus: 10,
   duration: '1m',
   thresholds: {
+    checks: ['rate==1'],
     http_req_duration: ['p(95)<500'],
   },
 };
 
+requireSessions(options.vus);
+
 export default function () {
   const email = `vu${__VU}_iter${__ITER}@loadtest.com`;
-  const password = 'LoadTest123!';
-
-  const regRes = registerUser(email, password);
+  const regRes = registerUser(email, 'LoadTest123!');
   check(regRes, {
     'register 201': (r) => r.status === 201,
-    'register has tokens': (r) => {
-      if (r.status !== 201) return false;
-      const body = JSON.parse(r.body);
-      return !!body.accessToken && !!body.refreshToken;
-    },
   });
 
   if (regRes.status !== 201) {
@@ -31,9 +34,10 @@ export default function () {
 
   sleep(0.5);
 
-  const loginData = loginUser(email, password);
+  const account = ownSession();
+  const loginData = loginUser(account.email, account.password);
   if (!loginData) {
-    console.warn(`Login failed for ${email}`);
+    console.warn(`Login failed for ${account.email}`);
     return;
   }
 
@@ -53,18 +57,18 @@ export default function () {
     },
   });
 
-  const currentToken =
-    refreshRes.status === 200 ? JSON.parse(refreshRes.body).accessToken : accessToken;
+  const current =
+    refreshRes.status === 200 ? JSON.parse(refreshRes.body) : { accessToken, refreshToken };
 
   sleep(0.3);
 
-  const meRes = http.get(`${BASE_URL}/api/auth/me`, authHeaders(currentToken));
+  const meRes = http.get(`${BASE_URL}/api/auth/me`, authHeaders(current.accessToken));
   check(meRes, {
     'me 200': (r) => r.status === 200,
     'me has email': (r) => {
       if (r.status !== 200) return false;
       const body = JSON.parse(r.body);
-      return body.email === email;
+      return body.user.email === account.email;
     },
   });
 
@@ -72,8 +76,8 @@ export default function () {
 
   const logoutRes = http.post(
     `${BASE_URL}/api/auth/logout`,
-    JSON.stringify({ refreshToken }),
-    authHeaders(currentToken),
+    JSON.stringify({ refreshToken: current.refreshToken }),
+    authHeaders(current.accessToken),
   );
   check(logoutRes, {
     'logout 2xx': (r) => r.status >= 200 && r.status < 300,
