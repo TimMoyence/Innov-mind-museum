@@ -293,7 +293,7 @@ export class PrepareMessagePipeline {
   }
 
   private async resolveRouterFacts(
-    searchTerm: string | null,
+    sourceQuery: string | null,
     scope?: LlmJudgeScope,
   ): Promise<{
     routerFacts: readonly string[];
@@ -301,10 +301,10 @@ export class PrepareMessagePipeline {
     routerSource: KnowledgeRouterSource;
   }> {
     const router = this.knowledgeRouter;
-    if (!router || !searchTerm) {
+    if (!router || !sourceQuery) {
       return { routerFacts: [], routerSources: [], routerSource: 'none' };
     }
-    const result = await router.resolve(searchTerm, undefined, scope);
+    const result = await router.resolve(sourceQuery, undefined, scope);
     return {
       routerFacts: result.facts,
       routerSources: result.sources,
