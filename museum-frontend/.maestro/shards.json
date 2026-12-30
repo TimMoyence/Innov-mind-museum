@@ -26,14 +26,9 @@
     {
       "name": "chat",
       "flows": [
-        "chat-flow.yaml",
-        "chat-history-pagination.yaml",
-        "museum-chat-flow.yaml",
         "chat-compare.yaml",
         "audio-recording-flow.yaml",
-        "chat-cartel-deeplink.yaml",
         "connectivity-offline-banner.yaml",
-        "consent-location-grant.yaml",
         "chat-guardrail-insult.yaml",
         "chat-guardrail-injection.yaml",
         "chat-offtopic-redirect.yaml",
@@ -42,7 +37,12 @@
         "chat-input-edge.yaml",
         "chat-image-describe.yaml",
         "modal-chat-image-fullscreen.yaml",
-        "modal-chat-source-citation.yaml"
+        "modal-chat-source-citation.yaml",
+        "chat-flow.yaml",
+        "chat-history-pagination.yaml",
+        "museum-chat-flow.yaml",
+        "chat-cartel-deeplink.yaml",
+        "consent-location-grant.yaml"
       ]
     },
     {
@@ -54,26 +54,26 @@
         "nav-stack-deep-links.yaml",
         "nav-tabs-roundtrip.yaml",
         "modal-museum-sheet.yaml",
-        "modal-paywall-quota-upsell.yaml",
-        "museum-branding-detail.yaml"
+        "museum-branding-detail.yaml",
+        "modal-paywall-quota-upsell.yaml"
       ]
     },
     {
       "name": "settings",
       "flows": [
         "settings-flow.yaml",
-        "settings-locale-switch.yaml",
-        "settings-audio-description.yaml",
         "support-ticket-create.yaml",
-        "reviews-submit-flow.yaml"
+        "reviews-submit-flow.yaml",
+        "settings-locale-switch.yaml",
+        "settings-audio-description.yaml"
       ]
     },
     {
       "name": "netshape",
       "flows": [
+        "net-offline-queue-resync.yaml",
         "net-chat-edge.yaml",
         "net-image-upload-edge.yaml",
-        "net-offline-queue-resync.yaml",
         "net-auth-geo-edge.yaml"
       ]
     }
@@ -86,6 +86,6 @@
     "onboarding-flow.yaml",
     "magic-link-verify-email.yaml"
   ],
-  "netshapeSmoke": ["net-chat-edge.yaml", "net-offline-queue-resync.yaml"],
+  "netshapeSmoke": ["net-offline-queue-resync.yaml", "net-chat-edge.yaml"],
   "excluded": ["config.yaml"]
 }

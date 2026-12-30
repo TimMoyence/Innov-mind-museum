@@ -36,24 +36,36 @@ echo "[shard:$SHARD] flows to run:"
 echo "$FLOWS"
 
 MAX_ATTEMPTS="${MAESTRO_FLOW_ATTEMPTS:-2}"
+SESSION_LEFT_OPEN=false
 
 while IFS= read -r flow; do
   [ -z "$flow" ] && continue
+  connected=false
+  if grep -qE '^    file: helpers/(signed-in|chat-entry)\.yaml$' "$MAESTRO_DIR/$flow"; then
+    connected=true
+  fi
+  session_open=false
+  if [ "$connected" = true ] && [ "$SESSION_LEFT_OPEN" = true ]; then
+    session_open=true
+  fi
   attempt=1
   passed=0
   while [ "$attempt" -le "$MAX_ATTEMPTS" ]; do
-    echo "[shard:$SHARD] running $flow (attempt $attempt/$MAX_ATTEMPTS)…"
-    if maestro test --debug-output "$LOG_DIR/debug/${flow%.yaml}" "$MAESTRO_DIR/$flow" 2>&1 | tee "$LOG_DIR/${SHARD}-${flow%.yaml}.log"; then
+    echo "[shard:$SHARD] running $flow (attempt $attempt/$MAX_ATTEMPTS, session open: $session_open)…"
+    if maestro test -e "SESSION_OPEN=$session_open" --debug-output "$LOG_DIR/debug/${flow%.yaml}" "$MAESTRO_DIR/$flow" 2>&1 | tee "$LOG_DIR/${SHARD}-${flow%.yaml}.log"; then
       passed=1
       break
     fi
     echo "[shard:$SHARD] $flow attempt $attempt failed"
     attempt=$((attempt + 1))
+    session_open=false
   done
   if [ "$passed" -eq 1 ]; then
     echo "[shard:$SHARD] $flow PASS"
+    SESSION_LEFT_OPEN=$connected
   else
     echo "[shard:$SHARD] $flow FAIL"
+    SESSION_LEFT_OPEN=false
     FAIL_COUNT=$((FAIL_COUNT + 1))
   fi
 done <<< "$FLOWS"
