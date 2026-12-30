@@ -17,6 +17,13 @@ test('landing demo map renders a maplibre canvas wherever WebGL exists', async (
   if (webglAvailable) {
     await expect(canvas).toBeVisible();
     await expect(page.locator('.maplibregl-marker')).toHaveCount(20);
+    const credit = await page.locator('.maplibregl-ctrl-attrib').boundingBox();
+    const panel = await page
+      .getByText('20 musées à proximité')
+      .locator('xpath=ancestor::*[contains(@class, "bottom-0")]')
+      .boundingBox();
+    expect(credit).not.toBeNull();
+    expect((credit?.y ?? 0) + (credit?.height ?? 0)).toBeLessThanOrEqual(panel?.y ?? 0);
   } else {
     await expect(canvas).toHaveCount(0);
   }

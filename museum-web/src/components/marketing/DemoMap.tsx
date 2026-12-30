@@ -3,7 +3,6 @@
 import { useRef, useEffect } from 'react';
 import * as Sentry from '@sentry/nextjs';
 import { Map, Marker, getVersion, setWorkerUrl } from 'maplibre-gl';
-import { OFFLINE_MAP_STYLE_PATH } from '@musaium/shared/map';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 const museums: [number, number][] = [
@@ -41,7 +40,7 @@ export default function DemoMap() {
     try {
       map = new Map({
         container: mapRef.current,
-        style: OFFLINE_MAP_STYLE_PATH,
+        style: 'https://tiles.openfreemap.org/styles/positron',
         center: [2.3376, 48.862],
         zoom: 12.5,
         scrollZoom: false,
@@ -50,7 +49,6 @@ export default function DemoMap() {
         dragRotate: false,
         keyboard: false,
         dragPan: true,
-        attributionControl: false,
       });
     } catch (err) {
       Sentry.captureException(
@@ -94,6 +92,7 @@ export default function DemoMap() {
           0%, 100% { transform: scale(1); opacity: 0.4; }
           50% { transform: scale(1.6); opacity: 0; }
         }
+        .maplibregl-map .maplibregl-ctrl-bottom-right { bottom: 88px; }
       `}</style>
       <div style={{ position: 'relative', width: '100%', height: '100%' }}>
         <div

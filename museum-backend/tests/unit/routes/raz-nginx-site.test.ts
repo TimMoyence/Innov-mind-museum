@@ -3,6 +3,10 @@ import { resolve } from 'node:path';
 
 const SITE = readFileSync(resolve(__dirname, '../../../deploy/nginx/site.conf.prod'), 'utf8');
 
+it('SIT-2 · la politique de sécurité de nginx laisse la carte du site joindre OpenFreeMap', () => {
+  expect(SITE).toMatch(/connect-src [^;]*https:\/\/tiles\.openfreemap\.org/);
+});
+
 describe('RAZ-M10-NGINX', () => {
   it('RAZ-M10-NGINX · aucun server_name ne sert museum.asilidesign.fr, domaine sans DNS qui bloquait le renouvellement du certificat asilidesign.fr', () => {
     expect(SITE).not.toMatch(/museum\.asilidesign\.fr/);

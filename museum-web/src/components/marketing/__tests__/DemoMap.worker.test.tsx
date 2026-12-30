@@ -39,7 +39,9 @@ describe('MAP-WORKER-URL', () => {
     render(<DemoMap />);
 
     expect(setWorkerUrl).toHaveBeenCalledWith('/maplibre/maplibre-gl-worker-9.9.9.mjs');
-    expect(mapConstructor).toHaveBeenCalledTimes(1);
+    expect(mapConstructor).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ style: 'https://tiles.openfreemap.org/styles/positron' }),
+    );
     expect(setWorkerUrl.mock.invocationCallOrder[0]).toBeLessThan(
       mapConstructor.mock.invocationCallOrder[0] ?? 0,
     );
