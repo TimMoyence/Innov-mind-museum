@@ -23,7 +23,6 @@ jest.mock('@/shared/i18n/I18nContext', () => ({
   }),
 }));
 
-import { router } from 'expo-router';
 import PreferencesScreen from '@/app/(stack)/preferences';
 
 describe('PreferencesScreen', () => {
@@ -83,11 +82,5 @@ describe('PreferencesScreen', () => {
       expect(mockSaveProfilePreferences).toHaveBeenCalledWith({ defaultMuseumMode: true });
       expect(mockSaveProfilePreferences).toHaveBeenCalledWith({ guideLevel: 'beginner' });
     });
-  });
-
-  it('leads to the privacy page', () => {
-    render(<PreferencesScreen />);
-    fireEvent.press(screen.getByLabelText('a11y.settings.privacy_link'));
-    expect(router.push).toHaveBeenCalledWith('/(stack)/privacy');
   });
 });

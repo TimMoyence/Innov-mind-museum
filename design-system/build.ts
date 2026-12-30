@@ -278,6 +278,7 @@ function buildReactNativeSemantic(): string {
 
   lines.push('export const semantic = {');
   for (const [category, tokens] of Object.entries(semantic)) {
+    if (typeof tokens === 'string') continue;
     lines.push(`  ${category}: {`);
     writeEntries(tokens as Record<string, unknown>, 2);
     lines.push('  },');

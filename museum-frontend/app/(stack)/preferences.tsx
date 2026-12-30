@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text } from 'react-native';
-import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 
@@ -108,14 +107,6 @@ export default function PreferencesScreen() {
       />
 
       <ContentPreferencesCard />
-      <LiquidButton
-        variant="secondary"
-        label={t('settings.privacy_short')}
-        accessibilityLabel={t('a11y.settings.privacy_link')}
-        onPress={() => {
-          router.push('/(stack)/privacy');
-        }}
-      />
     </LiquidScreen>
   );
 }
