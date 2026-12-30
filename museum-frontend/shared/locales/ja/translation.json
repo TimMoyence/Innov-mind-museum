@@ -96,11 +96,11 @@
     "sort_title": "並べ替え",
     "sort_option_recent": "新しい順",
     "sort_option_messages": "メッセージ数順",
-    "delete_confirm": "この会話を削除しますか？",
+    "delete_confirm": "ノートから削除しますか？",
     "edit": "編集",
     "select_all": "すべて選択",
     "delete_selected": "削除 ({{count}})",
-    "selected_count": "ノートから削除する会話：{{count}}件",
+    "selected_count": "ノートから削除する会話：{{count}}件。メッセージと写真は最後のやり取りから180日間保存されます。",
     "saved_mark": "保存済み",
     "delete_failed": "削除できませんでした。接続を確認して、もう一度お試しください。"
   },

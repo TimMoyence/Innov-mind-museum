@@ -96,11 +96,11 @@
     "sort_title": "ترتيب حسب",
     "sort_option_recent": "الأحدث",
     "sort_option_messages": "الأكثر رسائل",
-    "delete_confirm": "حذف هذه المحادثة؟",
+    "delete_confirm": "الحذف من دفترك؟",
     "edit": "تعديل",
     "select_all": "تحديد الكل",
     "delete_selected": "حذف ({{count}})",
-    "selected_count": "المحادثات التي ستُزال من دفترك: {{count}}",
+    "selected_count": "المحادثات التي ستُزال من دفترك: {{count}}. تبقى رسائلها وصورها محفوظة 180 يومًا بعد آخر تبادل.",
     "saved_mark": "محفوظة",
     "delete_failed": "تعذّر الحذف. تحقّق من اتصالك وحاول مرة أخرى."
   },

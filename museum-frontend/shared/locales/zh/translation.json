@@ -96,11 +96,11 @@
     "sort_title": "排序方式",
     "sort_option_recent": "最近",
     "sort_option_messages": "最多消息",
-    "delete_confirm": "删除此对话？",
+    "delete_confirm": "从手册中删除？",
     "edit": "编辑",
     "select_all": "全选",
     "delete_selected": "删除 ({{count}})",
-    "selected_count": "将从手册中移除的对话：{{count}}",
+    "selected_count": "将从手册中移除的对话：{{count}}。其消息和照片会在最后一次交流后保留180天。",
     "saved_mark": "已收藏",
     "delete_failed": "无法删除。请检查网络连接后重试。"
   },

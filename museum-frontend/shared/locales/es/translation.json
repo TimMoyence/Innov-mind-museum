@@ -96,11 +96,11 @@
     "sort_title": "Ordenar por",
     "sort_option_recent": "Más reciente",
     "sort_option_messages": "Más mensajes",
-    "delete_confirm": "Eliminar esta conversacion?",
+    "delete_confirm": "¿Eliminar del cuaderno?",
     "edit": "Editar",
     "select_all": "Seleccionar todo",
     "delete_selected": "Eliminar ({{count}})",
-    "selected_count": "Conversaciones retiradas de su cuaderno: {{count}}",
+    "selected_count": "Conversaciones retiradas de su cuaderno: {{count}}. Los mensajes y fotos correspondientes se conservan 180 días después del último intercambio.",
     "saved_mark": "Guardada",
     "delete_failed": "No se pudo eliminar. Compruebe su conexión e inténtelo de nuevo."
   },

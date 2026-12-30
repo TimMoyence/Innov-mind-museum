@@ -96,11 +96,11 @@
     "sort_title": "Ordina per",
     "sort_option_recent": "Più recente",
     "sort_option_messages": "Più messaggi",
-    "delete_confirm": "Eliminare questa conversazione?",
+    "delete_confirm": "Eliminare dal taccuino?",
     "edit": "Modifica",
     "select_all": "Seleziona tutto",
     "delete_selected": "Elimina ({{count}})",
-    "selected_count": "Conversazioni rimosse dal tuo taccuino: {{count}}",
+    "selected_count": "Conversazioni rimosse dal tuo taccuino: {{count}}. I messaggi e le foto restano conservati per 180 giorni dopo l'ultimo scambio.",
     "saved_mark": "Salvata",
     "delete_failed": "Eliminazione non riuscita. Controlla la connessione e riprova."
   },

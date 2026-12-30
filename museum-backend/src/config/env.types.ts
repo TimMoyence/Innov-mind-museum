@@ -146,7 +146,6 @@ export interface AppEnv {
     cacheTtlSeconds: number;
     negativeCacheTtlSeconds: number;
   };
-  chatPurgeRetentionDays: number;
   s3OrphanPurgeRetentionDays: number;
   knowledgeBase: {
     timeoutMs: number;

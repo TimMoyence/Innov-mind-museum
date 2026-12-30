@@ -96,11 +96,11 @@
     "sort_title": "Trier par",
     "sort_option_recent": "Plus récent",
     "sort_option_messages": "Plus de messages",
-    "delete_confirm": "Supprimer cette conversation ?",
+    "delete_confirm": "Supprimer du carnet ?",
     "edit": "Modifier",
     "select_all": "Tout sélectionner",
     "delete_selected": "Supprimer ({{count}})",
-    "selected_count": "Conversations retirées de votre carnet : {{count}}",
+    "selected_count": "Conversations retirées de votre carnet : {{count}}. Les messages et photos associés restent conservés 180 jours après le dernier échange.",
     "saved_mark": "Enregistrée",
     "delete_failed": "Suppression impossible. Vérifiez votre connexion et réessayez."
   },

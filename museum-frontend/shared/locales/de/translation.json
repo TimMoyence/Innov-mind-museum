@@ -96,11 +96,11 @@
     "sort_title": "Sortieren nach",
     "sort_option_recent": "Neueste",
     "sort_option_messages": "Meiste Nachrichten",
-    "delete_confirm": "Dieses Gesprach loschen?",
+    "delete_confirm": "Aus dem Notizbuch löschen?",
     "edit": "Bearbeiten",
     "select_all": "Alle auswahlen",
     "delete_selected": "Loschen ({{count}})",
-    "selected_count": "Aus Ihrem Notizbuch entfernte Unterhaltungen: {{count}}",
+    "selected_count": "Aus Ihrem Notizbuch entfernte Unterhaltungen: {{count}}. Die zugehörigen Nachrichten und Fotos bleiben nach dem letzten Austausch noch 180 Tage gespeichert.",
     "saved_mark": "Gespeichert",
     "delete_failed": "Löschen nicht möglich. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
   },

@@ -96,11 +96,11 @@
     "sort_title": "Sort by",
     "sort_option_recent": "Most recent",
     "sort_option_messages": "Most messages",
-    "delete_confirm": "Delete this conversation?",
+    "delete_confirm": "Delete from your notebook?",
     "edit": "Edit",
     "select_all": "Select All",
     "delete_selected": "Delete ({{count}})",
-    "selected_count": "Conversations removed from your notebook: {{count}}",
+    "selected_count": "Conversations removed from your notebook: {{count}}. The related messages and photos are kept for 180 days after the last exchange.",
     "saved_mark": "Saved",
     "delete_failed": "Could not delete. Check your connection and try again."
   },
