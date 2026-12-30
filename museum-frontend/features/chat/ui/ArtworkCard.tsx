@@ -75,11 +75,7 @@ export const ArtworkCard = ({
   }
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t('artworkCard.openDetail', { defaultValue: 'Open artwork detail' })}
-    >
+    <Pressable onPress={onPress} accessibilityRole="button">
       {content}
     </Pressable>
   );

@@ -40,25 +40,16 @@ export function BiometricSetupSheet({
       <View style={[styles.icon, { backgroundColor: theme.primaryTint }]}>
         <Ionicons name={isFace ? 'scan-outline' : 'finger-print'} size={32} color={theme.primary} />
       </View>
-      <SheetTitle>
-        {t('auth.biometric_setup.title', {
-          defaultValue: `Activer ${biometricLabel} ?`,
-          method: biometricLabel,
-        })}
-      </SheetTitle>
-      <SheetText>
-        {t('auth.biometric_setup.description', {
-          defaultValue: 'Connectez-vous plus rapidement la prochaine fois.',
-        })}
-      </SheetText>
+      <SheetTitle>{t('auth.biometric_setup.title', { method: biometricLabel })}</SheetTitle>
+      <SheetText>{t('auth.biometric_setup.description')}</SheetText>
       <LiquidButton
-        label={t('auth.biometric_setup.activate', { defaultValue: 'Activer' })}
+        label={t('auth.biometric_setup.activate')}
         onPress={activate}
         loading={isActivating}
         testID="biometric-setup-activate"
       />
       <LiquidButton
-        label={t('auth.biometric_setup.later', { defaultValue: 'Plus tard' })}
+        label={t('auth.biometric_setup.later')}
         onPress={onSkip}
         variant="secondary"
         testID="biometric-setup-skip"

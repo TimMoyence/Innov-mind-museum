@@ -25,7 +25,7 @@ export function WalkSuggestionChips({
     <HorizontalStrip
       contentContainerStyle={styles.row}
       accessibilityRole="list"
-      accessibilityLabel={t('chat.walk.suggestionsLabel', { defaultValue: 'Walk suggestions' })}
+      accessibilityLabel={t('chat.walk.suggestionsLabel')}
     >
       {suggestions.map((s) => (
         <Pressable
@@ -40,9 +40,7 @@ export function WalkSuggestionChips({
             disabled && styles.chipDisabled,
           ]}
           accessibilityRole="button"
-          accessibilityHint={t('chat.walk.suggestionHint', {
-            defaultValue: 'Sends this suggestion as your next prompt',
-          })}
+          accessibilityHint={t('chat.walk.suggestionHint')}
         >
           <Text style={[styles.chipText, { color: theme.primary }]}>{s}</Text>
         </Pressable>

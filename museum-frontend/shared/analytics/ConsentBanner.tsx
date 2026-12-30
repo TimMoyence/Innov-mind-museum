@@ -1,120 +1,64 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useAnalyticsConsent } from '@/shared/analytics/useAnalyticsConsent';
-
-const COLOR_BACKDROP = 'rgba(15, 23, 42, 0.96)';
-const COLOR_SHADOW = '#000000';
-const COLOR_TITLE = '#F8FAFC';
-const COLOR_DESCRIPTION = '#CBD5E1';
-const COLOR_DECLINE_BG = 'rgba(148, 163, 184, 0.22)';
-const COLOR_DECLINE_LABEL = '#E2E8F0';
-const COLOR_ACCEPT_BG = '#1D4ED8';
-const COLOR_ACCEPT_LABEL = '#FFFFFF';
+import { forceOpaque } from '@/shared/ui/colorUtils';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { SheetText, SheetTitle } from '@/shared/ui/Sheet';
+import { useTheme } from '@/shared/ui/ThemeContext';
+import { semantic, space } from '@/shared/ui/tokens';
 
 export function ConsentBanner(): React.ReactElement | null {
   const { t } = useTranslation();
+  const { theme } = useTheme();
   const { status, grant, decline } = useAnalyticsConsent();
 
   if (status !== 'unset') return null;
 
   return (
     <View
-      style={styles.container}
+      style={[
+        styles.banner,
+        { backgroundColor: forceOpaque(theme.cardBackground), borderColor: theme.cardBorder },
+      ]}
       accessibilityRole="alert"
       accessibilityLabel={t('paywall.analyticsConsent.title')}
       testID="analytics-consent-banner"
     >
-      <Text style={styles.title}>{t('paywall.analyticsConsent.title')}</Text>
-      <Text style={styles.description}>{t('paywall.analyticsConsent.description')}</Text>
+      <SheetTitle>{t('paywall.analyticsConsent.title')}</SheetTitle>
+      <SheetText>{t('paywall.analyticsConsent.description')}</SheetText>
       <View style={styles.actions}>
-        <Pressable
+        <LiquidButton
+          variant="secondary"
+          label={t('paywall.analyticsConsent.optOut')}
           onPress={decline}
-          accessibilityRole="button"
-          accessibilityLabel={t('paywall.analyticsConsent.optOut')}
-          style={({ pressed }) => [
-            styles.button,
-            styles.declineButton,
-            pressed ? styles.buttonPressed : null,
-          ]}
           testID="analytics-consent-decline"
-        >
-          <Text style={styles.declineLabel}>{t('paywall.analyticsConsent.optOut')}</Text>
-        </Pressable>
-        <Pressable
+        />
+        <LiquidButton
+          label={t('paywall.analyticsConsent.optIn')}
           onPress={grant}
-          accessibilityRole="button"
-          accessibilityLabel={t('paywall.analyticsConsent.optIn')}
-          style={({ pressed }) => [
-            styles.button,
-            styles.acceptButton,
-            pressed ? styles.buttonPressed : null,
-          ]}
           testID="analytics-consent-accept"
-        >
-          <Text style={styles.acceptLabel}>{t('paywall.analyticsConsent.optIn')}</Text>
-        </Pressable>
+        />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  banner: {
     position: 'absolute',
-    bottom: 24,
-    start: 16,
-    end: 16,
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: COLOR_BACKDROP,
-    shadowColor: COLOR_SHADOW,
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLOR_TITLE,
-    marginBottom: 6,
-  },
-  description: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: COLOR_DESCRIPTION,
-    marginBottom: 12,
+    bottom: space['6'],
+    start: semantic.screen.padding,
+    end: semantic.screen.padding,
+    gap: space['2'],
+    padding: semantic.card.padding,
+    borderRadius: semantic.card.radius,
+    borderWidth: semantic.input.borderWidth,
   },
   actions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
-  },
-  button: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    marginStart: 8,
-    minWidth: 88,
-    alignItems: 'center',
-  },
-  buttonPressed: {
-    opacity: 0.7,
-  },
-  declineButton: {
-    backgroundColor: COLOR_DECLINE_BG,
-  },
-  declineLabel: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: COLOR_DECLINE_LABEL,
-  },
-  acceptButton: {
-    backgroundColor: COLOR_ACCEPT_BG,
-  },
-  acceptLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLOR_ACCEPT_LABEL,
+    gap: space['2'],
   },
 });
