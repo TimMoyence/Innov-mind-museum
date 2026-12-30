@@ -93,7 +93,8 @@ export default async function ArtworkPage({ params }: ArtworkPageProps) {
           height={size[1]}
           sizes="(min-width: 1024px) 55vw, 92vw"
           priority
-          className="mx-auto h-auto max-h-[80svh] w-auto max-w-full"
+          className="mx-auto h-auto w-full"
+          style={{ maxWidth: `${String((80 * size[0]) / size[1])}svh` }}
         />
         <figcaption className="mt-4">
           <Credit artwork={artwork} locale={locale} />

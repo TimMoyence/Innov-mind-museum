@@ -10,31 +10,35 @@
         "http://localhost:3001/fr/musees/louvre",
         "http://localhost:3001/fr/b2b"
       ],
-      "numberOfRuns": 1
+      "numberOfRuns": 3
     },
     "assert": {
       "assertions": {
         "categories:performance": [
           "error",
           {
+            "aggregationMethod": "median",
             "minScore": 0.9
           }
         ],
         "categories:accessibility": [
           "error",
           {
+            "aggregationMethod": "pessimistic",
             "minScore": 1
           }
         ],
         "categories:seo": [
           "error",
           {
+            "aggregationMethod": "pessimistic",
             "minScore": 1
           }
         ],
         "categories:best-practices": [
           "warn",
           {
+            "aggregationMethod": "pessimistic",
             "minScore": 0.9
           }
         ]
