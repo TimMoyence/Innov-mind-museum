@@ -37,10 +37,10 @@ export const commandsOf = (flow) =>
 export const entryOf = (flow) =>
   commandsOf(flow).find((command) => !command.setLocation)?.runFlow?.file;
 
-const evaluate = (condition, env) =>
-  typeof condition === 'string'
-    ? runInNewContext(/^\$\{(.*)\}$/.exec(condition)[1], { ...env })
-    : condition;
+const evaluate = (value, env) => {
+  const expression = typeof value === 'string' && /^\$\{(.*)\}$/.exec(value);
+  return expression ? runInNewContext(expression[1], { ...env }) : value;
+};
 
 const targetOf = (selector) =>
   typeof selector === 'string' ? selector : (selector.id ?? selector.text);
@@ -50,26 +50,26 @@ const shows = (screen, selector) => {
   return screen.some((element) => pattern.test(element));
 };
 
-export const playFlow = (flow, { env = {}, device }) => {
+export const playFlow = (flow, { env: givenEnv = {}, device }) => {
   const played = [];
 
-  const play = (commands, directory) => {
+  const play = (commands, directory, env) => {
     for (const command of commands) {
       const [name, options] =
         typeof command === 'string' ? [command, {}] : Object.entries(command)[0];
 
       if (name === 'runFlow') {
-        const { when = {}, file, commands: inline } = options;
+        const { when = {}, file, commands: inline, env: added = {} } = options;
         if (when.platform && when.platform !== device.platform) continue;
         if ('true' in when && !evaluate(when.true, env)) continue;
         if (when.visible && !shows(device.screen(), when.visible)) continue;
         if (!file) {
-          play(inline, directory);
+          play(inline, directory, env);
           continue;
         }
         const path = posix.join(directory, file);
         played.push({ name, target: path });
-        play(commandsOf(path), posix.dirname(path));
+        play(commandsOf(path), posix.dirname(path), { ...env, ...added });
         continue;
       }
 
@@ -79,11 +79,11 @@ export const playFlow = (flow, { env = {}, device }) => {
         if (options.optional || selector.optional) continue;
         throw new Error(`${flow}: ${name} ${targetOf(selector)} absent de l'écran`);
       }
-      played.push({ name, target: needsElement ? targetOf(selector) : options });
+      played.push({ name, target: needsElement ? targetOf(selector) : evaluate(options, env) });
       device.apply(name, needsElement ? targetOf(selector) : options);
     }
   };
 
-  play(commandsOf(flow), posix.dirname(flow));
+  play(commandsOf(flow), posix.dirname(flow), givenEnv);
   return played;
 };

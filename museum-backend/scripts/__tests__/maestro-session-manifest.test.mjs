@@ -9,7 +9,6 @@ const ALWAYS_ISOLATED = [
   'modal-paywall-quota-upsell.yaml',
   'net-auth-geo-edge.yaml',
   'chat-flow.yaml',
-  'chat-cartel-deeplink.yaml',
   'chat-history-pagination.yaml',
   'museum-chat-flow.yaml',
   'consent-location-grant.yaml',

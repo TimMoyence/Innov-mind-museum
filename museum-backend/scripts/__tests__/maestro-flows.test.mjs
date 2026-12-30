@@ -4,7 +4,7 @@ import { scrollTimeoutTo } from './helpers/maestro-flows.mjs';
 describe('scrollTimeoutTo', () => {
   it('reads the timeout of the scroll that reaches the target', () => {
     expect(scrollTimeoutTo('consent-location-grant.yaml', 'consent-switch-location_to_llm')).toBe(
-      20000,
+      60000,
     );
   });
 

@@ -1,7 +1,9 @@
 appId: com.musaium.mobile.preview
 ---
 - runFlow:
-    file: helpers/signed-in.yaml
+    file: helpers/first-launch.yaml
+- runFlow:
+    file: helpers/sign-in.yaml
 - tapOn:
     id: 'home-settings-button'
 - extendedWaitUntil:
