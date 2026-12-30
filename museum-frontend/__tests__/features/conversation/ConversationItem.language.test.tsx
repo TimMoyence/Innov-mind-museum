@@ -27,8 +27,8 @@ const renderCard = (overrides: Partial<Session>) => {
     <ConversationItem
       item={card}
       editMode={false}
-      selectedIds={new Set()}
-      savedSessionIds={[]}
+      isSelected={false}
+      isSaved={false}
       toggleSelection={jest.fn()}
       toggleSavedSession={jest.fn()}
       confirmDeleteSingle={jest.fn()}
@@ -49,10 +49,10 @@ describe('Écran Conversations — la carte parle la langue de l’appli', () =>
     expect(screen.queryByText(/Guided mode|Standard mode|fr-FR/)).toBeNull();
   });
 
-  it('AUDIT-2026-11-09 · une conversation vide se titre « Pas encore de message »', () => {
+  it('AUDIT-2026-11-09 · une conversation sans titre se titre « Visite sans titre »', () => {
     renderCard({ title: null, preview: undefined, museumName: null });
 
-    expect(screen.getByText('Pas encore de message')).toBeTruthy();
+    expect(screen.getByText('Visite sans titre')).toBeTruthy();
     expect(screen.queryByText('No messages yet')).toBeNull();
   });
 

@@ -43,9 +43,8 @@
     "cameraMessage": "L'accès à la caméra est requis. Veuillez l'activer dans les Réglages."
   },
   "tabs": {
-    "dashboard": "Tableau de bord",
     "museums": "Musées",
-    "home": "Accueil"
+    "home": "Musaium"
   },
   "auth": {
     "welcome_back": "Bon retour",
@@ -86,36 +85,25 @@
     }
   },
   "conversations": {
-    "title": "Tableau de bord",
-    "subtitle": "Vos sessions de musée récentes. Tirez pour actualiser.",
     "filter": "Filtrer",
     "saved": "Enregistrées",
-    "start_new": "Nouvelle conversation",
     "sorted_by_recency": "Triées par date",
     "sorted_by_messages": "Triées par nombre de messages",
     "showing_saved_only": "Sessions enregistrées uniquement",
     "showing_all": "Toutes les sessions",
     "session_unsaved": "Session retirée des favoris",
     "session_saved": "Session enregistrée",
-    "empty_title": "Aucune conversation",
-    "untitled": "Pas encore de message",
     "empty_saved": "Aucune session enregistrée. Appuyez longuement sur une session pour l'enregistrer.",
-    "empty_body": "Démarrez une conversation depuis l'Accueil pour créer votre première session.",
     "message_count": "Messages : {{count}}",
-    "saved_hint": "Enregistrée • maintenez pour retirer",
-    "unsaved_hint": "Maintenez pour enregistrer",
-    "saved_filter_on": "Favoris uniquement",
-    "saved_filter_off": "Tous les résultats",
-    "sort_label": "Tri : {{sortMode}}",
     "sort_title": "Trier par",
     "sort_option_recent": "Plus récent",
     "sort_option_messages": "Plus de messages",
-    "swipe_delete": "Glisser pour supprimer",
     "delete_confirm": "Supprimer cette conversation ?",
     "edit": "Modifier",
     "select_all": "Tout sélectionner",
     "delete_selected": "Supprimer ({{count}})",
-    "selected_count": "{{count}} conversation(s) seront supprimées."
+    "selected_count": "{{count}} conversation(s) seront supprimées.",
+    "saved_mark": "Enregistrée"
   },
   "settings": {
     "title": "Paramètres",
@@ -713,8 +701,6 @@
     },
     "conversations": {
       "search_input": "Rechercher des conversations",
-      "start_new": "Commencer une nouvelle conversation",
-      "card_hint": "Ouvre cette conversation",
       "long_press_hint": "Appui long pour enregistrer"
     },
     "chat": {
@@ -828,11 +814,6 @@
       "scan_success": "Code cartel capturé",
       "viewfinder_hint": "Viseur caméra, pointez vers le QR",
       "cancel_hint": "Ferme le scanner sans envoyer"
-    },
-    "carnet": {
-      "session_card": "{{title}}, {{museum}}, {{date}}, ouvrir la visite",
-      "session_card_no_date": "{{title}}, {{museum}}, ouvrir la visite",
-      "continue_hint": "Ouvre cette visite passée en lecture"
     },
     "chatMenu": {
       "opened": "Menu de la conversation ouvert"
@@ -969,21 +950,14 @@
     },
     "conversations": {
       "title": "Aucune conversation",
-      "description": "Tes conversations passées apparaîtront ici.",
       "actionLabel": "Démarrer une conversation"
     }
   },
   "carnet": {
-    "title": "Mon carnet de visite",
+    "title": "Carnet",
     "untitledSession": "Visite sans titre",
-    "unknownMuseum": "Musée inconnu",
-    "continueButton": "Continuer cette conversation",
-    "sectionArtworks": "Œuvres scannées",
-    "sectionTranscript": "Conversation",
-    "noArtworks": "Aucune œuvre scannée pendant cette visite.",
     "minutesShort": "{{count}} min",
     "minutesShort_zero": "< 1 min",
-    "messagesCount": "{{count}} messages",
     "empty": {
       "title": "Aucune visite",
       "description": "Démarre une conversation et ta visite apparaîtra ici."

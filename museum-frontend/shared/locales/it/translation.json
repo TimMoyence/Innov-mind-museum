@@ -43,9 +43,8 @@
     "cameraMessage": "L'accesso alla fotocamera è necessario. Abilitalo nelle Impostazioni."
   },
   "tabs": {
-    "dashboard": "Bacheca",
     "museums": "Musei",
-    "home": "Home"
+    "home": "Musaium"
   },
   "auth": {
     "welcome_back": "Bentornato",
@@ -86,36 +85,25 @@
     }
   },
   "conversations": {
-    "title": "Bacheca",
-    "subtitle": "Le tue sessioni museali recenti. Scorri verso il basso per aggiornare.",
     "filter": "Filtra",
     "saved": "Salvate",
-    "start_new": "Nuova conversazione",
     "sorted_by_recency": "Ordinate per data",
     "sorted_by_messages": "Ordinate per numero di messaggi",
     "showing_saved_only": "Solo sessioni salvate",
     "showing_all": "Tutte le sessioni",
     "session_unsaved": "Sessione rimossa dai salvati",
     "session_saved": "Sessione salvata",
-    "empty_title": "Nessuna conversazione",
-    "untitled": "Ancora nessun messaggio",
     "empty_saved": "Nessuna sessione salvata. Tieni premuto su una sessione per salvarla.",
-    "empty_body": "Inizia una nuova conversazione dalla Home per creare la tua prima sessione.",
     "message_count": "Messaggi: {{count}}",
-    "saved_hint": "Salvata • tieni premuto per rimuovere",
-    "unsaved_hint": "Tieni premuto per salvare",
-    "saved_filter_on": "Solo salvate",
-    "saved_filter_off": "Tutte le conversazioni",
-    "sort_label": "Ordina: {{sortMode}}",
     "sort_title": "Ordina per",
     "sort_option_recent": "Più recente",
     "sort_option_messages": "Più messaggi",
-    "swipe_delete": "Scorri per eliminare",
     "delete_confirm": "Eliminare questa conversazione?",
     "edit": "Modifica",
     "select_all": "Seleziona tutto",
     "delete_selected": "Elimina ({{count}})",
-    "selected_count": "{{count}} conversazione/i verranno eliminate."
+    "selected_count": "{{count}} conversazione/i verranno eliminate.",
+    "saved_mark": "Salvata"
   },
   "settings": {
     "title": "Impostazioni",
@@ -713,8 +701,6 @@
     },
     "conversations": {
       "search_input": "Cerca conversazioni",
-      "start_new": "Inizia una nuova conversazione",
-      "card_hint": "Apre questa conversazione",
       "long_press_hint": "Premi a lungo per salvare"
     },
     "chat": {
@@ -825,11 +811,6 @@
       "scan_success": "Codice cartello acquisito",
       "viewfinder_hint": "Mirino fotocamera, punta sul codice QR",
       "cancel_hint": "Chiude lo scanner senza inviare"
-    },
-    "carnet": {
-      "session_card": "{{title}}, {{museum}}, {{date}}, apri visita",
-      "session_card_no_date": "{{title}}, {{museum}}, apri visita",
-      "continue_hint": "Apre questa visita passata in sola lettura"
     },
     "bottomSheet": {
       "dismiss": "Chiudi foglio"
@@ -968,21 +949,14 @@
     },
     "conversations": {
       "title": "Nessuna conversazione",
-      "description": "Le conversazioni passate appariranno qui.",
       "actionLabel": "Inizia una conversazione"
     }
   },
   "carnet": {
-    "title": "Il mio diario di visita",
+    "title": "Taccuino",
     "untitledSession": "Visita senza titolo",
-    "unknownMuseum": "Museo sconosciuto",
-    "continueButton": "Continua questa conversazione",
-    "sectionArtworks": "Opere discusse",
-    "sectionTranscript": "Trascrizione",
-    "noArtworks": "Nessuna opera scansionata in questa visita.",
     "minutesShort": "{{count}} min",
     "minutesShort_zero": "< 1 min",
-    "messagesCount": "{{count}} messaggi",
     "empty": {
       "title": "Ancora nessuna visita",
       "description": "Inizia una conversazione e la tua visita apparirà qui."

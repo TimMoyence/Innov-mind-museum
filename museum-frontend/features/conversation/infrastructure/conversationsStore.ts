@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
 import type { DashboardSessionCard } from '@/features/chat';
+import { onAccountChange } from '@/features/settings/infrastructure/accountPreference';
 import { storage } from '@/shared/infrastructure/storage';
 
 type SortMode = 'recent' | 'messages';
@@ -14,8 +15,6 @@ interface ConversationsState {
   sortMode: SortMode;
 
   setItems: (items: DashboardSessionCard[]) => void;
-  appendItems: (items: DashboardSessionCard[]) => void;
-  clearItems: () => void;
   removeItems: (sessionIds: string[]) => void;
   toggleSaved: (sessionId: string) => boolean;
   setSortMode: (mode: SortMode) => void;
@@ -30,10 +29,6 @@ export const useConversationsStore = create<ConversationsState>()(
       sortMode: 'recent' as SortMode,
 
       setItems: (items) => set({ items }),
-
-      appendItems: (newItems) => set((state) => ({ items: [...state.items, ...newItems] })),
-
-      clearItems: () => set({ items: [] }),
 
       removeItems: (sessionIds) =>
         set((state) => ({
@@ -78,3 +73,7 @@ export const useConversationsStore = create<ConversationsState>()(
     },
   ),
 );
+
+onAccountChange(() => {
+  useConversationsStore.setState({ items: [] });
+});

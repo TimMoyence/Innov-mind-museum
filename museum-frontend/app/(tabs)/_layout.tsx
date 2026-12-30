@@ -4,11 +4,17 @@ import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { TAB_BAR_FLOATING_GAP } from '@/shared/ui/tabBar';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic } from '@/shared/ui/tokens';
 
-export const TAB_BAR_VISUAL_HEIGHT = 64;
-export const TAB_BAR_FLOATING_GAP = 12;
+const TAB_BAR_VISUAL_HEIGHT = 64;
+
+const TABS = [
+  { name: 'home', title: 'tabs.home', icon: 'chatbubble-ellipses-outline' },
+  { name: 'museums', title: 'tabs.museums', icon: 'business-outline' },
+  { name: 'conversations', title: 'carnet.title', icon: 'book-outline' },
+] as const;
 
 export default function TabLayout() {
   const { theme } = useTheme();
@@ -41,33 +47,16 @@ export default function TabLayout() {
           href: null,
         }}
       />
-      <Tabs.Screen
-        name="conversations"
-        options={{
-          title: t('tabs.dashboard'),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="grid-outline" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="museums"
-        options={{
-          title: t('tabs.museums'),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="business-outline" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="home"
-        options={{
-          title: t('tabs.home'),
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" size={size} color={color} />
-          ),
-        }}
-      />
+      {TABS.map(({ name, title, icon }) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{
+            title: t(title),
+            tabBarIcon: ({ color, size }) => <Ionicons name={icon} size={size} color={color} />,
+          }}
+        />
+      ))}
     </Tabs>
   );
 }

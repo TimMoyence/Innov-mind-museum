@@ -2,11 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { TAB_BAR_FLOATING_GAP } from '@/app/(tabs)/_layout';
 import { useStartConversation } from '@/features/chat/application/useStartConversation';
 import { useGeofencePreCache } from '@/features/museum/application/useGeofencePreCache';
 import { useLocation } from '@/features/museum/application/useLocation';
@@ -21,6 +19,7 @@ import { ErrorState } from '@/shared/ui/ErrorState';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { useTheme } from '@/shared/ui/ThemeContext';
+import { useTabBarSpace } from '@/shared/ui/tabBar';
 import { semantic, fontSize } from '@/shared/ui/tokens';
 
 type ViewMode = 'list' | 'map';
@@ -28,8 +27,7 @@ type ViewMode = 'list' | 'map';
 export default function MuseumsScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
-  const bottomPad = tabBarHeight + TAB_BAR_FLOATING_GAP + insets.bottom;
+  const bottomPad = useTabBarSpace();
   const { theme } = useTheme();
 
   const { latitude, longitude, status } = useLocation();

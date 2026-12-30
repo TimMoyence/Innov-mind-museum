@@ -16,7 +16,7 @@ export function AuthHeader({ isLogin }: AuthHeaderProps) {
 
   return (
     <View style={styles.header}>
-      <BrandMark variant="auth-compact" />
+      <BrandMark />
       <View style={styles.headerText}>
         <Text style={[styles.title, { color: theme.textPrimary }]}>
           {isLogin ? t('auth.welcome_back') : t('auth.create_account')}

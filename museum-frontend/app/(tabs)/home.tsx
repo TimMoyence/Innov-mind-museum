@@ -1,11 +1,9 @@
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 
-import { TAB_BAR_FLOATING_GAP } from '@/app/(tabs)/_layout';
 import {
   bringUnsentQuestionHome,
   changeHomeDraft,
@@ -20,12 +18,13 @@ import { ErrorState } from '@/shared/ui/ErrorState';
 import { useKeyboardVisible } from '@/shared/ui/hooks/useKeyboardVisible';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { RoundButton } from '@/shared/ui/RoundButton';
+import { useTabBarSpace } from '@/shared/ui/tabBar';
 import { semantic } from '@/shared/ui/tokens';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const tabBarSpace = useBottomTabBarHeight() + TAB_BAR_FLOATING_GAP + insets.bottom;
+  const tabBarSpace = useTabBarSpace();
   const isKeyboardOpen = useKeyboardVisible();
   const location = useLocation();
   const draft = useHomeDraft();

@@ -43,9 +43,8 @@
     "cameraMessage": "Camera permission is required. Please enable it in Settings."
   },
   "tabs": {
-    "dashboard": "Dashboard",
     "museums": "Museums",
-    "home": "Home"
+    "home": "Musaium"
   },
   "auth": {
     "welcome_back": "Welcome back",
@@ -86,36 +85,25 @@
     }
   },
   "conversations": {
-    "title": "Dashboard",
-    "subtitle": "Your recent museum sessions. Pull down to refresh.",
     "filter": "Filter",
     "saved": "Saved",
-    "start_new": "Start New Conversation",
     "sorted_by_recency": "Sorted by recency",
     "sorted_by_messages": "Sorted by message count",
     "showing_saved_only": "Showing saved sessions only",
     "showing_all": "Showing all sessions",
     "session_unsaved": "Session removed from saved",
     "session_saved": "Session saved",
-    "empty_title": "No conversations yet",
-    "untitled": "No messages yet",
     "empty_saved": "No saved sessions yet. Long-press a session to save it.",
-    "empty_body": "Start a new conversation from Home to create your first session.",
     "message_count": "Messages: {{count}}",
-    "saved_hint": "Saved • hold to unsave",
-    "unsaved_hint": "Hold to save",
-    "saved_filter_on": "Saved only",
-    "saved_filter_off": "All conversations",
-    "sort_label": "Sort: {{sortMode}}",
     "sort_title": "Sort by",
     "sort_option_recent": "Most recent",
     "sort_option_messages": "Most messages",
-    "swipe_delete": "Swipe to delete",
     "delete_confirm": "Delete this conversation?",
     "edit": "Edit",
     "select_all": "Select All",
     "delete_selected": "Delete ({{count}})",
-    "selected_count": "{{count}} conversation(s) will be deleted."
+    "selected_count": "{{count}} conversation(s) will be deleted.",
+    "saved_mark": "Saved"
   },
   "settings": {
     "title": "Settings",
@@ -713,8 +701,6 @@
     },
     "conversations": {
       "search_input": "Search conversations",
-      "start_new": "Start a new conversation",
-      "card_hint": "Opens this conversation",
       "long_press_hint": "Long press to save"
     },
     "chat": {
@@ -828,11 +814,6 @@
       "scan_success": "Cartel code captured",
       "viewfinder_hint": "Camera viewfinder, point at the QR code",
       "cancel_hint": "Closes the scanner without sending"
-    },
-    "carnet": {
-      "session_card": "{{title}}, {{museum}}, {{date}}, open visit",
-      "session_card_no_date": "{{title}}, {{museum}}, open visit",
-      "continue_hint": "Opens this past visit for reading"
     },
     "chatMenu": {
       "opened": "Conversation menu opened"
@@ -968,21 +949,14 @@
     },
     "conversations": {
       "title": "No conversations yet",
-      "description": "Your past chats will appear here.",
       "actionLabel": "Start a conversation"
     }
   },
   "carnet": {
-    "title": "My visit notebook",
+    "title": "Notebook",
     "untitledSession": "Untitled visit",
-    "unknownMuseum": "Unknown museum",
-    "continueButton": "Continue this conversation",
-    "sectionArtworks": "Artworks discussed",
-    "sectionTranscript": "Transcript",
-    "noArtworks": "No artworks scanned during this visit.",
     "minutesShort": "{{count}} min",
     "minutesShort_zero": "< 1 min",
-    "messagesCount": "{{count}} messages",
     "empty": {
       "title": "No visits yet",
       "description": "Start a conversation and your visit will appear here."

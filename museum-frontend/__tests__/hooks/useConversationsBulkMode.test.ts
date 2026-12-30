@@ -14,14 +14,7 @@ const card1 = makeDashboardSessionCard({ id: 'card-1' });
 const card2 = makeDashboardSessionCard({ id: 'card-2' });
 const card3 = makeDashboardSessionCard({ id: 'card-3' });
 
-const makeVisibleItemsDeps = (items: DashboardSessionCard[] = [card1, card2, card3]) => ({
-  items,
-  isSavedOnly: false,
-  savedSessionIds: [] as string[],
-  sortMode: 'recent',
-  searchQuery: '',
-  getVisibleItems: () => items,
-});
+const visible = (items: DashboardSessionCard[] = [card1, card2, card3]) => items;
 
 describe('useConversationsBulkMode', () => {
   beforeEach(() => {
@@ -29,14 +22,14 @@ describe('useConversationsBulkMode', () => {
   });
 
   it('initialises with edit mode off and empty selection', () => {
-    const { result } = renderHook(() => useConversationsBulkMode(makeVisibleItemsDeps()));
+    const { result } = renderHook(() => useConversationsBulkMode(visible()));
 
     expect(result.current.editMode).toBe(false);
     expect(result.current.selectedIds.size).toBe(0);
   });
 
   it('toggleEditMode enters bulk edit mode', () => {
-    const { result } = renderHook(() => useConversationsBulkMode(makeVisibleItemsDeps()));
+    const { result } = renderHook(() => useConversationsBulkMode(visible()));
 
     act(() => {
       result.current.toggleEditMode();
@@ -46,7 +39,7 @@ describe('useConversationsBulkMode', () => {
   });
 
   it('toggleEditMode exits bulk mode and clears selection', () => {
-    const { result } = renderHook(() => useConversationsBulkMode(makeVisibleItemsDeps()));
+    const { result } = renderHook(() => useConversationsBulkMode(visible()));
 
     act(() => {
       result.current.toggleEditMode();
@@ -67,7 +60,7 @@ describe('useConversationsBulkMode', () => {
   });
 
   it('toggleSelection adds an item to selection', () => {
-    const { result } = renderHook(() => useConversationsBulkMode(makeVisibleItemsDeps()));
+    const { result } = renderHook(() => useConversationsBulkMode(visible()));
 
     act(() => {
       result.current.toggleSelection('card-1');
@@ -78,7 +71,7 @@ describe('useConversationsBulkMode', () => {
   });
 
   it('toggleSelection removes an already-selected item', () => {
-    const { result } = renderHook(() => useConversationsBulkMode(makeVisibleItemsDeps()));
+    const { result } = renderHook(() => useConversationsBulkMode(visible()));
 
     act(() => {
       result.current.toggleSelection('card-1');
@@ -96,7 +89,7 @@ describe('useConversationsBulkMode', () => {
 
   it('toggleSelection triggers haptic feedback', () => {
     const Haptics = require('expo-haptics') as { selectionAsync: jest.Mock };
-    const { result } = renderHook(() => useConversationsBulkMode(makeVisibleItemsDeps()));
+    const { result } = renderHook(() => useConversationsBulkMode(visible()));
 
     act(() => {
       result.current.toggleSelection('card-1');
@@ -106,7 +99,7 @@ describe('useConversationsBulkMode', () => {
   });
 
   it('selectAll selects all visible items', () => {
-    const { result } = renderHook(() => useConversationsBulkMode(makeVisibleItemsDeps()));
+    const { result } = renderHook(() => useConversationsBulkMode(visible()));
 
     act(() => {
       result.current.selectAll();
@@ -120,7 +113,7 @@ describe('useConversationsBulkMode', () => {
 
   it('selectAll triggers haptic feedback', () => {
     const Haptics = require('expo-haptics') as { selectionAsync: jest.Mock };
-    const { result } = renderHook(() => useConversationsBulkMode(makeVisibleItemsDeps()));
+    const { result } = renderHook(() => useConversationsBulkMode(visible()));
 
     act(() => {
       result.current.selectAll();
@@ -130,7 +123,7 @@ describe('useConversationsBulkMode', () => {
   });
 
   it('resetSelection clears selection and exits edit mode', () => {
-    const { result } = renderHook(() => useConversationsBulkMode(makeVisibleItemsDeps()));
+    const { result } = renderHook(() => useConversationsBulkMode(visible()));
 
     act(() => {
       result.current.toggleEditMode();
@@ -153,7 +146,7 @@ describe('useConversationsBulkMode', () => {
   });
 
   it('multiple selections accumulate correctly', () => {
-    const { result } = renderHook(() => useConversationsBulkMode(makeVisibleItemsDeps()));
+    const { result } = renderHook(() => useConversationsBulkMode(visible()));
 
     act(() => {
       result.current.toggleSelection('card-1');
@@ -170,7 +163,7 @@ describe('useConversationsBulkMode', () => {
   });
 
   it('selectAll with empty items produces empty selection', () => {
-    const deps = makeVisibleItemsDeps([]);
+    const deps = visible([]);
     const { result } = renderHook(() => useConversationsBulkMode(deps));
 
     act(() => {

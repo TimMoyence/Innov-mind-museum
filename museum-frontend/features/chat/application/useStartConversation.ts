@@ -6,10 +6,12 @@ import i18n from 'i18next';
 
 import { keepInHomeDraft, openWithQuestion } from '@/features/chat/application/openingQuestion';
 import { chatApi } from '@/features/chat/infrastructure/chatApi';
+import { useConversationsStore } from '@/features/conversation/infrastructure/conversationsStore';
 import { watchSession } from '@/features/settings/infrastructure/accountPreference';
 import { useRuntimeSettingsStore } from '@/features/settings/infrastructure/runtimeSettingsStore';
 import { getErrorMessage } from '@/shared/lib/errors';
 import type { CreateSessionRequestDTO } from '../domain/contracts';
+import { mapSessionsToDashboardCards } from '../domain/dashboard-session';
 import type { ChatTool } from './useChatSessionIntents';
 
 type StartConversationOptions = Pick<
@@ -61,6 +63,9 @@ export const useStartConversation = (): UseStartConversationReturn => {
         });
         if (isAbandoned()) return;
         const { id } = created.session;
+        const { items, setItems } = useConversationsStore.getState();
+        const card = { ...created.session, updatedAt: new Date().toISOString(), messageCount: 0 };
+        setItems([...mapSessionsToDashboardCards([card], i18n.language), ...items]);
         if (question) openWithQuestion(id, question);
         router[replace ? 'replace' : 'push'](`/(stack)/chat/${id}${tool ? `?intent=${tool}` : ''}`);
       } catch (createError) {

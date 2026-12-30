@@ -1,51 +1,39 @@
-import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { EmptyState } from '@/shared/ui/EmptyState';
-
-import { TAB_BAR_FLOATING_GAP } from '@/app/(tabs)/_layout';
-import type { DashboardSessionCard } from '@/features/chat/domain/dashboard-session';
-import { useStartConversation } from '@/features/chat/application/useStartConversation';
-import { useConversationsData } from '@/features/conversation/application/useConversationsData';
+import { HOME_ROUTE } from '@/features/auth/routes';
+import { useOfflineQueue } from '@/features/chat/application/useOfflineQueue';
 import { useConversationsActions } from '@/features/conversation/application/useConversationsActions';
 import { useConversationsBulkMode } from '@/features/conversation/application/useConversationsBulkMode';
-import { ConversationsHeader } from '@/features/conversation/ui/ConversationsHeader';
-import { ConversationsBulkBar } from '@/features/conversation/ui/ConversationsBulkBar';
-import { ConversationItem } from '@/features/conversation/ui/ConversationItem';
-import { ConversationSearchBar } from '@/features/conversation/ui/ConversationSearchBar';
+import { useConversationsData } from '@/features/conversation/application/useConversationsData';
 import { useConversationsStore } from '@/features/conversation/infrastructure/conversationsStore';
-import { BrandMark } from '@/shared/ui/BrandMark';
+import { ConversationItem } from '@/features/conversation/ui/ConversationItem';
+import { ConversationsBulkBar } from '@/features/conversation/ui/ConversationsBulkBar';
+import { ConversationSearchBar } from '@/features/conversation/ui/ConversationSearchBar';
+import { ConversationsHeader } from '@/features/conversation/ui/ConversationsHeader';
+import { EmptyState, type EmptyStateProps } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
-import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { useTheme } from '@/shared/ui/ThemeContext';
 import { SkeletonConversationCard } from '@/shared/ui/SkeletonConversationCard';
-import { semantic, fontSize } from '@/shared/ui/tokens';
+import { useTabBarSpace } from '@/shared/ui/tabBar';
+import { useTheme } from '@/shared/ui/ThemeContext';
+import { fontSize, semantic } from '@/shared/ui/tokens';
 
-type ListRow =
-  | { kind: 'sticky' }
-  | { kind: 'session'; session: DashboardSessionCard }
-  | { kind: 'skeleton'; key: string }
-  | { kind: 'empty' };
-
-export default function ConversationsScreen() {
+export default function CarnetScreen() {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
-  const bottomPad = tabBarHeight + TAB_BAR_FLOATING_GAP + insets.bottom;
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const bottomPad = useTabBarSpace();
   const [searchQuery, setSearchQuery] = useState('');
-  const { isCreating, error: createError, startConversation } = useStartConversation();
+  const query = searchQuery.trim().toLowerCase();
 
   const items = useConversationsStore((s) => s.items);
-
-  const { isLoading, isRefreshing, isLoadingMore, error, setError, loadDashboard, loadMore } =
-    useConversationsData();
-
+  const { pendingMessages } = useOfflineQueue();
+  const { isLoading, isRefreshing, error, refresh } = useConversationsData();
   const {
     isSavedOnly,
     menuStatus,
@@ -60,150 +48,48 @@ export default function ConversationsScreen() {
   } = useConversationsActions();
 
   const visibleItems = useMemo(() => {
-    let filtered = isSavedOnly ? items.filter((item) => savedSessionIds.includes(item.id)) : items;
-
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter((item) =>
-        [item.title, item.subtitle].some((field) => field?.toLowerCase().includes(query)),
-      );
-    }
-
-    if (sortMode === 'recent') {
-      return filtered;
-    }
-
-    return [...filtered].sort((left, right) => right.messageCount - left.messageCount);
-  }, [isSavedOnly, items, savedSessionIds, sortMode, searchQuery]);
+    const shown = items.filter(
+      ({ id, title, subtitle, messageCount }) =>
+        (messageCount > 0 || pendingMessages.some(({ sessionId }) => sessionId === id)) &&
+        (!isSavedOnly || savedSessionIds.includes(id)) &&
+        [title, subtitle, ''].some((field) => field?.toLowerCase().includes(query)),
+    );
+    return sortMode === 'recent'
+      ? shown
+      : shown.sort((left, right) => right.messageCount - left.messageCount);
+  }, [items, pendingMessages, isSavedOnly, savedSessionIds, query, sortMode]);
 
   const { editMode, selectedIds, toggleEditMode, toggleSelection, selectAll, resetSelection } =
-    useConversationsBulkMode({
-      items,
-      isSavedOnly,
-      savedSessionIds,
-      sortMode,
-      searchQuery,
-      getVisibleItems: () => visibleItems,
-    });
+    useConversationsBulkMode(visibleItems);
 
-  const handleConfirmDeleteSelected = useCallback(() => {
-    confirmDeleteSelected(selectedIds);
-    resetSelection();
-  }, [confirmDeleteSelected, selectedIds, resetSelection]);
+  const describeEmpty = (): Omit<EmptyStateProps, 'variant'> => {
+    if (query) return { title: t('empty.conversations.title') };
+    if (isSavedOnly) return { title: t('conversations.empty_saved') };
+    return {
+      title: t('carnet.empty.title'),
+      description: t('carnet.empty.description'),
+      primaryAction: {
+        label: t('empty.conversations.actionLabel'),
+        iconName: 'chatbubble-outline',
+        onPress: () => {
+          router.navigate(HOME_ROUTE);
+        },
+      },
+    };
+  };
 
-  const listData = useMemo<ListRow[]>(() => {
-    if (isLoading) {
-      return [
-        { kind: 'sticky' },
-        ...Array.from(
-          { length: 5 },
-          (_, i): ListRow => ({ kind: 'skeleton', key: `skeleton-${String(i)}` }),
-        ),
-      ];
-    }
+  const renderEmpty = () => {
+    if (isLoading) return <SkeletonConversationCard />;
+    return error ? null : <EmptyState variant="conversations" {...describeEmpty()} />;
+  };
 
-    if (visibleItems.length === 0) {
-      return [{ kind: 'sticky' }, { kind: 'empty' }];
-    }
-
-    return [
-      { kind: 'sticky' },
-      ...visibleItems.map((session): ListRow => ({ kind: 'session', session })),
-    ];
-  }, [isLoading, visibleItems]);
-
-  const renderRow = useCallback(
-    ({ item }: { item: ListRow }) => {
-      if (item.kind === 'sticky') {
-        return (
-          <View style={styles.stickyBar}>
-            <ConversationSearchBar value={searchQuery} onChangeText={setSearchQuery} />
-            <Pressable
-              style={[
-                styles.primaryButton,
-                { backgroundColor: theme.primary, shadowColor: theme.primary },
-                isCreating && styles.disabledOpacity,
-              ]}
-              onPress={() => void startConversation()}
-              disabled={isCreating}
-              accessibilityRole="button"
-              accessibilityLabel={t('a11y.conversations.start_new')}
-            >
-              {isCreating ? (
-                <ActivityIndicator size="small" color={theme.primaryContrast} />
-              ) : (
-                <Text style={[styles.primaryButtonText, { color: theme.primaryContrast }]}>
-                  {t('conversations.start_new')}
-                </Text>
-              )}
-            </Pressable>
-          </View>
-        );
-      }
-
-      if (item.kind === 'skeleton') {
-        return <SkeletonConversationCard />;
-      }
-
-      if (item.kind === 'empty') {
-        return (
-          <EmptyState
-            variant="conversations"
-            title={t('empty.conversations.title')}
-            description={t('empty.conversations.description')}
-            primaryAction={
-              !isSavedOnly
-                ? {
-                    label: t('empty.conversations.actionLabel'),
-                    onPress: () => void startConversation(),
-                    iconName: 'chatbubble-outline',
-                  }
-                : undefined
-            }
-            testID="empty-state-start-button"
-          />
-        );
-      }
-
-      return (
-        <ConversationItem
-          item={item.session}
-          editMode={editMode}
-          selectedIds={selectedIds}
-          savedSessionIds={savedSessionIds}
-          toggleSelection={toggleSelection}
-          toggleSavedSession={toggleSavedSession}
-          confirmDeleteSingle={confirmDeleteSingle}
-        />
-      );
-    },
-    [
-      theme,
-      searchQuery,
-      isCreating,
-      startConversation,
-      t,
-      isSavedOnly,
-      editMode,
-      selectedIds,
-      savedSessionIds,
-      toggleSelection,
-      toggleSavedSession,
-      confirmDeleteSingle,
-    ],
-  );
-
-  const keyExtractor = useCallback((item: ListRow): string => {
-    if (item.kind === 'sticky') return '__sticky__';
-    if (item.kind === 'skeleton') return item.key;
-    if (item.kind === 'empty') return '__empty__';
-    return item.session.id;
-  }, []);
-
-  const getItemType = useCallback((item: ListRow): string => item.kind, []);
-
-  const listHeader = (
-    <View>
+  return (
+    <LiquidScreen
+      contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.gapSmall }]}
+    >
+      <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>
+        {t('carnet.title')}
+      </Text>
       <ConversationsHeader
         editMode={editMode}
         isSavedOnly={isSavedOnly}
@@ -212,52 +98,39 @@ export default function ConversationsScreen() {
         onToggleSortMode={toggleSortMode}
         onToggleSavedFilter={toggleSavedFilter}
       />
-
+      <ConversationSearchBar value={searchQuery} onChangeText={setSearchQuery} />
       {menuStatus ? (
-        <Text style={[styles.menuStatus, { color: theme.success }]}>{menuStatus}</Text>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[styles.menuStatus, { color: theme.textSecondary }]}
+        >
+          {menuStatus}
+        </Text>
       ) : null}
+      {error ? <ErrorState title={error} onRetry={refresh} testID="error-notice" /> : null}
 
-      {(error ?? createError) ? (
-        <ErrorState
-          variant="inline"
-          title={error ?? createError ?? ''}
-          onDismiss={() => {
-            setError(null);
-          }}
-          testID="error-notice"
-        />
-      ) : null}
-
-      <GlassCard style={styles.headerCard}>
-        <BrandMark variant="header" style={styles.brand} />
-        <Text style={[styles.title, { color: theme.textPrimary }]}>{t('conversations.title')}</Text>
-      </GlassCard>
-    </View>
-  );
-
-  return (
-    <LiquidScreen
-      contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.gapSmall }]}
-    >
       <FlashList
         testID="conversation-list"
-        data={listData}
-        keyExtractor={keyExtractor}
-        renderItem={renderRow}
-        getItemType={getItemType}
-        stickyHeaderIndices={[1]}
-        ListHeaderComponent={listHeader}
-        extraData={editMode ? selectedIds.size : 0}
-        contentContainerStyle={{
-          ...styles.listContent,
-          paddingBottom: bottomPad,
-        }}
-        refreshing={isRefreshing}
-        onRefresh={() => void loadDashboard(true)}
-        onEndReached={() => void loadMore()}
-        onEndReachedThreshold={0.3}
-        ListFooterComponent={isLoadingMore ? <SkeletonConversationCard /> : null}
+        data={visibleItems}
+        keyExtractor={({ id }) => id}
+        renderItem={({ item }) => (
+          <ConversationItem
+            item={item}
+            editMode={editMode}
+            isSelected={selectedIds.has(item.id)}
+            isSaved={savedSessionIds.includes(item.id)}
+            toggleSelection={toggleSelection}
+            toggleSavedSession={toggleSavedSession}
+            confirmDeleteSingle={confirmDeleteSingle}
+          />
+        )}
+        extraData={[editMode, selectedIds, savedSessionIds]}
+        ListEmptyComponent={renderEmpty()}
         ItemSeparatorComponent={ItemSeparator}
+        contentContainerStyle={{ paddingBottom: bottomPad }}
+        keyboardShouldPersistTaps="handled"
+        refreshing={isRefreshing}
+        onRefresh={refresh}
       />
 
       {editMode && selectedIds.size > 0 ? (
@@ -265,7 +138,10 @@ export default function ConversationsScreen() {
           <ConversationsBulkBar
             selectedCount={selectedIds.size}
             onSelectAll={selectAll}
-            onDeleteSelected={handleConfirmDeleteSelected}
+            onDeleteSelected={() => {
+              confirmDeleteSelected(selectedIds);
+              resetSelection();
+            }}
             isDeleting={isDeleting}
           />
         </View>
@@ -274,53 +150,14 @@ export default function ConversationsScreen() {
   );
 }
 
-const separatorStyle = { height: semantic.form.gap } as const;
-const ItemSeparator = () => <View style={separatorStyle} />;
+const ItemSeparator = () => <View style={styles.separator} />;
 
 const styles = StyleSheet.create({
   screen: {
     paddingHorizontal: semantic.card.paddingLarge,
+    gap: semantic.card.gapSmall,
   },
-  menuStatus: {
-    marginTop: semantic.card.gapSmall,
-    marginBottom: semantic.card.gapTiny,
-    fontSize: semantic.card.captionSize,
-    fontWeight: '700',
-  },
-  listContent: {
-    paddingTop: semantic.screen.padding,
-  },
-  stickyBar: {
-    paddingVertical: semantic.list.itemPaddingYCompact,
-    gap: semantic.form.gapLarge,
-  },
-  primaryButton: {
-    borderRadius: semantic.button.radius,
-    paddingVertical: semantic.button.paddingY,
-    alignItems: 'center',
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 8 },
-  },
-  disabledOpacity: {
-    opacity: 0.7,
-  },
-  primaryButtonText: {
-    fontWeight: '700',
-    fontSize: semantic.button.fontSize,
-  },
-  headerCard: {
-    marginTop: semantic.card.gap,
-    paddingHorizontal: semantic.card.padding,
-    paddingVertical: semantic.card.padding,
-    alignItems: 'center',
-  },
-  brand: {
-    marginBottom: semantic.section.gapTight,
-  },
-  title: {
-    fontSize: fontSize['3xl'],
-    fontWeight: '700',
-    textAlign: 'center',
-  },
+  title: { fontSize: fontSize['2xl'], fontWeight: '700', textAlign: 'center' },
+  menuStatus: { fontSize: semantic.card.captionSize, textAlign: 'center' },
+  separator: { height: semantic.form.gap },
 });

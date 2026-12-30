@@ -43,9 +43,8 @@
     "cameraMessage": "カメラへのアクセス許可が必要です。設定で有効にしてください。"
   },
   "tabs": {
-    "dashboard": "ダッシュボード",
     "museums": "ミュージアム",
-    "home": "ホーム"
+    "home": "Musaium"
   },
   "auth": {
     "welcome_back": "おかえりなさい",
@@ -86,36 +85,25 @@
     }
   },
   "conversations": {
-    "title": "ダッシュボード",
-    "subtitle": "最近の美術館セッション一覧です。下に引いて更新できます。",
     "filter": "フィルター",
     "saved": "保存済み",
-    "start_new": "新しい会話を始める",
     "sorted_by_recency": "新しい順に表示",
     "sorted_by_messages": "メッセージ数順に表示",
     "showing_saved_only": "保存済みのセッションのみ表示中",
     "showing_all": "すべてのセッションを表示中",
     "session_unsaved": "セッションの保存を解除しました",
     "session_saved": "セッションを保存しました",
-    "empty_title": "まだ会話がありません",
-    "untitled": "まだメッセージがありません",
     "empty_saved": "保存済みのセッションはまだありません。セッションを長押しして保存できます。",
-    "empty_body": "ホームから新しい会話を始めて、最初のセッションを作成しましょう。",
     "message_count": "メッセージ数: {{count}}",
-    "saved_hint": "保存済み • 長押しで保存解除",
-    "unsaved_hint": "長押しで保存",
-    "saved_filter_on": "保存済みのみ",
-    "saved_filter_off": "すべての会話",
-    "sort_label": "並び順: {{sortMode}}",
     "sort_title": "並べ替え",
     "sort_option_recent": "新しい順",
     "sort_option_messages": "メッセージ数順",
-    "swipe_delete": "スワイプして削除",
     "delete_confirm": "この会話を削除しますか？",
     "edit": "編集",
     "select_all": "すべて選択",
     "delete_selected": "削除 ({{count}})",
-    "selected_count": "{{count}}件の会話が削除されます。"
+    "selected_count": "{{count}}件の会話が削除されます。",
+    "saved_mark": "保存済み"
   },
   "settings": {
     "title": "設定",
@@ -712,8 +700,6 @@
     },
     "conversations": {
       "search_input": "会話を検索",
-      "start_new": "新しい会話を始める",
-      "card_hint": "この会話を開きます",
       "long_press_hint": "長押しで保存"
     },
     "chat": {
@@ -824,11 +810,6 @@
       "scan_success": "解説コードを取得しました",
       "viewfinder_hint": "カメラビューファインダー、QRコードに向けてください",
       "cancel_hint": "送信せずにスキャナーを閉じます"
-    },
-    "carnet": {
-      "session_card": "{{title}}、{{museum}}、{{date}}、訪問を開く",
-      "session_card_no_date": "{{title}}、{{museum}}、訪問を開く",
-      "continue_hint": "この過去の訪問を読み取り専用で開きます"
     },
     "bottomSheet": {
       "dismiss": "シートを閉じる"
@@ -965,21 +946,14 @@
     },
     "conversations": {
       "title": "会話はまだありません",
-      "description": "過去の会話がここに表示されます。",
       "actionLabel": "会話を始める"
     }
   },
   "carnet": {
-    "title": "訪問ノート",
+    "title": "ノート",
     "untitledSession": "無題の訪問",
-    "unknownMuseum": "不明な美術館",
-    "continueButton": "この会話を続ける",
-    "sectionArtworks": "話題になった作品",
-    "sectionTranscript": "会話履歴",
-    "noArtworks": "この訪問では作品をスキャンしていません。",
     "minutesShort": "{{count}} 分",
     "minutesShort_zero": "< 1 分",
-    "messagesCount": "{{count}} 件のメッセージ",
     "empty": {
       "title": "まだ訪問がありません",
       "description": "会話を始めると、訪問がここに表示されます。"

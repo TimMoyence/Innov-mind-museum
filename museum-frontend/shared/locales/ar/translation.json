@@ -43,9 +43,8 @@
     "cameraMessage": "يلزم الوصول إلى الكاميرا. يرجى تفعيله في الإعدادات."
   },
   "tabs": {
-    "dashboard": "لوحة المعلومات",
     "museums": "المتاحف",
-    "home": "الرئيسية"
+    "home": "Musaium"
   },
   "auth": {
     "welcome_back": "مرحبًا بعودتك",
@@ -86,36 +85,25 @@
     }
   },
   "conversations": {
-    "title": "لوحة المعلومات",
-    "subtitle": "جلسات المتحف الأخيرة. اسحب للأسفل للتحديث.",
     "filter": "تصفية",
     "saved": "المحفوظة",
-    "start_new": "بدء محادثة جديدة",
     "sorted_by_recency": "مرتبة حسب الأحدث",
     "sorted_by_messages": "مرتبة حسب عدد الرسائل",
     "showing_saved_only": "عرض الجلسات المحفوظة فقط",
     "showing_all": "عرض جميع الجلسات",
     "session_unsaved": "تمت إزالة الجلسة من المحفوظات",
     "session_saved": "تم حفظ الجلسة",
-    "empty_title": "لا توجد محادثات بعد",
-    "untitled": "لا توجد رسائل بعد",
     "empty_saved": "لا توجد جلسات محفوظة بعد. اضغط مطوّلًا على جلسة لحفظها.",
-    "empty_body": "ابدأ محادثة جديدة من الرئيسية لإنشاء جلستك الأولى.",
     "message_count": "الرسائل: {{count}}",
-    "saved_hint": "محفوظة • اضغط مطوّلًا لإلغاء الحفظ",
-    "unsaved_hint": "اضغط مطوّلًا للحفظ",
-    "saved_filter_on": "المحفوظات فقط",
-    "saved_filter_off": "جميع المحادثات",
-    "sort_label": "الترتيب: {{sortMode}}",
     "sort_title": "ترتيب حسب",
     "sort_option_recent": "الأحدث",
     "sort_option_messages": "الأكثر رسائل",
-    "swipe_delete": "اسحب للحذف",
     "delete_confirm": "حذف هذه المحادثة؟",
     "edit": "تعديل",
     "select_all": "تحديد الكل",
     "delete_selected": "حذف ({{count}})",
-    "selected_count": "سيتم حذف {{count}} محادثة."
+    "selected_count": "سيتم حذف {{count}} محادثة.",
+    "saved_mark": "محفوظة"
   },
   "settings": {
     "title": "الإعدادات",
@@ -717,8 +705,6 @@
     },
     "conversations": {
       "search_input": "البحث في المحادثات",
-      "start_new": "بدء محادثة جديدة",
-      "card_hint": "يفتح هذه المحادثة",
       "long_press_hint": "اضغط مطوّلًا للحفظ"
     },
     "chat": {
@@ -829,11 +815,6 @@
       "scan_success": "تم التقاط رمز اللافتة",
       "viewfinder_hint": "محدد منظر الكاميرا، وجّه نحو رمز QR",
       "cancel_hint": "يغلق الماسح دون إرسال"
-    },
-    "carnet": {
-      "session_card": "{{title}}، {{museum}}، {{date}}، فتح الزيارة",
-      "session_card_no_date": "{{title}}، {{museum}}، فتح الزيارة",
-      "continue_hint": "يفتح هذه الزيارة السابقة للقراءة"
     },
     "bottomSheet": {
       "dismiss": "إغلاق الورقة"
@@ -975,21 +956,14 @@
     },
     "conversations": {
       "title": "لا توجد محادثات بعد",
-      "description": "ستظهر محادثاتك السابقة هنا.",
       "actionLabel": "بدء محادثة"
     }
   },
   "carnet": {
-    "title": "دفتر زياراتي",
+    "title": "الدفتر",
     "untitledSession": "زيارة بدون عنوان",
-    "unknownMuseum": "متحف غير معروف",
-    "continueButton": "متابعة هذه المحادثة",
-    "sectionArtworks": "الأعمال التي نوقشت",
-    "sectionTranscript": "المحادثة",
-    "noArtworks": "لم يتم مسح أي عمل خلال هذه الزيارة.",
     "minutesShort": "{{count}} د",
     "minutesShort_zero": "< 1 د",
-    "messagesCount": "{{count}} رسائل",
     "empty": {
       "title": "لا توجد زيارات بعد",
       "description": "ابدأ محادثة وستظهر زيارتك هنا."

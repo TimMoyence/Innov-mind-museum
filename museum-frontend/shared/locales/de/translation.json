@@ -43,9 +43,8 @@
     "cameraMessage": "Kamerazugriff ist erforderlich. Bitte in den Einstellungen aktivieren."
   },
   "tabs": {
-    "dashboard": "Übersicht",
     "museums": "Museen",
-    "home": "Startseite"
+    "home": "Musaium"
   },
   "auth": {
     "welcome_back": "Willkommen zurück",
@@ -86,36 +85,25 @@
     }
   },
   "conversations": {
-    "title": "Übersicht",
-    "subtitle": "Ihre letzten Museumssitzungen. Zum Aktualisieren nach unten ziehen.",
     "filter": "Filtern",
     "saved": "Gespeichert",
-    "start_new": "Neues Gespräch starten",
     "sorted_by_recency": "Sortiert nach Aktualität",
     "sorted_by_messages": "Sortiert nach Nachrichtenanzahl",
     "showing_saved_only": "Nur gespeicherte Sitzungen",
     "showing_all": "Alle Sitzungen",
     "session_unsaved": "Sitzung aus Gespeicherten entfernt",
     "session_saved": "Sitzung gespeichert",
-    "empty_title": "Noch keine Gespräche",
-    "untitled": "Noch keine Nachrichten",
     "empty_saved": "Noch keine gespeicherten Sitzungen. Halten Sie eine Sitzung lange gedrückt, um sie zu speichern.",
-    "empty_body": "Starten Sie ein neues Gespräch von der Startseite, um Ihre erste Sitzung zu erstellen.",
     "message_count": "Nachrichten: {{count}}",
-    "saved_hint": "Gespeichert • halten zum Aufheben",
-    "unsaved_hint": "Halten zum Speichern",
-    "saved_filter_on": "Nur gespeicherte",
-    "saved_filter_off": "Alle Gespräche",
-    "sort_label": "Sortierung: {{sortMode}}",
     "sort_title": "Sortieren nach",
     "sort_option_recent": "Neueste",
     "sort_option_messages": "Meiste Nachrichten",
-    "swipe_delete": "Zum Loschen wischen",
     "delete_confirm": "Dieses Gesprach loschen?",
     "edit": "Bearbeiten",
     "select_all": "Alle auswahlen",
     "delete_selected": "Loschen ({{count}})",
-    "selected_count": "{{count}} Gesprach(e) werden geloscht."
+    "selected_count": "{{count}} Gesprach(e) werden geloscht.",
+    "saved_mark": "Gespeichert"
   },
   "settings": {
     "title": "Einstellungen",
@@ -713,8 +701,6 @@
     },
     "conversations": {
       "search_input": "Unterhaltungen durchsuchen",
-      "start_new": "Neue Unterhaltung starten",
-      "card_hint": "Öffnet diese Unterhaltung",
       "long_press_hint": "Lange drücken zum Speichern"
     },
     "chat": {
@@ -825,11 +811,6 @@
       "scan_success": "Schild-Code erfasst",
       "viewfinder_hint": "Kamera-Sucher, auf den QR-Code zielen",
       "cancel_hint": "Schließt den Scanner ohne zu senden"
-    },
-    "carnet": {
-      "session_card": "{{title}}, {{museum}}, {{date}}, Besuch öffnen",
-      "session_card_no_date": "{{title}}, {{museum}}, Besuch öffnen",
-      "continue_hint": "Öffnet diesen vergangenen Besuch zum Lesen"
     },
     "bottomSheet": {
       "dismiss": "Blatt schließen"
@@ -968,21 +949,14 @@
     },
     "conversations": {
       "title": "Noch keine Gespräche",
-      "description": "Deine bisherigen Gespräche erscheinen hier.",
       "actionLabel": "Gespräch starten"
     }
   },
   "carnet": {
-    "title": "Mein Besuchsnotizbuch",
+    "title": "Notizbuch",
     "untitledSession": "Besuch ohne Titel",
-    "unknownMuseum": "Unbekanntes Museum",
-    "continueButton": "Dieses Gespräch fortsetzen",
-    "sectionArtworks": "Besprochene Werke",
-    "sectionTranscript": "Transkript",
-    "noArtworks": "Bei diesem Besuch wurde kein Werk gescannt.",
     "minutesShort": "{{count}} Min.",
     "minutesShort_zero": "< 1 Min.",
-    "messagesCount": "{{count}} Nachrichten",
     "empty": {
       "title": "Noch keine Besuche",
       "description": "Starte ein Gespräch und dein Besuch erscheint hier."

@@ -1,10 +1,7 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  mapSessionToDashboardCard,
-  mapSessionsToDashboardCards,
-} from '../features/chat/domain/dashboard-session';
+import { mapSessionsToDashboardCards } from '../features/chat/domain/dashboard-session';
 import type { SessionListItemDTO } from '../features/chat/domain/contracts';
 
 const makeSessionItem = (overrides: Partial<SessionListItemDTO> = {}): SessionListItemDTO => ({
@@ -24,6 +21,12 @@ const makeSessionItem = (overrides: Partial<SessionListItemDTO> = {}): SessionLi
   },
   ...overrides,
 });
+
+const mapSessionToDashboardCard = (session: SessionListItemDTO) => {
+  const [card] = mapSessionsToDashboardCards([session], 'en-US');
+  assert.ok(card);
+  return card;
+};
 
 describe('mapSessionToDashboardCard', () => {
   it('maps basic session fields', () => {
@@ -109,7 +112,7 @@ describe('mapSessionToDashboardCard', () => {
 describe('mapSessionsToDashboardCards', () => {
   it('maps an array of sessions', () => {
     const sessions = [makeSessionItem({ id: 'a' }), makeSessionItem({ id: 'b' })];
-    const cards = mapSessionsToDashboardCards(sessions);
+    const cards = mapSessionsToDashboardCards(sessions, 'en-US');
 
     assert.equal(cards.length, 2);
     assert.equal(cards[0]?.id, 'a');
@@ -117,7 +120,7 @@ describe('mapSessionsToDashboardCards', () => {
   });
 
   it('returns empty array for empty input', () => {
-    const cards = mapSessionsToDashboardCards([]);
+    const cards = mapSessionsToDashboardCards([], 'en-US');
     assert.equal(cards.length, 0);
   });
 });

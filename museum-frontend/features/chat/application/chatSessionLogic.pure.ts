@@ -12,8 +12,6 @@ export interface ChatUiEnrichedImage {
 
 import type { components } from '@/shared/api/generated/openapi';
 
-import { formatCarnetDate } from '../domain/carnet';
-
 export type CitationSourceType = 'wikidata' | 'web' | 'museum-catalog' | 'commons';
 
 export interface CitationSource {
@@ -249,39 +247,6 @@ export const buildVisitSummary = (
     messageCount: sorted.length,
     expertiseLevel: lastExpertise,
   };
-};
-
-export interface VisitCarnetDetail {
-  summary: VisitSummary;
-  transcript: ChatUiMessage[];
-  dateLabel: string | null;
-  durationLabel: string;
-}
-
-export interface VisitCarnetSessionInput {
-  id: string;
-  locale?: string | null;
-  museumMode?: boolean;
-  museumName?: string | null;
-  title?: string | null;
-  createdAt: string;
-  updatedAt: string;
-  intent?: 'default' | 'walk' | null;
-}
-
-export const buildVisitCarnetDetail = (
-  session: VisitCarnetSessionInput,
-  messages: ChatUiMessage[],
-  locale: string,
-): VisitCarnetDetail => {
-  const summary = buildVisitSummary(messages, session.title ?? null);
-  const transcript = sortByTime(messages);
-
-  const dateLabel = formatCarnetDate(session.updatedAt, locale);
-
-  const durationLabel = String(summary.duration.minutes);
-
-  return { summary, transcript, dateLabel, durationLabel };
 };
 
 export interface BuildOptimisticMessageParams {
