@@ -66,7 +66,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       icon: BRAND_ICON,
       bundleIdentifier: variant === 'production' ? APP_IOS_BUNDLE_ID : APP_IOS_BUNDLE_ID_PREVIEW,
       associatedDomains: variant === 'production' ? ['applinks:musaium.com'] : undefined,
-      buildNumber: '93',
+      buildNumber: '97',
       usesAppleSignIn: true,
       infoPlist: {
         CFBundleLocalizations: ['en', 'fr', 'es', 'de', 'it', 'ja', 'zh', 'ar'],
