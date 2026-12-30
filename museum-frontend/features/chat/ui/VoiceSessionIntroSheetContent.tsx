@@ -1,14 +1,17 @@
 import { defer } from '@/shared/lib/defer';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Speech from 'expo-speech';
 import { useTranslation } from 'react-i18next';
 
+import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space, radius, fontSize } from '@/shared/ui/tokens';
+import { fontSize, semantic, space } from '@/shared/ui/tokens';
 import { reportError } from '@/shared/observability/errorReporting';
+
+import { SheetPage } from './SheetPage';
 
 interface VoiceSessionIntroSheetContentProps {
   close: () => void;
@@ -60,110 +63,46 @@ export const VoiceSessionIntroSheetContent = ({
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.cardBackground }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.iconCircle, { backgroundColor: theme.primaryTint }]}>
-          <Ionicons name="mic" size={36} color={theme.primary} />
-        </View>
-
-        <Text
-          style={[styles.title, { color: theme.textPrimary }]}
-          accessibilityRole="header"
-          accessibilityLabel={t('voice.disclosure.title')}
-        >
-          {t('voice.disclosure.title')}
-        </Text>
-
-        <Text
-          style={[styles.aiNotice, { color: theme.textPrimary }]}
-          accessibilityLiveRegion="polite"
-          accessibilityLabel={t('voice.disclosure.aiNotice')}
-        >
-          {t('voice.disclosure.aiNotice')}
-        </Text>
-
-        <View
-          style={[
-            styles.audioCard,
-            { backgroundColor: theme.surface, borderColor: theme.cardBorder },
-          ]}
-          accessibilityLiveRegion="polite"
-        >
+    <SheetPage
+      icon="mic"
+      title={t('voice.disclosure.title')}
+      footer={
+        <LiquidButton
+          label={t('voice.disclosure.startButton')}
+          onPress={handleAcknowledge}
+          size="lg"
+          testID="voice-disclosure-start"
+        />
+      }
+    >
+      <Text style={[styles.notice, { color: theme.textPrimary }]} accessibilityLiveRegion="polite">
+        {t('voice.disclosure.aiNotice')}
+      </Text>
+      <GlassCard>
+        <View style={styles.audio} accessibilityLiveRegion="polite">
           <Ionicons
             name={audioStatus === 'speaking' ? 'volume-high' : 'volume-mute-outline'}
             size={20}
             color={audioStatus === 'speaking' ? theme.primary : theme.textSecondary}
           />
-          <Text style={[styles.audioStatus, { color: theme.textSecondary }]}>
+          <Text style={[styles.audioText, { color: theme.textSecondary }]}>
             {audioStatus === 'unavailable'
               ? t('voice.disclosure.audioFallback')
               : t('voice.disclosure.audioPreparing')}
           </Text>
         </View>
-      </ScrollView>
-
-      <View style={[styles.footer, { borderTopColor: theme.separator }]}>
-        <LiquidButton
-          label={t('voice.disclosure.startButton')}
-          onPress={handleAcknowledge}
-          variant="primary"
-          size="lg"
-          testID="voice-disclosure-start"
-          accessibilityLabel={t('voice.disclosure.startButton')}
-        />
-      </View>
-    </View>
+      </GlassCard>
+    </SheetPage>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: semantic.screen.paddingXL,
-    paddingTop: semantic.media.safeAreaTop,
-    paddingBottom: semantic.screen.paddingLarge,
-    gap: semantic.modal.padding,
-    alignItems: 'center',
-  },
-  iconCircle: {
-    width: space['18'],
-    height: space['18'],
-    borderRadius: radius['5xl'],
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: semantic.card.gapTiny,
-  },
-  title: {
-    fontSize: fontSize['2xl'],
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  aiNotice: {
+  notice: {
     fontSize: fontSize['base-'],
     lineHeight: semantic.chat.iconSize,
     textAlign: 'center',
     fontWeight: '600',
   },
-  audioCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space['2.5'],
-    width: '100%',
-    borderRadius: semantic.button.radius,
-    borderWidth: semantic.input.borderWidth,
-    padding: semantic.card.padding,
-  },
-  audioStatus: {
-    flex: 1,
-    fontSize: fontSize.sm,
-  },
-  footer: {
-    paddingHorizontal: semantic.screen.paddingXL,
-    paddingVertical: semantic.modal.padding,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+  audio: { flexDirection: 'row', alignItems: 'center', gap: space['2.5'] },
+  audioText: { flex: 1, fontSize: fontSize.sm },
 });

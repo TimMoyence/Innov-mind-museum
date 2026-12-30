@@ -8,6 +8,7 @@ import { useLatestSaveOutcome } from '@/features/settings/application/useLatestS
 import { settleWrite } from '@/features/settings/infrastructure/accountPreference';
 import { SaveRefusalNotice } from '@/features/settings/ui/SaveRefusalNotice';
 import {
+  GEO_SCOPES,
   REQUIRED_CONSENT_SCOPE,
   THIRD_PARTY_AI_SCOPES,
   type ThirdPartyAiScope,
@@ -23,8 +24,6 @@ interface ScopeConsent {
   granted: boolean;
   grantedAt: string | null;
 }
-
-const GEO_SCOPES: readonly ThirdPartyAiScope[] = ['location_to_llm', 'location_coarse_to_llm'];
 
 const isThirdPartyAiScope = (scope: string): scope is ThirdPartyAiScope =>
   (THIRD_PARTY_AI_SCOPES as readonly string[]).includes(scope);
