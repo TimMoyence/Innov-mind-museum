@@ -4,6 +4,7 @@ set -uo pipefail
 SHARD="${1:?usage: maestro-emulator-script.sh <shard>}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
+adb shell settings put global hide_error_dialogs 1
 adb install -r "$ROOT/museum-frontend/android/app/build/outputs/apk/release/app-release.apk"
 
 FIXTURE="$ROOT/museum-frontend/.maestro/fixtures/test-artwork.jpg"
