@@ -109,6 +109,25 @@ describe('SITE-VISITE-3 · question libre', () => {
     expect(wanderer().queryByText(/vos 3 questions|fermées/)).not.toBeInTheDocument();
   });
 
+  it('SITE-VISITE-11 · l’accueil qui revient après une question refusée se montre en haut', async () => {
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+    let refuse: (response: Response) => void = () => undefined;
+    fetchMock.mockReturnValue(
+      new Promise((resolve) => {
+        refuse = resolve;
+      }),
+    );
+    renderVisite();
+    const thread = wanderer().getByRole('region', { name: /^Conversation/ });
+
+    await ask('Et lui ?');
+    expect(thread.scrollTop).toBe(500);
+    refuse(failure(503, 'LLM_UNAVAILABLE'));
+
+    expect(await wanderer().findByText('Que regardez-vous ?')).toBeInTheDocument();
+    expect(thread.scrollTop).toBe(0);
+  });
+
   it('SITE-VISITE-3 · un double clic n’envoie qu’une question', async () => {
     let release: (response: Response) => void = () => undefined;
     fetchMock.mockReturnValue(

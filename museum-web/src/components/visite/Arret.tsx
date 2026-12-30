@@ -115,7 +115,8 @@ export default function Arret({ stop, locale, quota, onQuota, onFocus }: ArretPr
   const touched = useRef(false);
 
   const last = exchanges.at(-1);
-  const isPending = last !== undefined && !last.answer && !last.compared;
+  const isTalking = last !== undefined;
+  const isPending = isTalking && !last.answer && !last.compared;
   const position = `${String(last?.id)}-${String(isPending)}`;
   const followUps = answers
     .filter(
@@ -245,10 +246,12 @@ export default function Arret({ stop, locale, quota, onQuota, onFocus }: ArretPr
     const view = thread.current;
     if (!view) return;
     const answer = lastAnswer.current;
-    view.scrollTop = answer
-      ? view.scrollTop + answer.getBoundingClientRect().top - view.getBoundingClientRect().top
-      : view.scrollHeight;
-  }, [position]);
+    if (!isTalking) view.scrollTop = 0;
+    else
+      view.scrollTop = answer
+        ? view.scrollTop + answer.getBoundingClientRect().top - view.getBoundingClientRect().top
+        : view.scrollHeight;
+  }, [isTalking, position]);
 
   const onListen = feature === 'listen' ? listen : undefined;
   const pressable = pressed ? 'bouton-app presse' : 'bouton-app';

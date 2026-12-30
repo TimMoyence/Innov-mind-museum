@@ -5,6 +5,32 @@ import { installIntersections, renderVisite, useReducedMotion } from './visite.f
 
 const stop = (title: string) => within(screen.getByRole('region', { name: title }));
 
+describe('SITE-VISITE-11 · le téléphone s’ouvre en haut de son accueil', () => {
+  it('SITE-VISITE-11 · la conversation ne défile qu’après une première question', () => {
+    sessionStorage.clear();
+    installIntersections();
+    useReducedMotion(true);
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+    renderVisite();
+    const wanderer = stop('Le Voyageur contemplant une mer de nuages');
+    const thread = wanderer.getByRole('region', { name: /^Conversation/ });
+
+    expect(thread.scrollTop).toBe(0);
+
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function place(
+      this: Element,
+    ) {
+      return { top: this === thread ? 100 : 340 } as DOMRect;
+    });
+    const [suggestion] = within(wanderer.getAllByRole('list')[0] as HTMLElement).getAllByRole(
+      'button',
+    );
+    if (suggestion) fireEvent.click(suggestion);
+
+    expect(thread.scrollTop).toBeGreaterThan(0);
+  });
+});
+
 describe('SITE-VISITE-11 · le téléphone répond comme un vrai', () => {
   beforeEach(() => {
     sessionStorage.clear();
