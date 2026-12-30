@@ -65,7 +65,7 @@
             "Tavily (United States) — web search backend for retrieval-augmented generation; transfer mechanism: SCC.",
             "Brave (United States) — alternative web search backend; transfer mechanism: SCC.",
             "Unsplash (United States) — public image library for cultural references; transfer mechanism: SCC.",
-            "CARTO (CartoDB tiles, United States) — map tiles for the museum map view; transfer mechanism: SCC.",
+            "OpenFreeMap (Hungary, servers in Germany and Finland, delivered through the global Cloudflare network) — map tiles for the museum map view; transfer mechanism: SCC.",
             "Wikidata (Germany) — structured knowledge base for cultural references; transfer mechanism: internal (EU).",
             "Wikimedia (Wikipedia REST, United States) — encyclopedic content for cultural references; transfer mechanism: SCC.",
             "Nominatim (Germany) — reverse geocoding for museum/monument detection; transfer mechanism: internal (EU).",
@@ -240,9 +240,9 @@
           "category": "search"
         },
         {
-          "name": "CARTO",
-          "role": "Map tiles for the museum map view (CartoDB)",
-          "jurisdiction": "United States",
+          "name": "OpenFreeMap",
+          "role": "Map tiles for the museum map view",
+          "jurisdiction": "Hungary",
           "transferMechanism": "SCC",
           "category": "mapping"
         },
@@ -353,7 +353,7 @@
             "Tavily (États-Unis) — moteur de recherche web pour génération augmentée ; mécanisme : CCT.",
             "Brave (États-Unis) — moteur de recherche web alternatif ; mécanisme : CCT.",
             "Unsplash (États-Unis) — bibliothèque publique d'images pour références culturelles ; mécanisme : CCT.",
-            "CARTO (tuiles CartoDB, États-Unis) — fonds de carte pour la vue musées ; mécanisme : CCT.",
+            "OpenFreeMap (Hongrie, serveurs en Allemagne et en Finlande, diffusion par le réseau mondial Cloudflare) — fonds de carte pour la vue musées ; mécanisme : CCT.",
             "Wikidata (Allemagne) — base de connaissances structurée pour références culturelles ; mécanisme : interne (UE).",
             "Wikimedia (Wikipedia REST, États-Unis) — contenu encyclopédique pour références culturelles ; mécanisme : CCT.",
             "Nominatim (Allemagne) — géocodage inverse pour détection musée/monument ; mécanisme : interne (UE).",
@@ -528,9 +528,9 @@
           "category": "search"
         },
         {
-          "name": "CARTO",
-          "role": "Fonds de carte pour la vue musées (CartoDB)",
-          "jurisdiction": "États-Unis",
+          "name": "OpenFreeMap",
+          "role": "Fonds de carte pour la vue musées",
+          "jurisdiction": "Hongrie",
           "transferMechanism": "SCC",
           "category": "mapping"
         },

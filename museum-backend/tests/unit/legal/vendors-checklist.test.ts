@@ -34,6 +34,17 @@ describe('B15 — vendor disclosure on 3 public surfaces (R11)', () => {
           expect(surfaceMentionsVendor(surfaceText, vendor)).toBe(true);
         });
       }
+
+      it('discloses that Cloudflare may carry OpenFreeMap requests outside the EU', () => {
+        expect(surfaceText).toMatch(/OpenFreeMap \([^)]*Cloudflare[^)]*\)[^"']*(SCC|CCT)\./);
+        expect(surfaceText).not.toMatch(
+          /OpenFreeMap \([^)]*\)[^"']*(internal|interne) \((EU|UE)\)/,
+        );
+      });
+
+      it('no longer mentions CARTO, whose tiles the app left', () => {
+        expect(surfaceText).not.toMatch(/carto(db)?\b/i);
+      });
     });
   }
 });

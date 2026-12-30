@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { City, CityId } from '../infrastructure/cityCatalog';
 import { type CityPackProgress, offlinePackManager } from '../infrastructure/offlinePackManager';
-import { OFFLINE_STYLE_URL } from '../infrastructure/mapStyleUrl';
 
 export type CityPackState =
   | { status: 'absent' }
@@ -55,7 +54,6 @@ export const useOfflinePacks = (): UseOfflinePacksResult => {
           {
             cityId: city.id,
             bounds: city.bounds,
-            mapStyleUrl: OFFLINE_STYLE_URL,
           },
           (progress) => {
             setPacksByCity((current) => ({

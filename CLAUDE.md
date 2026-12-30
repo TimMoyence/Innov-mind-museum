@@ -58,7 +58,7 @@ pnpm test
 - `ci-cd-backend.yml` — qualité, tests, intégration, e2e, ai-tests, dérive de migrations, déploiement prod (GHCR → VPS, Trivy, Sentry, smoke, rollback automatique, installation des crons VPS).
 - `ci-cd-web.yml` — qualité, Playwright, Lighthouse, déploiement.
 - `ci-cd-mobile.yml` — qualité, Maestro Android (smoke en PR, suite complète nocturne), EAS build et soumission. `node scripts/nightly-status.mjs` donne le dernier résultat Maestro complet.
-- `codeql.yml`, `recall-e2e.yml`, `deploy-privacy-policy.yml` (style de carte hors ligne sur GitHub Pages, jusqu'à la sortie du build qui lit musaium.com).
+- `codeql.yml`, `recall-e2e.yml`.
 - VPS : `museum-backend/deploy/docker-compose.prod.yml` (backend, museum-web, db, redis) derrière le nginx du conteneur `reverse-proxy-nginx-1` (`deploy/nginx/site.conf.prod`). Crons dans `deploy/vps/` : sauvegarde chiffrée quotidienne, renouvellement certbot, `restore-check.sh` pour rejouer le dernier dump. Secrets des crons : `/srv/museum/backup.env`.
 
 ## Alias

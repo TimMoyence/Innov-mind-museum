@@ -1,3 +1,2 @@
-import { OFFLINE_MAP_STYLE_PATH } from '@musaium/shared/map';
-
-export const OFFLINE_STYLE_URL = `https://musaium.com${OFFLINE_MAP_STYLE_PATH}`;
+export const LIGHT_MAP_STYLE = 'https://tiles.openfreemap.org/styles/positron';
+export const DARK_MAP_STYLE = 'https://tiles.openfreemap.org/styles/dark';

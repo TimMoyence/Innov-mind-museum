@@ -7,7 +7,6 @@ import { isHttpsUrl } from '@musaium/shared/museum';
 import { useTranslation } from 'react-i18next';
 
 import { useStartConversation } from '@/features/chat/application/useStartConversation';
-import { getCategoryStyle } from '@/features/museum/application/categoryColor';
 import { formatDistance } from '@/features/museum/application/formatDistance';
 import { openInNativeMaps } from '@/features/museum/application/openInNativeMaps';
 import { useBrandedTheme } from '@/features/museum/application/useBrandedTheme';
@@ -45,24 +44,26 @@ interface PlaceCardProps {
   type?: MuseumCategory;
   address?: string;
   distance?: number;
-  color: string;
 }
 
-const PlaceCard = ({ name, logoUrl, type, address, distance, color }: PlaceCardProps) => {
+const PlaceCard = ({ name, logoUrl, type, address, distance }: PlaceCardProps) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const category = type && getCategoryStyle(type);
   return (
     <GlassCard style={styles.place}>
       <MuseumLogo logoUrl={logoUrl} museumName={name} />
-      {category ? (
-        <Badge icon="business-outline" color={category.color} label={t(category.labelKey)} />
+      {type ? (
+        <Badge
+          icon="business-outline"
+          color={theme.primary}
+          label={t(`museumDirectory.category.${type}`)}
+        />
       ) : null}
       {address ? (
         <Text style={[styles.address, { color: theme.textSecondary }]}>{address}</Text>
       ) : null}
       {distance !== undefined ? (
-        <Badge icon="navigate-outline" color={color} label={formatDistance(distance, t)} />
+        <Badge icon="navigate-outline" color={theme.primary} label={formatDistance(distance, t)} />
       ) : null}
     </GlassCard>
   );
@@ -162,7 +163,6 @@ export default function MuseumDetailScreen() {
         type={params.museumType}
         address={params.address}
         distance={toNumber(params.distanceMeters)}
-        color={theme.primary}
       />
 
       <MuseumDetailEnrichment

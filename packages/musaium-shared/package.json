@@ -18,10 +18,6 @@
       "types": "./dist/net-profiles/index.d.ts",
       "default": "./dist/net-profiles/index.js"
     },
-    "./map": {
-      "types": "./dist/map/index.d.ts",
-      "default": "./dist/map/index.js"
-    },
     "./validation": {
       "types": "./dist/validation/index.d.ts",
       "default": "./dist/validation/index.js"

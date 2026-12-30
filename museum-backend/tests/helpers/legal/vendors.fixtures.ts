@@ -30,9 +30,9 @@ export const CANONICAL_VENDORS: readonly VendorChecklistEntry[] = [
   { name: 'Brave', category: 'search', searchAliases: ['Brave'] },
   { name: 'Unsplash', category: 'search', searchAliases: ['Unsplash'] },
   {
-    name: 'CARTO',
+    name: 'OpenFreeMap',
     category: 'mapping',
-    searchAliases: ['CARTO', 'CartoDB', 'CARTO (CartoDB tiles)'],
+    searchAliases: ['OpenFreeMap'],
   },
   { name: 'Wikidata', category: 'search', searchAliases: ['Wikidata'] },
   {

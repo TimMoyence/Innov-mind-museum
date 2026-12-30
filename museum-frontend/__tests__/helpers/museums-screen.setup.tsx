@@ -64,8 +64,15 @@ jest.mock('@maplibre/maplibre-react-native', () => {
       }, []);
       return null;
     },
-    GeoJSONSource: ({ id, data, onPress }: Record<string, unknown>) => (
-      <NativeView testID={`source-${String(id)}`} data={data} onPress={onPress} />
+    GeoJSONSource: ({
+      id,
+      data,
+      onPress,
+      children,
+    }: ReactTypes.PropsWithChildren<Record<string, unknown>>) => (
+      <NativeView testID={`source-${String(id)}`} data={data} onPress={onPress}>
+        {children}
+      </NativeView>
     ),
     Layer: () => null,
     LogManager: { setLogLevel: jest.fn(), onLog: jest.fn(), start: jest.fn() },

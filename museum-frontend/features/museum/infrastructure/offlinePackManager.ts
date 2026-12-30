@@ -1,25 +1,20 @@
-import { OfflineManager, type OfflinePack } from '@maplibre/maplibre-react-native';
+import {
+  OfflineManager,
+  type OfflinePack,
+  type OfflinePackError,
+  type OfflinePackStatus,
+} from '@maplibre/maplibre-react-native';
+import NetInfo from '@react-native-community/netinfo';
 
 import { reportError } from '@/shared/observability/errorReporting';
 import { createAppError } from '@/shared/types/AppError';
 
-import type { CityId } from './cityCatalog';
+import { CITY_CATALOG, type City, type CityId } from './cityCatalog';
+import { LIGHT_MAP_STYLE } from './mapStyleUrl';
 
 export interface CityPackRequest {
   cityId: CityId;
-  bounds: [number, number, number, number];
-  mapStyleUrl: string;
-  minZoom?: number;
-  maxZoom?: number;
-}
-
-export interface CityPackSummary {
-  id: string;
-  cityId: CityId;
-  bounds: [number, number, number, number];
-  bytesOnDisk: number;
-  percentage: number;
-  state: 'inactive' | 'active' | 'complete';
+  bounds: City['bounds'];
 }
 
 export interface CityPackProgress {
@@ -29,111 +24,159 @@ export interface CityPackProgress {
   bytesOnDisk: number;
 }
 
-const DEFAULT_MIN_ZOOM = 10;
-const DEFAULT_MAX_ZOOM = 16;
+export interface CityPackSummary extends CityPackProgress {
+  id: string;
+  bounds: City['bounds'];
+}
+
+type OnProgress = (progress: CityPackProgress) => void;
+
+const MIN_ZOOM = 10;
+const MAX_ZOOM = 16;
 
 interface PackMetadata {
   cityId?: CityId;
+  mapStyle?: string;
 }
 
-const readCityId = (pack: OfflinePack): CityId | null => {
-  const meta = pack.metadata as PackMetadata;
-  return typeof meta.cityId === 'string' ? meta.cityId : null;
+const metadataOf = (pack: OfflinePack) => pack.metadata as PackMetadata;
+
+const isUsable = (pack: OfflinePack) => metadataOf(pack).mapStyle === LIGHT_MAP_STYLE;
+
+const packsOf = async (cityId: CityId) =>
+  (await OfflineManager.getPacks()).filter((pack) => metadataOf(pack).cityId === cityId);
+
+const deletePacks = (packs: OfflinePack[]) =>
+  Promise.all(packs.map((pack) => OfflineManager.deletePack(pack.id)));
+
+let lastChange: Promise<unknown> = Promise.resolve();
+const oneAtATime = <T>(change: () => Promise<T>): Promise<T> => {
+  const result = lastChange.then(change);
+  lastChange = result.catch(() => undefined);
+  return result;
 };
 
-const toSummary = async (pack: OfflinePack): Promise<CityPackSummary | null> => {
-  const cityId = readCityId(pack);
-  if (!cityId) return null;
-  const status = await pack.status();
-  return {
-    id: pack.id,
-    cityId,
-    bounds: pack.bounds,
-    bytesOnDisk: status.completedResourceSize,
-    percentage: status.percentage,
-    state: status.state,
+const toProgress = (cityId: CityId, status: OfflinePackStatus): CityPackProgress => ({
+  cityId,
+  percentage: status.percentage,
+  state: status.state,
+  bytesOnDisk: status.completedResourceSize,
+});
+
+const toSummary = async (pack: OfflinePack, cityId: CityId): Promise<CityPackSummary> => ({
+  ...toProgress(cityId, await pack.status()),
+  id: pack.id,
+  bounds: pack.bounds,
+});
+
+const deleteOthers = async (cityId: CityId, packId: string) => {
+  const packs = await packsOf(cityId);
+  if (!packs.some(({ id }) => id === packId)) return;
+  await deletePacks(packs.filter(({ id }) => id !== packId));
+};
+
+const reportPackError = (cityId: CityId) => (error: unknown) => {
+  reportError(error, { component: 'offlinePackManager', cityId });
+};
+
+const followProgress =
+  (cityId: CityId, onProgress: OnProgress) => (pack: OfflinePack, status: OfflinePackStatus) => {
+    onProgress(toProgress(cityId, status));
+    if (status.state !== 'complete') return;
+    oneAtATime(() => deleteOthers(cityId, pack.id)).catch(reportPackError(cityId));
   };
+
+const followErrors = (cityId: CityId) => (_pack: OfflinePack, error: OfflinePackError) => {
+  reportPackError(cityId)(
+    createAppError({
+      kind: 'OfflinePack',
+      code: 'download_failed',
+      message: `OfflinePack download failed: ${error.message}`,
+      details: { nativeMessage: error.message },
+    }),
+  );
+};
+
+const createPack = ({ cityId, bounds }: CityPackRequest, onProgress: OnProgress) =>
+  OfflineManager.createPack(
+    {
+      mapStyle: LIGHT_MAP_STYLE,
+      bounds,
+      minZoom: MIN_ZOOM,
+      maxZoom: MAX_ZOOM,
+      metadata: { cityId, mapStyle: LIGHT_MAP_STYLE },
+    },
+    followProgress(cityId, onProgress),
+    followErrors(cityId),
+  );
+
+const resumePack = async (pack: OfflinePack, cityId: CityId, onProgress: OnProgress) => {
+  await OfflineManager.addListener(
+    pack.id,
+    followProgress(cityId, onProgress),
+    followErrors(cityId),
+  );
+  await pack.resume();
+};
+
+const usablePacksOf = async (cityId: CityId) => {
+  const packs = (await packsOf(cityId)).filter(isUsable);
+  return Promise.all(packs.map(async (pack) => ({ pack, summary: await toSummary(pack, cityId) })));
+};
+
+const ignoreProgress = () => undefined;
+
+const refreshCity = async ({ id: cityId, bounds }: City) => {
+  const packs = await usablePacksOf(cityId);
+  if (packs.length === 0 || packs.some(({ summary }) => summary.state === 'active')) return;
+  const interrupted = packs.find(({ summary }) => summary.state === 'inactive');
+  if (interrupted) await resumePack(interrupted.pack, cityId, ignoreProgress);
+  else await createPack({ cityId, bounds }, ignoreProgress);
 };
 
 export const offlinePackManager = {
-  async listPacks(): Promise<CityPackSummary[]> {
-    const packs = await OfflineManager.getPacks();
-    const summaries = await Promise.all(packs.map(toSummary));
-    return summaries.filter((summary): summary is CityPackSummary => summary !== null);
-  },
+  listPacks: (): Promise<CityPackSummary[]> =>
+    oneAtATime(async () => {
+      const packs = await Promise.all(CITY_CATALOG.map(({ id }) => usablePacksOf(id)));
+      return packs.flatMap((ofCity) => {
+        const { summary } =
+          ofCity.find(({ summary: { state } }) => state === 'complete') ?? ofCity[0] ?? {};
+        return summary ? [summary] : [];
+      });
+    }),
 
   async hasPack(cityId: CityId): Promise<boolean> {
-    const packs = await OfflineManager.getPacks();
-    return packs.some((pack) => readCityId(pack) === cityId);
+    return (await packsOf(cityId)).some(isUsable);
   },
 
-  async deletePackByCity(cityId: CityId): Promise<void> {
-    const packs = await OfflineManager.getPacks();
-    const target = packs.find((pack) => readCityId(pack) === cityId);
-    if (!target) return;
-    await OfflineManager.deletePack(target.id);
-  },
+  deletePackByCity: (cityId: CityId): Promise<void> =>
+    oneAtATime(async () => {
+      await deletePacks(await packsOf(cityId));
+    }),
 
-  async downloadPack(
-    request: CityPackRequest,
-    onProgress: (progress: CityPackProgress) => void = () => undefined,
-  ): Promise<CityPackSummary> {
-    const allPacks = await OfflineManager.getPacks();
-    const existingPack = allPacks.find((p) => readCityId(p) === request.cityId);
-    if (existingPack) {
-      const status = await existingPack.status();
-      if (status.state === 'complete') {
-        return {
-          id: existingPack.id,
-          cityId: request.cityId,
-          bounds: existingPack.bounds,
-          bytesOnDisk: status.completedResourceSize,
-          percentage: status.percentage,
-          state: status.state,
-        };
-      }
-    }
-
-    const pack = await OfflineManager.createPack(
-      {
-        mapStyle: request.mapStyleUrl,
-        bounds: request.bounds,
-        minZoom: request.minZoom ?? DEFAULT_MIN_ZOOM,
-        maxZoom: request.maxZoom ?? DEFAULT_MAX_ZOOM,
-        metadata: { cityId: request.cityId },
-      },
-      (_pack, status) => {
-        onProgress({
-          cityId: request.cityId,
-          percentage: status.percentage,
-          state: status.state,
-          bytesOnDisk: status.completedResourceSize,
-        });
-      },
-      (_pack, error) => {
-        reportError(
-          createAppError({
-            kind: 'OfflinePack',
-            code: 'download_failed',
-            message: `OfflinePack download failed: ${error.message}`,
-            details: { nativeMessage: error.message },
-          }),
-          {
-            component: 'offlinePackManager',
-            cityId: request.cityId,
-          },
-        );
-      },
+  async refreshPacks(): Promise<void> {
+    const { type }: { type: string } = await NetInfo.fetch();
+    if (type !== 'wifi') return;
+    await Promise.all(
+      CITY_CATALOG.map((city) =>
+        oneAtATime(() => refreshCity(city)).catch(reportPackError(city.id)),
+      ),
     );
-
-    const status = await pack.status();
-    return {
-      id: pack.id,
-      cityId: request.cityId,
-      bounds: pack.bounds,
-      bytesOnDisk: status.completedResourceSize,
-      percentage: status.percentage,
-      state: status.state,
-    };
   },
+
+  downloadPack: (
+    request: CityPackRequest,
+    onProgress: OnProgress = ignoreProgress,
+  ): Promise<CityPackSummary> =>
+    oneAtATime(async () => {
+      const packs = await usablePacksOf(request.cityId);
+      const complete = packs.find(({ summary }) => summary.state === 'complete');
+      if (complete) return complete.summary;
+      const [partial] = packs;
+      if (partial) {
+        await resumePack(partial.pack, request.cityId, onProgress);
+        return partial.summary;
+      }
+      return toSummary(await createPack(request, onProgress), request.cityId);
+    }),
 };
