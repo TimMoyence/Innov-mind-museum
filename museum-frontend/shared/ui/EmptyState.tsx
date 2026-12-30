@@ -3,9 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { emptyStateTokens } from '@/shared/ui/tokens';
-
-export type EmptyStateVariant = 'museums' | 'reviews' | 'dailyArt' | 'conversations';
+import { emptyStateTokens, type EmptyStateVariant } from '@/shared/ui/tokens';
 
 export interface EmptyStateProps {
   variant: EmptyStateVariant;

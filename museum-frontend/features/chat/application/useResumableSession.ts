@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 
 import { dismissBanner, isBannerDismissed } from '@/features/chat/application/bannerDismissal';
+import type { SessionListItemDTO } from '@/features/chat/domain/contracts';
 import { chatApi } from '@/features/chat/infrastructure/chatApi';
 import { migrateStorageKey } from '@/shared/infrastructure/migrateStorageKey';
 
@@ -15,109 +17,57 @@ export const RESUMPTION_BANNER_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 const RESUMPTION_FETCH_LIMIT = 10;
 
-export interface ResumableSession {
-  readonly id: string;
-  readonly museumId: number | null;
-  readonly museumName: string | null;
-  readonly lastArtworkTitle: string | null;
-  readonly updatedAt: string;
-}
+export type ResumableSession = Pick<
+  SessionListItemDTO,
+  'id' | 'museumName' | 'lastArtworkTitle' | 'updatedAt'
+>;
 
-interface ListSessionItem {
-  readonly id: string;
-  readonly museumName?: string | null;
-  readonly museumId?: number | null;
-  readonly lastArtworkTitle?: string | null;
-  readonly updatedAt: string;
-  readonly lastMessageAt?: string | null;
-  readonly messageCount: number;
-}
+const findResumableSession = async (): Promise<ResumableSession | null> => {
+  try {
+    await migrateStorageKey(RESUMPTION_BANNER_DISMISS_STORAGE_KEY, LEGACY_RESUMPTION_KEY);
+    if (await isBannerDismissed(RESUMPTION_BANNER_DISMISS_STORAGE_KEY)) return null;
 
-interface ListSessionsResponseShape {
-  readonly sessions: readonly ListSessionItem[];
-}
-
-function activityMs(s: ListSessionItem): number {
-  return new Date(s.lastMessageAt ?? s.updatedAt).getTime();
-}
-
-function pickResumable(sessions: readonly ListSessionItem[], now: number): ListSessionItem | null {
-  const eligible = sessions.filter((s) => {
-    if (s.messageCount <= 0) return false;
-    const ms = activityMs(s);
-    if (Number.isNaN(ms)) return false;
-    return now - ms < RESUMPTION_BANNER_WINDOW_MS;
-  });
-  if (eligible.length === 0) return null;
-  return eligible.reduce((best, current) =>
-    activityMs(current) > activityMs(best) ? current : best,
-  );
-}
+    const { sessions } = await chatApi.listSessions({ limit: RESUMPTION_FETCH_LIMIT });
+    const oldest = Date.now() - RESUMPTION_BANNER_WINDOW_MS;
+    return (
+      sessions.find(
+        ({ messageCount, updatedAt }) => messageCount > 0 && Date.parse(updatedAt) > oldest,
+      ) ?? null
+    );
+  } catch {
+    return null;
+  }
+};
 
 export function useResumableSession(): {
-  session: ResumableSession | null;
+  session: ResumableSession | null | undefined;
   isLoading: boolean;
   dismiss: () => Promise<void>;
 } {
-  const [session, setSession] = useState<ResumableSession | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const cancelledRef = useRef(false);
-  const isCancelled = useCallback((): boolean => cancelledRef.current, []);
+  const [session, setSession] = useState<ResumableSession | null>();
+  const [isLoading, setIsLoading] = useState(true);
+  const readingRef = useRef<symbol | null>(null);
 
-  useEffect(() => {
-    cancelledRef.current = false;
-
-    void (async () => {
-      try {
-        await migrateStorageKey(RESUMPTION_BANNER_DISMISS_STORAGE_KEY, LEGACY_RESUMPTION_KEY);
-        const dismissed = await isBannerDismissed(RESUMPTION_BANNER_DISMISS_STORAGE_KEY);
-        if (isCancelled()) return;
-        if (dismissed) {
-          setIsLoading(false);
-          return;
-        }
-
-        const response = (await chatApi.listSessions({
-          limit: RESUMPTION_FETCH_LIMIT,
-        })) as unknown as ListSessionsResponseShape;
-        if (isCancelled()) return;
-
-        const now = Date.now();
-        const picked = pickResumable(response.sessions, now);
-        if (!picked) {
-          setIsLoading(false);
-          return;
-        }
-
-        const next: ResumableSession = {
-          id: picked.id,
-          museumId: picked.museumId ?? null,
-          museumName: picked.museumName ?? null,
-          lastArtworkTitle: picked.lastArtworkTitle ?? null,
-          updatedAt: picked.updatedAt,
-        };
-        setSession(next);
+  useFocusEffect(
+    useCallback(() => {
+      const reading = Symbol('reading');
+      readingRef.current = reading;
+      void findResumableSession().then((found) => {
+        if (readingRef.current !== reading) return;
+        setSession(found);
         setIsLoading(false);
-
-        console.debug('[B2] resumable_session_shown', {
-          has_artwork_title: next.lastArtworkTitle !== null,
-          has_museum: next.museumName !== null,
-          age_hours: Math.floor((now - new Date(next.updatedAt).getTime()) / 3_600_000),
-        });
-      } catch {
-        if (isCancelled()) return;
-        setIsLoading(false);
-        console.debug('[B2] resumable_session_fetch_failed', { reason: 'fetch-error' });
-      }
-    })();
-
-    return () => {
-      cancelledRef.current = true;
-    };
-  }, [isCancelled]);
+      });
+      return () => {
+        readingRef.current = null;
+        setIsLoading(true);
+      };
+    }, []),
+  );
 
   const dismiss = useCallback(async (): Promise<void> => {
+    readingRef.current = null;
     setSession(null);
+    setIsLoading(false);
     await dismissBanner(
       RESUMPTION_BANNER_DISMISS_STORAGE_KEY,
       RESUMPTION_BANNER_DISMISS_DURATION_MS,

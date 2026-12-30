@@ -87,26 +87,6 @@
       "later": "Later"
     }
   },
-  "home": {
-    "hero_title": "Your museum companion",
-    "hero_subtitle": "Explore artworks, monuments, and heritage with a focused AI guide built for real visits.",
-    "settings_note": "Language: {{locale}} • Guided mode: {{mode}}",
-    "start_conversation": "Start Conversation",
-    "chips": {
-      "vocal": {
-        "label": "Voice question",
-        "hint": "Opens a voice-first chat to ask anything"
-      },
-      "camera": {
-        "label": "Identify an artwork",
-        "hint": "Opens the camera to recognize an artwork"
-      },
-      "walk": {
-        "label": "Cultural walk",
-        "hint": "Plans a guided cultural walk"
-      }
-    }
-  },
   "conversations": {
     "title": "Dashboard",
     "subtitle": "Your recent museum sessions. Pull down to refresh.",
@@ -453,7 +433,6 @@
       "confirm_sheet": {
         "title": "You seem to be near {{museumName}}",
         "body": "Want to start the visit?",
-        "yes": "Yes, let's go",
         "choose_another": "Choose another museum"
       }
     },
@@ -503,7 +482,6 @@
       "a11y_hint": "Opens the previous chat session",
       "a11y_dismiss": "Dismiss resumption banner",
       "time_ago": {
-        "just_now": "just now",
         "minutes": "{{count}} min ago",
         "hours": "{{count}} h ago",
         "days": "{{count}} d ago"
@@ -764,8 +742,6 @@
   },
   "a11y": {
     "home": {
-      "start_conversation": "Start a new conversation",
-      "start_conversation_hint": "Creates a new chat session with the museum assistant",
       "settings_gear": "Open settings",
       "settings_gear_hint": "Opens the app settings"
     },
@@ -984,12 +960,8 @@
   },
   "dailyArt": {
     "title": "Artwork of the Day",
-    "save": "Save",
     "skip": "Skip",
-    "saved": "Saved!",
-    "by": "by {{artist}}",
-    "fun_fact": "Did you know?",
-    "swipeToSave": "Save"
+    "by": "by {{artist}}"
   },
   "tickets": {
     "title": "My Tickets",
@@ -1070,11 +1042,6 @@
       "title": "No reviews yet",
       "description": "Be the first to share your experience."
     },
-    "dailyArt": {
-      "title": "No saved artworks yet",
-      "description": "Swipe right on any daily artwork to keep it here.",
-      "actionLabel": "Go to home"
-    },
     "conversations": {
       "title": "No conversations yet",
       "description": "Your past chats will appear here.",
@@ -1083,7 +1050,6 @@
   },
   "carnet": {
     "title": "My visit notebook",
-    "linkLabel": "My visit notebook",
     "untitledSession": "Untitled visit",
     "unknownMuseum": "Unknown museum",
     "continueButton": "Continue this conversation",

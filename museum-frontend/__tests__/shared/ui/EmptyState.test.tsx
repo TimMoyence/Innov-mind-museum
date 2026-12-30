@@ -29,7 +29,7 @@ describe('EmptyState', () => {
     const onPress = jest.fn();
     render(
       <EmptyState
-        variant="dailyArt"
+        variant="reviews"
         title="No saved art"
         primaryAction={{ label: 'Browse', onPress }}
       />,

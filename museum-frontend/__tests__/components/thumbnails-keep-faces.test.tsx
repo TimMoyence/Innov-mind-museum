@@ -71,9 +71,7 @@ const PICTURES: [string, ReactElement][] = [
     <DailyArtCard
       key="daily"
       artwork={{ title: 'Mona Lisa', artist: 'Leonardo', imageUrl: PORTRAIT } as never}
-      isSaved={false}
-      onSave={jest.fn()}
-      onSkip={jest.fn()}
+      onDismiss={jest.fn()}
     />,
   ],
   [

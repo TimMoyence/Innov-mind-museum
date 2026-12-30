@@ -39,6 +39,7 @@ jest.mock('@/shared/api/openapiClient', () => ({
 jest.mock('@sentry/react-native', () => ({
   addBreadcrumb: jest.fn(),
   captureException: jest.fn(),
+  setUser: jest.fn(),
 }));
 
 jest.mock('@/features/chat/application/useCompareTrigger', () => ({
@@ -66,6 +67,9 @@ jest.mock('@react-navigation/native', () => ({
 }));
 
 const mockNetwork = { isOnline: true };
+export const setNetwork = (isOnline: boolean): void => {
+  mockNetwork.isOnline = isOnline;
+};
 jest.mock('@/shared/infrastructure/connectivity/useConnectivity', () => ({
   useConnectivity: () => mockNetwork,
 }));
@@ -93,7 +97,10 @@ const mockConsent = { read: jest.fn() };
 jest.mock('@/features/chat/infrastructure/consentStorageService', () => ({
   consentStorageService: {
     readAccepted: () => mockConsent.read(),
-    setAccepted: jest.fn().mockResolvedValue(undefined),
+    setAccepted: () => {
+      mockConsent.read.mockResolvedValue('true');
+      return Promise.resolve();
+    },
   },
   clearConsentAcceptedFlag: jest.fn(),
 }));
@@ -134,12 +141,13 @@ jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: null }));
 const mockPhone = {
   openGallery: jest.fn(),
   openCamera: jest.fn(),
+  cameraAccess: 'granted',
 };
 export const phone = mockPhone;
 jest.mock('expo-image-picker', () => ({
   PermissionStatus: { GRANTED: 'granted' },
   requestMediaLibraryPermissionsAsync: () => Promise.resolve({ status: 'granted' }),
-  requestCameraPermissionsAsync: () => Promise.resolve({ status: 'granted' }),
+  requestCameraPermissionsAsync: () => Promise.resolve({ status: mockPhone.cameraAccess }),
   launchImageLibraryAsync: () => mockPhone.openGallery(),
   launchCameraAsync: () => mockPhone.openCamera(),
 }));
@@ -235,7 +243,7 @@ import { resetBootstrapProfileGuard } from '@/shared/infrastructure/bootstrapPro
 
 type ConsentState = 'given' | 'never' | 'unread';
 
-interface ComposerScreenSetup {
+export interface ComposerScreenSetup {
   consent?: ConsentState;
   isVoiceIntroAccepted?: boolean;
   isMicrophoneAllowed?: boolean;
@@ -284,7 +292,7 @@ const AudioDescriptionSetting = () => {
 
 let appStateListeners: ((state: AppStateStatus) => void)[] = [];
 
-export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
+export const prepareComposerScreen = async (setup: ComposerScreenSetup) => {
   jest.useFakeTimers();
   speakAppLanguage('fr');
   useChatSessionStore.setState({ sessions: {} });
@@ -310,6 +318,7 @@ export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
   );
   mockServer.deleteSessionIfEmpty.mockResolvedValue(undefined);
   mockAccount.save.mockResolvedValue({});
+  mockPhone.cameraAccess = 'granted';
   mockPhone.openGallery.mockResolvedValue({
     canceled: false,
     assets: [{ uri: 'file:///galerie.jpg' }],
@@ -347,6 +356,22 @@ export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
     } as ReturnType<typeof AppState.addEventListener>;
   });
 
+  return {
+    finishLoading: async () => {
+      finishLoading();
+      await wait();
+    },
+    readConsent: async (value: 'true' | null) => {
+      pendingReads.forEach((resolve) => {
+        resolve(value);
+      });
+      await wait();
+    },
+  };
+};
+
+export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
+  const answers = await prepareComposerScreen(setup);
   const expoRouter = jest.requireMock<Record<string, unknown>>('expo-router');
   expoRouter.useLocalSearchParams = () => ({ sessionId: 'session-1', intent: setup.intent });
 
@@ -367,16 +392,7 @@ export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
       render(app);
       await wait();
     },
-    finishLoading: async () => {
-      finishLoading();
-      await wait();
-    },
-    readConsent: async (value: 'true' | null) => {
-      pendingReads.forEach((resolve) => {
-        resolve(value);
-      });
-      await wait();
-    },
+    ...answers,
     setOnline: async (isOnline: boolean) => {
       mockNetwork.isOnline = isOnline;
       view.rerender(

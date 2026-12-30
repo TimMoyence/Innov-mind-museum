@@ -2,6 +2,7 @@ import '@/__tests__/helpers/test-utils';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useLocation } from '@/features/museum/application/useLocation';
 import { locationCache } from '@/features/museum/infrastructure/locationCache';
+import { storage } from '@/shared/infrastructure/storage';
 
 const mockRequestForegroundPermissionsAsync = jest.fn();
 const mockGetCurrentPositionAsync = jest.fn();
@@ -31,6 +32,38 @@ describe('useLocation', () => {
     expect(result.current.latitude).toBeNull();
     expect(result.current.longitude).toBeNull();
     expect(result.current.error).toBeNull();
+  });
+
+  it('knows the position from the first render of the next page', async () => {
+    const home = renderHook(() => useLocation());
+    await waitFor(() => {
+      expect(home.result.current.precision).toBe('fresh');
+    });
+    const seen: (number | null)[] = [];
+    renderHook(() => {
+      seen.push(useLocation().latitude);
+    });
+
+    expect(seen[0]).toBe(48.8606);
+  });
+
+  it('knows the saved position from the first render while the GPS is silent', async () => {
+    mockGetCurrentPositionAsync.mockReturnValue(new Promise(() => undefined));
+    await storage.setJSON('museum.lastKnownPosition.v1', {
+      latitude: 38.7223,
+      longitude: -9.1393,
+      storedAt: Date.now(),
+    });
+    const home = renderHook(() => useLocation());
+    await waitFor(() => {
+      expect(home.result.current.precision).toBe('cached');
+    });
+    const seen: (number | null)[] = [];
+    renderHook(() => {
+      seen.push(useLocation().latitude);
+    });
+
+    expect(seen[0]).toBe(38.7223);
   });
 
   it('requests permission and fetches location on mount', async () => {

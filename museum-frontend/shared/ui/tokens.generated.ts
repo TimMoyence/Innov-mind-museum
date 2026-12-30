@@ -201,11 +201,6 @@ export const emptyStateTokens = {
       iconColor: '#D4A853',
       iconBg: '#FEF9EC',
     },
-    dailyArt: {
-      iconName: 'image-outline',
-      iconColor: '#7C3AED',
-      iconBg: '#EDE9FE',
-    },
     conversations: {
       iconName: 'albums-outline',
       iconColor: '#0EA5E9',

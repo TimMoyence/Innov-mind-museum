@@ -47,11 +47,7 @@ describe('HomeScreen RTL audit', () => {
     });
     mockUseDailyArt.mockReturnValue({
       artwork: { id: '1', title: 'مونا ليزا', imageUrl: 'https://example.com/mona.jpg' },
-      isLoading: false,
-      isSaved: false,
-      dismissed: false,
-      save: jest.fn(),
-      skip: jest.fn(),
+      dismiss: jest.fn(),
     });
   });
 

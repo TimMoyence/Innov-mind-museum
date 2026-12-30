@@ -87,26 +87,6 @@
       "later": "Später"
     }
   },
-  "home": {
-    "hero_title": "Ihr Museumsbegleiter",
-    "hero_subtitle": "Entdecken Sie Kunstwerke, Denkmäler und Kulturerbe mit einem fokussierten KI-Führer für echte Museumsbesuche.",
-    "settings_note": "Sprache: {{locale}} • Geführter Modus: {{mode}}",
-    "start_conversation": "Gespräch starten",
-    "chips": {
-      "vocal": {
-        "label": "Sprachfrage",
-        "hint": "Öffnet einen Sprachchat, um zu fragen"
-      },
-      "camera": {
-        "label": "Werk identifizieren",
-        "hint": "Öffnet die Kamera zur Werkerkennung"
-      },
-      "walk": {
-        "label": "Kulturspaziergang",
-        "hint": "Plant einen geführten Kulturspaziergang"
-      }
-    }
-  },
   "conversations": {
     "title": "Übersicht",
     "subtitle": "Ihre letzten Museumssitzungen. Zum Aktualisieren nach unten ziehen.",
@@ -453,7 +433,6 @@
       "confirm_sheet": {
         "title": "Du scheinst in der Nähe von {{museumName}} zu sein",
         "body": "Möchtest du den Rundgang starten?",
-        "yes": "Ja, los geht’s",
         "choose_another": "Anderes Museum wählen"
       }
     },
@@ -503,7 +482,6 @@
       "a11y_hint": "Öffnet das vorherige Gespräch",
       "a11y_dismiss": "Vorschlag ausblenden",
       "time_ago": {
-        "just_now": "gerade eben",
         "minutes": "{{count}} Min.",
         "hours": "{{count}} Std.",
         "days": "{{count}} T."
@@ -764,8 +742,6 @@
   },
   "a11y": {
     "home": {
-      "start_conversation": "Neue Unterhaltung starten",
-      "start_conversation_hint": "Erstellt eine neue Chat-Sitzung mit dem Museumsassistenten",
       "settings_gear": "Einstellungen öffnen",
       "settings_gear_hint": "Öffnet die App-Einstellungen"
     },
@@ -984,12 +960,8 @@
   },
   "dailyArt": {
     "title": "Kunstwerk des Tages",
-    "save": "Speichern",
     "skip": "Überspringen",
-    "saved": "Gespeichert!",
-    "by": "von {{artist}}",
-    "fun_fact": "Wussten Sie schon?",
-    "swipeToSave": "Speichern"
+    "by": "von {{artist}}"
   },
   "tickets": {
     "title": "Meine Tickets",
@@ -1070,11 +1042,6 @@
       "title": "Noch keine Bewertungen",
       "description": "Sei der Erste, der seine Erfahrung teilt."
     },
-    "dailyArt": {
-      "title": "Noch keine gespeicherten Werke",
-      "description": "Wische bei einem Tageswerk nach rechts, um es hier zu speichern.",
-      "actionLabel": "Zur Startseite"
-    },
     "conversations": {
       "title": "Noch keine Gespräche",
       "description": "Deine bisherigen Gespräche erscheinen hier.",
@@ -1083,7 +1050,6 @@
   },
   "carnet": {
     "title": "Mein Besuchsnotizbuch",
-    "linkLabel": "Mein Besuchsnotizbuch",
     "untitledSession": "Besuch ohne Titel",
     "unknownMuseum": "Unbekanntes Museum",
     "continueButton": "Dieses Gespräch fortsetzen",

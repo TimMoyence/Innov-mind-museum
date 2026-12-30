@@ -229,6 +229,10 @@ export const useChatSession = (sessionId: string) => {
     return signed;
   }, []);
 
+  const clearDailyLimit = useCallback(() => {
+    setDailyLimitReached(false);
+  }, []);
+
   const isEmpty = messages.length === 0;
   const hasQueuedMessage = messages.some(({ id }) => isQueued(id));
 
@@ -258,9 +262,7 @@ export const useChatSession = (sessionId: string) => {
       setError(null);
     },
     dailyLimitReached,
-    clearDailyLimit: () => {
-      setDailyLimitReached(false);
-    },
+    clearDailyLimit,
     reload: loadSession,
     sendMessage,
     retryMessage,

@@ -1,18 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 import { router } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import i18n from 'i18next';
 
+import { keepInHomeDraft, openWithQuestion } from '@/features/chat/application/openingQuestion';
 import { chatApi } from '@/features/chat/infrastructure/chatApi';
+import { watchSession } from '@/features/settings/infrastructure/accountPreference';
 import { useRuntimeSettingsStore } from '@/features/settings/infrastructure/runtimeSettingsStore';
 import { getErrorMessage } from '@/shared/lib/errors';
 import type { CreateSessionRequestDTO } from '../domain/contracts';
+import type { ChatTool } from './useChatSessionIntents';
 
 type StartConversationOptions = Pick<
   CreateSessionRequestDTO,
-  'museumMode' | 'museumId' | 'museumName' | 'museumAddress' | 'coordinates'
+  'intent' | 'museumMode' | 'museumId' | 'museumName' | 'museumAddress' | 'coordinates'
 > & {
-  intent?: 'default' | 'camera' | 'audio' | 'walk';
+  tool?: ChatTool;
+  question?: string;
   replace?: boolean;
 };
 
@@ -26,45 +31,46 @@ interface UseStartConversationReturn {
 export const useStartConversation = (): UseStartConversationReturn => {
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const guardRef = useRef(false);
-  const isPageOpenRef = useRef(true);
+  const attemptRef = useRef<symbol | null>(null);
 
-  useEffect(() => {
-    isPageOpenRef.current = true;
-    return () => {
-      isPageOpenRef.current = false;
-    };
+  const endAttempt = useCallback(() => {
+    attemptRef.current = null;
+    setIsCreating(false);
   }, []);
 
+  useFocusEffect(useCallback(() => endAttempt, [endAttempt]));
+
   const startConversation = useCallback(
-    async ({ intent = 'default', replace, ...museum }: StartConversationOptions = {}) => {
-      if (guardRef.current) return;
+    async ({ tool, question, replace, ...session }: StartConversationOptions = {}) => {
+      if (attemptRef.current) return;
       Keyboard.dismiss();
 
-      guardRef.current = true;
+      const attempt = Symbol('attempt');
+      attemptRef.current = attempt;
+      const isSameAccount = watchSession();
+      const isAbandoned = () => attemptRef.current !== attempt || !isSameAccount();
       setIsCreating(true);
       setError(null);
 
-      const opensTool = intent === 'camera' || intent === 'audio';
-
       try {
-        const { session } = await chatApi.createSession({
+        const created = await chatApi.createSession({
+          intent: 'default',
           museumMode: useRuntimeSettingsStore.getState().defaultMuseumMode,
-          ...museum,
+          ...session,
           locale: i18n.language,
-          intent: opensTool ? undefined : intent,
         });
-        if (!isPageOpenRef.current) return;
-        const tool = opensTool ? `?intent=${intent}` : '';
-        router[replace ? 'replace' : 'push'](`/(stack)/chat/${session.id}${tool}`);
+        if (isAbandoned()) return;
+        const { id } = created.session;
+        if (question) openWithQuestion(id, question);
+        router[replace ? 'replace' : 'push'](`/(stack)/chat/${id}${tool ? `?intent=${tool}` : ''}`);
       } catch (createError) {
+        if (isAbandoned()) return;
+        if (question) keepInHomeDraft(question);
         setError(getErrorMessage(createError));
-      } finally {
-        guardRef.current = false;
-        setIsCreating(false);
+        endAttempt();
       }
     },
-    [],
+    [endAttempt],
   );
 
   return { isCreating, error, setError, startConversation };

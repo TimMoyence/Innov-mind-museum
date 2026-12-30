@@ -29,7 +29,7 @@ export default function DiscoverScreen() {
           : t('discover.messages.opening_default'),
     );
 
-    await startConversation({ intent });
+    await startConversation(intent === 'default' ? {} : { tool: intent });
   };
 
   return (

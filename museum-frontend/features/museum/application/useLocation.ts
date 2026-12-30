@@ -33,8 +33,8 @@ const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T | typeof TIM
 };
 
 export const useLocation = (): UseLocationResult => {
-  const [latitude, setLatitude] = useState<number | null>(null);
-  const [longitude, setLongitude] = useState<number | null>(null);
+  const [latitude, setLatitude] = useState(() => locationCache.known()?.latitude ?? null);
+  const [longitude, setLongitude] = useState(() => locationCache.known()?.longitude ?? null);
   const [status, setStatus] = useState<LocationStatus>('idle');
   const [precision, setPrecision] = useState<LocationPrecision>(null);
   const [error, setError] = useState<string | null>(null);

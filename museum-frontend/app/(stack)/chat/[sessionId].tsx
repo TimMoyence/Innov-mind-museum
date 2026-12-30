@@ -98,13 +98,6 @@ export default function ChatSessionScreen() {
     })();
   }, [pickForCompare, triggerCompare]);
 
-  useChatSessionIntents({
-    intent: params.intent,
-    error,
-    onTakePicture,
-    requestVoice: voice.requestVoice,
-  });
-
   const lastAssistantMessage = useMemo(() => findLastAssistantMessage(messages), [messages]);
 
   const lastWalkSuggestions = useMemo(() => {
@@ -122,6 +115,7 @@ export default function ChatSessionScreen() {
   const inputHandlers = useChatSessionInputHandlers({
     sessionId,
     isEmpty,
+    isAiBlocked,
     selectedImage,
     setSelectedImage,
     sendMessage,
@@ -239,6 +233,17 @@ export default function ChatSessionScreen() {
       onCompareImage,
     });
   }, [openSheet, onPickImage, onTakePicture, onOpenCartelScanner, onCompareImage]);
+
+  useChatSessionIntents({
+    intent: params.intent,
+    isBusy: isAiBlocked || bottomSheetRouter.activeRoute !== null,
+    error,
+    tools: {
+      camera: () => void onTakePicture(),
+      audio: voice.requestVoice,
+      attach: onOpenAttachments,
+    },
+  });
 
   return (
     <LiquidScreen

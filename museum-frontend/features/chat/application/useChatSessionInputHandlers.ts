@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 
+import {
+  takeWaitingQuestion,
+  useWaitingQuestion,
+} from '@/features/chat/application/openingQuestion';
 import { chatApi } from '@/features/chat/infrastructure/chatApi';
 import { goBack } from '@/shared/lib/goBack';
 import type { useChatSession } from './useChatSession';
@@ -8,6 +12,7 @@ import type { useChatSession } from './useChatSession';
 interface ChatSessionInputHandlersParams {
   sessionId: string;
   isEmpty: boolean;
+  isAiBlocked: boolean;
   selectedImage: string | null;
   setSelectedImage: (uri: string | null) => void;
   sendMessage: ReturnType<typeof useChatSession>['sendMessage'];
@@ -29,7 +34,8 @@ export const useChatSessionInputHandlers = (
   const [text, setText] = useState('');
   const [isClosing, setIsClosing] = useState(false);
 
-  const { selectedImage, setSelectedImage, sendMessage } = params;
+  const { sessionId, isAiBlocked, selectedImage, setSelectedImage, sendMessage } = params;
+  const waitingQuestion = useWaitingQuestion(sessionId);
   const draftRef = useRef('');
   useEffect(() => {
     draftRef.current = text.trim() || (selectedImage ?? '');
@@ -47,6 +53,12 @@ export const useChatSessionInputHandlers = (
     },
     [sendMessage, setSelectedImage],
   );
+
+  useEffect(() => {
+    if (isAiBlocked) return;
+    const question = takeWaitingQuestion(sessionId);
+    if (question) void sendOrKeep(question);
+  }, [isAiBlocked, sessionId, sendOrKeep]);
 
   const onSend = useCallback(async () => {
     Keyboard.dismiss();
@@ -84,7 +96,7 @@ export const useChatSessionInputHandlers = (
   }, [isClosing, params]);
 
   return {
-    text,
+    text: text || waitingQuestion,
     setText,
     isClosing,
     onSend,

@@ -87,26 +87,6 @@
       "later": "稍后"
     }
   },
-  "home": {
-    "hero_title": "您的博物馆伴侣",
-    "hero_subtitle": "借助专为实地参观打造的 AI 导览，探索艺术品、古迹和文化遗产。",
-    "settings_note": "语言：{{locale}} • 导览模式：{{mode}}",
-    "start_conversation": "开始对话",
-    "chips": {
-      "vocal": {
-        "label": "语音提问",
-        "hint": "打开语音聊天以提问"
-      },
-      "camera": {
-        "label": "识别艺术品",
-        "hint": "打开相机识别艺术品"
-      },
-      "walk": {
-        "label": "文化漫步",
-        "hint": "规划导览式文化漫步"
-      }
-    }
-  },
   "conversations": {
     "title": "仪表盘",
     "subtitle": "您最近的博物馆会话。下拉刷新。",
@@ -452,7 +432,6 @@
       "confirm_sheet": {
         "title": "您似乎在{{museumName}}附近",
         "body": "想开始参观吗？",
-        "yes": "好的，出发",
         "choose_another": "选择其他博物馆"
       }
     },
@@ -502,7 +481,6 @@
       "a11y_hint": "打开之前的聊天",
       "a11y_dismiss": "关闭继续对话提示",
       "time_ago": {
-        "just_now": "刚刚",
         "minutes": "{{count}} 分钟",
         "hours": "{{count}} 小时",
         "days": "{{count}} 天"
@@ -763,8 +741,6 @@
   },
   "a11y": {
     "home": {
-      "start_conversation": "开始新对话",
-      "start_conversation_hint": "创建与博物馆助手的新聊天会话",
       "settings_gear": "打开设置",
       "settings_gear_hint": "打开应用设置"
     },
@@ -983,12 +959,8 @@
   },
   "dailyArt": {
     "title": "每日艺术",
-    "save": "收藏",
     "skip": "跳过",
-    "saved": "已收藏！",
-    "by": "作者：{{artist}}",
-    "fun_fact": "你知道吗？",
-    "swipeToSave": "保存"
+    "by": "作者：{{artist}}"
   },
   "tickets": {
     "title": "我的工单",
@@ -1067,11 +1039,6 @@
       "title": "暂无评价",
       "description": "成为第一个分享体验的人。"
     },
-    "dailyArt": {
-      "title": "尚未保存任何作品",
-      "description": "在每日作品上向右滑动以保存。",
-      "actionLabel": "前往主页"
-    },
     "conversations": {
       "title": "尚无对话",
       "description": "您的过往对话将显示于此。",
@@ -1080,7 +1047,6 @@
   },
   "carnet": {
     "title": "我的参观手册",
-    "linkLabel": "我的参观手册",
     "untitledSession": "无标题参观",
     "unknownMuseum": "未知博物馆",
     "continueButton": "继续此对话",

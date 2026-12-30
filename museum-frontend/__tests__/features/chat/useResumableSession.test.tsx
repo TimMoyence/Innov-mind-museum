@@ -44,7 +44,6 @@ function makeSessionListItem(
     title: string | null;
     createdAt: string;
     updatedAt: string;
-    lastMessageAt: string | null;
     messageCount: number;
     locale: string;
     intent: 'default' | 'walk';
@@ -61,7 +60,6 @@ function makeSessionListItem(
     title: overrides.title ?? null,
     createdAt: overrides.createdAt ?? defaultTs,
     updatedAt: overrides.updatedAt ?? defaultTs,
-    lastMessageAt: overrides.lastMessageAt ?? overrides.updatedAt ?? defaultTs,
     messageCount: overrides.messageCount ?? 4,
     locale: overrides.locale ?? 'en-US',
     intent: overrides.intent ?? 'default',
@@ -109,7 +107,7 @@ describe('useResumableSession (B2 — conversation resumption hook)', () => {
 
       expect(result.current).toEqual(
         expect.objectContaining({
-          session: null,
+          session: undefined,
           isLoading: expect.any(Boolean),
           dismiss: expect.any(Function),
         }),
@@ -150,7 +148,7 @@ describe('useResumableSession (B2 — conversation resumption hook)', () => {
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
       });
-      expect(result.current.session).not.toBeNull();
+      expect(result.current.session).toBeTruthy();
       expect(result.current.session?.id).toBe('sess-recent');
     });
 
@@ -198,76 +196,23 @@ describe('useResumableSession (B2 — conversation resumption hook)', () => {
     });
   });
 
-  describe('selection by max updatedAt (R4)', () => {
-    it('picks the most recent session when multiple are eligible', async () => {
-      const now = Date.now();
-      const older = makeSessionListItem({
-        id: 'sess-older',
-        updatedAt: new Date(now - 3 * ONE_DAY_MS).toISOString(),
-      });
-      const newer = makeSessionListItem({
-        id: 'sess-newer',
-        updatedAt: new Date(now - ONE_HOUR_MS).toISOString(),
-      });
-      mockListSessions.mockResolvedValue(listResponse([older, newer]));
-      const { result } = renderHook(() => useResumableSession());
-      await waitFor(() => {
-        expect(result.current.session).not.toBeNull();
-      });
-      expect(result.current.session?.id).toBe('sess-newer');
-    });
-  });
-
-  describe('selection by max lastMessageAt (QA-09 regression)', () => {
-    it('ranks by lastMessageAt, not the frozen updatedAt — the most recently CHATTED session wins', async () => {
-      const now = Date.now();
-      const stale = makeSessionListItem({
-        id: 'sess-stale',
-        createdAt: new Date(now - 5 * ONE_DAY_MS + 60_000).toISOString(),
-        updatedAt: new Date(now - 5 * ONE_DAY_MS + 60_000).toISOString(),
-        lastMessageAt: new Date(now - 4 * ONE_DAY_MS).toISOString(),
-        messageCount: 2,
-      });
-      const active = makeSessionListItem({
-        id: 'sess-active',
-        createdAt: new Date(now - 5 * ONE_DAY_MS).toISOString(),
-        updatedAt: new Date(now - 5 * ONE_DAY_MS).toISOString(),
-        lastMessageAt: new Date(now - ONE_HOUR_MS).toISOString(),
-        messageCount: 2,
-      });
-      mockListSessions.mockResolvedValue(listResponse([stale, active]));
-
-      const { result } = renderHook(() => useResumableSession());
-      await waitFor(() => {
-        expect(result.current.session).not.toBeNull();
-      });
-      expect(result.current.session?.id).toBe('sess-active');
-    });
-
-    it('falls back to updatedAt for ranking when lastMessageAt is null (legacy/no-message rows)', async () => {
-      const now = Date.now();
-      const older = makeSessionListItem({
-        id: 'sess-older-null',
-        updatedAt: new Date(now - 3 * ONE_DAY_MS).toISOString(),
-        lastMessageAt: null,
-      });
-      const newer = makeSessionListItem({
-        id: 'sess-newer-null',
-        updatedAt: new Date(now - ONE_HOUR_MS).toISOString(),
-        lastMessageAt: null,
-      });
-      mockListSessions.mockResolvedValue(listResponse([older, newer]));
-
-      const { result } = renderHook(() => useResumableSession());
-      await waitFor(() => {
-        expect(result.current.session).not.toBeNull();
-      });
-      expect(result.current.session?.id).toBe('sess-newer-null');
+  it('takes the first visit still eligible, in the order of the server', async () => {
+    const day = (count: number) => new Date(Date.now() - count * ONE_DAY_MS).toISOString();
+    mockListSessions.mockResolvedValue(
+      listResponse([
+        makeSessionListItem({ id: 'empty', messageCount: 0, updatedAt: day(0) }),
+        makeSessionListItem({ id: 'latest', updatedAt: day(1) }),
+        makeSessionListItem({ id: 'older', updatedAt: day(3) }),
+      ]),
+    );
+    const { result } = renderHook(() => useResumableSession());
+    await waitFor(() => {
+      expect(result.current.session?.id).toBe('latest');
     });
   });
 
   describe('ResumableSession shape (R9)', () => {
-    it('exposes id, museumId, museumName, lastArtworkTitle, updatedAt', async () => {
+    it('exposes id, museumName, lastArtworkTitle, updatedAt', async () => {
       const item = makeSessionListItem({
         id: 'sess-shape',
         museumId: 42,
@@ -277,32 +222,14 @@ describe('useResumableSession (B2 — conversation resumption hook)', () => {
       mockListSessions.mockResolvedValue(listResponse([item]));
       const { result } = renderHook(() => useResumableSession());
       await waitFor(() => {
-        expect(result.current.session).not.toBeNull();
+        expect(result.current.session).toBeTruthy();
       });
-      expect(result.current.session).toEqual({
+      expect(result.current.session).toMatchObject({
         id: 'sess-shape',
-        museumId: 42,
         museumName: "Musée d'Orsay",
         lastArtworkTitle: 'Olympia',
         updatedAt: item.updatedAt,
       });
-    });
-
-    it('falls back to null on museumId / lastArtworkTitle when absent from BE response (NFR5 backward-compat)', async () => {
-      const legacy = makeSessionListItem({ id: 'sess-legacy' });
-      const sanitized: Record<string, unknown> = { ...legacy };
-      delete sanitized.museumId;
-      delete sanitized.lastArtworkTitle;
-
-      mockListSessions.mockResolvedValue(
-        listResponse([sanitized as ReturnType<typeof makeSessionListItem>]),
-      );
-      const { result } = renderHook(() => useResumableSession());
-      await waitFor(() => {
-        expect(result.current.session).not.toBeNull();
-      });
-      expect(result.current.session?.museumId).toBeNull();
-      expect(result.current.session?.lastArtworkTitle).toBeNull();
     });
   });
 
@@ -342,7 +269,7 @@ describe('useResumableSession (B2 — conversation resumption hook)', () => {
 
       const { result } = renderHook(() => useResumableSession());
       await waitFor(() => {
-        expect(result.current.session).not.toBeNull();
+        expect(result.current.session).toBeTruthy();
       });
 
       const before = Date.now();
@@ -366,7 +293,7 @@ describe('useResumableSession (B2 — conversation resumption hook)', () => {
 
       const { result } = renderHook(() => useResumableSession());
       await waitFor(() => {
-        expect(result.current.session).not.toBeNull();
+        expect(result.current.session).toBeTruthy();
       });
 
       await act(async () => {

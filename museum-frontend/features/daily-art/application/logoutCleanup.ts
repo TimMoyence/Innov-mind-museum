@@ -1,10 +1,11 @@
 import { storage } from '@/shared/infrastructure/storage';
 
-import { DISMISSED_KEY, SAVED_ARTWORKS_KEY } from './useDailyArt';
+import { DISMISSED_KEY } from './useDailyArt';
+
+const FORMER_SAVED_ARTWORKS_KEY = 'musaium.dailyArt.savedArtworks';
 
 export const clearDailyArtStorage = async (): Promise<void> => {
-  await Promise.all([
-    storage.removeItem(SAVED_ARTWORKS_KEY).catch(() => undefined),
-    storage.removeItem(DISMISSED_KEY).catch(() => undefined),
-  ]);
+  await Promise.allSettled(
+    [DISMISSED_KEY, FORMER_SAVED_ARTWORKS_KEY].map((key) => storage.removeItem(key)),
+  );
 };

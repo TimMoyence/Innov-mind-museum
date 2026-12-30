@@ -87,26 +87,6 @@
       "later": "後で"
     }
   },
-  "home": {
-    "hero_title": "あなたの美術館コンパニオン",
-    "hero_subtitle": "実際の訪問に特化したAIガイドで、美術品・建造物・文化遺産を探索しましょう。",
-    "settings_note": "言語: {{locale}} • ガイドモード: {{mode}}",
-    "start_conversation": "会話を始める",
-    "chips": {
-      "vocal": {
-        "label": "音声で質問",
-        "hint": "音声チャットを開きます"
-      },
-      "camera": {
-        "label": "作品を識別",
-        "hint": "カメラで作品を認識します"
-      },
-      "walk": {
-        "label": "文化散策",
-        "hint": "ガイド付きの文化散策を計画します"
-      }
-    }
-  },
   "conversations": {
     "title": "ダッシュボード",
     "subtitle": "最近の美術館セッション一覧です。下に引いて更新できます。",
@@ -452,7 +432,6 @@
       "confirm_sheet": {
         "title": "{{museumName}}の近くにいるようです",
         "body": "見学を始めますか？",
-        "yes": "はい、行きましょう",
         "choose_another": "別の美術館を選ぶ"
       }
     },
@@ -502,7 +481,6 @@
       "a11y_hint": "前回のチャットを開きます",
       "a11y_dismiss": "再開バナーを閉じる",
       "time_ago": {
-        "just_now": "たった今",
         "minutes": "{{count}} 分",
         "hours": "{{count}} 時間",
         "days": "{{count}} 日"
@@ -763,8 +741,6 @@
   },
   "a11y": {
     "home": {
-      "start_conversation": "新しい会話を始める",
-      "start_conversation_hint": "ミュージアムアシスタントとの新しいチャットセッションを作成します",
       "settings_gear": "設定を開く",
       "settings_gear_hint": "アプリの設定を開きます"
     },
@@ -983,12 +959,8 @@
   },
   "dailyArt": {
     "title": "今日のアートワーク",
-    "save": "保存",
     "skip": "スキップ",
-    "saved": "保存済み！",
-    "by": "{{artist}}作",
-    "fun_fact": "ご存知でしたか？",
-    "swipeToSave": "保存"
+    "by": "{{artist}}作"
   },
   "tickets": {
     "title": "マイチケット",
@@ -1067,11 +1039,6 @@
       "title": "まだレビューはありません",
       "description": "最初に体験をシェアしましょう。"
     },
-    "dailyArt": {
-      "title": "保存した作品はまだありません",
-      "description": "本日の作品を右にスワイプして保存できます。",
-      "actionLabel": "ホームへ"
-    },
     "conversations": {
       "title": "会話はまだありません",
       "description": "過去の会話がここに表示されます。",
@@ -1080,7 +1047,6 @@
   },
   "carnet": {
     "title": "訪問ノート",
-    "linkLabel": "訪問ノート",
     "untitledSession": "無題の訪問",
     "unknownMuseum": "不明な美術館",
     "continueButton": "この会話を続ける",
