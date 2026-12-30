@@ -20,7 +20,6 @@ type StartConversationOptions = Pick<
 > & {
   tool?: ChatTool;
   question?: string;
-  replace?: boolean;
 };
 
 interface UseStartConversationReturn {
@@ -43,7 +42,7 @@ export const useStartConversation = (): UseStartConversationReturn => {
   useFocusEffect(useCallback(() => endAttempt, [endAttempt]));
 
   const startConversation = useCallback(
-    async ({ tool, question, replace, ...session }: StartConversationOptions = {}) => {
+    async ({ tool, question, ...session }: StartConversationOptions = {}) => {
       if (attemptRef.current) return;
       Keyboard.dismiss();
 
@@ -67,7 +66,7 @@ export const useStartConversation = (): UseStartConversationReturn => {
         const card = { ...created.session, updatedAt: new Date().toISOString(), messageCount: 0 };
         setItems([...mapSessionsToDashboardCards([card], i18n.language), ...items]);
         if (question) openWithQuestion(id, question);
-        router[replace ? 'replace' : 'push'](`/(stack)/chat/${id}${tool ? `?intent=${tool}` : ''}`);
+        router.push(`/(stack)/chat/${id}${tool ? `?intent=${tool}` : ''}`);
       } catch (createError) {
         if (isAbandoned()) return;
         if (question) keepInHomeDraft(question);

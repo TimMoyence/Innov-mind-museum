@@ -234,7 +234,7 @@ describe("APP-ACCUEIL-4 · une seule carte, dans l'ordre reprise, musée, œuvre
     await openHome({ position: BORDEAUX });
     await touchIn(inHome(), 'Choisir un autre musée');
 
-    expect(router.push).toHaveBeenLastCalledWith('/(stack)/museums-picker');
+    expect(router.push).toHaveBeenLastCalledWith('/(tabs)/museums');
     expect(mockServer.createSession).not.toHaveBeenCalled();
   });
 

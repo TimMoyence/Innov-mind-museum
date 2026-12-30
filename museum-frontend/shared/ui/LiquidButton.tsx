@@ -3,15 +3,16 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/shared/ui/ThemeContext';
+import type { ThemePalette } from '@/shared/ui/themes';
 import { buttonTokens } from '@/shared/ui/tokens';
 
 export interface LiquidButtonProps {
   label: string;
   onPress: () => void | Promise<void>;
+  tint?: Pick<ThemePalette, 'primary' | 'primaryContrast'>;
   variant?: 'primary' | 'secondary' | 'destructive';
   size?: 'sm' | 'md' | 'lg';
   iconName?: keyof typeof Ionicons.glyphMap;
-  iconPosition?: 'leading' | 'trailing';
   loading?: boolean;
   disabled?: boolean;
   hapticOnPress?: boolean;
@@ -30,10 +31,10 @@ const tick = async () => {
 export function LiquidButton({
   label,
   onPress,
+  tint,
   variant = 'primary',
   size = 'md',
   iconName,
-  iconPosition = 'leading',
   loading = false,
   disabled = false,
   hapticOnPress = true,
@@ -45,9 +46,13 @@ export function LiquidButton({
   const { theme } = useTheme();
   const variantTokens = buttonTokens.variants[variant];
   const isOutlined = variant === 'secondary';
-  const textColor = isOutlined ? theme.primary : variantTokens.text;
+  const accent = tint?.primary ?? theme.primary;
+  const textColor = isOutlined ? accent : (tint?.primaryContrast ?? variantTokens.text);
   const sizeTokens = buttonTokens.sizes[size];
   const isDisabled = disabled || loading;
+
+  const enabledFill = tint && !isOutlined ? accent : variantTokens.bg;
+  const fill = isDisabled && !tint ? variantTokens.bgDisabled : enabledFill;
 
   const handlePress = () => {
     if (isDisabled) return;
@@ -58,8 +63,8 @@ export function LiquidButton({
   const containerStyle = [
     styles.base,
     {
-      backgroundColor: isDisabled ? variantTokens.bgDisabled : variantTokens.bg,
-      borderColor: theme.primary,
+      backgroundColor: fill,
+      borderColor: accent,
       borderWidth: isOutlined ? 1 : 0,
       paddingVertical: sizeTokens.paddingV,
       paddingHorizontal: sizeTokens.paddingH,
@@ -80,7 +85,7 @@ export function LiquidButton({
       style={containerStyle}
     >
       <View style={styles.content}>
-        {iconName && iconPosition === 'leading' && !loading ? (
+        {iconName && !loading ? (
           <Ionicons name={iconName} size={sizeTokens.fontSize + 2} color={textColor} />
         ) : null}
         {loading ? (
@@ -90,9 +95,6 @@ export function LiquidButton({
             {label}
           </Text>
         )}
-        {iconName && iconPosition === 'trailing' && !loading ? (
-          <Ionicons name={iconName} size={sizeTokens.fontSize + 2} color={textColor} />
-        ) : null}
       </View>
     </Pressable>
   );

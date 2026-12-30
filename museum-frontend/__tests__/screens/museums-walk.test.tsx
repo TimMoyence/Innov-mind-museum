@@ -34,24 +34,7 @@ jest.mock('@/features/museum/infrastructure/museumApi', () => ({
     listMuseumDirectory: jest.fn(),
   },
 }));
-const mockPicked = { museum: {} as Record<string, unknown> };
-jest.mock('@/features/museum/ui/MuseumPickerScreen', () => {
-  const { Text } = require('react-native');
-  return {
-    MuseumPickerScreen: ({ onSelect }: { onSelect: (museum: unknown) => void }) => (
-      <Text
-        onPress={() => {
-          onSelect(mockPicked.museum);
-        }}
-      >
-        CAPC
-      </Text>
-    ),
-  };
-});
-
 import MuseumsScreen from '@/app/(tabs)/museums';
-import MuseumPickerRoute from '@/app/(stack)/museums-picker';
 import MuseumDetailScreen from '@/app/(stack)/museum-detail';
 
 const { router } = jest.requireMock<{ router: Record<'push' | 'replace' | 'back', jest.Mock> }>(
@@ -78,7 +61,6 @@ beforeEach(() => {
   mockServer.createSession.mockResolvedValue(session);
   Object.assign(mockLocation, { latitude: 44.84, status: 'granted' });
   mockMuseums.splice(0, mockMuseums.length, makeMuseumWithDistance({ id: 42, name: 'Louvre' }));
-  mockPicked.museum = { kind: 'local', museumId: 7, name: 'CAPC' };
 });
 
 const unreachable = () => {
@@ -140,15 +122,6 @@ describe("APP-MUSEES-1 · la balade part de l'onglet Musées", () => {
 });
 
 describe('APP-MUSEES-2 · un musée qui ne s’ouvre pas le dit', () => {
-  it('shows the error in the tab when the museum sheet cannot start', async () => {
-    unreachable();
-    await open(MuseumsScreen);
-    await touch('Louvre');
-    await touch('Démarrer un chat ici');
-
-    expect(screen.getByText(NETWORK_ERROR)).toBeTruthy();
-  });
-
   it('shows the error in the museum page', async () => {
     unreachable();
     await open(MuseumDetailScreen);
@@ -158,55 +131,19 @@ describe('APP-MUSEES-2 · un musée qui ne s’ouvre pas le dit', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('opens nothing once the choice is closed before the answer', async () => {
+  it('opens nothing once the page is closed before the answer', async () => {
     let answer: (created: typeof session) => void = () => undefined;
     mockServer.createSession.mockReturnValue(
       new Promise((resolve) => {
         answer = resolve;
       }),
     );
-    const choice = await open(MuseumPickerRoute);
-    await touch('CAPC');
-    choice.unmount();
+    const page = await open(MuseumDetailScreen);
+    await touch('Démarrer un chat ici');
+    page.unmount();
     answer(session);
     await wait();
 
-    expect(router.replace).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
-  });
-
-  it('keeps the museum choice open with the error', async () => {
-    unreachable();
-    await open(MuseumPickerRoute);
-    await touch('CAPC');
-
-    expect(screen.getByText(NETWORK_ERROR)).toBeTruthy();
-    expect(screen.getByText('CAPC')).toBeTruthy();
-    expect(router.back).not.toHaveBeenCalled();
-  });
-
-  it('replaces the choice by the conversation at the chosen museum', async () => {
-    await open(MuseumPickerRoute);
-    await touch('CAPC');
-
-    expect(mockServer.createSession).toHaveBeenCalledWith(
-      expect.objectContaining({ museumMode: true, museumId: 7, museumName: 'CAPC' }),
-    );
-    expect(router.replace).toHaveBeenCalledWith(chatRoute);
-    expect(router.push).not.toHaveBeenCalled();
-  });
-
-  it('opens the conversation at a museum known only by the map', async () => {
-    mockPicked.museum = { kind: 'osm', name: 'CAPC', latitude: 44.85, longitude: -0.57 };
-    await open(MuseumPickerRoute);
-    await touch('CAPC');
-
-    expect(mockServer.createSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        museumMode: true,
-        museumName: 'CAPC',
-        coordinates: { lat: 44.85, lng: -0.57 },
-      }),
-    );
   });
 });

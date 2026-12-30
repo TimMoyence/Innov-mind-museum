@@ -42,11 +42,6 @@ jest.mock('@/features/museum/application/useMuseumDirectory', () => ({
   useMuseumDirectory: () => mockUseMuseumDirectory(),
 }));
 
-const mockOpenInNativeMaps = jest.fn();
-jest.mock('@/features/museum/application/openInNativeMaps', () => ({
-  openInNativeMaps: (input: unknown) => mockOpenInNativeMaps(input),
-}));
-
 jest.mock('@/features/museum/ui/MuseumDirectoryList', () => {
   const ReactMock = require('react');
   const { Pressable, View } = require('react-native');
@@ -180,54 +175,6 @@ jest.mock('@/features/museum/ui/ViewModeToggle', () => {
   };
 });
 
-jest.mock('@/features/museum/ui/MuseumSheet', () => {
-  const ReactMock = require('react');
-  const { Pressable, View } = require('react-native');
-  return {
-    MuseumSheet: ({
-      museum,
-      onClose,
-      onStartChat,
-      onOpenInMaps,
-      onViewDetails,
-    }: {
-      museum: { id: number; name: string } | null;
-      onClose: () => void;
-      onStartChat: (m: unknown) => void;
-      onOpenInMaps: (m: unknown) => void;
-      onViewDetails: (m: unknown) => void;
-    }) => {
-      if (!museum) return null;
-      return ReactMock.createElement(
-        View,
-        { testID: 'museum-sheet' },
-        ReactMock.createElement(Pressable, {
-          testID: 'sheet-close',
-          onPress: onClose,
-        }),
-        ReactMock.createElement(Pressable, {
-          testID: 'sheet-start-chat',
-          onPress: () => {
-            onStartChat(museum);
-          },
-        }),
-        ReactMock.createElement(Pressable, {
-          testID: 'sheet-open-maps',
-          onPress: () => {
-            onOpenInMaps(museum);
-          },
-        }),
-        ReactMock.createElement(Pressable, {
-          testID: 'sheet-view-details',
-          onPress: () => {
-            onViewDetails(museum);
-          },
-        }),
-      );
-    },
-  };
-});
-
 const mockStartConversation = jest.fn();
 jest.mock('@/features/chat/application/useStartConversation', () => ({
   useStartConversation: () => ({
@@ -345,75 +292,9 @@ describe('MuseumsScreen', () => {
     expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the museum sheet when a list row is pressed', () => {
-    render(<MuseumsScreen />);
-    expect(screen.queryByTestId('museum-sheet')).toBeNull();
-    fireEvent.press(screen.getByTestId('mdl-press-trigger'));
-    expect(screen.getByTestId('museum-sheet')).toBeTruthy();
-  });
-
-  it('closes the sheet when MuseumSheet onClose fires', () => {
+  it('navigates to museum-detail with stringified params', () => {
     render(<MuseumsScreen />);
     fireEvent.press(screen.getByTestId('mdl-press-trigger'));
-    expect(screen.getByTestId('museum-sheet')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('sheet-close'));
-    expect(screen.queryByTestId('museum-sheet')).toBeNull();
-  });
-
-  it('starts a museum-mode conversation with coordinates when sheet onStartChat fires', () => {
-    render(<MuseumsScreen />);
-    fireEvent.press(screen.getByTestId('mdl-press-trigger'));
-    fireEvent.press(screen.getByTestId('sheet-start-chat'));
-
-    expect(mockStartConversation).toHaveBeenCalledTimes(1);
-    expect(mockStartConversation).toHaveBeenCalledWith(
-      expect.objectContaining({
-        museumMode: true,
-        museumId: 42,
-        museumName: 'Louvre',
-        museumAddress: '99 Rue de Rivoli',
-        coordinates: { lat: 48.86, lng: 2.34 },
-      }),
-    );
-    expect(screen.queryByTestId('museum-sheet')).toBeNull();
-  });
-
-  it('omits museumId and coordinates for synthetic OSM entries (id <= 0, no coords)', async () => {
-    render(<MuseumsScreen />);
-
-    fireEvent.press(screen.getByTestId('vmt-to-map'));
-    await screen.findByTestId('museum-map-view');
-    fireEvent.press(screen.getByTestId('mmv-select-osm-trigger'));
-
-    fireEvent.press(await screen.findByTestId('sheet-start-chat'));
-
-    expect(mockStartConversation).toHaveBeenCalledTimes(1);
-    const callArg = mockStartConversation.mock.calls[0][0];
-    expect(callArg).toMatchObject({
-      museumMode: true,
-      museumName: 'OSM Place',
-    });
-    expect(callArg.museumId).toBeUndefined();
-    expect(callArg.coordinates).toBeUndefined();
-    expect(callArg.museumAddress).toBeUndefined();
-  });
-
-  it('forwards onOpenInMaps to the openInNativeMaps helper with full museum coords', () => {
-    render(<MuseumsScreen />);
-    fireEvent.press(screen.getByTestId('mdl-press-trigger'));
-    fireEvent.press(screen.getByTestId('sheet-open-maps'));
-
-    expect(mockOpenInNativeMaps).toHaveBeenCalledWith({
-      latitude: 48.86,
-      longitude: 2.34,
-      name: 'Louvre',
-    });
-  });
-
-  it('navigates to museum-detail with stringified params on onViewDetails', () => {
-    render(<MuseumsScreen />);
-    fireEvent.press(screen.getByTestId('mdl-press-trigger'));
-    fireEvent.press(screen.getByTestId('sheet-view-details'));
 
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith({
@@ -428,7 +309,23 @@ describe('MuseumsScreen', () => {
         distanceMeters: '1200',
       }),
     });
-    expect(screen.queryByTestId('museum-sheet')).toBeNull();
+  });
+
+  it('leaves out of the address what the map does not know', async () => {
+    render(<MuseumsScreen />);
+    fireEvent.press(screen.getByTestId('vmt-to-map'));
+    fireEvent.press(await screen.findByTestId('mmv-select-osm-trigger'));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/(stack)/museum-detail',
+      params: {
+        id: '-1',
+        name: 'OSM Place',
+        slug: 'osm-1',
+        source: 'osm',
+        museumType: 'general',
+      },
+    });
   });
 
   it('shows the "search this area" chip only after the user pans the map', async () => {
@@ -456,19 +353,6 @@ describe('MuseumsScreen', () => {
     fireEvent.press(chip);
 
     expect(mockSearchInBounds).toHaveBeenCalledWith([2.0, 48.0, 2.5, 49.0]);
-  });
-
-  it('opens the sheet from a map marker selection', async () => {
-    render(<MuseumsScreen />);
-
-    fireEvent.press(screen.getByTestId('vmt-to-map'));
-    await screen.findByTestId('museum-map-view');
-
-    expect(screen.queryByTestId('museum-sheet')).toBeNull();
-    fireEvent.press(screen.getByTestId('mmv-select-trigger'));
-    await waitFor(() => {
-      expect(screen.getByTestId('museum-sheet')).toBeTruthy();
-    });
   });
 
   it('announces result count changes via AccessibilityInfo when the dataset changes', () => {

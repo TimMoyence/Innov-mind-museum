@@ -563,7 +563,6 @@
   "museumDirectory": {
     "title": "Nearby Museums",
     "search_placeholder": "Search museums...",
-    "no_results": "No museums found",
     "distance_m": "{{distance}} m",
     "distance_km": "{{distance}} km",
     "distance_unknown": "Distance unavailable",
@@ -575,9 +574,7 @@
     "search_this_area": "Showing results for this area",
     "start_chat": "Start Chat Here",
     "detail_title": "Museum Details",
-    "open_in_maps": "Open in Maps",
-    "view_details": "View details",
-    "close_sheet_a11y": "Close",
+    "open_in_maps": "Directions",
     "category": {
       "art": "Art",
       "history": "History",
@@ -591,15 +588,8 @@
       "closes_at": "Closes at {{time}}",
       "opens_at": "Opens at {{time}}",
       "opens_on": "Opens {{day}} at {{time}}",
-      "website": "Website",
-      "phone": "Phone",
-      "loading": "Loading information…",
-      "unavailable": "Information unavailable",
       "failed_title": "Could not load museum info",
-      "failed_retry": "Retry",
       "additional_info_unavailable": "Additional info unavailable",
-      "summary_heading": "About",
-      "hours_heading": "Opening hours",
       "weekly_range": "{{start}}–{{end}} {{opens}}–{{closes}}",
       "weekly_single": "{{day}} {{opens}}–{{closes}}",
       "weekly_closed": "{{day}} Closed"
@@ -615,8 +605,6 @@
     "website": "Website",
     "phone": "Phone",
     "loading_details": "Loading details…",
-    "no_extra_info": "No detailed info available.",
-    "info_coming_soon": "More info coming soon",
     "admission": "Admission",
     "collections": "Collections",
     "exhibitions": "Current exhibitions",
@@ -633,14 +621,6 @@
       "retry": "Retry",
       "close": "Close"
     }
-  },
-  "museumPicker": {
-    "title": "Choose a museum",
-    "search_placeholder": "Search for a museum…",
-    "favorites_section": "Favourites",
-    "nearby_section": "Nearby museums",
-    "empty_state": "No museums found. Try another name or move closer.",
-    "close_a11y": "Close the museum picker"
   },
   "days": {
     "mon": "Mon",
@@ -939,8 +919,7 @@
     },
     "museums": {
       "title": "No museums found",
-      "description": "Try widening your search radius or moving to a different area.",
-      "actionLabel": "Refresh"
+      "description": "Try widening your search radius or moving to a different area."
     },
     "reviews": {
       "title": "No reviews yet",

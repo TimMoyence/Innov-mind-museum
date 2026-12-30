@@ -563,7 +563,6 @@
   "museumDirectory": {
     "title": "Museos cercanos",
     "search_placeholder": "Buscar museos...",
-    "no_results": "No se encontraron museos",
     "distance_m": "{{distance}} m",
     "distance_km": "{{distance}} km",
     "distance_unknown": "Distancia no disponible",
@@ -575,9 +574,7 @@
     "search_this_area": "Resultados para esta zona",
     "start_chat": "Iniciar chat aquí",
     "detail_title": "Detalles del museo",
-    "open_in_maps": "Abrir en Mapas",
-    "view_details": "Ver detalles",
-    "close_sheet_a11y": "Cerrar",
+    "open_in_maps": "Cómo llegar",
     "category": {
       "art": "Arte",
       "history": "Historia",
@@ -591,15 +588,8 @@
       "closes_at": "Cierra a las {{time}}",
       "opens_at": "Abre a las {{time}}",
       "opens_on": "Abre {{day}} a las {{time}}",
-      "website": "Sitio web",
-      "phone": "Teléfono",
-      "loading": "Cargando información…",
-      "unavailable": "Información no disponible",
       "failed_title": "No se pudo cargar la información del museo",
-      "failed_retry": "Reintentar",
       "additional_info_unavailable": "Información adicional no disponible",
-      "summary_heading": "Acerca de",
-      "hours_heading": "Horario de apertura",
       "weekly_range": "{{start}}–{{end}} {{opens}}–{{closes}}",
       "weekly_single": "{{day}} {{opens}}–{{closes}}",
       "weekly_closed": "{{day}} Cerrado"
@@ -615,8 +605,6 @@
     "website": "Sitio web",
     "phone": "Teléfono",
     "loading_details": "Cargando información…",
-    "no_extra_info": "Sin detalles adicionales disponibles.",
-    "info_coming_soon": "Más información próximamente",
     "admission": "Entradas",
     "collections": "Colecciones",
     "exhibitions": "Exposiciones actuales",
@@ -633,14 +621,6 @@
       "retry": "Reintentar",
       "close": "Cerrar"
     }
-  },
-  "museumPicker": {
-    "title": "Elige un museo",
-    "search_placeholder": "Buscar un museo…",
-    "favorites_section": "Favoritos",
-    "nearby_section": "Museos cercanos",
-    "empty_state": "No se encontraron museos. Prueba con otro nombre o acércate.",
-    "close_a11y": "Cerrar el selector de museos"
   },
   "days": {
     "mon": "Lun",
@@ -939,8 +919,7 @@
     },
     "museums": {
       "title": "No se encontraron museos",
-      "description": "Amplía el radio de búsqueda o muévete a otra zona.",
-      "actionLabel": "Actualizar"
+      "description": "Amplía el radio de búsqueda o muévete a otra zona."
     },
     "reviews": {
       "title": "Aún no hay reseñas",

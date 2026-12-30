@@ -11,6 +11,7 @@ import { logger } from '@shared/logger/logger';
 import { haversineDistanceMeters } from '@shared/utils/haversine';
 import { museumNamesAreSimilar } from '@shared/utils/string-similarity';
 
+import type { Museum } from '@modules/museum/domain/museum/museum.entity';
 import type {
   BoundingBox,
   IMuseumRepository,
@@ -55,34 +56,33 @@ const DEDUP_OSM_OSM_METERS = 100;
 const DEDUP_OSM_LOCAL_PURE_METERS = 100;
 const DEDUP_OSM_LOCAL_DISTANCE_METERS = 500;
 
-interface LocalMuseumWithCoords {
-  id: number;
-  name: string;
-  address: string | null;
-  latitude: number;
-  longitude: number;
-  museumType: MuseumCategory;
-}
+type LocalMuseumWithCoords = Pick<
+  SearchMuseumEntry,
+  'name' | 'address' | 'latitude' | 'longitude' | 'museumType' | 'description'
+> & { id: number };
+
+const withCoords = (museums: Museum[]): LocalMuseumWithCoords[] =>
+  museums.flatMap(({ id, name, address, latitude, longitude, museumType, description }) =>
+    latitude == null || longitude == null
+      ? []
+      : [
+          {
+            id,
+            name,
+            address: address ?? null,
+            latitude,
+            longitude,
+            museumType,
+            description: description ?? undefined,
+          },
+        ],
+  );
 
 async function fetchLocalMuseumsWithCoords(
   repository: IMuseumRepository,
 ): Promise<LocalMuseumWithCoords[]> {
   try {
-    const dbMuseums = await repository.findAll({ activeOnly: true });
-    const results: LocalMuseumWithCoords[] = [];
-    for (const m of dbMuseums) {
-      if (m.latitude != null && m.longitude != null) {
-        results.push({
-          id: m.id,
-          name: m.name,
-          address: m.address ?? null,
-          latitude: m.latitude,
-          longitude: m.longitude,
-          museumType: m.museumType,
-        });
-      }
-    }
-    return results;
+    return withCoords(await repository.findAll({ activeOnly: true }));
   } catch (error) {
     logger.warn('Failed to fetch local museums for search merge', {
       error: errorMessage(error),
@@ -262,17 +262,8 @@ export class SearchMuseumsUseCase {
     const centerLat = (minLat + maxLat) / 2;
     const centerLng = (minLng + maxLng) / 2;
 
-    const localRows = await this.fetchLocalInBbox(bbox);
+    const localWithCoords = await this.fetchLocalInBbox(bbox);
     const osmResults = await this.overpassSearch({ bbox });
-
-    const localWithCoords: LocalMuseumWithCoords[] = localRows.map((m) => ({
-      id: m.id,
-      name: m.name,
-      address: m.address ?? null,
-      latitude: m.latitude,
-      longitude: m.longitude,
-      museumType: m.museumType,
-    }));
 
     const entries = mergeAndDedupe(centerLat, centerLng, null, localWithCoords, osmResults);
 
@@ -332,31 +323,9 @@ export class SearchMuseumsUseCase {
     return { museums: filtered, count: filtered.length };
   }
 
-  private async fetchLocalInBbox(bbox: BoundingBox): Promise<
-    {
-      id: number;
-      name: string;
-      address: string | null;
-      latitude: number;
-      longitude: number;
-      museumType: MuseumCategory;
-    }[]
-  > {
+  private async fetchLocalInBbox(bbox: BoundingBox): Promise<LocalMuseumWithCoords[]> {
     try {
-      const rows = await this.repository.findInBoundingBox(bbox);
-      return rows
-        .filter(
-          (m): m is typeof m & { latitude: number; longitude: number } =>
-            m.latitude != null && m.longitude != null,
-        )
-        .map((m) => ({
-          id: m.id,
-          name: m.name,
-          address: m.address ?? null,
-          latitude: m.latitude,
-          longitude: m.longitude,
-          museumType: m.museumType,
-        }));
+      return withCoords(await this.repository.findInBoundingBox(bbox));
     } catch (error) {
       logger.warn('Failed to fetch local museums in bbox', {
         error: errorMessage(error),

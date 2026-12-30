@@ -47,7 +47,6 @@ export function SocialLoginButtons({
         onPress={onGooglePress}
         disabled={disabled || gdprGated}
         iconName="logo-google"
-        iconPosition="leading"
         accessibilityLabel={t('a11y.auth.google_signin')}
         variant="secondary"
         size="md"

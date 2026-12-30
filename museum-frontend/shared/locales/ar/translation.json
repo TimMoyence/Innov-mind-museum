@@ -556,7 +556,6 @@
   "museumDirectory": {
     "title": "متاحف قريبة",
     "search_placeholder": "البحث عن متاحف...",
-    "no_results": "لم يتم العثور على متاحف",
     "distance_m": "{{distance}} م",
     "distance_km": "{{distance}} كم",
     "distance_unknown": "المسافة غير متاحة",
@@ -568,9 +567,7 @@
     "search_this_area": "عرض نتائج هذه المنطقة",
     "start_chat": "ابدأ المحادثة هنا",
     "detail_title": "تفاصيل المتحف",
-    "open_in_maps": "فتح في الخرائط",
-    "view_details": "عرض التفاصيل",
-    "close_sheet_a11y": "إغلاق",
+    "open_in_maps": "الاتجاهات",
     "category": {
       "art": "فن",
       "history": "تاريخ",
@@ -584,15 +581,8 @@
       "closes_at": "يُغلق في {{time}}",
       "opens_at": "يفتح في {{time}}",
       "opens_on": "يفتح {{day}} في {{time}}",
-      "website": "الموقع الإلكتروني",
-      "phone": "الهاتف",
-      "loading": "جارٍ تحميل المعلومات…",
-      "unavailable": "المعلومات غير متاحة",
       "failed_title": "تعذّر تحميل معلومات المتحف",
-      "failed_retry": "إعادة المحاولة",
       "additional_info_unavailable": "معلومات إضافية غير متاحة",
-      "summary_heading": "حول",
-      "hours_heading": "ساعات العمل",
       "weekly_range": "{{start}}–{{end}} {{opens}}–{{closes}}",
       "weekly_single": "{{day}} {{opens}}–{{closes}}",
       "weekly_closed": "{{day}} مغلق"
@@ -608,8 +598,6 @@
     "website": "الموقع الإلكتروني",
     "phone": "الهاتف",
     "loading_details": "جارٍ تحميل المعلومات…",
-    "no_extra_info": "لا توجد تفاصيل إضافية متاحة.",
-    "info_coming_soon": "مزيد من المعلومات قريبًا",
     "admission": "رسوم الدخول",
     "collections": "المجموعات",
     "exhibitions": "المعارض الحالية",
@@ -626,14 +614,6 @@
       "retry": "إعادة المحاولة",
       "close": "إغلاق"
     }
-  },
-  "museumPicker": {
-    "title": "اختر متحفًا",
-    "search_placeholder": "ابحث عن متحف…",
-    "favorites_section": "المفضلة",
-    "nearby_section": "المتاحف القريبة",
-    "empty_state": "لم يتم العثور على متاحف. جرّب اسمًا آخر أو اقترب أكثر.",
-    "close_a11y": "إغلاق منتقي المتاحف"
   },
   "days": {
     "mon": "إثن",
@@ -946,8 +926,7 @@
     },
     "museums": {
       "title": "لم يتم العثور على متاحف",
-      "description": "وسّع نطاق البحث أو انتقل إلى منطقة أخرى.",
-      "actionLabel": "تحديث"
+      "description": "وسّع نطاق البحث أو انتقل إلى منطقة أخرى."
     },
     "reviews": {
       "title": "لا توجد مراجعات بعد",

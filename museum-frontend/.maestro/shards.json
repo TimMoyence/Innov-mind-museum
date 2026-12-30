@@ -48,11 +48,10 @@
       "name": "museum",
       "flows": [
         "museum-search-geo.yaml",
-        "museum-picker-flow.yaml",
+        "museum-page-flow.yaml",
         "navigation-flow.yaml",
         "nav-stack-deep-links.yaml",
         "nav-tabs-roundtrip.yaml",
-        "modal-museum-sheet.yaml",
         "museum-branding-detail.yaml",
         "modal-paywall-quota-upsell.yaml"
       ]

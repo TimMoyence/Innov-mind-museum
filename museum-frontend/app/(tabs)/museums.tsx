@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { useStartConversation } from '@/features/chat/application/useStartConversation';
 import { useGeofencePreCache } from '@/features/museum/application/useGeofencePreCache';
 import { useLocation } from '@/features/museum/application/useLocation';
-import { openInNativeMaps } from '@/features/museum/application/openInNativeMaps';
 import type { MuseumWithDistance } from '@/features/museum/application/useMuseumDirectory';
 import { useMuseumDirectory } from '@/features/museum/application/useMuseumDirectory';
 import { MuseumDirectoryList } from '@/features/museum/ui/MuseumDirectoryList';
 import { MuseumMapView } from '@/features/museum/ui/MuseumMapView';
-import { MuseumSheet } from '@/features/museum/ui/MuseumSheet';
 import { ViewModeToggle } from '@/features/museum/ui/ViewModeToggle';
+import { getErrorMessage } from '@/shared/lib/errors';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
@@ -22,6 +20,14 @@ import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, fontSize } from '@/shared/ui/tokens';
 
 type ViewMode = 'list' | 'map';
+
+const openMuseum = (museum: MuseumWithDistance) => {
+  const known = Object.entries(museum).filter(([, value]) => value != null);
+  router.push({
+    pathname: '/(stack)/museum-detail',
+    params: Object.fromEntries(known.map(([key, value]) => [key, String(value)])),
+  });
+};
 
 export default function MuseumsScreen() {
   const { t } = useTranslation();
@@ -33,11 +39,19 @@ export default function MuseumsScreen() {
 
   const [mapBbox, setMapBbox] = useState<[number, number, number, number] | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
-  const [selectedMuseum, setSelectedMuseum] = useState<MuseumWithDistance | null>(null);
   const { isCreating: isStartingChat, error, setError, startConversation } = useStartConversation();
 
-  const { museums, isLoading, searchQuery, setSearchQuery, refresh, searchInBounds } =
-    useMuseumDirectory(latitude, longitude);
+  const {
+    museums,
+    isLoading,
+    loadError,
+    searchQuery,
+    setSearchQuery,
+    refresh,
+    retry,
+    searchInBounds,
+  } = useMuseumDirectory(latitude, longitude);
+  const isUnknown = isLoading || Boolean(loadError);
 
   const previousCountRef = useRef<number | null>(null);
   useEffect(() => {
@@ -71,57 +85,6 @@ export default function MuseumsScreen() {
     }
   }, [mapBbox, searchInBounds]);
 
-  const handleMuseumPress = (museum: MuseumWithDistance) => {
-    setSelectedMuseum(museum);
-  };
-
-  const handleSheetClose = useCallback(() => {
-    setSelectedMuseum(null);
-  }, []);
-
-  const handleStartChat = useCallback(
-    (museum: MuseumWithDistance) => {
-      const coordinates =
-        museum.latitude != null && museum.longitude != null
-          ? { lat: museum.latitude, lng: museum.longitude }
-          : undefined;
-      setSelectedMuseum(null);
-      void startConversation({
-        museumMode: true,
-        museumId: museum.id > 0 ? museum.id : undefined,
-        museumName: museum.name,
-        museumAddress: museum.address ?? undefined,
-        coordinates,
-      });
-    },
-    [startConversation],
-  );
-
-  const handleOpenInMaps = useCallback((museum: MuseumWithDistance) => {
-    openInNativeMaps({
-      latitude: museum.latitude,
-      longitude: museum.longitude,
-      name: museum.name,
-    });
-  }, []);
-
-  const handleViewDetails = useCallback((museum: MuseumWithDistance) => {
-    setSelectedMuseum(null);
-    router.push({
-      pathname: '/(stack)/museum-detail',
-      params: {
-        id: String(museum.id),
-        name: museum.name,
-        slug: museum.slug,
-        address: museum.address ?? '',
-        description: museum.description ?? '',
-        latitude: museum.latitude !== null ? String(museum.latitude) : '',
-        longitude: museum.longitude !== null ? String(museum.longitude) : '',
-        distanceMeters: museum.distanceMeters !== null ? String(museum.distanceMeters) : '',
-      },
-    });
-  }, []);
-
   const showSearchAreaChip = viewMode === 'map' && mapBbox !== null;
 
   return (
@@ -149,6 +112,13 @@ export default function MuseumsScreen() {
             }}
           />
         ) : null}
+        {loadError ? (
+          <ErrorState
+            title={getErrorMessage(loadError)}
+            onRetry={retry}
+            testID="museums-load-error"
+          />
+        ) : null}
         <LiquidButton
           variant="secondary"
           iconName="walk-outline"
@@ -167,48 +137,35 @@ export default function MuseumsScreen() {
           <MuseumDirectoryList
             museums={museums}
             isLoading={isLoading}
+            isUnknown={isUnknown}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
-            onMuseumPress={handleMuseumPress}
+            onMuseumPress={openMuseum}
             onRefresh={refresh}
           />
         ) : (
           <View style={styles.mapContainer}>
             <MuseumMapView
               museums={museums}
+              isUnknown={isUnknown}
               userLatitude={latitude}
               userLongitude={longitude}
               onMapMoved={handleMapMoved}
-              onMuseumSelect={setSelectedMuseum}
+              onMuseumSelect={openMuseum}
             />
             {showSearchAreaChip ? (
-              <Pressable
-                style={[
-                  styles.searchAreaChip,
-                  { backgroundColor: theme.primary, shadowColor: theme.primary },
-                ]}
-                onPress={handleSearchInVisibleArea}
-                accessibilityRole="button"
-                accessibilityLabel={t('museumDirectory.search_this_area')}
-              >
-                <Ionicons name="locate-outline" size={14} color={theme.primaryContrast} />
-                <Text style={[styles.searchAreaText, { color: theme.primaryContrast }]}>
-                  {t('museumDirectory.search_this_area')}
-                </Text>
-              </Pressable>
+              <View style={styles.searchArea}>
+                <LiquidButton
+                  size="sm"
+                  iconName="locate-outline"
+                  label={t('museumDirectory.search_this_area')}
+                  onPress={handleSearchInVisibleArea}
+                />
+              </View>
             ) : null}
           </View>
         )}
       </View>
-
-      <MuseumSheet
-        museum={selectedMuseum}
-        isStartingChat={isStartingChat}
-        onClose={handleSheetClose}
-        onStartChat={handleStartChat}
-        onOpenInMaps={handleOpenInMaps}
-        onViewDetails={handleViewDetails}
-      />
     </LiquidScreen>
   );
 }
@@ -238,23 +195,5 @@ const styles = StyleSheet.create({
     flex: 1,
     position: 'relative',
   },
-  searchAreaChip: {
-    position: 'absolute',
-    top: semantic.card.gap,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: semantic.section.gapTight,
-    paddingHorizontal: semantic.card.padding,
-    paddingVertical: semantic.section.gapTight,
-    borderRadius: semantic.badge.radiusFull,
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
-  },
-  searchAreaText: {
-    fontSize: semantic.card.captionSize,
-    fontWeight: '700',
-  },
+  searchArea: { position: 'absolute', top: semantic.card.gap, alignSelf: 'center' },
 });

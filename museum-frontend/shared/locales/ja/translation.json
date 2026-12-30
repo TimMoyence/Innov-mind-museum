@@ -562,7 +562,6 @@
   "museumDirectory": {
     "title": "近くのミュージアム",
     "search_placeholder": "ミュージアムを検索...",
-    "no_results": "ミュージアムが見つかりません",
     "distance_m": "{{distance}} m",
     "distance_km": "{{distance}} km",
     "distance_unknown": "距離不明",
@@ -574,9 +573,7 @@
     "search_this_area": "このエリアの結果を表示",
     "start_chat": "ここでチャットを開始",
     "detail_title": "ミュージアムの詳細",
-    "open_in_maps": "マップで開く",
-    "view_details": "詳細を見る",
-    "close_sheet_a11y": "閉じる",
+    "open_in_maps": "経路",
     "category": {
       "art": "芸術",
       "history": "歴史",
@@ -590,15 +587,8 @@
       "closes_at": "{{time}}に閉館",
       "opens_at": "{{time}}に開館",
       "opens_on": "{{day}}の{{time}}に開館",
-      "website": "ウェブサイト",
-      "phone": "電話",
-      "loading": "情報を読み込み中…",
-      "unavailable": "情報がありません",
       "failed_title": "博物館情報を読み込めませんでした",
-      "failed_retry": "再試行",
       "additional_info_unavailable": "追加情報はありません",
-      "summary_heading": "概要",
-      "hours_heading": "営業時間",
       "weekly_range": "{{start}}–{{end}} {{opens}}–{{closes}}",
       "weekly_single": "{{day}} {{opens}}–{{closes}}",
       "weekly_closed": "{{day}} 休館"
@@ -614,8 +604,6 @@
     "website": "ウェブサイト",
     "phone": "電話",
     "loading_details": "情報を読み込み中…",
-    "no_extra_info": "詳細情報はありません。",
-    "info_coming_soon": "詳細情報は近日公開予定です",
     "admission": "入館料",
     "collections": "コレクション",
     "exhibitions": "開催中の展覧会",
@@ -632,14 +620,6 @@
       "retry": "再試行",
       "close": "閉じる"
     }
-  },
-  "museumPicker": {
-    "title": "美術館を選ぶ",
-    "search_placeholder": "美術館を検索…",
-    "favorites_section": "お気に入り",
-    "nearby_section": "近くの美術館",
-    "empty_state": "美術館が見つかりません。別の名前を試すか、近づいてください。",
-    "close_a11y": "美術館セレクターを閉じる"
   },
   "days": {
     "mon": "月",
@@ -936,8 +916,7 @@
     },
     "museums": {
       "title": "美術館が見つかりません",
-      "description": "検索範囲を広げるか、別のエリアに移動してください。",
-      "actionLabel": "更新"
+      "description": "検索範囲を広げるか、別のエリアに移動してください。"
     },
     "reviews": {
       "title": "まだレビューはありません",

@@ -562,7 +562,6 @@
   "museumDirectory": {
     "title": "附近博物馆",
     "search_placeholder": "搜索博物馆...",
-    "no_results": "未找到博物馆",
     "distance_m": "{{distance}} 米",
     "distance_km": "{{distance}} 公里",
     "distance_unknown": "距离不可用",
@@ -574,9 +573,7 @@
     "search_this_area": "显示此区域的结果",
     "start_chat": "在此开始聊天",
     "detail_title": "博物馆详情",
-    "open_in_maps": "在地图中打开",
-    "view_details": "查看详情",
-    "close_sheet_a11y": "关闭",
+    "open_in_maps": "路线",
     "category": {
       "art": "艺术",
       "history": "历史",
@@ -590,15 +587,8 @@
       "closes_at": "{{time}} 关闭",
       "opens_at": "{{time}} 开放",
       "opens_on": "{{day}} {{time}} 开放",
-      "website": "网站",
-      "phone": "电话",
-      "loading": "正在加载信息…",
-      "unavailable": "信息不可用",
       "failed_title": "无法加载博物馆信息",
-      "failed_retry": "重试",
       "additional_info_unavailable": "暂无更多信息",
-      "summary_heading": "简介",
-      "hours_heading": "开放时间",
       "weekly_range": "{{start}}–{{end}} {{opens}}–{{closes}}",
       "weekly_single": "{{day}} {{opens}}–{{closes}}",
       "weekly_closed": "{{day}} 闭馆"
@@ -614,8 +604,6 @@
     "website": "网站",
     "phone": "电话",
     "loading_details": "正在加载详情…",
-    "no_extra_info": "暂无详细信息。",
-    "info_coming_soon": "更多信息即将推出",
     "admission": "门票",
     "collections": "馆藏",
     "exhibitions": "当前展览",
@@ -632,14 +620,6 @@
       "retry": "重试",
       "close": "关闭"
     }
-  },
-  "museumPicker": {
-    "title": "选择博物馆",
-    "search_placeholder": "搜索博物馆…",
-    "favorites_section": "收藏",
-    "nearby_section": "附近的博物馆",
-    "empty_state": "未找到博物馆。请尝试其他名称或靠近一些。",
-    "close_a11y": "关闭博物馆选择器"
   },
   "days": {
     "mon": "周一",
@@ -936,8 +916,7 @@
     },
     "museums": {
       "title": "未找到博物馆",
-      "description": "请扩大搜索范围或前往其他区域。",
-      "actionLabel": "刷新"
+      "description": "请扩大搜索范围或前往其他区域。"
     },
     "reviews": {
       "title": "暂无评价",

@@ -3,13 +3,7 @@ appId: com.musaium.mobile.preview
 - runFlow:
     file: helpers/signed-in.yaml
 - runFlow:
-    file: helpers/museum-sheet.yaml
-- tapOn:
-    id: 'museum-sheet-view-details'
-- extendedWaitUntil:
-    visible:
-      text: 'Démarrer un chat ici|Start Chat Here'
-    timeout: 40000
+    file: helpers/museum-page.yaml
 - tapOn:
     id: 'screen-back-button'
 - extendedWaitUntil:

@@ -34,6 +34,7 @@ import { OfflinePackPrompt } from './OfflinePackPrompt';
 
 interface MuseumMapViewProps {
   museums: MuseumWithDistance[];
+  isUnknown?: boolean;
   userLatitude: number | null;
   userLongitude: number | null;
   onMapMoved?: (lat: number, lng: number, bbox: [number, number, number, number]) => void;
@@ -69,6 +70,7 @@ const userPositionToCollection = (lat: number, lng: number): FeatureCollection<P
 
 export const MuseumMapView = ({
   museums,
+  isUnknown = false,
   userLatitude,
   userLongitude,
   onMapMoved,
@@ -204,7 +206,7 @@ export const MuseumMapView = ({
     if (__DEV__) perfStore.markRenderEnd();
   }, []);
 
-  const isEmpty = museums.length === 0;
+  const isEmpty = !isUnknown && museums.length === 0;
   const visibleMuseumCount = museumCollection.features.length;
   const mapA11yLabel = t('museumDirectory.map_a11y_label', { count: visibleMuseumCount });
 

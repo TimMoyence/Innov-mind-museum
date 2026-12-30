@@ -12,7 +12,7 @@ describe('LiquidButton', () => {
     expect(screen.getByText('Sign in')).toBeTruthy();
   });
 
-  it('renders leading icon when iconName + iconPosition=leading', () => {
+  it('renders the icon next to the label', () => {
     render(<LiquidButton label="Open" onPress={() => {}} iconName="open-outline" />);
     expect(screen.getByText('Open')).toBeTruthy();
   });

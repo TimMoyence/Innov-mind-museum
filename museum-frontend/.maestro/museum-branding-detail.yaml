@@ -2,29 +2,8 @@ appId: com.musaium.mobile.preview
 ---
 - runFlow:
     file: helpers/signed-in.yaml
-
-- tapOn:
-    text: '.*(Musées|Museums).*'
-- extendedWaitUntil:
-    visible:
-      id: 'museum-card'
-    timeout: 40000
-- tapOn:
-    id: 'museum-card'
-    index: 0
-- extendedWaitUntil:
-    visible:
-      id: 'museum-sheet-view-details'
-    timeout: 15000
-- waitForAnimationToEnd
-- tapOn:
-    id: 'museum-sheet-view-details'
-- waitForAnimationToEnd
-
-- extendedWaitUntil:
-    visible:
-      text: 'Démarrer un chat ici|Start Chat Here'
-    timeout: 40000
+- runFlow:
+    file: helpers/museum-page.yaml
 - assertVisible:
     text: 'Démarrer un chat ici|Start Chat Here'
 - runFlow:

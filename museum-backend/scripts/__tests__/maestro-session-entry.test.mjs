@@ -99,7 +99,7 @@ describe('SESSION-MAESTRO-3', () => {
     }
 
     expect(commandsOf('net-auth-geo-edge.yaml')[0]).toEqual({ setAirplaneMode: 'disabled' });
-    for (const flow of ['museum-search-geo.yaml', 'museum-picker-flow.yaml']) {
+    for (const flow of ['museum-search-geo.yaml', 'museum-page-flow.yaml']) {
       expect(commandsOf(flow)[0]).toEqual({
         setLocation: { latitude: '44.8378', longitude: '-0.5792' },
       });

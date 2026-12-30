@@ -17,8 +17,7 @@ interface MuseumDirectoryListProps {
   onSearchChange: (query: string) => void;
   onMuseumPress: (museum: MuseumWithDistance) => void;
   onRefresh: () => void;
-  isRefreshing?: boolean;
-  onRefreshAction?: () => void;
+  isUnknown?: boolean;
 }
 
 export const MuseumDirectoryList = ({
@@ -28,8 +27,7 @@ export const MuseumDirectoryList = ({
   onSearchChange,
   onMuseumPress,
   onRefresh,
-  isRefreshing = false,
-  onRefreshAction,
+  isUnknown = false,
 }: MuseumDirectoryListProps) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -78,24 +76,18 @@ export const MuseumDirectoryList = ({
           keyExtractor={(item) => String(item.id)}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
-          refreshing={isRefreshing}
+          keyboardShouldPersistTaps="handled"
+          refreshing={false}
           onRefresh={onRefresh}
           ListEmptyComponent={
-            <EmptyState
-              variant="museums"
-              title={t('empty.museums.title')}
-              description={t('empty.museums.description')}
-              primaryAction={
-                onRefreshAction !== undefined
-                  ? {
-                      label: t('empty.museums.actionLabel'),
-                      onPress: onRefreshAction,
-                      iconName: 'refresh-outline',
-                    }
-                  : undefined
-              }
-              testID="museums-empty-state"
-            />
+            isUnknown ? null : (
+              <EmptyState
+                variant="museums"
+                title={t('empty.museums.title')}
+                description={t('empty.museums.description')}
+                testID="museums-empty-state"
+              />
+            )
           }
           ItemSeparatorComponent={ItemSeparator}
         />

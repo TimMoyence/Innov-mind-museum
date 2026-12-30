@@ -32,7 +32,7 @@ const NearbyMuseum = ({ location, startConversation }: HomeCardProps) => {
       }
       onDismiss={() => void dismiss()}
       onChooseAnother={() => {
-        router.push('/(stack)/museums-picker');
+        router.push('/(tabs)/museums');
       }}
     />
   );

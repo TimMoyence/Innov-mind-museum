@@ -5,9 +5,9 @@ appId: com.musaium.mobile.preview
 - runFlow:
     file: helpers/sign-in.yaml
 - runFlow:
-    file: helpers/museum-sheet.yaml
+    file: helpers/museum-page.yaml
 - tapOn:
-    id: 'museum-sheet-start-chat'
+    id: 'museum-start-chat'
 - extendedWaitUntil:
     visible:
       text: 'Accepter tout|Accept all'

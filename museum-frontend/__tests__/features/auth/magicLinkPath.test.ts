@@ -39,7 +39,7 @@ describe('mapMagicLinkPath', () => {
 
   describe('R3 / R11 — pass-through: any non-magic-link path returned unchanged', () => {
     it.each([
-      ['custom-scheme museums-picker deep link', 'musaium:///(stack)/museums-picker'],
+      ['custom-scheme museum page deep link', 'musaium:///(stack)/museum-detail'],
       ['non-magic-link HTTPS route', 'https://musaium.com/museums/42'],
       ['locale root with no magic-link segment', 'https://musaium.com/fr'],
       ['root path', '/'],

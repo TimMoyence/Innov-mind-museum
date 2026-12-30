@@ -1,9 +1,10 @@
 import '../helpers/test-utils';
-import { render, screen } from '@testing-library/react-native';
+import { screen } from '@testing-library/react-native';
 import { Image } from 'expo-image';
 import type { ReactElement } from 'react';
 
-import { makeMuseumWithDistance } from '../helpers/factories/museum.factories';
+import { setParams } from '../helpers/secondary-pages.setup';
+import { renderWithQueryClient } from '../helpers/data/renderWithQueryClient';
 
 jest.mock('react-native-gesture-handler', () => ({
   GestureHandlerRootView: ({ children }: { children: ReactElement }) => children,
@@ -14,15 +15,13 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => ({
   SwipeDirection: { LEFT: 'left', RIGHT: 'right' },
 }));
 
+import MuseumDetailScreen from '@/app/(stack)/museum-detail';
 import { ChatInput } from '@/features/chat/ui/ChatInput';
 import { VisitSummarySheetContent } from '@/features/chat/ui/VisitSummarySheetContent';
 import { DailyArtCard } from '@/features/daily-art/ui/DailyArtCard';
-import { MuseumDetailEnrichment } from '@/features/museum/ui/MuseumDetailEnrichment';
-import { MuseumSheetEnrichmentBody } from '@/features/museum/ui/MuseumSheetEnrichmentBody';
 
 const PORTRAIT = 'https://images.test/portrait.jpg';
-const enriched = { imageUrl: PORTRAIT } as never;
-const enrichment = { data: enriched, status: 'ready' } as never;
+setParams({ name: 'Louvre', imageUrl: PORTRAIT });
 
 const PICTURES: [string, ReactElement][] = [
   [
@@ -40,32 +39,7 @@ const PICTURES: [string, ReactElement][] = [
       }}
     />,
   ],
-  [
-    'museum page',
-    <MuseumDetailEnrichment
-      key="page"
-      enriched={enriched}
-      museumName="Louvre"
-      hoursDisplay={null}
-      showEnrichmentLoader={false}
-      showEmptyEnrichment={false}
-      showErrorAsEmpty={false}
-      styles={{} as never}
-    />,
-  ],
-  [
-    'museum sheet',
-    <MuseumSheetEnrichmentBody
-      key="sheet"
-      museum={makeMuseumWithDistance()}
-      enrichment={enrichment}
-      enriched={enriched}
-      hoursDisplay={null}
-      hasRichContent
-      showEnrichmentLoader={false}
-      hoursToneColor="black"
-    />,
-  ],
+  ['museum page', <MuseumDetailScreen key="page" />],
   [
     'artwork of the day',
     <DailyArtCard
@@ -83,7 +57,7 @@ const PICTURES: [string, ReactElement][] = [
 describe('cropped pictures', () => {
   it('APP-IMAGE-1 · les vignettes sont cadrées par le haut', () => {
     const seen = PICTURES.map(([place, picture]) => {
-      render(picture);
+      renderWithQueryClient(picture);
       const positions = screen
         .UNSAFE_queryAllByType(Image)
         .map((image) => (image.props as { contentPosition?: unknown }).contentPosition);

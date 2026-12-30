@@ -18,7 +18,6 @@ export interface UseMuseumEnrichmentResult {
 
 const POLL_INTERVAL_MS = 1500;
 const POLL_TIMEOUT_MS = 30_000;
-const STALE_TIME_MS = Infinity;
 const GC_TIME_MS = 30 * 60_000;
 
 const sleep = (ms: number): Promise<void> =>
@@ -68,11 +67,11 @@ export const useMuseumEnrichment = (
       return view;
     },
     enabled,
-    staleTime: STALE_TIME_MS,
+    staleTime: ({ state }) => (state.data ? Infinity : 0),
     gcTime: GC_TIME_MS,
-    refetchOnMount: false,
     refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    networkMode: 'always',
+    refetchOnReconnect: true,
     retry: 1,
   });
 

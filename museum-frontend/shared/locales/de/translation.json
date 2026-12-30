@@ -563,7 +563,6 @@
   "museumDirectory": {
     "title": "Museen in der Nähe",
     "search_placeholder": "Museen suchen...",
-    "no_results": "Keine Museen gefunden",
     "distance_m": "{{distance}} m",
     "distance_km": "{{distance}} km",
     "distance_unknown": "Entfernung nicht verfügbar",
@@ -575,9 +574,7 @@
     "search_this_area": "Ergebnisse für diesen Bereich",
     "start_chat": "Chat hier starten",
     "detail_title": "Museumsdetails",
-    "open_in_maps": "In Karten öffnen",
-    "view_details": "Details anzeigen",
-    "close_sheet_a11y": "Schließen",
+    "open_in_maps": "Route",
     "category": {
       "art": "Kunst",
       "history": "Geschichte",
@@ -591,15 +588,8 @@
       "closes_at": "Schließt um {{time}}",
       "opens_at": "Öffnet um {{time}}",
       "opens_on": "Öffnet {{day}} um {{time}}",
-      "website": "Webseite",
-      "phone": "Telefon",
-      "loading": "Informationen werden geladen…",
-      "unavailable": "Informationen nicht verfügbar",
       "failed_title": "Museumsinformationen konnten nicht geladen werden",
-      "failed_retry": "Erneut versuchen",
       "additional_info_unavailable": "Zusätzliche Informationen nicht verfügbar",
-      "summary_heading": "Über",
-      "hours_heading": "Öffnungszeiten",
       "weekly_range": "{{start}}–{{end}} {{opens}}–{{closes}}",
       "weekly_single": "{{day}} {{opens}}–{{closes}}",
       "weekly_closed": "{{day}} Geschlossen"
@@ -615,8 +605,6 @@
     "website": "Website",
     "phone": "Telefon",
     "loading_details": "Informationen werden geladen…",
-    "no_extra_info": "Keine zusätzlichen Details verfügbar.",
-    "info_coming_soon": "Weitere Informationen folgen in Kürze",
     "admission": "Eintritt",
     "collections": "Sammlungen",
     "exhibitions": "Aktuelle Ausstellungen",
@@ -633,14 +621,6 @@
       "retry": "Erneut versuchen",
       "close": "Schließen"
     }
-  },
-  "museumPicker": {
-    "title": "Museum auswählen",
-    "search_placeholder": "Museum suchen…",
-    "favorites_section": "Favoriten",
-    "nearby_section": "Museen in der Nähe",
-    "empty_state": "Keine Museen gefunden. Versuche einen anderen Namen oder komme näher.",
-    "close_a11y": "Museum-Auswahl schließen"
   },
   "days": {
     "mon": "Mo",
@@ -939,8 +919,7 @@
     },
     "museums": {
       "title": "Keine Museen gefunden",
-      "description": "Erweitere den Suchradius oder bewege dich in eine andere Gegend.",
-      "actionLabel": "Aktualisieren"
+      "description": "Erweitere den Suchradius oder bewege dich in eine andere Gegend."
     },
     "reviews": {
       "title": "Noch keine Bewertungen",

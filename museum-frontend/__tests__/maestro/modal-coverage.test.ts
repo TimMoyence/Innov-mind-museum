@@ -44,12 +44,6 @@ const MODALS: ModalSpec[] = [
     newTestIds: ['biometric-setup-activate', 'biometric-setup-skip'],
   },
   {
-    name: 'MuseumSheet',
-    source: 'features/museum/ui/MuseumSheet.tsx',
-    flow: 'modal-museum-sheet.yaml',
-    newTestIds: ['museum-sheet-backdrop'],
-  },
-  {
     name: 'QuotaUpsellModal',
     source: 'features/paywall/ui/QuotaUpsellModal.tsx',
     flow: 'modal-paywall-quota-upsell.yaml',
@@ -86,8 +80,8 @@ const SIBLING_TEST_IDS: { source: string; testIds: string[] }[] = [
     testIds: ['museum-card'],
   },
   {
-    source: 'features/museum/ui/MuseumSheetActions.tsx',
-    testIds: ['museum-sheet-start-chat', 'museum-sheet-open-maps', 'museum-sheet-view-details'],
+    source: 'app/(stack)/museum-detail.tsx',
+    testIds: ['museum-start-chat', 'museum-directions'],
   },
 ];
 

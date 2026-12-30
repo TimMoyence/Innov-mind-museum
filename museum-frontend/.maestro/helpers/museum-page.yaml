@@ -11,5 +11,5 @@ appId: com.musaium.mobile.preview
     index: 0
 - extendedWaitUntil:
     visible:
-      id: 'museum-sheet-start-chat'
+      id: 'museum-start-chat'
     timeout: 40000
