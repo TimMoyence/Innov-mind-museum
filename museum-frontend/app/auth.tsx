@@ -14,7 +14,7 @@ import { useEmailPasswordAuth } from '@/features/auth/application/useEmailPasswo
 import { useFaceIdSessionRestore } from '@/features/auth/application/useFaceIdSessionRestore';
 import { useForgotPassword } from '@/features/auth/application/useForgotPassword';
 import { useSocialLogin } from '@/features/auth/application/useSocialLogin';
-import { AuthActionMenu } from '@/features/auth/ui/AuthActionMenu';
+import { ONBOARDING_ROUTE } from '@/features/auth/routes';
 import { AuthHeader } from '@/features/auth/ui/AuthHeader';
 import { AuthModeSwitchButton } from '@/features/auth/ui/AuthModeSwitchButton';
 import { AuthSeparator } from '@/features/auth/ui/AuthSeparator';
@@ -31,8 +31,8 @@ import {
 import { authStyles as styles } from '@/features/auth/ui/authStyles';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
 export default function AuthScreen() {
@@ -155,12 +155,7 @@ export default function AuthScreen() {
   const asyncBusy = isLoading || isSocialLoading;
 
   return (
-    <LiquidScreen
-      background={pickMuseumBackground(1)}
-      contentStyle={[styles.screen, { paddingTop: insets.top + 12 }]}
-    >
-      <AuthActionMenu onToggleMode={toggleAuthMode} onForgotPassword={handleForgotPassword} />
-
+    <LiquidScreen contentStyle={[styles.screen, { paddingTop: insets.top + 12 }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.flex}
@@ -170,7 +165,7 @@ export default function AuthScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <GlassCard style={styles.panel} intensity={66}>
+          <GlassCard style={styles.panel}>
             <AuthHeader isLogin={isLogin} />
 
             <View style={styles.form}>
@@ -241,6 +236,16 @@ export default function AuthScreen() {
                 isLogin={isLogin}
                 disabled={asyncBusy}
                 onPress={toggleAuthMode}
+              />
+
+              <LiquidButton
+                variant="secondary"
+                size="sm"
+                iconName="sparkles-outline"
+                label={t('auth.badge_guide')}
+                onPress={() => {
+                  router.push(ONBOARDING_ROUTE);
+                }}
               />
 
               <AuthSeparator />

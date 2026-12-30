@@ -15,10 +15,6 @@ export const authStyles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  menuWrap: {
-    alignItems: 'center',
-    marginBottom: space['2'],
-  },
   panel: {
     paddingHorizontal: semantic.card.paddingLarge,
     paddingVertical: semantic.card.paddingLarge,
@@ -61,32 +57,6 @@ export const authStyles = StyleSheet.create({
     fontSize: semantic.form.labelSize,
     fontWeight: '600',
   },
-  submitButton: {
-    marginTop: space['2'],
-    borderRadius: semantic.button.radius,
-    paddingVertical: semantic.button.paddingYCompact,
-    alignItems: 'center',
-    shadowOpacity: 0.2,
-    shadowRadius: radius.lg,
-    shadowOffset: { width: 0, height: space['2'] },
-  },
-  submitButtonDisabled: {
-    opacity: 0.72,
-  },
-  submitButtonText: {
-    fontWeight: '700',
-    fontSize: fontSize['base-'],
-  },
-  switchButton: {
-    borderRadius: semantic.button.radiusSmall,
-    borderWidth: semantic.input.borderWidth,
-    paddingVertical: semantic.button.paddingY,
-    alignItems: 'center',
-  },
-  switchButtonText: {
-    fontWeight: '600',
-    fontSize: semantic.button.fontSize,
-  },
   separator: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -104,19 +74,6 @@ export const authStyles = StyleSheet.create({
   appleButton: {
     height: semantic.button.heightApple,
     width: '100%',
-  },
-  googleButton: {
-    borderRadius: semantic.button.radius,
-    borderWidth: semantic.input.borderWidth,
-    paddingVertical: semantic.button.paddingYCompact,
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: space['2.5'],
-  },
-  googleButtonText: {
-    fontWeight: '700',
-    fontSize: fontSize['base-'],
   },
   gdprRow: {
     flexDirection: 'row',

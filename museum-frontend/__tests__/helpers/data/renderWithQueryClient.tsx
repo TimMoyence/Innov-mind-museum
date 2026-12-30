@@ -2,8 +2,17 @@ import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, renderHook, type RenderOptions } from '@testing-library/react-native';
 
-export const createTestQueryClient = (): QueryClient =>
-  new QueryClient({
+const openClients: QueryClient[] = [];
+
+afterEach(async () => {
+  for (const client of openClients.splice(0)) {
+    await client.cancelQueries();
+    client.clear();
+  }
+});
+
+export const createTestQueryClient = (): QueryClient => {
+  const client = new QueryClient({
     defaultOptions: {
       queries: {
         retry: false,
@@ -16,6 +25,9 @@ export const createTestQueryClient = (): QueryClient =>
       },
     },
   });
+  openClients.push(client);
+  return client;
+};
 
 const withClient = (client: QueryClient) => {
   function QueryClientTestWrapper({ children }: { children: ReactNode }) {

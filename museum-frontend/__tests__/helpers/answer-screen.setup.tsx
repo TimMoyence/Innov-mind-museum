@@ -23,7 +23,6 @@ jest.mock('@/features/chat/infrastructure/chatApi', () => ({
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({
     setOptions: jest.fn(),
-    canGoBack: () => true,
     addListener: jest.fn(() => jest.fn()),
   }),
   useFocusEffect: (effect: ReactTypes.EffectCallback) => {

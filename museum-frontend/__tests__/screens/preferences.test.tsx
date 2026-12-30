@@ -23,6 +23,7 @@ jest.mock('@/shared/i18n/I18nContext', () => ({
   }),
 }));
 
+import { router } from 'expo-router';
 import PreferencesScreen from '@/app/(stack)/preferences';
 
 describe('PreferencesScreen', () => {
@@ -44,13 +45,12 @@ describe('PreferencesScreen', () => {
   it('shows loading indicator when store is not hydrated', () => {
     useRuntimeSettingsStore.setState({ _hydrated: false });
     render(<PreferencesScreen />);
-    expect(screen.getByText('preferences.loading')).toBeTruthy();
+    expect(screen.getByLabelText('preferences.loading')).toBeTruthy();
   });
 
-  it('renders title and subtitle', () => {
+  it('renders the title', () => {
     render(<PreferencesScreen />);
     expect(screen.getByText('preferences.title')).toBeTruthy();
-    expect(screen.getByText('preferences.subtitle')).toBeTruthy();
   });
 
   it('renders language options after loading', () => {
@@ -88,5 +88,11 @@ describe('PreferencesScreen', () => {
   it('renders learn guided button', () => {
     render(<PreferencesScreen />);
     expect(screen.getByLabelText('a11y.preferences.learn_guided')).toBeTruthy();
+  });
+
+  it('leads to the privacy page', () => {
+    render(<PreferencesScreen />);
+    fireEvent.press(screen.getByLabelText('a11y.settings.privacy_link'));
+    expect(router.push).toHaveBeenCalledWith('/(stack)/privacy');
   });
 });

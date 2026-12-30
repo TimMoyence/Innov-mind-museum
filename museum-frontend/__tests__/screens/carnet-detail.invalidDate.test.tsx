@@ -1,8 +1,9 @@
 import '../helpers/test-utils';
+import { Image } from 'expo-image';
 import { Text } from 'react-native';
 import { render, screen, waitFor } from '@testing-library/react-native';
 
-import { makeGetSessionResponse } from '../helpers/factories';
+import { makeApiMessage, makeEnrichedImage, makeGetSessionResponse } from '../helpers/factories';
 import { speakAppLanguage } from '../helpers/real-i18n';
 
 const mockGetSession = jest.fn();
@@ -48,5 +49,30 @@ describe('Détail du carnet — une date illisible ne laisse pas de ligne vide',
       expect(screen.getByText('Louvre')).toBeTruthy();
     });
     expect(screen.getByText('21 avr. 2026')).toBeTruthy();
+  });
+
+  it('frames the artwork of the visit from the top', async () => {
+    mockGetSession.mockResolvedValue({
+      ...makeGetSessionResponse(),
+      messages: [
+        makeApiMessage({
+          role: 'assistant',
+          text: 'La Joconde',
+          metadata: {
+            detectedArtwork: { title: 'La Joconde' },
+            images: [makeEnrichedImage()],
+          },
+        }),
+      ],
+    });
+
+    render(<CarnetDetailScreen />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('La Joconde')).not.toHaveLength(0);
+    });
+    expect(screen.UNSAFE_getAllByType(Image).map(({ props }) => props.contentPosition)).toEqual([
+      'top',
+    ]);
   });
 });

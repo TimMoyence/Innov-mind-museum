@@ -26,11 +26,10 @@ const setParams = (extra: Record<string, string> = {}) => {
 };
 
 const mockNavAddListener = jest.fn((..._args: unknown[]) => jest.fn());
-const mockNavCanGoBack = jest.fn(() => true);
+const mockNavCanGoBack = jest.spyOn(router, 'canGoBack');
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({
     setOptions: jest.fn(),
-    canGoBack: () => mockNavCanGoBack(),
     addListener: (event: string, callback: () => void) => mockNavAddListener(event, callback),
   }),
   useFocusEffect: (effect: ReactTypes.EffectCallback) => {
@@ -387,7 +386,7 @@ describe('ChatSessionScreen — onClose', () => {
     });
 
     await waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith('/(tabs)/conversations');
+      expect(router.replace).toHaveBeenCalledWith('/');
     });
     expect(router.back).not.toHaveBeenCalled();
   });

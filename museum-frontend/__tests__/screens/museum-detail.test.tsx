@@ -67,4 +67,18 @@ describe('MuseumDetailScreen', () => {
     render(<MuseumDetailScreen />);
     expect(screen.getByLabelText('common.back')).toBeTruthy();
   });
+
+  it('gives a long museum name two lines', () => {
+    render(<MuseumDetailScreen />);
+    expect(screen.getByRole('header', { name: 'Louvre Museum' }).props.numberOfLines).toBe(2);
+  });
+
+  it('keeps the way back when the link gives no museum name', () => {
+    const read = expoRouter.useLocalSearchParams;
+    expoRouter.useLocalSearchParams = () => ({ id: '1' });
+    render(<MuseumDetailScreen />);
+    expect(screen.getByRole('header', { name: 'museumDirectory.detail_title' })).toBeTruthy();
+    expect(screen.getByLabelText('common.back')).toBeTruthy();
+    expoRouter.useLocalSearchParams = read;
+  });
 });

@@ -18,7 +18,7 @@ export const MuseumMapStatusOverlay = ({ isEmpty, hasLoadError }: MuseumMapStatu
   if (hasLoadError) {
     return (
       <View style={styles.emptyOverlay} pointerEvents="box-none">
-        <GlassCard style={styles.emptyCard} intensity={60}>
+        <GlassCard style={styles.emptyCard}>
           <Text
             style={[styles.emptyText, { color: theme.textPrimary }]}
             accessibilityRole="alert"
@@ -34,7 +34,7 @@ export const MuseumMapStatusOverlay = ({ isEmpty, hasLoadError }: MuseumMapStatu
   if (isEmpty) {
     return (
       <View style={styles.emptyOverlay} pointerEvents="box-none">
-        <GlassCard style={styles.emptyCard} intensity={60}>
+        <GlassCard style={styles.emptyCard}>
           <Text
             style={[styles.emptyText, { color: theme.textPrimary }]}
             accessibilityRole="alert"

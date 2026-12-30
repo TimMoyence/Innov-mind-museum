@@ -25,8 +25,7 @@ export const SettingsSecurityCard = ({
   const { theme } = useTheme();
 
   return (
-    <GlassCard style={styles.card} intensity={56}>
-      <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{t('settings.security')}</Text>
+    <GlassCard title={t('settings.security')}>
       <View style={styles.biometricRow}>
         <View style={styles.biometricInfo}>
           <Text style={[styles.biometricLabel, { color: theme.textPrimary }]}>
@@ -84,14 +83,6 @@ export const SettingsSecurityCard = ({
 };
 
 const styles = StyleSheet.create({
-  card: {
-    padding: semantic.card.padding,
-    gap: semantic.form.gap,
-  },
-  cardTitle: {
-    fontWeight: '700',
-    fontSize: semantic.card.titleSize,
-  },
   biometricRow: {
     flexDirection: 'row',
     alignItems: 'center',

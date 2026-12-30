@@ -79,9 +79,7 @@
     "legal_notice": "登录即表示您同意我们的服务条款和隐私政策。",
     "terms_of_service": "服务条款",
     "privacy_policy": "隐私政策",
-    "badge_style": "风格",
     "badge_guide": "导览",
-    "badge_safe": "安全",
     "biometric_setup": {
       "title": "启用{{method}}？",
       "description": "下次更快登录。",
@@ -143,8 +141,6 @@
   },
   "settings": {
     "title": "设置",
-    "subtitle": "管理您的 Musaium 偏好设置、隐私信息和支持入口。",
-    "env_note": "后端环境由构建配置决定（本地/预览/生产），不可由用户选择。",
     "appearance": "外观",
     "theme_system": "跟随系统",
     "theme_light": "浅色",
@@ -173,9 +169,7 @@
     "delete_account": "删除账户",
     "delete_confirm_title": "删除账户",
     "delete_confirm_body": "此操作将永久删除您的账户和所有数据，且不可撤销。",
-    "back_to_home": "返回首页",
     "sign_out": "退出登录",
-    "preferences": "偏好设置",
     "security": "安全",
     "biometric_lock": "生物识别锁定",
     "change_password": "修改密码",
@@ -286,7 +280,6 @@
   },
   "preferences": {
     "title": "偏好设置",
-    "subtitle": "控制语言、博物馆导览模式以及艺术对话的解说深度。",
     "loading": "正在加载当前偏好...",
     "language_label": "语言（区域）",
     "language_hint": "用于 AI 回复语言和聊天中的时间戳格式。",
@@ -298,12 +291,7 @@
     "save_failed": "保存失败：{{error}}",
     "saved": "偏好已保存",
     "save_button": "保存偏好设置",
-    "learn_guided": "了解博物馆导览模式",
-    "menu": {
-      "guided": "导览模式",
-      "privacy": "隐私",
-      "settings": "设置"
-    }
+    "learn_guided": "了解博物馆导览模式"
   },
   "onboarding": {
     "skip": "跳过",
@@ -334,9 +322,6 @@
     "invalid_link": "无效的支持链接",
     "unable_open_link": "无法打开链接",
     "manual_open": "请手动打开 {{url}}，或更新支持渠道配置。",
-    "instagram": "Instagram",
-    "telegram": "Telegram",
-    "privacy": "隐私",
     "open_instagram": "打开 Instagram 支持",
     "open_telegram": "打开 Telegram 支持",
     "scope_title": "支持范围",
@@ -344,7 +329,6 @@
     "scope_response": "我们通常会在 48 小时内回复。",
     "scope_team": "所有支持请求均由 Musaium 团队处理。",
     "share_channels": "分享支持渠道",
-    "back_settings": "返回设置",
     "invalid_link_body": "{{label}}链接配置不正确。",
     "channel_opened": "{{label}}已打开",
     "channel_failed": "{{label}}链接失败",
@@ -366,11 +350,6 @@
     "guided_title": "了解博物馆导览模式",
     "guided_desc": "了解导览模式如何在参观中添加下一站推荐和更丰富的背景信息。",
     "open_guided": "打开导览模式说明",
-    "menu": {
-      "lens": "相机",
-      "audio": "语音",
-      "dashboard": "仪表盘"
-    },
     "messages": {
       "opening_camera": "正在打开相机对话...",
       "opening_voice": "正在打开语音对话...",
@@ -391,41 +370,19 @@
     "card4_text": "导览行为示例：解说笔触技法，将作品与所属的历史流派联系起来，然后推荐附近一件作品以比较构图或象征手法。",
     "turn_off": "前往偏好设置关闭导览模式",
     "turn_on": "前往偏好设置开启导览模式",
-    "start_exploring": "在发现中开始探索",
-    "menu": {
-      "preferences": "偏好设置",
-      "discover": "发现",
-      "home": "首页"
-    }
+    "start_exploring": "在发现中开始探索"
   },
   "privacy": {
-    "pending_badge": "待完成",
-    "pending_count": "{{count}} 项法律字段待完善",
-    "status_ready": "已准备好发布的元数据",
     "subtitle": "本页面说明 Musaium 如何处理个人数据、用户在 GDPR/RGPD 下的权利，以及如何联系支持团队进行隐私相关请求。",
     "quick_facts": "快速概览",
     "gdpr_rights": "您的 GDPR 权利（摘要）",
-    "prerelease_title": "发布前法律合规清单",
-    "prerelease_text": "这些项目应在上架应用商店或面向生产用户发布之前完成验证。",
-    "policy_contents": "政策内容",
     "request_title": "隐私请求支持",
     "request_text": "如需访问、删除、更正或异议请求，请通过支持页面联系团队，并在消息中注明「隐私请求」，直至专门的法律流程建立完成。",
-    "open_support": "打开支持",
-    "back_settings": "返回设置",
-    "menu": {
-      "support": "支持",
-      "preferences": "偏好设置",
-      "settings": "设置"
-    }
+    "open_support": "打开支持"
   },
   "terms": {
     "version_note": "版本 {{version}} — 最后更新于 {{lastUpdated}}",
-    "privacy_policy": "隐私政策",
-    "back_settings": "返回设置",
-    "menu": {
-      "privacy": "隐私",
-      "settings": "设置"
-    }
+    "privacy_policy": "隐私政策"
   },
   "notFound": {
     "screen_title": "出错了",
@@ -868,7 +825,6 @@
       "onboarding_link": "重新播放引导教程",
       "delete_account": "永久删除账户",
       "delete_account_hint": "此操作无法撤销",
-      "back_home": "返回主页",
       "sign_out": "退出登录",
       "sign_out_hint": "退出登录并返回登录页面",
       "change_password": "更改账户密码",
@@ -899,18 +855,15 @@
       "guided": "打开博物馆导览模式"
     },
     "privacy": {
-      "open_support": "联系支持",
-      "back_settings": "返回设置"
+      "open_support": "联系支持"
     },
     "terms": {
-      "privacy_policy": "查看隐私政策",
-      "back_settings": "返回设置"
+      "privacy_policy": "查看隐私政策"
     },
     "support": {
       "instagram": "打开 Instagram",
       "telegram": "打开 Telegram",
-      "share": "分享支持渠道",
-      "back_settings": "返回设置"
+      "share": "分享支持渠道"
     },
     "guidedMode": {
       "toggle_on": "开启博物馆模式",

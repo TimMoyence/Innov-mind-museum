@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, space } from '@/shared/ui/tokens';
 
@@ -15,8 +14,8 @@ export default function NotFoundScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t('notFound.screen_title') }} />
-      <LiquidScreen background={pickMuseumBackground(2)} contentStyle={styles.screen}>
-        <GlassCard style={styles.card} intensity={60}>
+      <LiquidScreen contentStyle={styles.screen}>
+        <GlassCard style={styles.card}>
           <Text style={[styles.title, { color: theme.textPrimary }]}>{t('notFound.title')}</Text>
           <Link href="/" asChild>
             <Pressable

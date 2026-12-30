@@ -22,7 +22,6 @@ import { BrandMark } from '@/shared/ui/BrandMark';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { SkeletonConversationCard } from '@/shared/ui/SkeletonConversationCard';
 import { semantic, fontSize } from '@/shared/ui/tokens';
@@ -229,7 +228,7 @@ export default function ConversationsScreen() {
         />
       ) : null}
 
-      <GlassCard style={styles.headerCard} intensity={60}>
+      <GlassCard style={styles.headerCard}>
         <BrandMark variant="header" style={styles.brand} />
         <Text style={[styles.title, { color: theme.textPrimary }]}>{t('conversations.title')}</Text>
       </GlassCard>
@@ -238,7 +237,6 @@ export default function ConversationsScreen() {
 
   return (
     <LiquidScreen
-      background={pickMuseumBackground(2)}
       contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.gapSmall }]}
     >
       <FlashList

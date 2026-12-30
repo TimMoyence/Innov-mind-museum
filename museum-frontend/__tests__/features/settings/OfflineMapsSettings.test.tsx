@@ -63,9 +63,8 @@ describe('OfflineMapsSettings', () => {
     mockRemove.mockResolvedValue(undefined);
   });
 
-  it('renders the title and intro copy from i18n', () => {
+  it('renders the intro copy from i18n', () => {
     const { getByText } = render(<OfflineMapsSettings />);
-    expect(getByText('offlineMaps.title')).toBeTruthy();
     expect(getByText('offlineMaps.intro')).toBeTruthy();
   });
 

@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
@@ -17,13 +16,11 @@ import { MuseumLogo } from '@/features/museum/ui/MuseumLogo';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { styles } from './_styles/museum-detail';
 
 export default function MuseumDetailScreen() {
   const { t, i18n } = useTranslation();
-  const insets = useSafeAreaInsets();
   const { theme: appTheme } = useTheme();
 
   const params = useLocalSearchParams<{
@@ -96,120 +93,94 @@ export default function MuseumDetailScreen() {
   };
 
   return (
-    <LiquidScreen
-      background={pickMuseumBackground(5)}
-      contentStyle={[styles.screen, { paddingTop: insets.top + 8 }]}
-    >
-      <Pressable
-        style={styles.backButton}
-        onPress={() => {
-          router.back();
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={t('common.back')}
-      >
-        <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
-      </Pressable>
+    <LiquidScreen title={params.name || t('museumDirectory.detail_title')} scroll>
+      <GlassCard style={styles.heroCard}>
+        <MuseumLogo logoUrl={branding.logoUrl} museumName={params.name} style={styles.heroIcon} />
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <GlassCard style={styles.heroCard} intensity={60}>
-          <MuseumLogo logoUrl={branding.logoUrl} museumName={params.name} style={styles.heroIcon} />
-          <Text style={[styles.title, { color: theme.textPrimary }]}>{params.name}</Text>
+        {params.address ? (
+          <View style={styles.infoRow}>
+            <Ionicons name="location-outline" size={16} color={theme.textSecondary} />
+            <Text style={[styles.infoText, { color: theme.textSecondary }]}>{params.address}</Text>
+          </View>
+        ) : null}
 
-          {params.address ? (
-            <View style={styles.infoRow}>
-              <Ionicons name="location-outline" size={16} color={theme.textSecondary} />
-              <Text style={[styles.infoText, { color: theme.textSecondary }]}>
-                {params.address}
-              </Text>
-            </View>
-          ) : null}
+        {hasDistance ? (
+          <View style={[styles.distanceBadge, { backgroundColor: theme.primary + '1A' }]}>
+            <Ionicons name="navigate-outline" size={14} color={theme.primary} />
+            <Text style={[styles.distanceText, { color: theme.primary }]}>
+              {formatDistance(parsedDistanceMeters, t)}
+            </Text>
+          </View>
+        ) : null}
 
-          {hasDistance ? (
-            <View style={[styles.distanceBadge, { backgroundColor: theme.primary + '1A' }]}>
-              <Ionicons name="navigate-outline" size={14} color={theme.primary} />
-              <Text style={[styles.distanceText, { color: theme.primary }]}>
-                {formatDistance(parsedDistanceMeters, t)}
-              </Text>
-            </View>
-          ) : null}
+        {hasCoordinates ? (
+          <Pressable
+            style={[
+              styles.mapsButton,
+              { borderColor: theme.inputBorder, backgroundColor: theme.surface },
+            ]}
+            onPress={handleOpenInMaps}
+            accessibilityRole="button"
+            accessibilityLabel={t('museumDirectory.open_in_maps')}
+          >
+            <Ionicons name="navigate-outline" size={16} color={theme.primary} />
+            <Text style={[styles.mapsButtonText, { color: theme.primary }]}>
+              {t('museumDirectory.open_in_maps')}
+            </Text>
+          </Pressable>
+        ) : null}
+      </GlassCard>
 
-          {hasCoordinates ? (
-            <Pressable
-              style={[
-                styles.mapsButton,
-                { borderColor: theme.inputBorder, backgroundColor: theme.surface },
-              ]}
-              onPress={handleOpenInMaps}
-              accessibilityRole="button"
-              accessibilityLabel={t('museumDirectory.open_in_maps')}
-            >
-              <Ionicons name="navigate-outline" size={16} color={theme.primary} />
-              <Text style={[styles.mapsButtonText, { color: theme.primary }]}>
-                {t('museumDirectory.open_in_maps')}
-              </Text>
-            </Pressable>
-          ) : null}
+      {params.description ? (
+        <GlassCard title={t('museumDirectory.detail_title')}>
+          <Text style={[styles.description, { color: theme.textSecondary }]}>
+            {params.description}
+          </Text>
         </GlassCard>
+      ) : null}
 
-        {params.description ? (
-          <GlassCard style={styles.descCard} intensity={52}>
-            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-              {t('museumDirectory.detail_title')}
-            </Text>
-            <Text style={[styles.description, { color: theme.textSecondary }]}>
-              {params.description}
-            </Text>
-          </GlassCard>
-        ) : null}
+      <MuseumDetailEnrichment
+        museumName={params.name}
+        enriched={enriched}
+        hoursDisplay={hoursDisplay}
+        showEnrichmentLoader={showEnrichmentLoader}
+        showEmptyEnrichment={showEmptyEnrichment}
+        showErrorAsEmpty={showErrorAsEmpty}
+        styles={styles}
+      />
 
-        <MuseumDetailEnrichment
-          museumName={params.name}
-          enriched={enriched}
-          hoursDisplay={hoursDisplay}
-          showEnrichmentLoader={showEnrichmentLoader}
-          showEmptyEnrichment={showEmptyEnrichment}
-          showErrorAsEmpty={showErrorAsEmpty}
-          styles={styles}
+      {error ? (
+        <ErrorState
+          variant="inline"
+          title={error}
+          onDismiss={() => {
+            setError(null);
+          }}
+          testID="error-notice"
         />
+      ) : null}
 
-        {error ? (
-          <ErrorState
-            variant="inline"
-            title={error}
-            onDismiss={() => {
-              setError(null);
-            }}
-            testID="error-notice"
-          />
-        ) : null}
-
-        <Pressable
-          style={[
-            styles.primaryButton,
-            { backgroundColor: theme.primary, shadowColor: theme.shadowColor },
-          ]}
-          onPress={handleStartChat}
-          disabled={isCreating}
-          accessibilityRole="button"
-          accessibilityLabel={t('museumDirectory.start_chat')}
-        >
-          {isCreating ? (
-            <ActivityIndicator color={theme.primaryContrast} />
-          ) : (
-            <>
-              <Ionicons name="chatbubble-outline" size={18} color={theme.primaryContrast} />
-              <Text style={[styles.primaryButtonText, { color: theme.primaryContrast }]}>
-                {t('museumDirectory.start_chat')}
-              </Text>
-            </>
-          )}
-        </Pressable>
-      </ScrollView>
+      <Pressable
+        style={[
+          styles.primaryButton,
+          { backgroundColor: theme.primary, shadowColor: theme.shadowColor },
+        ]}
+        onPress={handleStartChat}
+        disabled={isCreating}
+        accessibilityRole="button"
+        accessibilityLabel={t('museumDirectory.start_chat')}
+      >
+        {isCreating ? (
+          <ActivityIndicator color={theme.primaryContrast} />
+        ) : (
+          <>
+            <Ionicons name="chatbubble-outline" size={18} color={theme.primaryContrast} />
+            <Text style={[styles.primaryButtonText, { color: theme.primaryContrast }]}>
+              {t('museumDirectory.start_chat')}
+            </Text>
+          </>
+        )}
+      </Pressable>
     </LiquidScreen>
   );
 }

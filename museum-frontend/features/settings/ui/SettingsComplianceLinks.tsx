@@ -1,22 +1,40 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import type { Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, fontSize } from '@/shared/ui/tokens';
 
-type SettingsRoute =
-  | '/(stack)/preferences'
-  | '/(stack)/privacy'
-  | '/(stack)/terms'
-  | '/(stack)/support'
-  | '/(stack)/guided-museum-mode'
-  | '/(stack)/onboarding'
-  | '/(stack)/reviews'
-  | '/(tabs)/home';
+const LINKS = [
+  {
+    path: '/(stack)/terms',
+    title: 'settings.terms_of_service',
+    description: 'settings.terms_desc',
+    label: 'a11y.settings.terms_link',
+  },
+  {
+    path: '/(stack)/privacy',
+    title: 'settings.privacy_short',
+    description: 'settings.privacy_desc',
+    label: 'a11y.settings.privacy_link',
+  },
+  {
+    path: '/(stack)/support',
+    title: 'settings.support',
+    description: 'settings.support_desc',
+    label: 'a11y.settings.support_link',
+  },
+  {
+    path: '/(stack)/onboarding',
+    title: 'settings.onboarding_help',
+    description: 'settings.onboarding_desc',
+    label: 'a11y.settings.onboarding_link',
+  },
+] as const;
 
 interface SettingsComplianceLinksProps {
-  onNavigate: (path: SettingsRoute) => void;
+  onNavigate: (path: Href) => void;
   onExportData: () => void;
   isExporting: boolean;
 }
@@ -28,70 +46,31 @@ export const SettingsComplianceLinks = ({
 }: SettingsComplianceLinksProps) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const row = [styles.row, { borderColor: theme.cardBorder, backgroundColor: theme.surface }];
+  const texts = (title: string, description: string) => (
+    <>
+      <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
+      <Text style={[styles.description, { color: theme.textSecondary }]}>{description}</Text>
+    </>
+  );
 
   return (
-    <GlassCard style={styles.card} intensity={52}>
-      <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-        {t('settings.compliance_title')}
-      </Text>
-      <View style={styles.linkList}>
+    <GlassCard title={t('settings.compliance_title')}>
+      {LINKS.map(({ path, title, description, label }) => (
         <Pressable
-          style={[
-            styles.linkRow,
-            { borderColor: theme.cardBorder, backgroundColor: theme.surface },
-          ]}
+          key={path}
+          style={row}
           onPress={() => {
-            onNavigate('/(stack)/terms');
+            onNavigate(path);
           }}
           accessibilityRole="link"
-          accessibilityLabel={t('a11y.settings.terms_link')}
+          accessibilityLabel={t(label)}
         >
-          <Text style={[styles.linkTitle, { color: theme.textPrimary }]}>
-            {t('settings.terms_of_service')}
-          </Text>
-          <Text style={[styles.linkDescription, { color: theme.textSecondary }]}>
-            {t('settings.terms_desc')}
-          </Text>
+          {texts(t(title), t(description))}
         </Pressable>
-        <Pressable
-          style={[
-            styles.linkRow,
-            { borderColor: theme.cardBorder, backgroundColor: theme.surface },
-          ]}
-          onPress={() => {
-            onNavigate('/(stack)/support');
-          }}
-          accessibilityRole="link"
-          accessibilityLabel={t('a11y.settings.support_link')}
-        >
-          <Text style={[styles.linkTitle, { color: theme.textPrimary }]}>
-            {t('settings.support')}
-          </Text>
-          <Text style={[styles.linkDescription, { color: theme.textSecondary }]}>
-            {t('settings.support_desc')}
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[
-            styles.linkRow,
-            { borderColor: theme.cardBorder, backgroundColor: theme.surface },
-          ]}
-          onPress={() => {
-            onNavigate('/(stack)/onboarding');
-          }}
-          accessibilityRole="link"
-          accessibilityLabel={t('a11y.settings.onboarding_link')}
-        >
-          <Text style={[styles.linkTitle, { color: theme.textPrimary }]}>
-            {t('settings.onboarding_help')}
-          </Text>
-          <Text style={[styles.linkDescription, { color: theme.textSecondary }]}>
-            {t('settings.onboarding_desc')}
-          </Text>
-        </Pressable>
-      </View>
+      ))}
       <Pressable
-        style={[styles.linkRow, { borderColor: theme.cardBorder, backgroundColor: theme.surface }]}
+        style={row}
         onPress={onExportData}
         disabled={isExporting}
         accessibilityRole="button"
@@ -100,14 +79,7 @@ export const SettingsComplianceLinks = ({
         {isExporting ? (
           <ActivityIndicator color={theme.primary} />
         ) : (
-          <>
-            <Text style={[styles.linkTitle, { color: theme.textPrimary }]}>
-              {t('settings.export_data')}
-            </Text>
-            <Text style={[styles.linkDescription, { color: theme.textSecondary }]}>
-              {t('settings.export_data_desc')}
-            </Text>
-          </>
+          texts(t('settings.export_data'), t('settings.export_data_desc'))
         )}
       </Pressable>
     </GlassCard>
@@ -115,28 +87,17 @@ export const SettingsComplianceLinks = ({
 };
 
 const styles = StyleSheet.create({
-  card: {
-    padding: semantic.card.padding,
-    gap: semantic.form.gap,
-  },
-  cardTitle: {
-    fontWeight: '700',
-    fontSize: semantic.card.titleSize,
-  },
-  linkList: {
-    gap: semantic.card.gapSmall,
-  },
-  linkRow: {
+  row: {
     borderRadius: semantic.card.radiusCompact,
     borderWidth: semantic.input.borderWidth,
     padding: semantic.card.paddingCompact,
     gap: semantic.card.gapTiny,
   },
-  linkTitle: {
+  title: {
     fontWeight: '700',
     fontSize: semantic.card.bodySize,
   },
-  linkDescription: {
+  description: {
     lineHeight: fontSize.lg,
     fontSize: semantic.card.captionSize,
   },

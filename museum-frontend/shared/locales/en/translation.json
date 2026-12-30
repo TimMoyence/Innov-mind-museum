@@ -79,9 +79,7 @@
     "legal_notice": "By signing in, you agree to our Terms of Service and Privacy Policy.",
     "terms_of_service": "Terms of Service",
     "privacy_policy": "Privacy Policy",
-    "badge_style": "Style",
     "badge_guide": "Guide",
-    "badge_safe": "Safe",
     "biometric_setup": {
       "title": "Enable {{method}}?",
       "description": "Sign in faster next time.",
@@ -143,8 +141,6 @@
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Manage your Musaium preferences, privacy information, and support access.",
-    "env_note": "Backend environment is build-driven (local/preview/production), not user-selectable.",
     "appearance": "Appearance",
     "theme_system": "System",
     "theme_light": "Light",
@@ -173,9 +169,7 @@
     "delete_account": "Delete Account",
     "delete_confirm_title": "Delete Account",
     "delete_confirm_body": "This will permanently delete your account and all data. This action cannot be undone.",
-    "back_to_home": "Back to Home",
     "sign_out": "Sign out",
-    "preferences": "Preferences",
     "security": "Security",
     "biometric_lock": "Biometric Lock",
     "change_password": "Change password",
@@ -286,7 +280,6 @@
   },
   "preferences": {
     "title": "Preferences",
-    "subtitle": "Control language, guided museum mode, and explanation depth for art conversations.",
     "loading": "Loading current preferences...",
     "language_label": "Language (locale)",
     "language_hint": "Used for AI response language and timestamp formatting in the chat.",
@@ -298,12 +291,7 @@
     "save_failed": "Save failed: {{error}}",
     "saved": "Preferences saved",
     "save_button": "Save Preferences",
-    "learn_guided": "Learn About Guided Museum Mode",
-    "menu": {
-      "guided": "Guided Mode",
-      "privacy": "Privacy",
-      "settings": "Settings"
-    }
+    "learn_guided": "Learn About Guided Museum Mode"
   },
   "onboarding": {
     "skip": "Skip",
@@ -334,9 +322,6 @@
     "invalid_link": "Invalid support link",
     "unable_open_link": "Unable to open link",
     "manual_open": "Please open {{url}} manually or update the support channel configuration.",
-    "instagram": "Instagram",
-    "telegram": "Telegram",
-    "privacy": "Privacy",
     "open_instagram": "Open Instagram Support",
     "open_telegram": "Open Telegram Support",
     "scope_title": "Support Scope",
@@ -344,7 +329,6 @@
     "scope_response": "We typically respond within 48 hours.",
     "scope_team": "All support requests are handled by the Musaium team.",
     "share_channels": "Share Support Channels",
-    "back_settings": "Back to Settings",
     "invalid_link_body": "The {{label}} link is not configured correctly.",
     "channel_opened": "{{label}} opened",
     "channel_failed": "{{label}} link failed",
@@ -366,11 +350,6 @@
     "guided_title": "Understand Guided Museum Mode",
     "guided_desc": "Learn how guided mode adds next-stop suggestions and richer context for museum visits.",
     "open_guided": "Open Guided Mode Info",
-    "menu": {
-      "lens": "Camera",
-      "audio": "Audio",
-      "dashboard": "Dashboard"
-    },
     "messages": {
       "opening_camera": "Opening camera conversation...",
       "opening_voice": "Opening voice conversation...",
@@ -391,41 +370,19 @@
     "card4_text": "Example guided behavior: explain brushwork, connect the piece to its historical movement, then suggest a nearby work to compare composition or symbolism.",
     "turn_off": "Go to Preferences to Turn Off Guided Mode",
     "turn_on": "Go to Preferences to Turn On Guided Mode",
-    "start_exploring": "Start Exploring in Discover",
-    "menu": {
-      "preferences": "Preferences",
-      "discover": "Discover",
-      "home": "Home"
-    }
+    "start_exploring": "Start Exploring in Discover"
   },
   "privacy": {
-    "pending_badge": "To complete",
-    "pending_count": "{{count}} legal fields pending",
-    "status_ready": "Release-ready metadata",
     "subtitle": "This page explains how Musaium processes personal data, user rights under GDPR/RGPD, and how to contact support for privacy requests.",
     "quick_facts": "Quick Facts",
     "gdpr_rights": "Your GDPR Rights (Summary)",
-    "prerelease_title": "Pre-release legal completion checklist",
-    "prerelease_text": "These items should be validated before publishing to stores or production users.",
-    "policy_contents": "Policy Contents",
     "request_title": "Privacy request support",
     "request_text": "For access, deletion, rectification, or objection requests, contact the team via the support page and include \"privacy request\" in your message until a dedicated legal workflow is finalized.",
-    "open_support": "Open Support",
-    "back_settings": "Back to Settings",
-    "menu": {
-      "support": "Support",
-      "preferences": "Preferences",
-      "settings": "Settings"
-    }
+    "open_support": "Open Support"
   },
   "terms": {
     "version_note": "Version {{version}} — Last updated {{lastUpdated}}",
-    "privacy_policy": "Privacy Policy",
-    "back_settings": "Back to Settings",
-    "menu": {
-      "privacy": "Privacy",
-      "settings": "Settings"
-    }
+    "privacy_policy": "Privacy Policy"
   },
   "notFound": {
     "screen_title": "Oops",
@@ -869,7 +826,6 @@
       "onboarding_link": "Replay onboarding guide",
       "delete_account": "Delete account permanently",
       "delete_account_hint": "This action cannot be undone",
-      "back_home": "Return to home screen",
       "sign_out": "Sign out",
       "sign_out_hint": "Signs out and returns to login",
       "change_password": "Change your account password",
@@ -900,18 +856,15 @@
       "guided": "Open guided museum mode"
     },
     "privacy": {
-      "open_support": "Contact support",
-      "back_settings": "Return to settings"
+      "open_support": "Contact support"
     },
     "terms": {
-      "privacy_policy": "View privacy policy",
-      "back_settings": "Return to settings"
+      "privacy_policy": "View privacy policy"
     },
     "support": {
       "instagram": "Open Instagram",
       "telegram": "Open Telegram",
-      "share": "Share support channels",
-      "back_settings": "Return to settings"
+      "share": "Share support channels"
     },
     "guidedMode": {
       "toggle_on": "Turn on museum mode",

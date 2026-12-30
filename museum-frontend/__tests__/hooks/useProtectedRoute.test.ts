@@ -198,6 +198,28 @@ describe('useProtectedRoute', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
+  it('APP-RETOUR-3 · conditions, confidentialité et présentation se lisent déconnecté', () => {
+    const goesTo = (page: string, isFirstLaunch: boolean | null) => {
+      mockReplace.mockClear();
+      mockedUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false, isFirstLaunch });
+      mockedUseSegments.mockReturnValue(['(stack)', page]);
+      renderHook(() => {
+        useProtectedRoute();
+      });
+      return mockReplace.mock.calls.flat();
+    };
+
+    const publicPages = ['terms', 'privacy', 'onboarding'];
+    expect(publicPages.map((page) => goesTo(page, true))).toEqual([[], [], []]);
+    const closedPages = ['settings', 'chat', 'preferences'];
+    expect(closedPages.map((page) => goesTo(page, false))).toEqual([
+      ['/auth'],
+      ['/auth'],
+      ['/auth'],
+    ]);
+    expect(goesTo('settings', null)).toEqual(['/auth']);
+  });
+
   it('still sends a signed-out visitor away from any other stack screen', () => {
     mockedUseAuth.mockReturnValue({
       isAuthenticated: false,

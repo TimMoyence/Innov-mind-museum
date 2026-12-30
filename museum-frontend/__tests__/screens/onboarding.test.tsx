@@ -9,7 +9,7 @@ jest.mock('@/features/settings/infrastructure/userProfileStore', () => ({
 
 const mockMarkOnboardingComplete = jest.fn().mockResolvedValue(undefined);
 jest.mock('@/features/auth/application/AuthContext', () => ({
-  useAuth: () => ({ markOnboardingComplete: mockMarkOnboardingComplete }),
+  useAuth: () => ({ markOnboardingComplete: mockMarkOnboardingComplete, isAuthenticated: true }),
 }));
 
 import { router as expoRouter } from 'expo-router';

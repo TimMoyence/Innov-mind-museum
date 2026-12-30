@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 
 import { ChatInput } from '@/features/chat/ui/ChatInput';
-import { RoundButton } from '@/features/chat/ui/RoundButton';
+import { RoundButton } from '@/shared/ui/RoundButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, space } from '@/shared/ui/tokens';
 

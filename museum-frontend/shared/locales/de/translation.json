@@ -79,9 +79,7 @@
     "legal_notice": "Mit Ihrer Anmeldung stimmen Sie unseren Nutzungsbedingungen und unserer Datenschutzerklärung zu.",
     "terms_of_service": "Nutzungsbedingungen",
     "privacy_policy": "Datenschutzerklärung",
-    "badge_style": "Stil",
     "badge_guide": "Begleitung",
-    "badge_safe": "Sicher",
     "biometric_setup": {
       "title": "{{method}} aktivieren?",
       "description": "Beim nächsten Mal schneller anmelden.",
@@ -143,8 +141,6 @@
   },
   "settings": {
     "title": "Einstellungen",
-    "subtitle": "Verwalten Sie Ihre Musaium-Einstellungen, Datenschutzinformationen und den Zugang zum Support.",
-    "env_note": "Die Backend-Umgebung wird durch den Build bestimmt (local/preview/production) und ist nicht vom Benutzer auswählbar.",
     "appearance": "Erscheinungsbild",
     "theme_system": "System",
     "theme_light": "Hell",
@@ -173,9 +169,7 @@
     "delete_account": "Konto löschen",
     "delete_confirm_title": "Konto löschen",
     "delete_confirm_body": "Ihr Konto und alle Daten werden dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
-    "back_to_home": "Zurück zur Startseite",
     "sign_out": "Abmelden",
-    "preferences": "Einstellungen",
     "security": "Sicherheit",
     "biometric_lock": "Biometrische Sperre",
     "change_password": "Passwort ändern",
@@ -286,7 +280,6 @@
   },
   "preferences": {
     "title": "Einstellungen",
-    "subtitle": "Steuern Sie Sprache, geführten Museumsmodus und Erklärungstiefe für Kunstgespräche.",
     "loading": "Aktuelle Einstellungen werden geladen...",
     "language_label": "Sprache (Gebietsschema)",
     "language_hint": "Wird für die Sprache der KI-Antworten und die Zeitstempelformatierung im Chat verwendet.",
@@ -298,12 +291,7 @@
     "save_failed": "Speichern fehlgeschlagen: {{error}}",
     "saved": "Einstellungen gespeichert",
     "save_button": "Einstellungen speichern",
-    "learn_guided": "Mehr über den geführten Museumsmodus erfahren",
-    "menu": {
-      "guided": "Geführter Modus",
-      "privacy": "Datenschutz",
-      "settings": "Einstellungen"
-    }
+    "learn_guided": "Mehr über den geführten Museumsmodus erfahren"
   },
   "onboarding": {
     "skip": "Überspringen",
@@ -334,9 +322,6 @@
     "invalid_link": "Ungültiger Support-Link",
     "unable_open_link": "Link konnte nicht geöffnet werden",
     "manual_open": "Bitte öffnen Sie {{url}} manuell oder aktualisieren Sie die Support-Kanal-Konfiguration.",
-    "instagram": "Instagram",
-    "telegram": "Telegram",
-    "privacy": "Datenschutz",
     "open_instagram": "Instagram-Support öffnen",
     "open_telegram": "Telegram-Support öffnen",
     "scope_title": "Support-Umfang",
@@ -344,7 +329,6 @@
     "scope_response": "Wir antworten in der Regel innerhalb von 48 Stunden.",
     "scope_team": "Alle Support-Anfragen werden vom Musaium-Team bearbeitet.",
     "share_channels": "Support-Kanäle teilen",
-    "back_settings": "Zurück zu Einstellungen",
     "invalid_link_body": "Der {{label}}-Link ist nicht korrekt konfiguriert.",
     "channel_opened": "{{label}} geöffnet",
     "channel_failed": "{{label}}-Link fehlgeschlagen",
@@ -366,11 +350,6 @@
     "guided_title": "Den geführten Museumsmodus verstehen",
     "guided_desc": "Erfahren Sie, wie der geführte Modus Empfehlungen zum nächsten Halt und reichhaltigeren Kontext für Museumsbesuche bietet.",
     "open_guided": "Info zum geführten Modus öffnen",
-    "menu": {
-      "lens": "Kamera",
-      "audio": "Audio",
-      "dashboard": "Übersicht"
-    },
     "messages": {
       "opening_camera": "Kamera-Gespräch wird geöffnet...",
       "opening_voice": "Sprach-Gespräch wird geöffnet...",
@@ -391,41 +370,19 @@
     "card4_text": "Beispiel für geführtes Verhalten: Pinselführung erklären, das Werk mit seiner historischen Bewegung verbinden, dann ein nahegelegenes Werk zum Vergleich von Komposition oder Symbolik vorschlagen.",
     "turn_off": "Zu Einstellungen gehen, um den geführten Modus zu deaktivieren",
     "turn_on": "Zu Einstellungen gehen, um den geführten Modus zu aktivieren",
-    "start_exploring": "In Entdecken starten",
-    "menu": {
-      "preferences": "Einstellungen",
-      "discover": "Entdecken",
-      "home": "Startseite"
-    }
+    "start_exploring": "In Entdecken starten"
   },
   "privacy": {
-    "pending_badge": "Ausstehend",
-    "pending_count": "{{count}} rechtliche Felder ausstehend",
-    "status_ready": "Veröffentlichungsbereite Metadaten",
     "subtitle": "Diese Seite erklärt, wie Musaium personenbezogene Daten verarbeitet, welche Rechte Nutzer gemäß DSGVO haben und wie Sie den Support für Datenschutzanfragen kontaktieren können.",
     "quick_facts": "Kurzübersicht",
     "gdpr_rights": "Ihre DSGVO-Rechte (Zusammenfassung)",
-    "prerelease_title": "Checkliste zur rechtlichen Vervollständigung vor der Veröffentlichung",
-    "prerelease_text": "Diese Punkte sollten vor der Veröffentlichung in den App-Stores oder für Produktivnutzer validiert werden.",
-    "policy_contents": "Inhalt der Richtlinie",
     "request_title": "Support für Datenschutzanfragen",
     "request_text": "Für Auskunfts-, Lösch-, Berichtigungs- oder Widerspruchsanfragen kontaktieren Sie das Team über die Support-Seite und fügen Sie „Datenschutzanfrage“ in Ihre Nachricht ein, bis ein dedizierter rechtlicher Ablauf finalisiert ist.",
-    "open_support": "Support öffnen",
-    "back_settings": "Zurück zu Einstellungen",
-    "menu": {
-      "support": "Support",
-      "preferences": "Einstellungen",
-      "settings": "Einstellungen"
-    }
+    "open_support": "Support öffnen"
   },
   "terms": {
     "version_note": "Version {{version}} — Zuletzt aktualisiert {{lastUpdated}}",
-    "privacy_policy": "Datenschutzerklärung",
-    "back_settings": "Zurück zu Einstellungen",
-    "menu": {
-      "privacy": "Datenschutz",
-      "settings": "Einstellungen"
-    }
+    "privacy_policy": "Datenschutzerklärung"
   },
   "notFound": {
     "screen_title": "Hoppla",
@@ -869,7 +826,6 @@
       "onboarding_link": "Einführung erneut ansehen",
       "delete_account": "Konto dauerhaft löschen",
       "delete_account_hint": "Diese Aktion kann nicht rückgängig gemacht werden",
-      "back_home": "Zum Startbildschirm zurückkehren",
       "sign_out": "Abmelden",
       "sign_out_hint": "Meldet ab und kehrt zur Anmeldung zurück",
       "change_password": "Kontopasswort ändern",
@@ -900,18 +856,15 @@
       "guided": "Geführten Museumsmodus öffnen"
     },
     "privacy": {
-      "open_support": "Support kontaktieren",
-      "back_settings": "Zu den Einstellungen zurückkehren"
+      "open_support": "Support kontaktieren"
     },
     "terms": {
-      "privacy_policy": "Datenschutzrichtlinie anzeigen",
-      "back_settings": "Zu den Einstellungen zurückkehren"
+      "privacy_policy": "Datenschutzrichtlinie anzeigen"
     },
     "support": {
       "instagram": "Instagram öffnen",
       "telegram": "Telegram öffnen",
-      "share": "Support-Kanäle teilen",
-      "back_settings": "Zu den Einstellungen zurückkehren"
+      "share": "Support-Kanäle teilen"
     },
     "guidedMode": {
       "toggle_on": "Museumsmodus einschalten",

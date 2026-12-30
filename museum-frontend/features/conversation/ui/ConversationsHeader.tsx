@@ -1,7 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { FloatingContextMenu } from '@/shared/ui/FloatingContextMenu';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { RoundButton } from '@/shared/ui/RoundButton';
+import { semantic } from '@/shared/ui/tokens';
 
 interface ConversationsHeaderProps {
   editMode: boolean;
@@ -24,33 +26,25 @@ export const ConversationsHeader = ({
 
   return (
     <View style={styles.menuRow}>
-      <FloatingContextMenu
-        scrollable
-        actions={[
-          {
-            id: 'sort',
-            icon: 'filter-outline',
-            label: t('conversations.filter'),
-            onPress: onToggleSortMode,
-            active: sortMode !== 'recent',
-            iconOnly: true,
-          },
-          {
-            id: 'bookmark',
-            icon: isSavedOnly ? 'bookmark' : 'bookmark-outline',
-            label: t('conversations.saved'),
-            onPress: onToggleSavedFilter,
-            active: isSavedOnly,
-            iconOnly: true,
-          },
-          {
-            id: 'edit',
-            icon: editMode ? 'close-outline' : 'create-outline',
-            label: editMode ? t('common.cancel') : t('conversations.edit'),
-            onPress: onToggleEdit,
-            active: editMode,
-          },
-        ]}
+      <RoundButton
+        testID="conversations-sort"
+        icon="filter-outline"
+        label={t('conversations.filter')}
+        isMain={sortMode !== 'recent'}
+        onPress={onToggleSortMode}
+      />
+      <RoundButton
+        testID="conversations-saved"
+        icon={isSavedOnly ? 'bookmark' : 'bookmark-outline'}
+        label={t('conversations.saved')}
+        isMain={isSavedOnly}
+        onPress={onToggleSavedFilter}
+      />
+      <LiquidButton
+        size="sm"
+        variant={editMode ? 'primary' : 'secondary'}
+        label={editMode ? t('common.cancel') : t('conversations.edit')}
+        onPress={onToggleEdit}
       />
     </View>
   );
@@ -58,6 +52,9 @@ export const ConversationsHeader = ({
 
 const styles = StyleSheet.create({
   menuRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
+    gap: semantic.card.gapSmall,
   },
 });

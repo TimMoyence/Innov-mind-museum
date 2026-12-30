@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
@@ -140,6 +141,7 @@ function Thumbnail({ uri, label }: { uri: string; label: string }) {
     <Image
       source={{ uri }}
       style={styles.thumbnail}
+      contentPosition="top"
       accessibilityLabel={label}
       onError={() => {
         setIsMissing(true);

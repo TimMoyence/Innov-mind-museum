@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +20,6 @@ import { getErrorMessage } from '@/shared/lib/errors';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { SkeletonConversationCard } from '@/shared/ui/SkeletonConversationCard';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { fontSize, radius, semantic, space } from '@/shared/ui/tokens';
@@ -88,7 +88,6 @@ export default function CarnetDetailScreen(): React.ReactElement {
 
   return (
     <LiquidScreen
-      background={pickMuseumBackground(3)}
       contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.gapSmall }]}
     >
       <ScrollView
@@ -119,7 +118,7 @@ export default function CarnetDetailScreen(): React.ReactElement {
 
         {!isLoading && error === null && detail ? (
           <>
-            <GlassCard style={styles.headerCard} intensity={60}>
+            <GlassCard style={styles.headerCard}>
               <Text
                 style={[styles.headerTitle, { color: theme.textPrimary }]}
                 accessibilityRole="header"
@@ -171,6 +170,7 @@ export default function CarnetDetailScreen(): React.ReactElement {
                       <Image
                         source={{ uri: artwork.imageUrl }}
                         style={styles.thumbnail}
+                        contentPosition="top"
                         accessibilityLabel={artwork.title}
                       />
                     ) : (

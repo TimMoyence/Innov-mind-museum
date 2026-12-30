@@ -73,7 +73,6 @@ export interface PrivacyPolicyContent {
   dpoContact: string;
   rightsSummary: string[];
   quickFacts: { label: string; value: string }[];
-  releaseChecklist: string[];
   sections: PrivacyPolicySection[];
   subprocessors: PrivacySubprocessor[];
 }
@@ -105,15 +104,10 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
     { label: 'Permissions', value: 'Camera / microphone only on explicit user action' },
     { label: 'User rights', value: 'GDPR rights available via privacy contact / support' },
   ],
-  releaseChecklist: [],
   sections: [
 ${sectionsBlock}
   ],
   subprocessors: [...PRIVACY_SUBPROCESSORS],
-};
-
-export const isPrivacyPlaceholderValue = (value: string): boolean => {
-  return value.includes('TO_FILL_');
 };
 `;
 }

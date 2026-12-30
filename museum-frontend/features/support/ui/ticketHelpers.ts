@@ -7,8 +7,6 @@ import { semantic } from '@/shared/ui/tokens';
 type TicketStatus = components['schemas']['TicketDTO']['status'];
 type TicketPriority = components['schemas']['TicketDTO']['priority'];
 
-export const BADGE_TEXT_COLOR = semantic.statusBadge.textColor;
-
 export const statusColor = (status: TicketStatus): string => {
   switch (status) {
     case 'open':

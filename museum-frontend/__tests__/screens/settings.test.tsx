@@ -132,12 +132,6 @@ describe('SettingsScreen', () => {
     expect(screen.getByText('settings.title')).toBeTruthy();
   });
 
-  it('renders subtitle and build notice', () => {
-    render(<SettingsScreen />);
-    expect(screen.getByText('settings.subtitle')).toBeTruthy();
-    expect(screen.getByText('settings.env_note')).toBeTruthy();
-  });
-
   it('renders all settings cards', () => {
     render(<SettingsScreen />);
     expect(screen.getByTestId('settings-theme-card')).toBeTruthy();
@@ -171,17 +165,6 @@ describe('SettingsScreen', () => {
     expect(screen.getByText('settings.sign_out')).toBeTruthy();
   });
 
-  it('renders back to home button', () => {
-    render(<SettingsScreen />);
-    expect(screen.getByLabelText('a11y.settings.back_home')).toBeTruthy();
-    expect(screen.getByText('settings.back_to_home')).toBeTruthy();
-  });
-
-  it('renders floating context menu', () => {
-    render(<SettingsScreen />);
-    expect(screen.getByTestId('floating-context-menu')).toBeTruthy();
-  });
-
   it('wires setMode to theme card and pressing dark button invokes it', () => {
     render(<SettingsScreen />);
     expect(typeof capturedOnSetMode).toBe('function');
@@ -204,12 +187,6 @@ describe('SettingsScreen', () => {
     render(<SettingsScreen />);
     fireEvent.press(screen.getByTestId('change-password-button'));
     expect(mockRouter.push).toHaveBeenCalledWith('/(stack)/change-password');
-  });
-
-  it('navigates to home when back to home button is pressed', () => {
-    render(<SettingsScreen />);
-    fireEvent.press(screen.getByLabelText('a11y.settings.back_home'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/(tabs)/home');
   });
 
   it('renders the invite-a-friend row', () => {

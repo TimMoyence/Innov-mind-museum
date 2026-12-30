@@ -1,29 +1,26 @@
 import { useState } from 'react';
 import { clampChars, isWithinLimit, TEXT_LIMITS } from '@musaium/shared/validation';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Text } from 'react-native';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { ticketApi } from '@/features/support/infrastructure/ticketApi';
-import { priorityColor, ticketPriorityLabel } from '@/features/support/ui/ticketHelpers';
+import { ticketPriorityLabel } from '@/features/support/ui/ticketHelpers';
 import type { components } from '@/shared/api/generated/openapi';
 import { getErrorMessage } from '@/shared/lib/errors';
+import { ChoicePills } from '@/shared/ui/ChoicePills';
+import { FormInput } from '@/shared/ui/FormInput';
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { semantic, space, fontSize } from '@/shared/ui/tokens';
-
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
 type Priority = components['schemas']['TicketDTO']['priority'];
 
 const PRIORITIES: Priority[] = ['low', 'medium', 'high'];
-const SHADOW_TRANSPARENT = 'transparent';
 
 export default function CreateTicketScreen() {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const { theme } = useTheme();
 
   const [subject, setSubject] = useState('');
@@ -36,7 +33,6 @@ export default function CreateTicketScreen() {
     isWithinLimit(description.trim(), TEXT_LIMITS.ticketDescription);
 
   const handleSubmit = async () => {
-    if (!isValid || isSubmitting) return;
     setIsSubmitting(true);
     try {
       const response = await ticketApi.createTicket({
@@ -57,180 +53,44 @@ export default function CreateTicketScreen() {
   };
 
   return (
-    <LiquidScreen
-      background={pickMuseumBackground(3)}
-      contentStyle={[styles.screen, { paddingTop: insets.top + 12 }]}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <GlassCard style={styles.formCard} intensity={60}>
-          <Text style={[styles.title, { color: theme.textPrimary }]}>
-            {t('tickets.createTicket')}
-          </Text>
-
-          <Text style={[styles.label, { color: theme.textSecondary }]}>{t('tickets.subject')}</Text>
-          <TextInput
-            style={[
-              styles.input,
-              {
-                color: theme.textPrimary,
-                backgroundColor: theme.inputBackground,
-                borderColor: theme.inputBorder,
-              },
-            ]}
-            value={subject}
-            onChangeText={(text) => {
-              setSubject(clampChars(text, TEXT_LIMITS.ticketSubject.max));
-            }}
-            placeholder={t('tickets.subjectPlaceholder')}
-            placeholderTextColor={theme.placeholderText}
-            editable={!isSubmitting}
-            testID="ticket-subject-input"
-          />
-
-          <Text style={[styles.label, { color: theme.textSecondary }]}>
-            {t('tickets.description')}
-          </Text>
-          <TextInput
-            style={[
-              styles.input,
-              styles.multilineInput,
-              {
-                color: theme.textPrimary,
-                backgroundColor: theme.inputBackground,
-                borderColor: theme.inputBorder,
-              },
-            ]}
-            value={description}
-            onChangeText={(text) => {
-              setDescription(clampChars(text, TEXT_LIMITS.ticketDescription.max));
-            }}
-            placeholder={t('tickets.descriptionPlaceholder')}
-            placeholderTextColor={theme.placeholderText}
-            multiline
-            editable={!isSubmitting}
-            testID="ticket-description-input"
-          />
-
-          <Text style={[styles.label, { color: theme.textSecondary }]}>
-            {t('tickets.priority')}
-          </Text>
-          <View style={styles.priorityRow}>
-            {PRIORITIES.map((p) => (
-              <Pressable
-                key={p}
-                style={[
-                  styles.priorityPill,
-                  {
-                    backgroundColor: priority === p ? priorityColor(p) : theme.cardBackground,
-                    borderColor: priority === p ? priorityColor(p) : theme.cardBorder,
-                  },
-                ]}
-                onPress={() => {
-                  setPriority(p);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={ticketPriorityLabel(t, p)}
-              >
-                <Text
-                  style={[
-                    styles.priorityPillText,
-                    {
-                      color: priority === p ? theme.primaryContrast : theme.textPrimary,
-                    },
-                  ]}
-                >
-                  {ticketPriorityLabel(t, p)}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </GlassCard>
-
-        <Pressable
-          style={[
-            styles.submitButton,
-            {
-              backgroundColor: isValid ? theme.primary : theme.cardBorder,
-            },
-            { shadowColor: isValid ? theme.primary : SHADOW_TRANSPARENT },
-          ]}
-          onPress={() => void handleSubmit()}
-          disabled={!isValid || isSubmitting}
-          accessibilityRole="button"
-          accessibilityLabel={t('tickets.submitTicket')}
-        >
-          <Text style={[styles.submitButtonText, { color: theme.primaryContrast }]}>
-            {isSubmitting ? t('tickets.sending') : t('tickets.submitTicket')}
-          </Text>
-        </Pressable>
-      </ScrollView>
+    <LiquidScreen title={t('tickets.createTicket')} scroll>
+      <GlassCard>
+        <FormInput
+          testID="ticket-subject-input"
+          label={t('tickets.subject')}
+          icon="pricetag-outline"
+          placeholder={t('tickets.subjectPlaceholder')}
+          editable={!isSubmitting}
+          value={subject}
+          onChangeText={(text) => {
+            setSubject(clampChars(text, TEXT_LIMITS.ticketSubject.max));
+          }}
+        />
+        <FormInput
+          testID="ticket-description-input"
+          label={t('tickets.description')}
+          icon="document-text-outline"
+          placeholder={t('tickets.descriptionPlaceholder')}
+          multiline
+          editable={!isSubmitting}
+          value={description}
+          onChangeText={(text) => {
+            setDescription(clampChars(text, TEXT_LIMITS.ticketDescription.max));
+          }}
+        />
+        <Text style={{ color: theme.textPrimary }}>{t('tickets.priority')}</Text>
+        <ChoicePills
+          choices={PRIORITIES.map((value) => ({ value, label: ticketPriorityLabel(t, value) }))}
+          selected={priority}
+          onSelect={setPriority}
+        />
+      </GlassCard>
+      <LiquidButton
+        label={t('tickets.submitTicket')}
+        loading={isSubmitting}
+        disabled={!isValid}
+        onPress={handleSubmit}
+      />
     </LiquidScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    paddingHorizontal: semantic.card.paddingLarge,
-  },
-  scrollContent: {
-    gap: semantic.screen.gapSmall,
-    paddingBottom: space['8'],
-  },
-  formCard: {
-    padding: semantic.card.paddingLarge,
-    gap: semantic.form.gap,
-  },
-  title: {
-    fontSize: semantic.section.titleSizeLarge,
-    fontWeight: '700',
-    marginBottom: space['1'],
-  },
-  label: {
-    fontSize: semantic.form.labelSize,
-    fontWeight: '600',
-    marginTop: space['1'],
-  },
-  input: {
-    borderRadius: semantic.input.radius,
-    borderWidth: semantic.input.borderWidth,
-    paddingHorizontal: semantic.chat.bubblePaddingX,
-    paddingVertical: semantic.button.paddingY,
-    fontSize: fontSize.sm,
-  },
-  multilineInput: {
-    minHeight: 120,
-    textAlignVertical: 'top',
-  },
-  priorityRow: {
-    flexDirection: 'row',
-    gap: space['2.5'],
-    marginTop: space['1'],
-  },
-  priorityPill: {
-    flex: 1,
-    paddingVertical: space['2.5'],
-    borderRadius: semantic.button.radiusSmall,
-    borderWidth: semantic.input.borderWidth,
-    alignItems: 'center',
-  },
-  priorityPillText: {
-    fontWeight: '700',
-    fontSize: semantic.form.labelSize,
-  },
-  submitButton: {
-    borderRadius: semantic.button.radius,
-    paddingVertical: semantic.button.paddingYCompact,
-    alignItems: 'center',
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 8 },
-  },
-  submitButtonText: {
-    fontWeight: '700',
-    fontSize: fontSize['base-'],
-  },
-});

@@ -12,7 +12,6 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { SkeletonConversationCard } from '@/shared/ui/SkeletonConversationCard';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { fontSize, semantic } from '@/shared/ui/tokens';
@@ -40,7 +39,6 @@ export default function CarnetListScreen(): React.ReactElement {
 
   return (
     <LiquidScreen
-      background={pickMuseumBackground(1)}
       contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.gapSmall }]}
     >
       <ScrollView
@@ -51,7 +49,7 @@ export default function CarnetListScreen(): React.ReactElement {
         refreshControl={<RefreshControl refreshing={false} onRefresh={handleRefresh} />}
         showsVerticalScrollIndicator={false}
       >
-        <GlassCard style={styles.headerCard} intensity={60}>
+        <GlassCard style={styles.headerCard}>
           <BrandMark variant="header" />
           <Text style={[styles.title, { color: theme.textPrimary }]} accessibilityRole="header">
             {t('carnet.title')}

@@ -1,14 +1,12 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { useRuntimeSettingsStore } from '@/features/settings/infrastructure/runtimeSettingsStore';
 import { semantic, space, fontSize, lineHeightPx } from '@/shared/ui/tokens';
-import { FloatingContextMenu } from '@/shared/ui/FloatingContextMenu';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
 export default function GuidedMuseumModeScreen() {
@@ -20,40 +18,8 @@ export default function GuidedMuseumModeScreen() {
 
   return (
     <LiquidScreen
-      background={pickMuseumBackground(3)}
       contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.gapSmall }]}
     >
-      <View style={styles.menuWrap}>
-        <FloatingContextMenu
-          actions={[
-            {
-              id: 'prefs',
-              icon: 'options-outline',
-              label: t('guidedMode.menu.preferences'),
-              onPress: () => {
-                router.push('/(stack)/preferences');
-              },
-            },
-            {
-              id: 'discover',
-              icon: 'sparkles-outline',
-              label: t('guidedMode.menu.discover'),
-              onPress: () => {
-                router.push('/(stack)/discover');
-              },
-            },
-            {
-              id: 'home',
-              icon: 'home-outline',
-              label: t('guidedMode.menu.home'),
-              onPress: () => {
-                router.push('/(tabs)/home');
-              },
-            },
-          ]}
-        />
-      </View>
-
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
@@ -61,7 +27,7 @@ export default function GuidedMuseumModeScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <GlassCard style={styles.heroCard} intensity={60}>
+        <GlassCard style={styles.heroCard}>
           <Text style={[styles.title, { color: theme.textPrimary }]}>{t('guidedMode.title')}</Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
             {t('guidedMode.subtitle')}
@@ -74,7 +40,7 @@ export default function GuidedMuseumModeScreen() {
           </Text>
         </GlassCard>
 
-        <GlassCard style={styles.card} intensity={54}>
+        <GlassCard style={styles.card}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
             {t('guidedMode.card1_title')}
           </Text>
@@ -83,7 +49,7 @@ export default function GuidedMuseumModeScreen() {
           </Text>
         </GlassCard>
 
-        <GlassCard style={styles.card} intensity={52}>
+        <GlassCard style={styles.card}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
             {t('guidedMode.card2_title')}
           </Text>
@@ -92,7 +58,7 @@ export default function GuidedMuseumModeScreen() {
           </Text>
         </GlassCard>
 
-        <GlassCard style={styles.card} intensity={52}>
+        <GlassCard style={styles.card}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
             {t('guidedMode.card3_title')}
           </Text>
@@ -101,7 +67,7 @@ export default function GuidedMuseumModeScreen() {
           </Text>
         </GlassCard>
 
-        <GlassCard style={styles.card} intensity={52}>
+        <GlassCard style={styles.card}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
             {t('guidedMode.card4_title')}
           </Text>
@@ -150,10 +116,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space['4.5'],
     paddingTop: semantic.screen.paddingXL,
     paddingBottom: semantic.form.gapLarge,
-  },
-  menuWrap: {
-    alignItems: 'center',
-    marginBottom: space['2.5'],
   },
   scrollContent: {
     gap: semantic.screen.gapSmall,

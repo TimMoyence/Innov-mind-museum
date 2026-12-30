@@ -1,7 +1,6 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -26,25 +25,13 @@ export default function TabLayout() {
         tabBarStyle: [
           styles.tabBar,
           {
-            borderTopColor: theme.glassBorder,
+            backgroundColor: theme.pageGradient[0],
+            borderTopColor: theme.cardBorder,
             shadowColor: theme.shadowColor,
             height: TAB_BAR_VISUAL_HEIGHT,
             marginBottom: insets.bottom + TAB_BAR_FLOATING_GAP,
           },
         ],
-        tabBarBackground: () => (
-          <BlurView
-            tint={
-              Platform.OS === 'ios'
-                ? theme.blurTint === 'dark'
-                  ? 'systemChromeMaterialDark'
-                  : 'systemChromeMaterialLight'
-                : theme.blurTint
-            }
-            intensity={72}
-            style={StyleSheet.absoluteFill}
-          />
-        ),
       }}
     >
       <Tabs.Screen
@@ -84,13 +71,10 @@ export default function TabLayout() {
   );
 }
 
-const TAB_BAR_BACKGROUND = 'transparent';
-
 const styles = StyleSheet.create({
   tabBar: {
     position: 'absolute',
     borderTopWidth: 1,
-    backgroundColor: TAB_BAR_BACKGROUND,
     paddingBottom: semantic.card.gapSmall,
     paddingTop: semantic.card.gapSmall,
     marginHorizontal: semantic.form.gapLarge,

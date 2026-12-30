@@ -18,7 +18,7 @@ export const SettingsDangerZone = ({
   const { theme } = useTheme();
 
   return (
-    <GlassCard style={[styles.dangerCard, { borderColor: theme.errorBackground }]} intensity={52}>
+    <GlassCard style={[styles.dangerCard, { borderColor: theme.errorBackground }]}>
       <Text style={[styles.dangerTitle, { color: theme.error }]}>{t('settings.danger_zone')}</Text>
       <Text style={[styles.cardBody, { color: theme.textSecondary }]}>
         {t('settings.danger_zone_desc')}

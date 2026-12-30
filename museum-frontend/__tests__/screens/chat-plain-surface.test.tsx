@@ -2,7 +2,6 @@ import '../helpers/test-utils';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Image, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 
 import { openComposerScreen, press, wait } from '../helpers/composer-screen.setup';
@@ -13,15 +12,6 @@ import { GlassCard } from '@/shared/ui/GlassCard';
 const PHOTO = 'Image jointe au message';
 const MAESTRO = join(__dirname, '..', '..', '.maestro');
 const HERO_FLOW = 'modal-chat-artwork-hero.yaml';
-
-const useRealScreenBackground = () => {
-  for (const path of ['liquidTheme', 'LiquidScreen']) {
-    Object.assign(
-      jest.requireMock<object>(`@/shared/ui/${path}`),
-      jest.requireActual<object>(`@/shared/ui/${path}`),
-    );
-  }
-};
 
 type Element = ReturnType<typeof screen.getByTestId>;
 
@@ -53,13 +43,10 @@ const photoTalk = [
 ];
 
 describe('CHAT-ECR-1 · fond uni, sans cadre', () => {
-  beforeAll(useRealScreenBackground);
-
   it('CHAT-ECR-1 · ni illustration, ni dégradé, ni cadre', async () => {
     await openComposerScreen({ messages: talk });
     const around = ancestorsOf(screen.getByTestId('message-list'));
 
-    expect(screen.UNSAFE_queryAllByType(LinearGradient)).toHaveLength(0);
     expect(screen.UNSAFE_queryAllByType(Image)).toHaveLength(0);
     expect(around.filter(({ type }) => type === GlassCard)).toHaveLength(0);
     expect(

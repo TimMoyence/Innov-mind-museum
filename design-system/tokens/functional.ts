@@ -23,7 +23,6 @@ export const functional = {
   inputBorder: 'rgba(148, 163, 184, 0.45)',
   surface: 'rgba(234, 242, 255, 0.64)',
   overlay: 'rgba(255, 255, 255, 0.70)',
-  pageVeil: 'rgba(255, 255, 255, 0.42)',
   separator: 'rgba(148, 163, 184, 0.35)',
 
   userBubble: 'rgba(30, 64, 175, 0.88)',

@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/shared/ui/ThemeContext';
 import { buttonTokens } from '@/shared/ui/tokens';
 
 export interface LiquidButtonProps {
@@ -17,7 +18,14 @@ export interface LiquidButtonProps {
   testID?: string;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  accessibilityRole?: 'button' | 'link';
 }
+
+const tick = async () => {
+  try {
+    await Haptics.selectionAsync();
+  } catch {}
+};
 
 export function LiquidButton({
   label,
@@ -32,27 +40,27 @@ export function LiquidButton({
   testID,
   accessibilityLabel,
   accessibilityHint,
+  accessibilityRole = 'button',
 }: LiquidButtonProps): ReactElement {
+  const { theme } = useTheme();
   const variantTokens = buttonTokens.variants[variant];
+  const isOutlined = variant === 'secondary';
+  const textColor = isOutlined ? theme.primary : variantTokens.text;
   const sizeTokens = buttonTokens.sizes[size];
   const isDisabled = disabled || loading;
 
-  const handlePress = async () => {
+  const handlePress = () => {
     if (isDisabled) return;
-    if (hapticOnPress) {
-      try {
-        await Haptics.selectionAsync();
-      } catch {}
-    }
-    await onPress();
+    if (hapticOnPress) void tick();
+    void onPress();
   };
 
   const containerStyle = [
     styles.base,
     {
       backgroundColor: isDisabled ? variantTokens.bgDisabled : variantTokens.bg,
-      borderColor: variantTokens.border,
-      borderWidth: variantTokens.border === 'transparent' ? 0 : 1,
+      borderColor: theme.primary,
+      borderWidth: isOutlined ? 1 : 0,
       paddingVertical: sizeTokens.paddingV,
       paddingHorizontal: sizeTokens.paddingH,
       borderRadius: sizeTokens.radius,
@@ -62,12 +70,10 @@ export function LiquidButton({
 
   return (
     <Pressable
-      onPress={() => {
-        void handlePress();
-      }}
+      onPress={handlePress}
       disabled={isDisabled}
       testID={testID}
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
@@ -75,19 +81,17 @@ export function LiquidButton({
     >
       <View style={styles.content}>
         {iconName && iconPosition === 'leading' && !loading ? (
-          <Ionicons name={iconName} size={sizeTokens.fontSize + 2} color={variantTokens.text} />
+          <Ionicons name={iconName} size={sizeTokens.fontSize + 2} color={textColor} />
         ) : null}
         {loading ? (
-          <ActivityIndicator color={variantTokens.text} size="small" />
+          <ActivityIndicator color={textColor} size="small" />
         ) : (
-          <Text
-            style={[styles.label, { color: variantTokens.text, fontSize: sizeTokens.fontSize }]}
-          >
+          <Text style={[styles.label, { color: textColor, fontSize: sizeTokens.fontSize }]}>
             {label}
           </Text>
         )}
         {iconName && iconPosition === 'trailing' && !loading ? (
-          <Ionicons name={iconName} size={sizeTokens.fontSize + 2} color={variantTokens.text} />
+          <Ionicons name={iconName} size={sizeTokens.fontSize + 2} color={textColor} />
         ) : null}
       </View>
     </Pressable>

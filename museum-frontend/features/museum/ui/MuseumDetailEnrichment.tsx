@@ -1,15 +1,14 @@
 import {
-  Image,
   Linking,
   Pressable,
   StyleSheet,
   Text,
   View,
-  type ImageStyle,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { Image, type ImageStyle } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
@@ -29,8 +28,6 @@ interface MuseumDetailEnrichmentProps {
   showEmptyEnrichment: boolean;
   showErrorAsEmpty: boolean;
   styles: {
-    descCard: StyleProp<ViewStyle>;
-    sectionTitle: StyleProp<TextStyle>;
     description: StyleProp<TextStyle>;
     heroImage: StyleProp<ImageStyle>;
     infoRow: StyleProp<ViewStyle>;
@@ -39,7 +36,6 @@ interface MuseumDetailEnrichmentProps {
     contactRow: StyleProp<ViewStyle>;
     contactButton: StyleProp<ViewStyle>;
     contactButtonText: StyleProp<TextStyle>;
-    loadingRow: StyleProp<ViewStyle>;
     placeholderText: StyleProp<TextStyle>;
   };
 }
@@ -170,7 +166,7 @@ export const MuseumDetailEnrichment = ({
         <Image
           source={{ uri: enriched.imageUrl }}
           style={[styles.heroImage, { backgroundColor: theme.surface }]}
-          resizeMode="cover"
+          contentPosition="top"
           accessible
           accessibilityRole="image"
           accessibilityLabel={museumName}
@@ -178,10 +174,7 @@ export const MuseumDetailEnrichment = ({
       ) : null}
 
       {enriched?.summary ? (
-        <GlassCard style={styles.descCard} intensity={52}>
-          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-            {t('museum.about')}
-          </Text>
+        <GlassCard title={t('museum.about')}>
           <Text style={[styles.description, { color: theme.textSecondary }]}>
             {enriched.summary}
           </Text>
@@ -189,10 +182,7 @@ export const MuseumDetailEnrichment = ({
       ) : null}
 
       {hoursDisplay ? (
-        <GlassCard style={styles.descCard} intensity={52}>
-          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-            {t('museum.opening_hours')}
-          </Text>
+        <GlassCard title={t('museum.opening_hours')}>
           <View style={styles.infoRow}>
             <Ionicons name="time-outline" size={16} color={hoursToneColor} />
             <Text style={[styles.hoursLabel, { color: hoursToneColor }]}>{hoursDisplay.label}</Text>
@@ -205,8 +195,7 @@ export const MuseumDetailEnrichment = ({
       ) : null}
 
       {richSections.map((section) => (
-        <GlassCard key={section.key} style={styles.descCard} intensity={52}>
-          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{section.title}</Text>
+        <GlassCard key={section.key} title={section.title}>
           <TextLines
             lines={flattenRecordToLines(section.record)}
             style={[styles.description, { color: theme.textSecondary }]}

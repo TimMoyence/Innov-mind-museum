@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useOfflinePacks, CITY_CATALOG } from '@/features/museum';
@@ -49,11 +49,10 @@ export const OfflineMapsSettings = () => {
   );
 
   return (
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Text style={[styles.title, { color: theme.textPrimary }]}>{t('offlineMaps.title')}</Text>
+    <>
       <Text style={[styles.intro, { color: theme.textSecondary }]}>{t('offlineMaps.intro')}</Text>
 
-      <GlassCard style={styles.toggleCard} intensity={56}>
+      <GlassCard>
         <View style={styles.toggleRow}>
           <View style={styles.toggleInfo}>
             <Text style={[styles.toggleLabel, { color: theme.textPrimary }]}>
@@ -93,25 +92,14 @@ export const OfflineMapsSettings = () => {
           ))}
         </View>
       )}
-    </ScrollView>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
-  content: {
-    padding: semantic.screen.paddingLarge,
-    gap: space['3'],
-  },
-  title: {
-    fontSize: semantic.card.titleSize,
-    fontWeight: '700',
-  },
   intro: {
     fontSize: semantic.card.bodySize,
     lineHeight: semantic.card.bodySize * 1.4,
-  },
-  toggleCard: {
-    padding: semantic.card.padding,
   },
   toggleRow: {
     flexDirection: 'row',

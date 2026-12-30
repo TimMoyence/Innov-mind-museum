@@ -63,7 +63,7 @@ export const CityPackRow = ({ city, state, onDownload, onDelete }: CityPackRowPr
   };
 
   return (
-    <GlassCard style={styles.card} intensity={56}>
+    <GlassCard style={styles.card}>
       <View style={styles.info}>
         <Text style={[styles.name, { color: theme.textPrimary }]}>{city.name}</Text>
         {state.status === 'complete' ? (

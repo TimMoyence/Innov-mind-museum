@@ -59,7 +59,7 @@ export const MuseumSheetEnrichmentBody = ({
         <Image
           source={{ uri: enriched.imageUrl }}
           style={[styles.heroImage, { backgroundColor: theme.surface }]}
-          contentFit="cover"
+          contentPosition="top"
           cachePolicy="memory-disk"
           accessible
           accessibilityRole="image"

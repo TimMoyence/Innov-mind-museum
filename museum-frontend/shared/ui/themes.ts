@@ -11,7 +11,6 @@ import {
 
 export interface ThemePalette {
   pageGradient: readonly [string, string, ...string[]];
-  pageVeil?: readonly [string, string, string];
   primary: string;
   primaryContrast: string;
   textPrimary: string;
@@ -43,12 +42,10 @@ export interface ThemePalette {
   timestamp: string;
   surface: string;
   overlay: string;
-  blurTint: 'light' | 'dark';
 }
 
 export const lightTheme: ThemePalette = {
   pageGradient: [primaryScale['100'], primaryScale['200'], gradientColors.lightEnd],
-  pageVeil: [functional.pageVeil, functional.pageVeil, functional.pageVeil],
   primary: primaryScale['600'],
   primaryContrast: surfaceColors.default,
   textPrimary: textColors.primary,
@@ -80,7 +77,6 @@ export const lightTheme: ThemePalette = {
   timestamp: functional.timestamp,
   surface: functional.surface,
   overlay: functional.overlay,
-  blurTint: 'light',
 };
 
 export const darkTheme: ThemePalette = {
@@ -116,5 +112,4 @@ export const darkTheme: ThemePalette = {
   timestamp: functional.darkTimestamp,
   surface: functional.darkSurface,
   overlay: functional.darkOverlay,
-  blurTint: 'dark',
 };

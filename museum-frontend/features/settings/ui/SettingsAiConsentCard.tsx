@@ -117,10 +117,7 @@ export const SettingsAiConsentCard = () => {
   );
 
   return (
-    <GlassCard style={styles.card} intensity={56}>
-      <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-        {t('settings.ai_consent_title')}
-      </Text>
+    <GlassCard title={t('settings.ai_consent_title')}>
       <Text style={[styles.cardHint, { color: theme.textSecondary }]}>
         {t('ai_disclosure.chat_footer')}
       </Text>
@@ -163,14 +160,6 @@ export const SettingsAiConsentCard = () => {
 };
 
 const styles = StyleSheet.create({
-  card: {
-    padding: semantic.card.padding,
-    gap: semantic.form.gap,
-  },
-  cardTitle: {
-    fontWeight: '700',
-    fontSize: semantic.card.titleSize,
-  },
   cardHint: {
     fontSize: semantic.card.captionSize,
   },

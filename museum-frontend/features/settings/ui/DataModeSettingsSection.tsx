@@ -27,11 +27,7 @@ export const DataModeSettingsSection = () => {
   const { refusal, track } = useLatestSaveOutcome();
 
   return (
-    <GlassCard style={styles.card} intensity={56}>
-      <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-        {t('settings.dataMode.title')}
-      </Text>
-
+    <GlassCard title={t('settings.dataMode.title')}>
       <View style={styles.optionsRow}>
         {OPTIONS.map((option) => {
           const isSelected = preference === option;
@@ -77,14 +73,6 @@ export const DataModeSettingsSection = () => {
 };
 
 const styles = StyleSheet.create({
-  card: {
-    padding: semantic.card.padding,
-    gap: semantic.form.gap,
-  },
-  cardTitle: {
-    fontWeight: '700',
-    fontSize: semantic.card.titleSize,
-  },
   optionsRow: {
     flexDirection: 'row',
     gap: semantic.card.gapSmall,

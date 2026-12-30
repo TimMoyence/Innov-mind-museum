@@ -34,7 +34,7 @@ export const ChatInput = ({
             testID="composer-photo"
             source={{ uri: imageUri }}
             style={styles.thumb}
-            contentFit="cover"
+            contentPosition="top"
             cachePolicy="memory"
           />
           <Pressable

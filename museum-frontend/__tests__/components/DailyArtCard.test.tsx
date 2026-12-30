@@ -168,7 +168,7 @@ describe('DailyArtCard', () => {
 
     const image = screen.getByLabelText('Starry Night');
 
-    fireEvent(image, 'error');
+    fireEvent(image, 'error', { nativeEvent: { error: 'unreachable' } });
 
     expect(screen.getByText('image-outline')).toBeTruthy();
   });

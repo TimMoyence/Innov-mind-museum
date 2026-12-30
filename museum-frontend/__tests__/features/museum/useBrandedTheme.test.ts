@@ -68,7 +68,6 @@ describe('useBrandedTheme — applies on top of light AND dark app themes', () =
 
     expect(result.current.primary).toBe('#6B46C1');
     expect(result.current.textPrimary).toBe(darkTheme.textPrimary);
-    expect(result.current.blurTint).toBe(darkTheme.blurTint);
   });
 });
 

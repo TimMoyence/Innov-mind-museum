@@ -8,7 +8,7 @@ import { useReducedMotion } from '@/shared/ui/hooks/useReducedMotion';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { fontSize, space } from '@/shared/ui/tokens';
 
-import { RoundButton } from './RoundButton';
+import { RoundButton } from '@/shared/ui/RoundButton';
 
 interface VoiceCaptureModalProps {
   readonly phase: VoicePhase;

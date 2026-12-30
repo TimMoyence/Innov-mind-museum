@@ -159,8 +159,9 @@ describe('OnboardingScreen v2', () => {
     fireEvent.press(screen.getByLabelText('a11y.onboarding.skip'));
     await waitFor(() => {
       expect(mockSetHasSeenOnboarding).toHaveBeenCalledWith(true);
-      expect(mockRouterReplace).toHaveBeenCalledWith('/(tabs)/home');
+      expect(expoRouter.back).toHaveBeenCalledTimes(1);
     });
+    expect(mockRouterReplace).not.toHaveBeenCalled();
     expect(mockMarkOnboardingComplete).not.toHaveBeenCalled();
   });
 
@@ -176,8 +177,9 @@ describe('OnboardingScreen v2', () => {
     fireEvent.press(screen.getByLabelText('a11y.onboarding.get_started'));
     await waitFor(() => {
       expect(mockSetHasSeenOnboarding).toHaveBeenCalledWith(true);
-      expect(mockRouterReplace).toHaveBeenCalledWith('/(tabs)/home');
+      expect(expoRouter.back).toHaveBeenCalledTimes(1);
     });
+    expect(mockRouterReplace).not.toHaveBeenCalled();
     expect(mockMarkOnboardingComplete).not.toHaveBeenCalled();
   });
 });

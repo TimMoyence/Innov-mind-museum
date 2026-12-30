@@ -21,7 +21,6 @@ import { ErrorState } from '@/shared/ui/ErrorState';
 import { BrandMark } from '@/shared/ui/BrandMark';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, space } from '@/shared/ui/tokens';
 
@@ -53,7 +52,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <LiquidScreen background={pickMuseumBackground(0)}>
+    <LiquidScreen>
       <ScrollView
         contentContainerStyle={[
           styles.screen,
@@ -65,7 +64,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <GlassCard style={styles.heroCard} intensity={62}>
+        <GlassCard style={styles.heroCard}>
           <HeroSettingsButton />
           <BrandMark variant="hero" />
           <Text style={[styles.title, { color: theme.textPrimary }]}>{t('home.hero_title')}</Text>

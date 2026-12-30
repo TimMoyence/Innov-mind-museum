@@ -15,10 +15,7 @@ export const SettingsPrivacyCard = () => {
   const { refusal, track } = useLatestSaveOutcome();
 
   return (
-    <GlassCard style={styles.card} intensity={56}>
-      <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-        {t('settings.privacy_rgpd')}
-      </Text>
+    <GlassCard title={t('settings.privacy_rgpd')}>
       <View style={styles.row}>
         <View style={styles.info}>
           <Text style={[styles.label, { color: theme.textPrimary }]}>
@@ -44,14 +41,6 @@ export const SettingsPrivacyCard = () => {
 };
 
 const styles = StyleSheet.create({
-  card: {
-    padding: semantic.card.padding,
-    gap: semantic.form.gap,
-  },
-  cardTitle: {
-    fontWeight: '700',
-    fontSize: semantic.card.titleSize,
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

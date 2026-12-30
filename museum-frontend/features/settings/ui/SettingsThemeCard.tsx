@@ -24,10 +24,7 @@ export const SettingsThemeCard = ({ mode, onSetMode }: SettingsThemeCardProps) =
   const { theme } = useTheme();
 
   return (
-    <GlassCard style={styles.card} intensity={56}>
-      <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-        {t('settings.appearance')}
-      </Text>
+    <GlassCard title={t('settings.appearance')}>
       <View style={styles.themeRow}>
         {THEME_OPTION_KEYS.map((option) => (
           <Pressable
@@ -68,14 +65,6 @@ export const SettingsThemeCard = ({ mode, onSetMode }: SettingsThemeCardProps) =
 };
 
 const styles = StyleSheet.create({
-  card: {
-    padding: semantic.card.padding,
-    gap: semantic.form.gap,
-  },
-  cardTitle: {
-    fontWeight: '700',
-    fontSize: semantic.card.titleSize,
-  },
   themeRow: {
     flexDirection: 'row',
     gap: semantic.card.gapSmall,

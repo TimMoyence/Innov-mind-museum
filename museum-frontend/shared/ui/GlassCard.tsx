@@ -1,34 +1,33 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from './ThemeContext';
 import { semantic, radius } from './tokens';
 
 interface GlassCardProps {
-  children: ReactNode;
+  children?: ReactNode;
+  title?: string;
   style?: StyleProp<ViewStyle>;
-  intensity?: number;
 }
 
-export const GlassCard = ({ children, style, intensity = 52 }: GlassCardProps) => {
+export const GlassCard = ({ children, title, style }: GlassCardProps) => {
   const { theme } = useTheme();
 
   return (
-    <BlurView
-      intensity={intensity}
-      tint={theme.blurTint}
+    <View
       style={[
         styles.card,
-        {
-          borderColor: theme.glassBorder,
-          backgroundColor: theme.glassBackground,
-        },
+        { borderColor: theme.cardBorder, backgroundColor: theme.cardBackground },
         style,
       ]}
     >
+      {title ? (
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>
+          {title}
+        </Text>
+      ) : null}
       {children}
-    </BlurView>
+    </View>
   );
 };
 
@@ -37,5 +36,11 @@ const styles = StyleSheet.create({
     borderRadius: radius['4xl'],
     borderWidth: semantic.input.borderWidth,
     overflow: 'hidden',
+    padding: semantic.card.padding,
+    gap: semantic.form.gap,
+  },
+  title: {
+    fontWeight: '700',
+    fontSize: semantic.card.titleSize,
   },
 });

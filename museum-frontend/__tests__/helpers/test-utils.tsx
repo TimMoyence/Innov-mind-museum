@@ -44,7 +44,6 @@ jest.mock('@/shared/ui/ThemeContext', () => ({
       timestamp: 'rgba(100,116,139,0.92)',
       surface: 'rgba(255,255,255,0.64)',
       overlay: 'rgba(255,255,255,0.70)',
-      blurTint: 'light' as const,
     },
     mode: 'light' as const,
     isDark: false,
@@ -53,7 +52,7 @@ jest.mock('@/shared/ui/ThemeContext', () => ({
 }));
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({}),
   useSegments: () => [],
 }));
@@ -80,15 +79,6 @@ jest.mock('@expo/vector-icons', () => {
   };
 });
 
-jest.mock('expo-blur', () => {
-  const { View } = require('react-native');
-  return {
-    BlurView: ({ children, ...props }: { children: React.ReactNode; [key: string]: unknown }) => (
-      <View {...props}>{children}</View>
-    ),
-  };
-});
-
 jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(),
   impactAsync: jest.fn(),
@@ -96,19 +86,6 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
-
-jest.mock('expo-linear-gradient', () => {
-  const { View } = require('react-native');
-  return {
-    LinearGradient: ({
-      children,
-      ...props
-    }: {
-      children: React.ReactNode;
-      [key: string]: unknown;
-    }) => <View {...props}>{children}</View>,
-  };
-});
 
 jest.mock('@sentry/react-native', () => ({
   captureException: jest.fn(),
@@ -120,37 +97,10 @@ jest.mock('expo-updates', () => ({
   reloadAsync: jest.fn(),
 }));
 
-jest.mock('@/shared/ui/GlassCard', () => {
-  const { View } = require('react-native');
-  return {
-    GlassCard: ({ children, ...props }: { children: React.ReactNode; [key: string]: unknown }) => (
-      <View {...props}>{children}</View>
-    ),
-  };
-});
-
-jest.mock('@/shared/ui/LiquidScreen', () => {
-  const { View } = require('react-native');
-  return {
-    LiquidScreen: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
-  };
-});
-
-jest.mock('@/shared/ui/liquidTheme', () => ({
-  pickMuseumBackground: () => 0,
-}));
-
 jest.mock('@/shared/ui/BrandMark', () => {
   const { View } = require('react-native');
   return {
     BrandMark: () => <View testID="brand-mark" />,
-  };
-});
-
-jest.mock('@/shared/ui/FloatingContextMenu', () => {
-  const { View } = require('react-native');
-  return {
-    FloatingContextMenu: () => <View testID="floating-context-menu" />,
   };
 });
 

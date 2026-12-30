@@ -24,7 +24,6 @@ mockExpoRouter.useLocalSearchParams = () => ({ sessionId: 'test-session-123' });
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({
     setOptions: jest.fn(),
-    canGoBack: () => true,
     addListener: jest.fn(() => jest.fn()),
   }),
   useFocusEffect: (effect: ReactTypes.EffectCallback) => {

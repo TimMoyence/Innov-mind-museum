@@ -5,7 +5,7 @@ import type { GuideLevel } from '@/features/settings/runtimeSettings.pure';
 import { LANGUAGE_OPTIONS } from '@/shared/config/supportedLocales';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { fontSize, semantic, space } from '@/shared/ui/tokens';
+import { semantic, space } from '@/shared/ui/tokens';
 
 interface CurrentPreferencesCardProps {
   locale: string;
@@ -26,10 +26,7 @@ export function CurrentPreferencesCard({
   const { theme } = useTheme();
 
   return (
-    <GlassCard style={styles.card} intensity={56}>
-      <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-        {t('settings.current_preferences')}
-      </Text>
+    <GlassCard title={t('settings.current_preferences')}>
       {isLoading ? (
         <View style={styles.loadingRow}>
           <ActivityIndicator color={theme.primary} />
@@ -69,14 +66,6 @@ export function CurrentPreferencesCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: semantic.card.padding,
-    gap: space['2.5'],
-  },
-  cardTitle: {
-    fontWeight: '700',
-    fontSize: fontSize['lg-'],
-  },
   loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',

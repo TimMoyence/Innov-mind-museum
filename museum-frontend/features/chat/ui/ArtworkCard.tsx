@@ -44,7 +44,7 @@ export const ArtworkCard = ({
   const location = artworkLocation(museum, room);
 
   const content = (
-    <GlassCard style={styles.card} intensity={44}>
+    <GlassCard style={styles.card}>
       <View style={styles.row}>
         <View style={styles.content}>
           <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={2}>

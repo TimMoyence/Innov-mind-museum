@@ -45,10 +45,7 @@ export const VoicePreferenceSection = ({
   };
 
   return (
-    <GlassCard style={styles.card} intensity={56}>
-      <Text style={[styles.cardTitle, { color: theme.textPrimary }]} accessibilityRole="header">
-        {t('settings.voice.sectionTitle')}
-      </Text>
+    <GlassCard title={t('settings.voice.sectionTitle')}>
       <Text style={[styles.hint, { color: theme.textSecondary }]}>
         {t('settings.voice.description')}
       </Text>
@@ -101,14 +98,6 @@ const VoiceRow = ({ row, selected, busy, onPress, theme }: VoiceRowProps): React
 );
 
 const styles = StyleSheet.create({
-  card: {
-    padding: semantic.card.padding,
-    gap: semantic.form.gap,
-  },
-  cardTitle: {
-    fontWeight: '700',
-    fontSize: semantic.card.titleSize,
-  },
   hint: {
     fontSize: semantic.card.captionSize,
   },

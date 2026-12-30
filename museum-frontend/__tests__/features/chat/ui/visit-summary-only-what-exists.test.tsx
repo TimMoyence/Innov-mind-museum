@@ -93,7 +93,9 @@ describe('CHAT-PAN-2', () => {
       question(0, 'file:///photo.jpg'),
       answer(20, { detectedArtwork: joconde, images: [makeEnrichedImage()] }),
     ]);
-    expect(thumbnail()?.props.source).toEqual({ uri: 'https://example.com/thumb.jpg' });
+    expect(thumbnail()?.props.source).toEqual([
+      expect.objectContaining({ uri: 'https://example.com/thumb.jpg' }),
+    ]);
   });
 
   it('CHAT-PAN-2 · sinon la photo à laquelle la réponse répond', () => {
@@ -103,7 +105,9 @@ describe('CHAT-PAN-2', () => {
       question(20, 'file:///photo.jpg'),
       answer(30, { detectedArtwork: joconde }),
     ]);
-    expect(thumbnail()?.props.source).toEqual({ uri: 'file:///photo.jpg' });
+    expect(thumbnail()?.props.source).toEqual([
+      expect.objectContaining({ uri: 'file:///photo.jpg' }),
+    ]);
   });
 
   it('CHAT-PAN-2 · sinon rien, ni cadre vide', () => {
@@ -127,7 +131,9 @@ describe('CHAT-PAN-2', () => {
       question(40, 'file:///suivante.jpg'),
       answer(50, { detectedArtwork: { ...joconde, artist: 'Un autre' } }),
     ]);
-    expect(thumbnail()?.props.source).toEqual({ uri: 'file:///photo.jpg' });
+    expect(thumbnail()?.props.source).toEqual([
+      expect.objectContaining({ uri: 'file:///photo.jpg' }),
+    ]);
     expect(screen.getAllByText('La Joconde')).toHaveLength(1);
     expect(screen.getByText('Léonard de Vinci')).toBeTruthy();
   });
@@ -136,7 +142,7 @@ describe('CHAT-PAN-2', () => {
     open([question(0, 'file:///photo.jpg'), answer(20, { detectedArtwork: joconde })]);
     const image = thumbnail();
     expect(image).not.toBeNull();
-    if (image) fireEvent(image, 'error');
+    if (image) fireEvent(image, 'error', { nativeEvent: { error: 'unreachable' } });
     expect(thumbnail()).toBeNull();
     expect(screen.getByText('La Joconde')).toBeTruthy();
   });

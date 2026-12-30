@@ -4,20 +4,17 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Dimensions,
-  Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
 
 import { useReviews } from '@/features/review/application/useReviews';
 import { Confetti } from '@/shared/ui/Confetti';
-import { semantic, space, fontSize, radius } from '@/shared/ui/tokens';
+import { semantic, space, fontSize } from '@/shared/ui/tokens';
 import { ReviewCard } from '@/features/review/ui/ReviewCard';
 import { NpsScale } from '@/features/review/ui/NpsScale';
 import type { ReviewDTO } from '@/features/review/infrastructure/reviewApi';
@@ -26,15 +23,15 @@ import {
   useChatSessionStore,
 } from '@/features/chat/infrastructure/chatSessionStore';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { FormInput } from '@/shared/ui/FormInput';
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
 export default function ReviewsScreen() {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
 
   const {
     reviews,
@@ -91,7 +88,7 @@ export default function ReviewsScreen() {
 
   const renderHeader = () => (
     <View style={styles.headerSection}>
-      <GlassCard style={styles.statsCard} intensity={60}>
+      <GlassCard>
         {stats ? (
           <View style={styles.statsRow}>
             <View style={styles.statsLeft}>
@@ -112,80 +109,42 @@ export default function ReviewsScreen() {
       </GlassCard>
 
       {submitted ? (
-        <GlassCard style={styles.successCard} intensity={52}>
+        <GlassCard>
           <Text style={[styles.successText, { color: theme.success }]}>{t('reviews.success')}</Text>
         </GlassCard>
       ) : showForm ? (
-        <GlassCard style={styles.formCard} intensity={52}>
-          <Text style={[styles.formTitle, { color: theme.textPrimary }]}>
-            {t('reviews.writeReview')}
-          </Text>
-
+        <GlassCard title={t('reviews.writeReview')}>
           <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
             {t('reviews.npsLabel')}
           </Text>
           <NpsScale value={rating} onChange={setRating} />
-
-          <TextInput
-            style={[
-              styles.input,
-              styles.commentInput,
-              {
-                color: theme.textPrimary,
-                borderColor: theme.inputBorder,
-                backgroundColor: theme.inputBackground,
-              },
-            ]}
+          <FormInput
+            testID="reviews-comment-input"
+            icon="chatbubble-outline"
             placeholder={t('reviews.commentPlaceholder')}
-            placeholderTextColor={theme.placeholderText}
+            accessibilityLabel={t('a11y.reviews.comment_input')}
+            multiline
             value={comment}
             onChangeText={(text) => {
               setComment(clampChars(text, TEXT_LIMITS.reviewComment.max));
               clearSubmitError();
             }}
-            multiline
-            testID="reviews-comment-input"
-            accessibilityLabel={t('a11y.reviews.comment_input')}
+            error={submitError ?? undefined}
           />
-
-          {submitError !== null && (
-            <Text style={[styles.errorText, { color: theme.error }]}>{submitError}</Text>
-          )}
-
-          <Pressable
-            style={[
-              styles.submitButton,
-              {
-                backgroundColor: canSubmit ? theme.primary : theme.separator,
-              },
-            ]}
-            onPress={() => void onSubmit()}
-            disabled={submitLoading || !canSubmit}
-            accessibilityRole="button"
-            accessibilityLabel={t('reviews.submit')}
-          >
-            {submitLoading ? (
-              <ActivityIndicator color={theme.primaryContrast} />
-            ) : (
-              <Text style={[styles.submitButtonText, { color: theme.primaryContrast }]}>
-                {t('reviews.submit')}
-              </Text>
-            )}
-          </Pressable>
+          <LiquidButton
+            label={t('reviews.submit')}
+            loading={submitLoading}
+            disabled={!canSubmit}
+            onPress={onSubmit}
+          />
         </GlassCard>
       ) : (
-        <Pressable
-          style={[styles.writeButton, { backgroundColor: theme.primary }]}
+        <LiquidButton
+          label={t('reviews.writeReview')}
           onPress={() => {
             setShowForm(true);
           }}
-          accessibilityRole="button"
-          accessibilityLabel={t('reviews.writeReview')}
-        >
-          <Text style={[styles.writeButtonText, { color: theme.primaryContrast }]}>
-            {t('reviews.writeReview')}
-          </Text>
-        </Pressable>
+        />
       )}
     </View>
   );
@@ -217,12 +176,7 @@ export default function ReviewsScreen() {
   };
 
   return (
-    <LiquidScreen
-      background={pickMuseumBackground(5)}
-      contentStyle={[styles.screen, { paddingTop: insets.top + 8 }]}
-    >
-      <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>{t('reviews.title')}</Text>
-
+    <LiquidScreen title={t('reviews.title')}>
       {error && !reviews.length ? (
         <View style={styles.emptyContainer}>
           <Text style={[styles.errorText, { color: theme.error }]}>{error}</Text>
@@ -258,22 +212,9 @@ export default function ReviewsScreen() {
 const ReviewSeparator = () => <View style={styles.separator} />;
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    paddingHorizontal: space['4.5'],
-    paddingBottom: semantic.screen.padding,
-  },
-  screenTitle: {
-    fontSize: semantic.section.titleSizeHero,
-    fontWeight: '700',
-    marginBottom: semantic.section.gap,
-  },
   headerSection: {
     gap: semantic.screen.gapSmall,
     marginBottom: semantic.form.gapLarge,
-  },
-  statsCard: {
-    padding: semantic.card.padding,
   },
   statsRow: {
     flexDirection: 'row',
@@ -296,51 +237,9 @@ const styles = StyleSheet.create({
   reviewCount: {
     fontSize: fontSize.sm,
   },
-  writeButton: {
-    borderRadius: semantic.button.radiusSmall,
-    paddingVertical: semantic.button.paddingYCompact,
-    alignItems: 'center',
-  },
-  writeButtonText: {
-    fontWeight: '700',
-    fontSize: fontSize['base-'],
-  },
-  formCard: {
-    padding: semantic.card.padding,
-    gap: semantic.form.gap,
-  },
-  formTitle: {
-    fontWeight: '700',
-    fontSize: fontSize['lg-'],
-  },
   fieldLabel: {
     fontSize: semantic.form.labelSize,
     fontWeight: '600',
-  },
-  input: {
-    borderRadius: radius.DEFAULT,
-    borderWidth: semantic.input.borderWidth,
-    paddingHorizontal: semantic.input.paddingCompact,
-    paddingVertical: space['2.5'],
-    fontSize: fontSize.sm,
-  },
-  commentInput: {
-    minHeight: 80,
-    textAlignVertical: 'top',
-  },
-  submitButton: {
-    borderRadius: semantic.button.radiusSmall,
-    paddingVertical: space['3'],
-    alignItems: 'center',
-    marginTop: space['0.5'],
-  },
-  submitButtonText: {
-    fontWeight: '700',
-    fontSize: semantic.button.fontSize,
-  },
-  successCard: {
-    padding: semantic.card.padding,
-    alignItems: 'center',
   },
   successText: {
     fontWeight: '700',

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated as RNAnimated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated as RNAnimated, Pressable, StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable, {
   SwipeDirection,
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
@@ -70,7 +71,7 @@ export const DailyArtCard = ({
   );
 
   const cardBody = (
-    <GlassCard style={styles.card} intensity={58}>
+    <GlassCard style={styles.card}>
       <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
         {t('dailyArt.title')}
       </Text>
@@ -79,7 +80,7 @@ export const DailyArtCard = ({
         <Image
           source={{ uri: artwork.imageUrl }}
           style={styles.image}
-          resizeMode="cover"
+          contentPosition="top"
           onError={() => {
             setImageError(true);
           }}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -7,10 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { useStartConversation } from '@/features/chat/application/useStartConversation';
 import { semantic, space, fontSize, lineHeightPx } from '@/shared/ui/tokens';
 import { ErrorState } from '@/shared/ui/ErrorState';
-import { FloatingContextMenu } from '@/shared/ui/FloatingContextMenu';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
 type ConversationIntent = 'default' | 'camera' | 'audio';
@@ -36,36 +34,8 @@ export default function DiscoverScreen() {
 
   return (
     <LiquidScreen
-      background={pickMuseumBackground(0)}
       contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.gapSmall }]}
     >
-      <View style={styles.menuWrap}>
-        <FloatingContextMenu
-          actions={[
-            {
-              id: 'lens',
-              icon: 'camera-outline',
-              label: t('discover.menu.lens'),
-              onPress: () => void handleStartConversation('camera'),
-            },
-            {
-              id: 'audio',
-              icon: 'mic-outline',
-              label: t('discover.menu.audio'),
-              onPress: () => void handleStartConversation('audio'),
-            },
-            {
-              id: 'saved',
-              icon: 'grid-outline',
-              label: t('discover.menu.dashboard'),
-              onPress: () => {
-                router.push('/(tabs)/conversations');
-              },
-            },
-          ]}
-        />
-      </View>
-
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
@@ -73,7 +43,7 @@ export default function DiscoverScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <GlassCard style={styles.heroCard} intensity={62}>
+        <GlassCard style={styles.heroCard}>
           <Text style={[styles.title, { color: theme.textPrimary }]}>{t('discover.title')}</Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
             {t('discover.subtitle')}
@@ -121,7 +91,7 @@ export default function DiscoverScreen() {
           )}
         </Pressable>
 
-        <GlassCard style={styles.actionGlassCard} intensity={56}>
+        <GlassCard style={styles.actionGlassCard}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
             {t('discover.voice_title')}
           </Text>
@@ -145,7 +115,7 @@ export default function DiscoverScreen() {
           </Pressable>
         </GlassCard>
 
-        <GlassCard style={styles.actionGlassCard} intensity={54}>
+        <GlassCard style={styles.actionGlassCard}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
             {t('discover.continue_title')}
           </Text>
@@ -169,7 +139,7 @@ export default function DiscoverScreen() {
           </Pressable>
         </GlassCard>
 
-        <GlassCard style={styles.actionGlassCard} intensity={54}>
+        <GlassCard style={styles.actionGlassCard}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
             {t('discover.guided_title')}
           </Text>
@@ -200,10 +170,6 @@ export default function DiscoverScreen() {
 const styles = StyleSheet.create({
   screen: {
     paddingHorizontal: space['4.5'],
-  },
-  menuWrap: {
-    alignItems: 'center',
-    marginBottom: space['2.5'],
   },
   scrollContent: {
     gap: semantic.screen.gapSmall,

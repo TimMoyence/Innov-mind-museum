@@ -1,16 +1,7 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { useLatestSaveOutcome } from '@/features/settings/application/useLatestSaveOutcome';
@@ -20,29 +11,28 @@ import { ContentPreferencesCard } from '@/features/settings/ui/ContentPreference
 import { SaveRefusalNotice } from '@/features/settings/ui/SaveRefusalNotice';
 import { LANGUAGE_OPTIONS } from '@/shared/config/supportedLocales';
 import { useI18n } from '@/shared/i18n/I18nContext';
-import { FloatingContextMenu } from '@/shared/ui/FloatingContextMenu';
+import { ChoicePills } from '@/shared/ui/ChoicePills';
 import { GlassCard } from '@/shared/ui/GlassCard';
-import { semantic, space, fontSize } from '@/shared/ui/tokens';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
+import { fontSize, semantic } from '@/shared/ui/tokens';
 
 const GUIDE_LEVELS: GuideLevel[] = ['beginner', 'intermediate', 'expert'];
 
 export default function PreferencesScreen() {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
   const { language, setLanguage } = useI18n();
   const storeMuseumMode = useRuntimeSettingsStore((s) => s.defaultMuseumMode);
   const storeGuideLevel = useRuntimeSettingsStore((s) => s.guideLevel);
-  const storeHydrated = useRuntimeSettingsStore((s) => s._hydrated);
+  const isHydrated = useRuntimeSettingsStore((s) => s._hydrated);
   const [draftMuseumMode, setMuseumMode] = useState<boolean | null>(null);
   const [draftGuideLevel, setGuideLevel] = useState<GuideLevel | null>(null);
   const museumMode = draftMuseumMode ?? storeMuseumMode;
   const guideLevel = draftGuideLevel ?? storeGuideLevel;
-  const isLoading = !storeHydrated;
   const { refusal, saved, track } = useLatestSaveOutcome();
+  const hint = [styles.hint, { color: theme.textSecondary }];
 
   const storeSetMuseumMode = useRuntimeSettingsStore((s) => s.setDefaultMuseumMode);
   const storeSetGuideLevel = useRuntimeSettingsStore((s) => s.setGuideLevel);
@@ -59,312 +49,97 @@ export default function PreferencesScreen() {
   };
 
   return (
-    <LiquidScreen
-      background={pickMuseumBackground(1)}
-      contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.gapSmall }]}
-    >
-      <View style={styles.menuWrap}>
-        <FloatingContextMenu
-          actions={[
-            {
-              id: 'guided',
-              icon: 'walk-outline',
-              label: t('preferences.menu.guided'),
-              onPress: () => {
-                router.push('/(stack)/guided-museum-mode');
-              },
-            },
-            {
-              id: 'privacy',
-              icon: 'shield-checkmark-outline',
-              label: t('preferences.menu.privacy'),
-              onPress: () => {
-                router.push('/(stack)/privacy');
-              },
-            },
-            {
-              id: 'back',
-              icon: 'arrow-back-outline',
-              label: t('preferences.menu.settings'),
-              onPress: () => {
-                router.push('/(stack)/settings');
-              },
-            },
-          ]}
-        />
-      </View>
+    <LiquidScreen title={t('preferences.title')} scroll>
+      {isHydrated ? (
+        <>
+          <GlassCard title={t('preferences.language_label')}>
+            <Text style={hint}>{t('preferences.language_hint')}</Text>
+            <ChoicePills
+              choices={LANGUAGE_OPTIONS.map(({ code, nativeLabel }) => ({
+                value: code,
+                label: nativeLabel,
+                accessibilityLabel: t('a11y.preferences.language_button', {
+                  language: nativeLabel,
+                }),
+              }))}
+              selected={language}
+              onSelect={setLanguage}
+            />
+          </GlassCard>
 
-      <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: insets.bottom + semantic.screen.padding },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <GlassCard style={styles.card} intensity={60}>
-          <Text style={[styles.title, { color: theme.textPrimary }]}>{t('preferences.title')}</Text>
-          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            {t('preferences.subtitle')}
-          </Text>
-
-          {isLoading ? (
-            <View style={styles.loadingRow}>
-              <ActivityIndicator color={theme.primary} />
-              <Text style={[styles.hint, { color: theme.textSecondary }]}>
-                {t('preferences.loading')}
-              </Text>
+          <GlassCard title={t('preferences.museum_mode_label')}>
+            <View style={styles.switchRow}>
+              <Text style={[hint, styles.switchHint]}>{t('preferences.museum_mode_hint')}</Text>
+              <Switch
+                value={museumMode}
+                onValueChange={setMuseumMode}
+                accessibilityRole="switch"
+                accessibilityLabel={t('a11y.preferences.museum_mode_switch')}
+                accessibilityState={{ checked: museumMode }}
+              />
             </View>
-          ) : (
-            <>
-              <Text style={[styles.label, { color: theme.textPrimary }]}>
-                {t('preferences.language_label')}
-              </Text>
-              <Text style={[styles.hint, { color: theme.textSecondary }]}>
-                {t('preferences.language_hint')}
-              </Text>
-              <View style={styles.languageRow}>
-                {LANGUAGE_OPTIONS.map((option) => (
-                  <Pressable
-                    key={option.code}
-                    style={[
-                      styles.languageButton,
-                      { borderColor: theme.cardBorder, backgroundColor: theme.assistantBubble },
-                      language === option.code && {
-                        backgroundColor: theme.primary,
-                        borderColor: theme.primary,
-                      },
-                    ]}
-                    onPress={() => {
-                      setLanguage(option.code);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('a11y.preferences.language_button', {
-                      language: option.nativeLabel,
-                    })}
-                    accessibilityState={{ selected: language === option.code }}
-                  >
-                    <Text
-                      style={[
-                        styles.languageButtonText,
-                        { color: theme.textPrimary },
-                        language === option.code && { color: theme.primaryContrast },
-                      ]}
-                    >
-                      {option.nativeLabel}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
+            <LiquidButton
+              variant="secondary"
+              label={t('preferences.learn_guided')}
+              accessibilityLabel={t('a11y.preferences.learn_guided')}
+              onPress={() => {
+                router.push('/(stack)/guided-museum-mode');
+              }}
+            />
+          </GlassCard>
 
-              <View style={styles.switchRow}>
-                <View style={styles.switchTextWrap}>
-                  <Text style={[styles.label, { color: theme.textPrimary }]}>
-                    {t('preferences.museum_mode_label')}
-                  </Text>
-                  <Text style={[styles.hint, { color: theme.textSecondary }]}>
-                    {t('preferences.museum_mode_hint')}
-                  </Text>
-                </View>
-                <Switch
-                  value={museumMode}
-                  onValueChange={setMuseumMode}
-                  accessibilityRole="switch"
-                  accessibilityLabel={t('a11y.preferences.museum_mode_switch')}
-                  accessibilityState={{ checked: museumMode }}
-                />
-              </View>
+          <GlassCard title={t('preferences.guide_level_label')}>
+            <Text style={hint}>{t('preferences.guide_level_hint')}</Text>
+            <ChoicePills
+              testID="preferences-guide-levels"
+              choices={GUIDE_LEVELS.map((level) => ({
+                value: level,
+                label: t(`guideLevel.${level}`),
+                accessibilityLabel: t('a11y.preferences.guide_level_button', {
+                  level: t(`guideLevel.${level}`),
+                }),
+              }))}
+              selected={guideLevel}
+              onSelect={setGuideLevel}
+            />
+          </GlassCard>
+        </>
+      ) : (
+        <ActivityIndicator color={theme.primary} accessibilityLabel={t('preferences.loading')} />
+      )}
 
-              <Text style={[styles.label, { color: theme.textPrimary }]}>
-                {t('preferences.guide_level_label')}
-              </Text>
-              <Text style={[styles.hint, { color: theme.textSecondary }]}>
-                {t('preferences.guide_level_hint')}
-              </Text>
-              <View style={styles.levelRow} testID="preferences-guide-levels">
-                {GUIDE_LEVELS.map((level) => (
-                  <Pressable
-                    key={level}
-                    style={[
-                      styles.levelButton,
-                      { borderColor: theme.cardBorder, backgroundColor: theme.assistantBubble },
-                      guideLevel === level && {
-                        backgroundColor: theme.primary,
-                        borderColor: theme.primary,
-                      },
-                    ]}
-                    onPress={() => {
-                      setGuideLevel(level);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('a11y.preferences.guide_level_button', {
-                      level: t(`guideLevel.${level}`),
-                    })}
-                    accessibilityState={{ selected: guideLevel === level }}
-                  >
-                    <Text
-                      style={[
-                        styles.levelButtonText,
-                        { color: theme.textPrimary },
-                        guideLevel === level && { color: theme.primaryContrast },
-                      ]}
-                    >
-                      {t(`guideLevel.${level}`)}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </>
-          )}
+      {saved ? (
+        <Text style={[styles.hint, { color: theme.success }]}>{t('preferences.saved')}</Text>
+      ) : null}
+      <SaveRefusalNotice refusal={refusal} />
+      <LiquidButton
+        label={t('preferences.save_button')}
+        accessibilityLabel={t('a11y.preferences.save')}
+        onPress={onSave}
+      />
 
-          {saved ? (
-            <Text style={[styles.status, { color: theme.success }]}>{t('preferences.saved')}</Text>
-          ) : null}
-          <SaveRefusalNotice refusal={refusal} />
-
-          <Pressable
-            style={[styles.primaryButton, { backgroundColor: theme.primary }]}
-            onPress={() => void onSave()}
-            accessibilityRole="button"
-            accessibilityLabel={t('a11y.preferences.save')}
-          >
-            <Text style={[styles.primaryButtonText, { color: theme.primaryContrast }]}>
-              {t('preferences.save_button')}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            style={[
-              styles.secondaryButton,
-              { borderColor: theme.inputBorder, backgroundColor: theme.cardBackground },
-            ]}
-            onPress={() => {
-              router.push('/(stack)/guided-museum-mode');
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('a11y.preferences.learn_guided')}
-          >
-            <Text style={[styles.secondaryButtonText, { color: theme.textPrimary }]}>
-              {t('preferences.learn_guided')}
-            </Text>
-          </Pressable>
-        </GlassCard>
-
-        <View style={styles.contentPreferencesWrap}>
-          <ContentPreferencesCard />
-        </View>
-      </ScrollView>
+      <ContentPreferencesCard />
+      <LiquidButton
+        variant="secondary"
+        label={t('settings.privacy_short')}
+        accessibilityLabel={t('a11y.settings.privacy_link')}
+        onPress={() => {
+          router.push('/(stack)/privacy');
+        }}
+      />
     </LiquidScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    paddingHorizontal: semantic.card.paddingLarge,
-    paddingTop: semantic.screen.paddingXL,
-    paddingBottom: semantic.card.padding,
-  },
-  menuWrap: {
-    alignItems: 'center',
-    marginBottom: space['2.5'],
-  },
-  scrollContent: {
-    paddingBottom: semantic.card.paddingLarge,
-  },
-  card: {
-    padding: semantic.card.paddingLarge,
-    gap: space['2.5'],
-  },
-  title: {
-    fontSize: semantic.section.titleSizeHero,
-    fontWeight: '700',
-  },
-  subtitle: {
-    fontSize: fontSize.sm,
-    lineHeight: space['5'],
-    marginBottom: space['0.5'],
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: semantic.card.gapSmall,
-    paddingVertical: semantic.card.gapSmall,
-  },
-  label: {
-    fontWeight: '700',
-    fontSize: fontSize.sm,
-  },
   hint: {
     fontSize: fontSize.xs,
     lineHeight: semantic.card.paddingLarge,
   },
-  languageRow: {
-    flexDirection: 'row',
-    gap: semantic.card.gapSmall,
-    flexWrap: 'wrap',
-  },
-  languageButton: {
-    borderRadius: semantic.button.radiusSmall,
-    borderWidth: semantic.input.borderWidth,
-    paddingVertical: semantic.card.gapSmall,
-    paddingHorizontal: semantic.card.paddingCompact,
-  },
-  languageButtonText: {
-    fontWeight: '700',
-    fontSize: semantic.form.labelSize,
-  },
   switchRow: {
-    marginTop: semantic.section.gapTight,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: semantic.card.gapSmall,
   },
-  switchTextWrap: {
-    flex: 1,
-    gap: semantic.card.gapTiny,
-  },
-  levelRow: {
-    flexDirection: 'row',
-    gap: semantic.card.gapSmall,
-    flexWrap: 'wrap',
-  },
-  levelButton: {
-    borderRadius: semantic.button.radiusSmall,
-    borderWidth: semantic.input.borderWidth,
-    paddingVertical: semantic.card.gapSmall,
-    paddingHorizontal: semantic.card.paddingCompact,
-  },
-  levelButtonText: {
-    fontWeight: '700',
-    fontSize: semantic.form.labelSize,
-  },
-  status: {
-    fontWeight: '700',
-    fontSize: fontSize.xs,
-    marginTop: space['0.5'],
-  },
-  primaryButton: {
-    marginTop: semantic.section.gapTight,
-    borderRadius: semantic.button.radiusSmall,
-    alignItems: 'center',
-    paddingVertical: semantic.button.paddingY,
-  },
-  primaryButtonText: {
-    fontWeight: '700',
-    fontSize: semantic.button.fontSize,
-  },
-  secondaryButton: {
-    borderRadius: semantic.button.radiusSmall,
-    borderWidth: semantic.input.borderWidth,
-    alignItems: 'center',
-    paddingVertical: semantic.button.paddingY,
-    paddingHorizontal: space['2.5'],
-  },
-  secondaryButtonText: {
-    fontWeight: '700',
-    fontSize: semantic.form.labelSize,
-  },
-  contentPreferencesWrap: {
-    marginTop: space['2.5'],
-  },
+  switchHint: { flex: 1 },
 });

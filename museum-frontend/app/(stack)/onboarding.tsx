@@ -20,8 +20,8 @@ import { MuseumModeSlide } from '@/features/onboarding/ui/MuseumModeSlide';
 import { StepIndicator } from '@/features/onboarding/ui/StepIndicator';
 import { WalkIntentSlide } from '@/features/onboarding/ui/WalkIntentSlide';
 import { useUserProfileStore } from '@/features/settings/infrastructure/userProfileStore';
+import { goBack } from '@/shared/lib/goBack';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic } from '@/shared/ui/tokens';
 
@@ -51,14 +51,16 @@ export default function OnboardingScreen() {
   );
 
   const handleComplete = useCallback(async () => {
-    if (isAuthenticated) {
-      try {
-        await markOnboardingComplete();
-      } catch (err) {
-        console.warn('[onboarding] markOnboardingComplete failed', err);
-      }
-    }
     setHasSeenOnboarding(true);
+    if (!isAuthenticated) {
+      goBack();
+      return;
+    }
+    try {
+      await markOnboardingComplete();
+    } catch (err) {
+      console.warn('[onboarding] markOnboardingComplete failed', err);
+    }
     router.replace('/(tabs)/home');
   }, [isAuthenticated, markOnboardingComplete, setHasSeenOnboarding]);
 
@@ -92,7 +94,6 @@ export default function OnboardingScreen() {
 
   return (
     <LiquidScreen
-      background={pickMuseumBackground(3)}
       contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.padding }]}
     >
       <Pressable

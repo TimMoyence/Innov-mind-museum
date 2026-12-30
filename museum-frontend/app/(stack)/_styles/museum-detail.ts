@@ -3,34 +3,11 @@ import { StyleSheet } from 'react-native';
 import { fontSize, radius, semantic, space } from '@/shared/ui/tokens';
 
 export const styles = StyleSheet.create({
-  screen: {
-    paddingHorizontal: space['4.5'],
-    paddingBottom: semantic.screen.padding,
-  },
-  backButton: {
-    marginBottom: semantic.card.gapSmall,
-    alignSelf: 'flex-start',
-    padding: space['1'],
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    gap: semantic.screen.gapSmall,
-    paddingBottom: space['5.5'],
-  },
   heroCard: {
-    padding: semantic.modal.padding,
     alignItems: 'center',
-    gap: space['2.5'],
   },
   heroIcon: {
     marginBottom: space['1'],
-  },
-  title: {
-    fontSize: fontSize['2xl+'],
-    fontWeight: '700',
-    textAlign: 'center',
   },
   infoRow: {
     flexDirection: 'row',
@@ -52,14 +29,6 @@ export const styles = StyleSheet.create({
   },
   distanceText: {
     fontSize: semantic.form.labelSize,
-    fontWeight: '700',
-  },
-  descCard: {
-    padding: semantic.card.padding,
-    gap: semantic.card.gapSmall,
-  },
-  sectionTitle: {
-    fontSize: fontSize['lg-'],
     fontWeight: '700',
   },
   description: {
@@ -96,11 +65,6 @@ export const styles = StyleSheet.create({
   contactButtonText: {
     fontSize: semantic.form.labelSize,
     fontWeight: '600',
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: semantic.section.gapTight,
   },
   placeholderText: {
     fontSize: fontSize.sm,

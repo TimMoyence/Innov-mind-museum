@@ -55,6 +55,11 @@ describe('VoicePreferenceSection (Spec C T2.9)', () => {
     });
   });
 
+  it('announces its title as a heading', () => {
+    const { getByRole } = renderWithQueryClient(<VoicePreferenceSection currentVoice={null} />);
+    expect(getByRole('header', { name: 'settings.voice.sectionTitle' })).toBeTruthy();
+  });
+
   it('renders the section title and description i18n keys', () => {
     const { getByText } = renderWithQueryClient(<VoicePreferenceSection currentVoice={null} />);
     expect(getByText('settings.voice.sectionTitle')).toBeTruthy();

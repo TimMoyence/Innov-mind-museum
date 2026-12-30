@@ -28,7 +28,6 @@ import { ViewModeToggle } from '@/features/museum/ui/ViewModeToggle';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { useReducedMotion } from '@/shared/ui/hooks/useReducedMotion';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, fontSize } from '@/shared/ui/tokens';
 
@@ -168,7 +167,6 @@ export default function MuseumsScreen() {
 
   return (
     <LiquidScreen
-      background={pickMuseumBackground(3)}
       contentStyle={[
         styles.screen,
         {
@@ -177,7 +175,7 @@ export default function MuseumsScreen() {
         },
       ]}
     >
-      <GlassCard style={styles.headerCard} intensity={60}>
+      <GlassCard style={styles.headerCard}>
         <Text style={[styles.title, { color: theme.textPrimary }]}>
           {t('museumDirectory.title')}
         </Text>

@@ -79,9 +79,7 @@
     "legal_notice": "En vous connectant, vous acceptez nos Conditions d'utilisation et notre Politique de confidentialité.",
     "terms_of_service": "Conditions d'utilisation",
     "privacy_policy": "Politique de confidentialité",
-    "badge_style": "Style",
     "badge_guide": "Guide",
-    "badge_safe": "Sûr",
     "biometric_setup": {
       "title": "Activer {{method}} ?",
       "description": "Connectez-vous plus rapidement la prochaine fois.",
@@ -143,8 +141,6 @@
   },
   "settings": {
     "title": "Paramètres",
-    "subtitle": "Gérez vos préférences Musaium, informations de confidentialité et accès au support.",
-    "env_note": "L'environnement backend est défini par le build (local/preview/production), non sélectionnable.",
     "appearance": "Apparence",
     "theme_system": "Système",
     "theme_light": "Clair",
@@ -173,9 +169,7 @@
     "delete_account": "Supprimer le compte",
     "delete_confirm_title": "Supprimer le compte",
     "delete_confirm_body": "Cela supprimera définitivement votre compte et toutes vos données. Cette action est irréversible.",
-    "back_to_home": "Retour à l'accueil",
     "sign_out": "Se déconnecter",
-    "preferences": "Préférences",
     "security": "Sécurité",
     "biometric_lock": "Verrouillage biométrique",
     "change_password": "Changer le mot de passe",
@@ -286,7 +280,6 @@
   },
   "preferences": {
     "title": "Préférences",
-    "subtitle": "Contrôlez la langue, le mode guidé et le niveau d'explication pour les conversations artistiques.",
     "loading": "Chargement des préférences...",
     "language_label": "Langue",
     "language_hint": "Utilisée pour la langue des réponses IA et le format des dates dans le chat.",
@@ -298,12 +291,7 @@
     "save_failed": "Échec de la sauvegarde : {{error}}",
     "saved": "Préférences enregistrées",
     "save_button": "Enregistrer les préférences",
-    "learn_guided": "En savoir plus sur le Mode Guidé",
-    "menu": {
-      "guided": "Mode Guidé",
-      "privacy": "Confidentialité",
-      "settings": "Paramètres"
-    }
+    "learn_guided": "En savoir plus sur le Mode Guidé"
   },
   "onboarding": {
     "skip": "Passer",
@@ -334,9 +322,6 @@
     "invalid_link": "Lien de support invalide",
     "unable_open_link": "Impossible d'ouvrir le lien",
     "manual_open": "Veuillez ouvrir {{url}} manuellement ou mettre à jour la configuration du canal de support.",
-    "instagram": "Instagram",
-    "telegram": "Telegram",
-    "privacy": "Confidentialité",
     "open_instagram": "Ouvrir le Support Instagram",
     "open_telegram": "Ouvrir le Support Telegram",
     "scope_title": "Périmètre du support",
@@ -344,7 +329,6 @@
     "scope_response": "Nous répondons généralement sous 48 heures.",
     "scope_team": "Toutes les demandes de support sont traitées par l'équipe Musaium.",
     "share_channels": "Partager les canaux de support",
-    "back_settings": "Retour aux paramètres",
     "invalid_link_body": "Le lien {{label}} n'est pas configuré correctement.",
     "channel_opened": "{{label}} ouvert",
     "channel_failed": "Échec du lien {{label}}",
@@ -366,11 +350,6 @@
     "guided_title": "Comprendre le Mode Guidé",
     "guided_desc": "Découvrez comment le mode guidé ajoute des suggestions d'étapes et un contexte plus riche pour les visites.",
     "open_guided": "Ouvrir l'info Mode Guidé",
-    "menu": {
-      "lens": "Caméra",
-      "audio": "Audio",
-      "dashboard": "Tableau de bord"
-    },
     "messages": {
       "opening_camera": "Ouverture de la conversation caméra...",
       "opening_voice": "Ouverture de la conversation vocale...",
@@ -391,41 +370,19 @@
     "card4_text": "Comportement guidé type : expliquer la technique du pinceau, relier l'œuvre à son mouvement historique, puis suggérer une œuvre voisine pour comparer composition ou symbolisme.",
     "turn_off": "Aller aux Préférences pour désactiver le Mode Guidé",
     "turn_on": "Aller aux Préférences pour activer le Mode Guidé",
-    "start_exploring": "Commencer à explorer dans Découvrir",
-    "menu": {
-      "preferences": "Préférences",
-      "discover": "Découvrir",
-      "home": "Accueil"
-    }
+    "start_exploring": "Commencer à explorer dans Découvrir"
   },
   "privacy": {
-    "pending_badge": "À compléter",
-    "pending_count": "{{count}} champs juridiques en attente",
-    "status_ready": "Métadonnées prêtes pour la publication",
     "subtitle": "Cette page explique comment Musaium traite les données personnelles, les droits des utilisateurs sous RGPD et comment contacter le support pour les demandes de confidentialité.",
     "quick_facts": "Faits essentiels",
     "gdpr_rights": "Vos droits RGPD (Résumé)",
-    "prerelease_title": "Liste de vérification juridique pré-publication",
-    "prerelease_text": "Ces éléments doivent être validés avant la publication sur les stores ou pour les utilisateurs en production.",
-    "policy_contents": "Contenu de la politique",
     "request_title": "Support demande de confidentialité",
     "request_text": "Pour les demandes d'accès, suppression, rectification ou opposition, contactez l'équipe via la page support et incluez « demande de confidentialité » dans votre message jusqu'à la mise en place d'un flux juridique dédié.",
-    "open_support": "Ouvrir le Support",
-    "back_settings": "Retour aux paramètres",
-    "menu": {
-      "support": "Support",
-      "preferences": "Préférences",
-      "settings": "Paramètres"
-    }
+    "open_support": "Ouvrir le Support"
   },
   "terms": {
     "version_note": "Version {{version}} — Dernière mise à jour {{lastUpdated}}",
-    "privacy_policy": "Politique de confidentialité",
-    "back_settings": "Retour aux paramètres",
-    "menu": {
-      "privacy": "Confidentialité",
-      "settings": "Paramètres"
-    }
+    "privacy_policy": "Politique de confidentialité"
   },
   "notFound": {
     "screen_title": "Oups",
@@ -869,7 +826,6 @@
       "onboarding_link": "Revoir le guide de démarrage",
       "delete_account": "Supprimer le compte définitivement",
       "delete_account_hint": "Cette action est irréversible",
-      "back_home": "Retourner à l'écran d'accueil",
       "sign_out": "Se déconnecter",
       "sign_out_hint": "Se déconnecte et retourne à la connexion",
       "change_password": "Changer le mot de passe du compte",
@@ -900,18 +856,15 @@
       "guided": "Ouvrir le mode visite guidée"
     },
     "privacy": {
-      "open_support": "Contacter le support",
-      "back_settings": "Retourner aux paramètres"
+      "open_support": "Contacter le support"
     },
     "terms": {
-      "privacy_policy": "Voir la politique de confidentialité",
-      "back_settings": "Retourner aux paramètres"
+      "privacy_policy": "Voir la politique de confidentialité"
     },
     "support": {
       "instagram": "Ouvrir Instagram",
       "telegram": "Ouvrir Telegram",
-      "share": "Partager les canaux de support",
-      "back_settings": "Retourner aux paramètres"
+      "share": "Partager les canaux de support"
     },
     "guidedMode": {
       "toggle_on": "Activer le mode musée",

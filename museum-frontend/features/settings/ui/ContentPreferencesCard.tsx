@@ -13,10 +13,7 @@ export const ContentPreferencesCard = () => {
   const { isSaving, toggle, isSelected, error, clearError } = useContentPreferences();
 
   return (
-    <GlassCard style={styles.card} intensity={56}>
-      <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-        {t('settings.content_preferences.title')}
-      </Text>
+    <GlassCard title={t('settings.content_preferences.title')}>
       <Text style={[styles.hint, { color: theme.textSecondary }]}>
         {t('settings.content_preferences.subtitle')}
       </Text>
@@ -86,14 +83,6 @@ const PreferenceRow = ({
 };
 
 const styles = StyleSheet.create({
-  card: {
-    padding: semantic.card.padding,
-    gap: semantic.form.gap,
-  },
-  cardTitle: {
-    fontWeight: '700',
-    fontSize: semantic.card.titleSize,
-  },
   hint: {
     fontSize: semantic.card.captionSize,
   },

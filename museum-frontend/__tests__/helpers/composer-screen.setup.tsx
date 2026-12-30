@@ -8,6 +8,7 @@ import { speakAppLanguage } from './real-i18n';
 import { makeAppError, makePostMessageResponse } from '@/__tests__/helpers/factories';
 
 export const mockServer = {
+  createSession: jest.fn(),
   postMessage: jest.fn(),
   getSession: jest.fn(),
   postAudioMessage: jest.fn(),
@@ -18,6 +19,7 @@ export const mockServer = {
 };
 jest.mock('@/features/chat/infrastructure/chatApi', () => ({
   chatApi: {
+    createSession: (...args: unknown[]) => mockServer.createSession(...args),
     getSession: (...args: unknown[]) => mockServer.getSession(...args),
     postMessage: (...args: unknown[]) => mockServer.postMessage(...args),
     postAudioMessage: (...args: unknown[]) => mockServer.postAudioMessage(...args),
@@ -53,7 +55,6 @@ jest.mock('@/shared/infrastructure/inAppReview', () => ({
 
 const mockNavigation = {
   setOptions: jest.fn(),
-  canGoBack: () => true,
   addListener: () => jest.fn(),
 };
 jest.mock('@react-navigation/native', () => ({
@@ -240,6 +241,7 @@ interface ComposerScreenSetup {
   isMicrophoneAllowed?: boolean;
   isOnline?: boolean;
   intent?: 'audio' | 'walk';
+  savedIntent?: 'default' | 'walk';
   isSessionSlow?: boolean;
   messages?: ApiMessage[];
   isReadAloud?: boolean;
@@ -297,7 +299,7 @@ export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
   mockServer.getSession.mockImplementation(async () => {
     await loaded;
     return {
-      session: { title: 'Bordeaux', museumName: null, museumMode: true },
+      session: { title: 'Bordeaux', museumName: null, museumMode: true, intent: setup.savedIntent },
       messages: setup.messages ?? [],
     };
   });
@@ -360,6 +362,10 @@ export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
   return {
     leave: () => {
       view.unmount();
+    },
+    reopen: async () => {
+      render(app);
+      await wait();
     },
     finishLoading: async () => {
       finishLoading();

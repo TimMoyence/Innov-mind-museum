@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
-import { router } from 'expo-router';
 
 import { chatApi } from '@/features/chat/infrastructure/chatApi';
+import { goBack } from '@/shared/lib/goBack';
 import type { useChatSession } from './useChatSession';
 
 interface ChatSessionInputHandlersParams {
   sessionId: string;
   isEmpty: boolean;
-  navigationCanGoBack: () => boolean;
   selectedImage: string | null;
   setSelectedImage: (uri: string | null) => void;
   sendMessage: ReturnType<typeof useChatSession>['sendMessage'];
@@ -81,11 +80,7 @@ export const useChatSessionInputHandlers = (
     } finally {
       setIsClosing(false);
     }
-    if (params.navigationCanGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace('/(tabs)/conversations');
+    goBack();
   }, [isClosing, params]);
 
   return {

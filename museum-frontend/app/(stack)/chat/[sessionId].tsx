@@ -121,7 +121,6 @@ export default function ChatSessionScreen() {
   const inputHandlers = useChatSessionInputHandlers({
     sessionId,
     isEmpty,
-    navigationCanGoBack: () => navigation.canGoBack(),
     selectedImage,
     setSelectedImage,
     sendMessage,

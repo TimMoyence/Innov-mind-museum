@@ -6,6 +6,7 @@ import { useUserProfileStore } from '@/features/settings/infrastructure/userProf
 import { AUTH_ROUTE, HOME_ROUTE, ONBOARDING_ROUTE } from './routes';
 
 const MAGIC_LINK_SCREENS = new Set(['reset-password', 'verify-email', 'confirm-email-change']);
+const PUBLIC_SCREENS = new Set(['terms', 'privacy', 'onboarding']);
 
 export const useProtectedRoute = (): void => {
   const { isAuthenticated, isLoading, isFirstLaunch } = useAuth();
@@ -14,27 +15,32 @@ export const useProtectedRoute = (): void => {
   const router = useRouter();
 
   useEffect(() => {
-    if (isLoading || isFirstLaunch === null) {
+    if (isLoading) {
       return;
     }
 
     const currentRoot = segments[0];
     const isAuthRoute = currentRoot === 'auth';
     const segmentParts = segments as string[];
-    const isOnboardingRoute = currentRoot === '(stack)' && segmentParts[1] === 'onboarding';
-    const isMagicLinkRoute =
-      currentRoot === '(stack)' && MAGIC_LINK_SCREENS.has(segmentParts[1] ?? '');
+    const stackScreen = currentRoot === '(stack)' ? (segmentParts[1] ?? '') : '';
+    const isOnboardingRoute = stackScreen === 'onboarding';
 
-    if (isMagicLinkRoute) {
+    if (MAGIC_LINK_SCREENS.has(stackScreen)) {
       return;
     }
 
-    if (!isAuthenticated && !isAuthRoute) {
-      router.replace(AUTH_ROUTE);
+    if (!isAuthenticated) {
+      if (!isAuthRoute && !PUBLIC_SCREENS.has(stackScreen)) {
+        router.replace(AUTH_ROUTE);
+      }
       return;
     }
 
-    if (isAuthenticated && isAuthRoute) {
+    if (isFirstLaunch === null) {
+      return;
+    }
+
+    if (isAuthRoute) {
       if (isFirstLaunch && !hasSeenOnboarding) {
         router.replace(ONBOARDING_ROUTE);
       } else {
@@ -43,13 +49,7 @@ export const useProtectedRoute = (): void => {
       return;
     }
 
-    if (
-      isAuthenticated &&
-      isFirstLaunch &&
-      !hasSeenOnboarding &&
-      !isOnboardingRoute &&
-      !isAuthRoute
-    ) {
+    if (isFirstLaunch && !hasSeenOnboarding && !isOnboardingRoute) {
       router.replace(ONBOARDING_ROUTE);
     }
   }, [isAuthenticated, isLoading, isFirstLaunch, hasSeenOnboarding, router, segments]);

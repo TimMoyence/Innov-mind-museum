@@ -79,9 +79,7 @@
     "legal_notice": "ログインすることで、利用規約およびプライバシーポリシーに同意したものとみなされます。",
     "terms_of_service": "利用規約",
     "privacy_policy": "プライバシーポリシー",
-    "badge_style": "スタイル",
     "badge_guide": "ガイド",
-    "badge_safe": "安全",
     "biometric_setup": {
       "title": "{{method}}を有効にしますか？",
       "description": "次回からすばやくサインインできます。",
@@ -143,8 +141,6 @@
   },
   "settings": {
     "title": "設定",
-    "subtitle": "Musaiumの環境設定、プライバシー情報、サポートへのアクセスを管理します。",
-    "env_note": "バックエンド環境はビルド時に決定されます（local/preview/production）。ユーザーが選択することはできません。",
     "appearance": "外観",
     "theme_system": "システム",
     "theme_light": "ライト",
@@ -173,9 +169,7 @@
     "delete_account": "アカウントを削除",
     "delete_confirm_title": "アカウントの削除",
     "delete_confirm_body": "アカウントおよびすべてのデータが完全に削除されます。この操作は取り消せません。",
-    "back_to_home": "ホームに戻る",
     "sign_out": "ログアウト",
-    "preferences": "環境設定",
     "security": "セキュリティ",
     "biometric_lock": "生体認証ロック",
     "change_password": "パスワードを変更",
@@ -286,7 +280,6 @@
   },
   "preferences": {
     "title": "環境設定",
-    "subtitle": "美術品についての会話に使用する言語、ガイド付き美術館モード、解説の詳しさを設定できます。",
     "loading": "現在の設定を読み込み中...",
     "language_label": "言語（ロケール）",
     "language_hint": "チャットでのAI応答言語およびタイムスタンプの表示形式に使用されます。",
@@ -298,12 +291,7 @@
     "save_failed": "保存に失敗しました: {{error}}",
     "saved": "設定を保存しました",
     "save_button": "設定を保存",
-    "learn_guided": "ガイド付き美術館モードについて詳しく",
-    "menu": {
-      "guided": "ガイドモード",
-      "privacy": "プライバシー",
-      "settings": "設定"
-    }
+    "learn_guided": "ガイド付き美術館モードについて詳しく"
   },
   "onboarding": {
     "skip": "スキップ",
@@ -334,9 +322,6 @@
     "invalid_link": "無効なサポートリンク",
     "unable_open_link": "リンクを開けません",
     "manual_open": "{{url}} を手動で開くか、サポートチャンネルの設定を更新してください。",
-    "instagram": "Instagram",
-    "telegram": "Telegram",
-    "privacy": "プライバシー",
     "open_instagram": "Instagramサポートを開く",
     "open_telegram": "Telegramサポートを開く",
     "scope_title": "サポート対象範囲",
@@ -344,7 +329,6 @@
     "scope_response": "通常48時間以内にご返信いたします。",
     "scope_team": "すべてのサポートリクエストはMusaiumチームが対応いたします。",
     "share_channels": "サポート窓口を共有",
-    "back_settings": "設定に戻る",
     "invalid_link_body": "{{label}}のリンクが正しく設定されていません。",
     "channel_opened": "{{label}}を開きました",
     "channel_failed": "{{label}}のリンクに失敗しました",
@@ -366,11 +350,6 @@
     "guided_title": "ガイド付き美術館モードを理解する",
     "guided_desc": "ガイドモードが美術館訪問時にどのように次のおすすめスポットやより充実した解説を提供するかをご確認ください。",
     "open_guided": "ガイドモード情報を開く",
-    "menu": {
-      "lens": "カメラ",
-      "audio": "オーディオ",
-      "dashboard": "ダッシュボード"
-    },
     "messages": {
       "opening_camera": "カメラ会話を開いています...",
       "opening_voice": "音声会話を開いています...",
@@ -391,41 +370,19 @@
     "card4_text": "ガイドモードの動作例: 筆致を解説し、その作品を歴史的な美術運動と結びつけ、構図や象徴を比較できる近くの作品を提案します。",
     "turn_off": "環境設定でガイドモードをオフにする",
     "turn_on": "環境設定でガイドモードをオンにする",
-    "start_exploring": "ディスカバーで探索を始める",
-    "menu": {
-      "preferences": "環境設定",
-      "discover": "ディスカバー",
-      "home": "ホーム"
-    }
+    "start_exploring": "ディスカバーで探索を始める"
   },
   "privacy": {
-    "pending_badge": "未完了",
-    "pending_count": "{{count}}件の法的項目が未完了",
-    "status_ready": "リリース準備完了のメタデータ",
     "subtitle": "このページでは、Musaiumが個人データをどのように処理するか、GDPR/RGPDに基づくユーザーの権利、およびプライバシーに関するお問い合わせ先について説明します。",
     "quick_facts": "概要",
     "gdpr_rights": "あなたのGDPRの権利（要約）",
-    "prerelease_title": "リリース前の法的チェックリスト",
-    "prerelease_text": "これらの項目はストアや本番ユーザーに公開する前に確認する必要があります。",
-    "policy_contents": "ポリシーの内容",
     "request_title": "プライバシーリクエストのサポート",
     "request_text": "アクセス、削除、訂正、異議申し立てのリクエストについては、サポートページからチームにご連絡いただき、専用の法的ワークフローが確立されるまで、メッセージに「privacy request」と記載してください。",
-    "open_support": "サポートを開く",
-    "back_settings": "設定に戻る",
-    "menu": {
-      "support": "サポート",
-      "preferences": "環境設定",
-      "settings": "設定"
-    }
+    "open_support": "サポートを開く"
   },
   "terms": {
     "version_note": "バージョン {{version}} — 最終更新日 {{lastUpdated}}",
-    "privacy_policy": "プライバシーポリシー",
-    "back_settings": "設定に戻る",
-    "menu": {
-      "privacy": "プライバシー",
-      "settings": "設定"
-    }
+    "privacy_policy": "プライバシーポリシー"
   },
   "notFound": {
     "screen_title": "エラー",
@@ -868,7 +825,6 @@
       "onboarding_link": "ガイドを再表示",
       "delete_account": "アカウントを完全に削除",
       "delete_account_hint": "この操作は元に戻せません",
-      "back_home": "ホーム画面に戻る",
       "sign_out": "サインアウト",
       "sign_out_hint": "サインアウトしてログイン画面に戻ります",
       "change_password": "アカウントのパスワードを変更",
@@ -899,18 +855,15 @@
       "guided": "ガイド付きミュージアムモードを開く"
     },
     "privacy": {
-      "open_support": "サポートに連絡",
-      "back_settings": "設定に戻る"
+      "open_support": "サポートに連絡"
     },
     "terms": {
-      "privacy_policy": "プライバシーポリシーを表示",
-      "back_settings": "設定に戻る"
+      "privacy_policy": "プライバシーポリシーを表示"
     },
     "support": {
       "instagram": "Instagramを開く",
       "telegram": "Telegramを開く",
-      "share": "サポートチャンネルを共有",
-      "back_settings": "設定に戻る"
+      "share": "サポートチャンネルを共有"
     },
     "guidedMode": {
       "toggle_on": "ミュージアムモードをオンにする",
