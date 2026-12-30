@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner } from "typeorm";
+import type { MigrationInterface, QueryRunner } from "typeorm";
 
 export class ArchiveChatSession1798626465219 implements MigrationInterface {
     name = 'ArchiveChatSession1798626465219'
