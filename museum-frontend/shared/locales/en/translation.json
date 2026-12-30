@@ -435,12 +435,7 @@
   "chat": {
     "typing_announcement": "The assistant is writing…",
     "typing": {
-      "label": "Musaium is thinking..."
-    },
-    "status": {
-      "analyzing-image": "Looking at the artwork…",
-      "searching-collection": "Searching the collection…",
-      "composing": "Composing the answer…"
+      "label": "Musaium is thinking…"
     },
     "fallback_title": "Art Session",
     "report_thanks_title": "Thank you",
@@ -503,22 +498,6 @@
         "body": "Want to start the visit?",
         "yes": "Yes, let's go",
         "choose_another": "Choose another museum"
-      }
-    },
-    "artworkHero": {
-      "untitled": "Untitled artwork",
-      "a11y_label": "Artwork: {{title}} by {{artist}}, tap to expand",
-      "a11y_label_no_artist": "Artwork: {{title}}, tap to expand",
-      "a11y_label_untitled": "Artwork: untitled, tap to expand",
-      "a11y_hint": "Opens fullscreen with pinch-to-zoom",
-      "expand": "Expand",
-      "attribution": {
-        "untitled": "Identification pending"
-      },
-      "modal": {
-        "close": "Close",
-        "a11y_pinch_hint": "Pinch with two fingers to zoom",
-        "title_fallback": "Artwork preview"
       }
     },
     "compare": {
@@ -1122,9 +1101,11 @@
   },
   "empty": {
     "chat": {
-      "title": "Start a conversation",
-      "description": "Tap a chip on the home screen or send your first message.",
-      "actionLabel": "Open camera"
+      "title": "What are you looking at?",
+      "actionLabel": "Take a photo",
+      "ask_nearby": "What can I see near me?",
+      "ask_artwork": "Which artwork should I discover today?",
+      "ask_how_to_look": "How do I look at a painting?"
     },
     "museums": {
       "title": "No museums found",

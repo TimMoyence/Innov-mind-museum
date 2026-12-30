@@ -4,8 +4,8 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn().mockResolvedValue(undefined) }));
 
 describe('EmptyState', () => {
-  it('renders the title for the chat variant', () => {
-    render(<EmptyState variant="chat" title="No messages" />);
+  it('renders the title', () => {
+    render(<EmptyState variant="conversations" title="No messages" />);
     expect(screen.getByText('No messages')).toBeTruthy();
   });
 

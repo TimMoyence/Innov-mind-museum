@@ -435,12 +435,7 @@
   "chat": {
     "typing_announcement": "L'assistant écrit…",
     "typing": {
-      "label": "Musaium réfléchit..."
-    },
-    "status": {
-      "analyzing-image": "Analyse de l'œuvre…",
-      "searching-collection": "Consultation des sources…",
-      "composing": "Rédaction de la réponse…"
+      "label": "Musaium réfléchit…"
     },
     "fallback_title": "Session artistique",
     "report_thanks_title": "Merci",
@@ -503,22 +498,6 @@
         "body": "On démarre la balade ?",
         "yes": "Oui, on y va",
         "choose_another": "Choisir un autre musée"
-      }
-    },
-    "artworkHero": {
-      "untitled": "Œuvre sans titre",
-      "a11y_label": "Œuvre : {{title}} de {{artist}}, toucher pour agrandir",
-      "a11y_label_no_artist": "Œuvre : {{title}}, toucher pour agrandir",
-      "a11y_label_untitled": "Œuvre sans titre, toucher pour agrandir",
-      "a11y_hint": "Ouvre en plein écran, zoom au pincement",
-      "expand": "Agrandir",
-      "attribution": {
-        "untitled": "Identification en cours"
-      },
-      "modal": {
-        "close": "Fermer",
-        "a11y_pinch_hint": "Pincez avec deux doigts pour zoomer",
-        "title_fallback": "Aperçu de l'œuvre"
       }
     },
     "compare": {
@@ -1123,9 +1102,11 @@
   },
   "empty": {
     "chat": {
-      "title": "Démarre une conversation",
-      "description": "Touche une puce d'accueil ou envoie ton premier message.",
-      "actionLabel": "Ouvrir la caméra"
+      "title": "Que regardez-vous ?",
+      "actionLabel": "Photographier",
+      "ask_nearby": "Que voir près de moi ?",
+      "ask_artwork": "Quelle œuvre découvrir aujourd'hui ?",
+      "ask_how_to_look": "Comment regarder un tableau ?"
     },
     "museums": {
       "title": "Aucun musée trouvé",

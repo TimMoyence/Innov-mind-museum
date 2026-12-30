@@ -131,7 +131,7 @@ describe('a question sent before the conversation has finished loading', () => {
     send.reject(makeAppError({ kind: 'Validation', status: 400 }));
     await settle();
 
-    expect(textsOf(session).toSorted()).toEqual([BEFORE, QUESTION]);
+    expect(textsOf(session)).toEqual([BEFORE, QUESTION]);
     expect(session.current.messages.find(({ text }) => text === QUESTION)?.sendFailed).toBe(true);
     expect(session.current.error).not.toBeNull();
   });
@@ -150,13 +150,13 @@ describe('a question waiting in the offline queue', () => {
     await act(async () => {
       await session.current.sendMessage({ text: QUESTION });
     });
-    expect(textsOf(session)).toEqual([QUESTION, BEFORE]);
+    expect(textsOf(session)).toEqual([BEFORE, QUESTION]);
     expect(session.current.hasQueuedMessage).toBe(true);
 
     await act(async () => {
       await session.current.reload();
     });
-    expect(textsOf(session)).toEqual([QUESTION, BEFORE]);
+    expect(textsOf(session)).toEqual([BEFORE, QUESTION]);
     expect(session.current.hasQueuedMessage).toBe(true);
   });
 });

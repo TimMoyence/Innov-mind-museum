@@ -34,6 +34,7 @@ export const useSessionLoader = ({
   const storeSetSession = useChatSessionStore((s) => s.setSession);
 
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sessionTitle, setSessionTitle] = useState<string | null>(null);
   const [museumName, setMuseumName] = useState<string | null>(null);
@@ -79,6 +80,7 @@ export const useSessionLoader = ({
       );
       storeSetSession(sessionId, sorted, title, museum);
       if (tick.cancelled) return;
+      setHasLoaded(true);
       setSessionTitle(title);
       setMuseumName(museum);
       setSessionMuseumMode(response.session.museumMode);
@@ -139,6 +141,7 @@ export const useSessionLoader = ({
 
   return {
     isLoading,
+    hasLoaded,
     error,
     setError,
     sessionTitle,

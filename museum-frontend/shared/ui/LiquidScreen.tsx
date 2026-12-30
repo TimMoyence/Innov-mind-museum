@@ -15,12 +15,12 @@ import { useTheme } from './ThemeContext';
 
 interface LiquidScreenProps {
   children: ReactNode;
-  background: ImageSourcePropType | ResponsiveBackground;
+  background?: ImageSourcePropType | ResponsiveBackground;
   contentStyle?: StyleProp<ViewStyle>;
 }
 
 const isResponsiveBackground = (
-  value: ImageSourcePropType | ResponsiveBackground,
+  value: ImageSourcePropType | ResponsiveBackground | undefined,
 ): value is ResponsiveBackground => {
   return (
     typeof value === 'object' && !Array.isArray(value) && 'mobile' in value && 'desktop' in value
@@ -49,23 +49,27 @@ export const LiquidScreen = ({ children, background, contentStyle }: LiquidScree
         { minHeight: height, height, backgroundColor: theme.pageGradient[0] },
       ]}
     >
-      <LinearGradient
-        colors={theme.pageGradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <Image
-        source={imageSource}
-        resizeMode={resizeMode}
-        style={[styles.backgroundImage, { opacity: backgroundOpacity }]}
-      />
-      <LinearGradient
-        colors={theme.pageVeil ?? [theme.overlay, theme.surface, theme.surface]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
+      {background === undefined ? null : (
+        <>
+          <LinearGradient
+            colors={theme.pageGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <Image
+            source={imageSource}
+            resizeMode={resizeMode}
+            style={[styles.backgroundImage, { opacity: backgroundOpacity }]}
+          />
+          <LinearGradient
+            colors={theme.pageVeil ?? [theme.overlay, theme.surface, theme.surface]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </>
+      )}
       <View style={[styles.content, isDesktop && styles.desktopContent, contentStyle]}>
         {children}
       </View>

@@ -435,12 +435,7 @@
   "chat": {
     "typing_announcement": "المساعد يكتب…",
     "typing": {
-      "label": "Musaium يفكر..."
-    },
-    "status": {
-      "analyzing-image": "جارٍ تحليل العمل…",
-      "searching-collection": "البحث في المجموعة…",
-      "composing": "صياغة الإجابة…"
+      "label": "Musaium يفكر…"
     },
     "fallback_title": "جلسة فنية",
     "report_thanks_title": "شكرًا",
@@ -507,22 +502,6 @@
         "body": "هل تريد بدء الجولة؟",
         "yes": "نعم، لنبدأ",
         "choose_another": "اختيار متحف آخر"
-      }
-    },
-    "artworkHero": {
-      "untitled": "عمل بدون عنوان",
-      "a11y_label": "العمل: {{title}} للفنان {{artist}}، اضغط للتكبير",
-      "a11y_label_no_artist": "العمل: {{title}}، اضغط للتكبير",
-      "a11y_label_untitled": "عمل بدون عنوان، اضغط للتكبير",
-      "a11y_hint": "يفتح بملء الشاشة مع التكبير بالقرص",
-      "expand": "تكبير",
-      "attribution": {
-        "untitled": "قيد التعرّف"
-      },
-      "modal": {
-        "close": "إغلاق",
-        "a11y_pinch_hint": "اقرص بإصبعين للتكبير",
-        "title_fallback": "معاينة العمل"
       }
     },
     "compare": {
@@ -1129,9 +1108,11 @@
   },
   "empty": {
     "chat": {
-      "title": "ابدأ محادثة",
-      "description": "اضغط على شريحة في الشاشة الرئيسية أو أرسل رسالتك الأولى.",
-      "actionLabel": "فتح الكاميرا"
+      "title": "إلى ماذا تنظر؟",
+      "actionLabel": "التقاط صورة",
+      "ask_nearby": "ماذا يمكنني أن أرى بالقرب مني؟",
+      "ask_artwork": "ما العمل الفني الذي أكتشفه اليوم؟",
+      "ask_how_to_look": "كيف أتأمل لوحة؟"
     },
     "museums": {
       "title": "لم يتم العثور على متاحف",

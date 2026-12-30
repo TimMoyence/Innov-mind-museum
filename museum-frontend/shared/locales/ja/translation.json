@@ -435,12 +435,7 @@
   "chat": {
     "typing_announcement": "アシスタントが入力中…",
     "typing": {
-      "label": "Musaiumが考えています..."
-    },
-    "status": {
-      "analyzing-image": "作品を見ています…",
-      "searching-collection": "コレクションを検索中…",
-      "composing": "回答を作成中…"
+      "label": "Musaiumが考えています…"
     },
     "fallback_title": "アートセッション",
     "report_thanks_title": "ありがとうございます",
@@ -502,22 +497,6 @@
         "body": "見学を始めますか？",
         "yes": "はい、行きましょう",
         "choose_another": "別の美術館を選ぶ"
-      }
-    },
-    "artworkHero": {
-      "untitled": "無題の作品",
-      "a11y_label": "作品: {{artist}}の{{title}}、タップで拡大",
-      "a11y_label_no_artist": "作品: {{title}}、タップで拡大",
-      "a11y_label_untitled": "無題の作品、タップで拡大",
-      "a11y_hint": "全画面を開き、ピンチでズーム",
-      "expand": "拡大",
-      "attribution": {
-        "untitled": "識別中"
-      },
-      "modal": {
-        "close": "閉じる",
-        "a11y_pinch_hint": "二本指でピンチして拡大",
-        "title_fallback": "作品プレビュー"
       }
     },
     "compare": {
@@ -1119,9 +1098,11 @@
   },
   "empty": {
     "chat": {
-      "title": "会話を始めよう",
-      "description": "ホーム画面のチップをタップするか、最初のメッセージを送ってください。",
-      "actionLabel": "カメラを開く"
+      "title": "何を見ていますか？",
+      "actionLabel": "写真を撮る",
+      "ask_nearby": "近くで何が見られますか？",
+      "ask_artwork": "今日はどの作品を見つけられますか？",
+      "ask_how_to_look": "絵画はどう見ればいいですか？"
     },
     "museums": {
       "title": "美術館が見つかりません",

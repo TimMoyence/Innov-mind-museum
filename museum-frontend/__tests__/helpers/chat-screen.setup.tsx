@@ -112,7 +112,6 @@ export function defaultChatSession() {
     isEmpty: true,
     isLoading: false,
     isSending: false,
-    isStreaming: false,
     isOffline: false,
     pendingCount: 0,
     error: null,

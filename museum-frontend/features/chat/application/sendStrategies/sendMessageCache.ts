@@ -1,7 +1,7 @@
 import {
+  appendMessage,
   buildOptimisticMessage,
   isRenderableAssistantContent,
-  sortByTime,
   type ChatUiMessage,
   type ChatUiMessageMetadata,
 } from '../chatSessionLogic.pure';
@@ -43,7 +43,7 @@ export const sendMessageCache = async (
       metadata: cachedMetadata,
       cached: true,
     };
-    context.setMessages((prev) => sortByTime([...prev, userMsg, assistantMsg]));
+    context.setMessages((prev) => appendMessage(appendMessage(prev, userMsg), assistantMsg));
     return { kind: 'hit' };
   }
 
@@ -55,7 +55,7 @@ export const sendMessageCache = async (
     if (!queued) return { kind: 'failed' };
 
     const offlineMessage = buildOptimisticMessage({ text: attempt.text, id: queued.id });
-    context.setMessages((prev) => sortByTime([...prev, offlineMessage]));
+    context.setMessages((prev) => appendMessage(prev, offlineMessage));
     return { kind: 'queued' };
   }
 

@@ -191,11 +191,6 @@ export const buttonTokens = {
 
 export const emptyStateTokens = {
   variants: {
-    chat: {
-      iconName: 'chatbubble-ellipses-outline',
-      iconColor: '#2563EB',
-      iconBg: '#EAF2FF',
-    },
     museums: {
       iconName: 'business-outline',
       iconColor: '#0EA5E9',

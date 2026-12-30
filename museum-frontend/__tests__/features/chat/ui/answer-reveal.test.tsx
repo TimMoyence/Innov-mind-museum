@@ -39,7 +39,6 @@ const surface = (messages: ChatUiMessage[], isSending: boolean) => (
     isLoading={false}
     messages={messages}
     isSending={isSending}
-    isStreaming={messages.at(-1)?.id === 'pending'}
     locale="fr-FR"
     onRecommendationPress={jest.fn()}
     onCamera={jest.fn()}
@@ -47,9 +46,6 @@ const surface = (messages: ChatUiMessage[], isSending: boolean) => (
     onReport={jest.fn()}
     onLinkPress={jest.fn(() => false)}
     isAssistantPending={false}
-    currentPhase={null}
-    surfaceStyle={undefined}
-    skeletonStyle={undefined}
   />
 );
 

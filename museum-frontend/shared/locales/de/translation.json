@@ -435,12 +435,7 @@
   "chat": {
     "typing_announcement": "Der Assistent schreibt…",
     "typing": {
-      "label": "Musaium denkt nach..."
-    },
-    "status": {
-      "analyzing-image": "Werk wird analysiert…",
-      "searching-collection": "Sammlung wird durchsucht…",
-      "composing": "Antwort wird verfasst…"
+      "label": "Musaium denkt nach…"
     },
     "fallback_title": "Kunstsitzung",
     "report_thanks_title": "Vielen Dank",
@@ -503,22 +498,6 @@
         "body": "Möchtest du den Rundgang starten?",
         "yes": "Ja, los geht’s",
         "choose_another": "Anderes Museum wählen"
-      }
-    },
-    "artworkHero": {
-      "untitled": "Werk ohne Titel",
-      "a11y_label": "Werk: {{title}} von {{artist}}, antippen zum Vergrößern",
-      "a11y_label_no_artist": "Werk: {{title}}, antippen zum Vergrößern",
-      "a11y_label_untitled": "Werk ohne Titel, antippen zum Vergrößern",
-      "a11y_hint": "Öffnet Vollbild mit Pinch-Zoom",
-      "expand": "Vergrößern",
-      "attribution": {
-        "untitled": "Identifikation läuft"
-      },
-      "modal": {
-        "close": "Schließen",
-        "a11y_pinch_hint": "Mit zwei Fingern zum Zoomen ziehen",
-        "title_fallback": "Werkvorschau"
       }
     },
     "compare": {
@@ -1122,9 +1101,11 @@
   },
   "empty": {
     "chat": {
-      "title": "Beginne ein Gespräch",
-      "description": "Tippe einen Chip auf dem Startbildschirm an oder sende deine erste Nachricht.",
-      "actionLabel": "Kamera öffnen"
+      "title": "Was siehst du gerade?",
+      "actionLabel": "Foto machen",
+      "ask_nearby": "Was gibt es in meiner Nähe zu sehen?",
+      "ask_artwork": "Welches Kunstwerk soll ich heute entdecken?",
+      "ask_how_to_look": "Wie betrachtet man ein Gemälde?"
     },
     "museums": {
       "title": "Keine Museen gefunden",

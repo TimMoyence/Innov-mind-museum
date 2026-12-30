@@ -11,12 +11,6 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: semantic.card.captionSize,
   },
-  chatSurface: {
-    flex: 1,
-    paddingHorizontal: semantic.form.gap,
-    paddingVertical: semantic.form.gap,
-  },
-  skeletonChat: { flex: 1, justifyContent: 'flex-start', paddingTop: semantic.card.paddingCompact },
   walkBanner: {
     textAlign: 'center',
     fontWeight: '600',

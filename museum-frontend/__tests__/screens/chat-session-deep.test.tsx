@@ -211,7 +211,6 @@ interface ChatSessionState {
   isEmpty: boolean;
   isLoading: boolean;
   isSending: boolean;
-  isStreaming: boolean;
   isOffline: boolean;
   pendingCount: number;
   error: string | null;
@@ -233,7 +232,6 @@ function defaultSession(overrides: Partial<ChatSessionState> = {}): ChatSessionS
     isEmpty: true,
     isLoading: false,
     isSending: false,
-    isStreaming: false,
     isOffline: false,
     pendingCount: 0,
     error: null,
@@ -730,14 +728,13 @@ describe('ChatSessionScreen — daily limit route', () => {
 });
 
 describe('ChatSessionScreen — ChatMessageList passthrough', () => {
-  it('forwards locale, isSending, isStreaming and messages to ChatMessageList', () => {
+  it('forwards locale, isSending and messages to ChatMessageList', () => {
     const messages = [makeChatUiMessage({ id: 'u-1' }), makeAssistantMessage({ id: 'a-1' })];
     mockUseChatSession.mockReturnValue(
       defaultSession({
         messages,
         isEmpty: false,
         isSending: true,
-        isStreaming: true,
         locale: 'fr-FR',
       }),
     );
@@ -747,12 +744,10 @@ describe('ChatSessionScreen — ChatMessageList passthrough', () => {
     const props = lastProps('ChatMessageList') as {
       messages: ChatUiMessage[];
       isSending: boolean;
-      isStreaming: boolean;
       locale: string;
     };
     expect(props.messages).toHaveLength(2);
     expect(props.isSending).toBe(true);
-    expect(props.isStreaming).toBe(true);
     expect(props.locale).toBe('fr-FR');
   });
 

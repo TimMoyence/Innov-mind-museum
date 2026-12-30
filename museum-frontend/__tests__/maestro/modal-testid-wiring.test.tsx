@@ -1,22 +1,10 @@
 import '../helpers/test-utils';
-import type React from 'react';
 import { Linking } from 'react-native';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 
 import { makeCitationSource, makeEnrichedImage, makeQuotaReason } from '../helpers/factories';
 import { makeMuseumWithDistance } from '../helpers/factories/museum.factories';
 import { renderWithQueryClient } from '../helpers/data/renderWithQueryClient';
-
-jest.mock('react-native-gesture-handler', () => {
-  const { View } = require('react-native');
-  return {
-    Gesture: { Pinch: () => ({ onUpdate: () => ({ onEnd: () => ({}) }) }) },
-    GestureDetector: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
-    GestureHandlerRootView: ({ children }: { children: React.ReactNode }) => (
-      <View>{children}</View>
-    ),
-  };
-});
 
 jest.mock('@/shared/ui/hooks/useReducedMotion', () => ({
   useReducedMotion: () => true,
@@ -26,7 +14,6 @@ jest.mock('@/features/paywall/infrastructure/leadsApi', () => ({
   leadsApi: { submitPaywallInterest: jest.fn().mockResolvedValue(undefined) },
 }));
 
-import { ArtworkHeroModal } from '@/features/chat/ui/ArtworkHeroModal';
 import { ImageFullscreenModal } from '@/features/chat/ui/ImageFullscreenModal';
 import { SourceCitation } from '@/features/chat/ui/SourceCitation';
 import { BiometricSetupSheet } from '@/features/auth/ui/BiometricSetupSheet';
@@ -36,29 +23,11 @@ import { MuseumSheetActions } from '@/features/museum/ui/MuseumSheetActions';
 import { QuotaUpsellModal } from '@/features/paywall/ui/QuotaUpsellModal';
 import { OfflinePackPrompt } from '@/features/museum/ui/OfflinePackPrompt';
 
-const artworkModel = {
-  imageUrl: 'https://example.test/artwork.jpg',
-  messageId: 'msg-hero-maestro',
-  title: 'La Joconde',
-  artist: 'Leonardo da Vinci',
-  museum: 'Louvre',
-  room: 'Salle des États',
-  confidence: 0.95,
-};
-
 beforeEach(() => {
   jest.clearAllMocks();
 });
 
 describe('C2 modal testID wiring (runtime resolve + handler)', () => {
-  it('ArtworkHeroModal: artwork-hero-modal-close resolves and fires onClose', () => {
-    const onClose = jest.fn();
-    render(<ArtworkHeroModal visible model={artworkModel} onClose={onClose} />);
-    const close = screen.getByTestId('artwork-hero-modal-close');
-    fireEvent.press(close);
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
   it('ImageFullscreenModal: close fires onClose; next/prev navigate', () => {
     const onClose = jest.fn();
     const images = [makeEnrichedImage(), makeEnrichedImage()];

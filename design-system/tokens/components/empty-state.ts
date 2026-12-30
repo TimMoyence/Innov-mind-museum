@@ -1,13 +1,7 @@
-import { colors } from '../colors.ts';
 import { spacing } from '../spacing.ts';
 
 export const emptyStateTokens = {
   variants: {
-    chat: {
-      iconName: 'chatbubble-ellipses-outline',
-      iconColor: colors.primary[500],
-      iconBg: colors.primary[50],
-    },
     museums: {
       iconName: 'business-outline',
       iconColor: '#0EA5E9',

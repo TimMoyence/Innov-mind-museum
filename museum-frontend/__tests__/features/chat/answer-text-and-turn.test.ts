@@ -22,14 +22,14 @@ describe('keepUnsent', () => {
 
   it.each([
     ['a sent message is replaced by the loaded ones', [question, answer], [question], ['q', 'a']],
-    ['a queued question is kept', [answer], [{ ...question, id: 'queued' }], ['queued', 'a']],
-    ['a failed question never received is kept', [answer], [failed], ['local', 'a']],
+    ['a queued question is kept', [answer], [{ ...question, id: 'queued' }], ['a', 'queued']],
+    ['a failed question never received is kept', [answer], [failed], ['a', 'local']],
     ['a failed question hides its unanswered copy', [question], [failed], ['local']],
     [
       'an answered copy never removes the failure',
       [question, answer],
       [failed],
-      ['q', 'local', 'a'],
+      ['q', 'a', 'local'],
     ],
     [
       'a photo sent late by the queue never removes the next failed photo',
@@ -71,7 +71,7 @@ describe('keepUnsent', () => {
       'a photo with a text is not the copy of a photo without',
       [{ ...question, text: '', imageRef: 's3://photo.jpg' }, answer],
       [{ ...failedPhoto, text: 'Qui est-ce ?', hasFallbackText: undefined }],
-      ['q', 'local', 'a'],
+      ['q', 'a', 'local'],
     ],
     [
       'a retry that succeeded does not hide the next failure',
@@ -81,6 +81,23 @@ describe('keepUnsent', () => {
         { ...failed, createdAt: at(4) },
       ],
       ['q', 'q2', 'a', 'local'],
+    ],
+    [
+      'two failures stay below the answer when the second repeats an old question',
+      [question, answer],
+      [question, answer, { ...failed, id: 'other', text: 'Qui ?' }, failed],
+      ['q', 'a', 'other', 'local'],
+    ],
+    [
+      'a failure stays above the question asked next, even when that one is asked again',
+      [
+        question,
+        answer,
+        { ...question, id: 'q2', createdAt: at(3) },
+        { ...answer, id: 'a2', createdAt: at(4) },
+      ],
+      [{ ...failed, text: 'Qui ?' }, question, answer, { ...question, id: 'sent' }],
+      ['local', 'q', 'a', 'q2', 'a2'],
     ],
   ])('%s', (_case, loaded, current, expected) => {
     expect(idsOf(loaded, current)).toEqual(expected);

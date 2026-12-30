@@ -55,8 +55,16 @@ export const useChatSession = (sessionId: string) => {
   const cacheStore = useChatLocalCacheStore((s) => s.store);
   const messagesLengthRef = useRef(0);
 
-  const { isLoading, error, setError, sessionTitle, museumName, sessionMuseumMode, loadSession } =
-    useSessionLoader({ sessionId, isSending, isSendingRef, isQueued, setMessages });
+  const {
+    isLoading,
+    hasLoaded,
+    error,
+    setError,
+    sessionTitle,
+    museumName,
+    sessionMuseumMode,
+    loadSession,
+  } = useSessionLoader({ sessionId, isSending, isSendingRef, isQueued, setMessages });
 
   const museumMode = sessionMuseumMode ?? settingsMuseumMode;
 
@@ -237,9 +245,10 @@ export const useChatSession = (sessionId: string) => {
     messages,
     isEmpty,
     isLoading,
+    hasLoaded,
     isSending,
-    isStreaming,
     hasQueuedMessage,
+    hasLocation: locationString !== undefined,
     deliveredId,
     isOffline,
     pendingCount,

@@ -168,8 +168,8 @@ describe('CHAT-REFUS-1 · a queued message the server refuses stays visible', ()
 
     expect(queue.map(({ text }) => text)).toEqual(['when?']);
     expect(bubbles(result.current)).toEqual([
-      { text: 'when?', failed: false },
       { text: ACCEPTED, failed: false },
+      { text: 'when?', failed: false },
     ]);
   });
 
@@ -245,8 +245,8 @@ describe('CHAT-REFUS-1 · a queued message the server refuses stays visible', ()
 
     expect(mockGetSession).toHaveBeenCalledTimes(1);
     expect(bubbles(result.current)).toEqual([
-      { text: 'when?', failed: false },
       { text: ACCEPTED, failed: false },
+      { text: 'when?', failed: false },
     ]);
   });
 

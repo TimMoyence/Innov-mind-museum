@@ -1,21 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  Text,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { useCallback, useEffect, useMemo } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, Text } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { useChatSession } from '@/features/chat/application/useChatSession';
-import { useStatusPhase } from '@/features/chat/application/useStatusPhase';
-import { deriveHeroCollapsed, useArtworkHero } from '@/features/chat/application/useArtworkHero';
 import {
   buildVisitSummary,
   findLastAssistantMessage,
@@ -29,8 +19,6 @@ import { useMuseumPrefetch } from '@/features/museum/application/useMuseumPrefet
 import { useChatSessionActions } from '@/features/chat/application/useChatSessionActions';
 import { useChatSessionInputHandlers } from '@/features/chat/application/useChatSessionInputHandlers';
 import { useChatSessionIntents } from '@/features/chat/application/useChatSessionIntents';
-import { ArtworkHeroCard } from '@/features/chat/ui/ArtworkHeroCard';
-import { ArtworkHeroModal } from '@/features/chat/ui/ArtworkHeroModal';
 import { ChatHeader } from '@/features/chat/ui/ChatHeader';
 import { ChatSessionSurface } from '@/features/chat/ui/ChatSessionSurface';
 import { Composer } from '@/features/chat/ui/Composer';
@@ -42,7 +30,6 @@ import { setSessionContext } from '@/features/chat/infrastructure/chatApi/metada
 import { WalkSuggestionChips } from '@/features/chat/ui/WalkSuggestionChips';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic } from '@/shared/ui/tokens';
 import { styles } from './_styles/chatSession';
@@ -69,9 +56,10 @@ export default function ChatSessionScreen() {
     messages,
     isEmpty,
     isLoading,
+    hasLoaded,
     isSending,
-    isStreaming,
     hasQueuedMessage,
+    hasLocation,
     deliveredId,
     error,
     clearError,
@@ -88,23 +76,6 @@ export default function ChatSessionScreen() {
   } = useChatSession(sessionId);
 
   useMuseumPrefetch(museumName ?? null, locale);
-
-  const heroModel = useArtworkHero(messages);
-  const [heroCollapsed, setHeroCollapsed] = useState(false);
-  const [heroModalVisible, setHeroModalVisible] = useState(false);
-
-  const onHeroExpand = useCallback(() => {
-    setHeroModalVisible(true);
-  }, []);
-
-  const onHeroModalClose = useCallback(() => {
-    setHeroModalVisible(false);
-  }, []);
-
-  const onListScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = event.nativeEvent.contentOffset.y;
-    setHeroCollapsed((prev) => deriveHeroCollapsed(y, prev));
-  }, []);
 
   const voice = useVoiceMessage({ sessionId, locale, isAiBlocked, openSheet, sendMessage });
 
@@ -125,11 +96,6 @@ export default function ChatSessionScreen() {
       if (image) triggerCompare(image);
     })();
   }, [pickForCompare, triggerCompare]);
-
-  const { phase: currentPhase } = useStatusPhase({
-    isSending,
-    hasImage: !!selectedImage,
-  });
 
   const { isWalkMode } = useChatSessionIntents({
     intent: params.intent,
@@ -276,7 +242,6 @@ export default function ChatSessionScreen() {
 
   return (
     <LiquidScreen
-      background={pickMuseumBackground(4)}
       contentStyle={[styles.screen, { paddingTop: insets.top + semantic.card.gapSmall }]}
     >
       <KeyboardAvoidingView
@@ -326,16 +291,15 @@ export default function ChatSessionScreen() {
           <ErrorState variant="inline" title={compareError} testID="compare-error-notice" />
         ) : null}
 
-        <ArtworkHeroCard model={heroModel} collapsed={heroCollapsed} onExpand={onHeroExpand} />
-
         <ChatSessionSurface
           isLoading={isLoading}
           messages={messages}
           isSending={isSending}
-          isStreaming={isStreaming}
           locale={locale}
           isWalkMode={isWalkMode}
           isFollowUpDisabled={areFollowUpsBlocked}
+          hasLoaded={hasLoaded}
+          hasLocation={hasLocation}
           isListening={voice.isListening}
           deliveredId={deliveredId}
           onRecommendationPress={inputHandlers.sendFollowUp}
@@ -345,10 +309,6 @@ export default function ChatSessionScreen() {
           onLinkPress={sessionActions.onMessageLinkPress}
           onRetry={retryMessage}
           isAssistantPending={lastAssistantPending}
-          currentPhase={currentPhase}
-          surfaceStyle={styles.chatSurface}
-          skeletonStyle={styles.skeletonChat}
-          onScroll={onListScroll}
         />
 
         <WalkSuggestionChips
@@ -384,8 +344,6 @@ export default function ChatSessionScreen() {
           onCancel={voice.cancelVoice}
         />
       )}
-
-      <ArtworkHeroModal visible={heroModalVisible} model={heroModel} onClose={onHeroModalClose} />
     </LiquidScreen>
   );
 }

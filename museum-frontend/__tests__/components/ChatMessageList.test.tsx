@@ -18,14 +18,6 @@ jest.mock('@/features/chat/ui/ChatMessageBubble', () => {
   };
 });
 
-jest.mock('@/features/chat/ui/StatusIndicator', () => {
-  const { View: RNView } = require('react-native');
-  return {
-    StatusIndicator: ({ phase }: { phase: string | null }) =>
-      phase ? <RNView testID="status-indicator" /> : null,
-  };
-});
-
 jest.mock('@/features/chat/ui/TypingPlaceholder', () => {
   const { View: RNView } = require('react-native');
   return {
@@ -58,7 +50,6 @@ const createMessage = (overrides: Partial<ChatUiMessage> = {}): ChatUiMessage =>
 const defaultProps = {
   messages: [] as ChatUiMessage[],
   isSending: false,
-  isStreaming: false,
   locale: 'en',
   onRecommendationPress: jest.fn(),
   onCamera: jest.fn(),
@@ -85,45 +76,13 @@ describe('ChatMessageList', () => {
     expect(screen.getByTestId('chat-bubble-msg-3')).toBeTruthy();
   });
 
-  it('shows EmptyState when messages array is empty', () => {
+  it('shows the invite when messages array is empty', () => {
     render(<ChatMessageList {...defaultProps} messages={[]} />);
 
     expect(screen.getByTestId('chat-empty-state')).toBeTruthy();
   });
 
-  it('shows StatusIndicator when isSending=true, isStreaming=false, and currentPhase is set', () => {
-    render(
-      <ChatMessageList
-        {...defaultProps}
-        messages={[]}
-        isSending
-        isStreaming={false}
-        currentPhase="searching-collection"
-      />,
-    );
-
-    expect(screen.getByTestId('status-indicator')).toBeTruthy();
-  });
-
-  it('does NOT show StatusIndicator when isStreaming=true', () => {
-    const messages: ChatUiMessage[] = [
-      createMessage({ id: 'msg-1', role: 'assistant', text: 'Streaming...' }),
-    ];
-
-    render(
-      <ChatMessageList
-        {...defaultProps}
-        messages={messages}
-        isSending
-        isStreaming
-        currentPhase="composing"
-      />,
-    );
-
-    expect(screen.queryByTestId('status-indicator')).toBeNull();
-  });
-
-  it('does NOT show EmptyState when there are messages', () => {
+  it('does NOT show the invite when there are messages', () => {
     const messages: ChatUiMessage[] = [createMessage({ id: 'msg-1', role: 'user', text: 'Hello' })];
 
     render(<ChatMessageList {...defaultProps} messages={messages} />);

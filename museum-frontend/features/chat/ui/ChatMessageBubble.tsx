@@ -61,6 +61,7 @@ const UserMessage = ({
 }: Pick<ChatMessageBubbleProps, 'message' | 'locale' | 'onImageError' | 'onRetry'>) => {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const [isPhotoOpen, setIsPhotoOpen] = useState(false);
 
   return (
     <View>
@@ -75,12 +76,19 @@ const UserMessage = ({
       >
         <Text style={[styles.userText, { color: theme.primaryContrast }]}>{message.text}</Text>
         {message.image?.url ? (
-          <ImageSection
-            messageId={message.id}
-            url={message.image.url}
-            expiresAt={message.image.expiresAt}
-            onImageError={onImageError}
-          />
+          <Pressable
+            onPress={() => {
+              setIsPhotoOpen(true);
+            }}
+            accessibilityRole="imagebutton"
+          >
+            <ImageSection
+              messageId={message.id}
+              url={message.image.url}
+              expiresAt={message.image.expiresAt}
+              onImageError={onImageError}
+            />
+          </Pressable>
         ) : null}
         <Text style={[styles.timestamp, { color: theme.primaryContrast }]}>
           {new Date(message.createdAt).toLocaleTimeString(locale || undefined, {
@@ -90,6 +98,16 @@ const UserMessage = ({
         </Text>
       </View>
       <FeedbackSection message={message} onRetry={onRetry} />
+      {message.image?.url && isPhotoOpen ? (
+        <ImageFullscreenModal
+          images={[{ url: message.image.url, cacheKey: message.id, caption: '' }]}
+          initialIndex={0}
+          visible
+          onClose={() => {
+            setIsPhotoOpen(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 };
@@ -256,11 +274,12 @@ export const ChatMessageBubble = memo(
     props.message.role === 'assistant' ? (
       <AssistantAnswer key={props.message.id} {...props} />
     ) : (
-      <UserMessage {...props} />
+      <UserMessage key={props.message.id} {...props} />
     ),
   (prev, next) =>
     prev.message.id === next.message.id &&
     prev.message.text === next.message.text &&
+    prev.message.createdAt === next.message.createdAt &&
     prev.message.metadata === next.message.metadata &&
     prev.message.image?.url === next.message.image?.url &&
     prev.message.sendFailed === next.message.sendFailed &&

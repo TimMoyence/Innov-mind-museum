@@ -1,8 +1,9 @@
 import {
+  appendMessage,
   buildOptimisticMessage,
   bumpSuccessfulSend,
+  dateQuestion,
   isRenderableAssistantContent,
-  sortByTime,
   type ChatUiMessage,
   type ChatUiMessageMetadata,
 } from '../chatSessionLogic.pure';
@@ -29,7 +30,7 @@ export const sendMessageStreaming = async (
     imageFallbackLabel: context.imageFallbackLabel,
   });
 
-  context.setMessages((prev) => sortByTime([...prev, optimisticMessage]));
+  context.setMessages((prev) => appendMessage(prev, optimisticMessage));
   context.setError(null);
 
   try {
@@ -45,7 +46,7 @@ export const sendMessageStreaming = async (
       metadata: null,
     };
 
-    context.setMessages((prev) => sortByTime([...prev, streamingPlaceholder]));
+    context.setMessages((prev) => appendMessage(prev, streamingPlaceholder));
     context.setIsStreaming(true);
 
     const preClassified =
@@ -82,7 +83,7 @@ export const sendMessageStreaming = async (
         });
 
         context.setMessages((prev) =>
-          prev.map((m) =>
+          dateQuestion(prev, optimisticMessage.id, payload.createdAt).map((m) =>
             m.id === streamingPlaceholderId
               ? {
                   ...m,
@@ -114,7 +115,7 @@ export const sendMessageStreaming = async (
           const hasPlaceholder = prev.some((m) => m.id === streamingPlaceholderId);
           if (!hasPlaceholder) return prev;
 
-          return prev.map((m) =>
+          return dateQuestion(prev, optimisticMessage.id, response.message.createdAt).map((m) =>
             m.id === streamingPlaceholderId
               ? {
                   id: response.message.id,

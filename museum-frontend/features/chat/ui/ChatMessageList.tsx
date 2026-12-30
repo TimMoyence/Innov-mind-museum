@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,6 @@ import {
   findLastAssistantMessage,
   isRenderableAssistantContent,
 } from '@/features/chat/application/chatSessionLogic.pure';
-import type { ChatPipelinePhase } from '@/features/chat/application/phases';
 import { useAnswerArrival } from '@/features/chat/application/useAnswerArrival';
 import type { ChatUiMessage } from '@/features/chat/application/useChatSession';
 import { useMessageActions } from '@/features/chat/application/useMessageActions';
@@ -16,12 +15,10 @@ import { useMessageFeedback } from '@/features/chat/application/useMessageFeedba
 import { useReadAloud } from '@/features/chat/application/useReadAloud';
 import type { SpeechState } from '@/features/chat/ui/AssistantMetaActions';
 import { useBottomSheetRouter } from '@/features/chat/ui/bottom-sheet-router';
+import { ChatInvite } from '@/features/chat/ui/ChatInvite';
 import { ChatMessageBubble } from '@/features/chat/ui/ChatMessageBubble';
 import { RecommendationChips } from '@/features/chat/ui/RecommendationChips';
-import { StatusIndicator } from '@/features/chat/ui/StatusIndicator';
 import { TypingPlaceholder } from '@/features/chat/ui/TypingPlaceholder';
-import { EmptyState } from '@/shared/ui/EmptyState';
-import { useKeyboardVisible } from '@/shared/ui/hooks/useKeyboardVisible';
 import { useReducedMotion } from '@/shared/ui/hooks/useReducedMotion';
 import { useScreenReader } from '@/shared/ui/hooks/useScreenReader';
 import { semantic, space } from '@/shared/ui/tokens';
@@ -29,9 +26,10 @@ import { semantic, space } from '@/shared/ui/tokens';
 export interface ChatMessageListProps {
   messages: ChatUiMessage[];
   isSending: boolean;
-  isStreaming?: boolean;
   isWalkMode?: boolean;
   isFollowUpDisabled?: boolean;
+  hasLoaded?: boolean;
+  hasLocation?: boolean;
   isListening?: boolean;
   deliveredId?: string;
   locale: string;
@@ -42,8 +40,6 @@ export interface ChatMessageListProps {
   onLinkPress?: (url: string) => boolean;
   onRetry?: (message: ChatUiMessage) => void;
   isAssistantPending?: boolean;
-  currentPhase?: ChatPipelinePhase | null;
-  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }
 
 const SCROLL_DELAY_MS = 100;
@@ -63,9 +59,10 @@ const isPendingAnswer = ({ role, text, metadata }: ChatUiMessage): boolean =>
 export const ChatMessageList = ({
   messages,
   isSending,
-  isStreaming = false,
   isWalkMode = false,
   isFollowUpDisabled = false,
+  hasLoaded = true,
+  hasLocation = false,
   isListening = false,
   deliveredId,
   locale,
@@ -76,11 +73,8 @@ export const ChatMessageList = ({
   onLinkPress,
   onRetry,
   isAssistantPending = false,
-  currentPhase = null,
-  onScroll,
 }: ChatMessageListProps) => {
   const { t } = useTranslation();
-  const keyboardVisible = useKeyboardVisible();
   const reduceMotion = useReducedMotion();
   const hasScreenReader = useScreenReader();
   const canAnimate = !reduceMotion && !hasScreenReader;
@@ -177,8 +171,6 @@ export const ChatMessageList = ({
     );
   };
 
-  const showStatusIndicator = isSending && !isStreaming && currentPhase !== null;
-
   return (
     <FlashList
       testID="message-list"
@@ -188,31 +180,22 @@ export const ChatMessageList = ({
       renderItem={renderItem}
       getItemType={getMessageType}
       contentContainerStyle={styles.listContent}
-      onScroll={onScroll}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       accessibilityLabel={t('a11y.chat.messages_list')}
       accessibilityRole="list"
       ListEmptyComponent={
-        <EmptyState
-          variant="chat"
-          title={t('empty.chat.title')}
-          description={t('empty.chat.description')}
-          primaryAction={{
-            label: t('empty.chat.actionLabel'),
-            onPress: onCamera,
-            iconName: 'camera-outline',
-          }}
-          footnote={t('ai_disclosure.chat_footer')}
-          compact={keyboardVisible}
-          testID="chat-empty-state"
-        />
+        hasLoaded ? (
+          <ChatInvite
+            hasLocation={hasLocation}
+            isAskDisabled={isFollowUpDisabled}
+            onCamera={onCamera}
+            onAsk={onRecommendationPress}
+          />
+        ) : null
       }
       ListFooterComponent={
-        <>
-          <TypingPlaceholder visible={isAssistantPending} testID="chat-assistant-pending" />
-          {showStatusIndicator ? <StatusIndicator phase={currentPhase} /> : null}
-        </>
+        <TypingPlaceholder visible={isAssistantPending} testID="chat-assistant-pending" />
       }
       ItemSeparatorComponent={ItemSeparator}
     />

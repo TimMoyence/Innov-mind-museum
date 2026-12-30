@@ -9,7 +9,7 @@ describe('TypingPlaceholder', () => {
     expect(toJSON()).toBeNull();
   });
 
-  it('renders skeleton + label when visible', () => {
+  it('renders the label when visible', () => {
     render(<TypingPlaceholder visible testID="typing" />);
     expect(screen.getByTestId('typing')).toBeTruthy();
     expect(screen.getByText('chat.typing.label')).toBeTruthy();

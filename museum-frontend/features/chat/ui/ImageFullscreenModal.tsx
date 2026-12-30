@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Animated,
-  Image,
   Modal,
   PanResponder,
   Pressable,
@@ -10,6 +9,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,9 @@ import { useReducedMotion } from '@/shared/ui/hooks/useReducedMotion';
 import { semantic, space, fontSize } from '@/shared/ui/tokens';
 
 export type FullscreenImage = Pick<ChatUiEnrichedImage, 'url' | 'caption'> &
-  Partial<Pick<ChatUiEnrichedImage, 'attribution' | 'license' | 'pageUrl' | 'source'>>;
+  Partial<Pick<ChatUiEnrichedImage, 'attribution' | 'license' | 'pageUrl' | 'source'>> & {
+    cacheKey?: string;
+  };
 
 interface ImageFullscreenModalProps {
   images: readonly FullscreenImage[];
@@ -183,10 +185,10 @@ export const ImageFullscreenModal = React.memo(
 
             <Image
               testID="image-fullscreen-photo"
-              source={{ uri: current.url }}
+              source={{ uri: current.url, cacheKey: current.cacheKey }}
               style={[styles.fullImage, { width: screenWidth }]}
-              resizeMode="contain"
-              accessibilityLabel={current.caption}
+              contentFit="contain"
+              accessibilityLabel={current.caption || t('a11y.chat.attached_image')}
             />
           </Animated.View>
 

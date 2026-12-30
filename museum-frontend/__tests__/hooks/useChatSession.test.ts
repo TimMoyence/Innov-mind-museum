@@ -842,7 +842,7 @@ describe('useChatSession', () => {
     expect(result.current.error).toBeTruthy();
   });
 
-  it('postAudioMessage error sets error string and resets isSending/isStreaming', async () => {
+  it('postAudioMessage error sets error string and resets isSending', async () => {
     mockPostAudioMessage.mockRejectedValue(
       makeAppError({ kind: 'Validation', status: 400, message: 'Audio codec unsupported' }),
     );
@@ -860,7 +860,6 @@ describe('useChatSession', () => {
     expect(sendResult).toBe(false);
     expect(result.current.error).toBe('Please review your input and try again.');
     expect(result.current.isSending).toBe(false);
-    expect(result.current.isStreaming).toBe(false);
     const streamingMsgs = result.current.messages.filter((m: ChatUiMessage) =>
       m.id.endsWith('-streaming'),
     );
@@ -1313,8 +1312,6 @@ describe('useChatSession', () => {
       await act(async () => {
         await result.current.sendMessage({ text: 'Anything else?' });
       });
-
-      expect(result.current.isStreaming).toBe(false);
 
       const streamingIds = result.current.messages.filter((m: ChatUiMessage) =>
         m.id.endsWith('-streaming'),

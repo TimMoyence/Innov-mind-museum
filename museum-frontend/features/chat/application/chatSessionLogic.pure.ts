@@ -102,10 +102,51 @@ export const sortByTime = (messages: ChatUiMessage[]): ChatUiMessage[] => {
   );
 };
 
+const isEarlier = (one: string, other: string): boolean => Date.parse(one) < Date.parse(other);
+
+export const appendMessage = (
+  messages: readonly ChatUiMessage[],
+  message: ChatUiMessage,
+): ChatUiMessage[] => {
+  const last = messages.at(-1);
+  const isBackdated = last !== undefined && isEarlier(message.createdAt, last.createdAt);
+  return [...messages, isBackdated ? { ...message, createdAt: last.createdAt } : message];
+};
+
+export const dateQuestion = (
+  messages: readonly ChatUiMessage[],
+  questionId: string,
+  answeredAt: string,
+): ChatUiMessage[] =>
+  messages.map((message) =>
+    message.id === questionId && isEarlier(answeredAt, message.createdAt)
+      ? { ...message, createdAt: answeredAt }
+      : message,
+  );
+
 const isSameQuestion = (one: ChatUiMessage, other: ChatUiMessage): boolean => {
   const [text, otherText] = [one, other].map((m) => (m.hasFallbackText ? '' : m.text));
   const havePhotos = [one, other].every((m) => Boolean(m.image ?? m.imageRef));
   return one.role === other.role && text === otherText && (text !== '' || havePhotos);
+};
+
+const findShown = (messages: readonly ChatUiMessage[], sought: ChatUiMessage): number => {
+  const sameId = messages.findIndex(({ id }) => id === sought.id);
+  return sameId >= 0 ? sameId : messages.findLastIndex((m) => isSameQuestion(m, sought));
+};
+
+const insertBefore = (
+  messages: readonly ChatUiMessage[],
+  message: ChatUiMessage,
+  nextQuestions: readonly ChatUiMessage[],
+): ChatUiMessage[] => {
+  const index =
+    nextQuestions.map((next) => findShown(messages, next)).find((found) => found >= 0) ??
+    messages.length;
+  const next = messages[index];
+  const isPostdated = next !== undefined && isEarlier(next.createdAt, message.createdAt);
+  const dated = isPostdated ? { ...message, createdAt: next.createdAt } : message;
+  return [...appendMessage(messages.slice(0, index), dated), ...messages.slice(index)];
 };
 
 export const keepUnsent = (
@@ -117,7 +158,17 @@ export const keepUnsent = (
   const last = loaded.at(-1);
   const shown = last?.role === 'user' ? current.filter((m) => isSameQuestion(m, last)) : [];
   const isShownAsFailed = shown.length > 0 && shown.every(({ sendFailed }) => sendFailed);
-  return sortByTime([...(isShownAsFailed ? loaded.slice(0, -1) : loaded), ...unsent]);
+  return unsent.reduce<ChatUiMessage[]>(
+    (messages, message) =>
+      insertBefore(
+        messages,
+        message,
+        current
+          .slice(current.indexOf(message) + 1)
+          .filter((next) => next.role === 'user' && !unsent.includes(next)),
+      ),
+    sortByTime(isShownAsFailed ? loaded.slice(0, -1) : [...loaded]),
+  );
 };
 
 export interface ApiMessage {

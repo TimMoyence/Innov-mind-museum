@@ -1,8 +1,9 @@
 import {
+  appendMessage,
   buildOptimisticMessage,
   bumpSuccessfulSend,
+  dateQuestion,
   isRenderableAssistantContent,
-  sortByTime,
   type ChatUiMessage,
   type ChatUiMessageMetadata,
   type VoiceClip,
@@ -25,7 +26,7 @@ export const sendMessageAudio = async (
     voice,
   };
 
-  context.setMessages((prev) => sortByTime([...prev, optimisticMessage]));
+  context.setMessages((prev) => appendMessage(prev, optimisticMessage));
   context.setError(null);
 
   try {
@@ -68,7 +69,12 @@ export const sendMessageAudio = async (
     }
 
     if (isRenderableAssistantContent(assistantMessage.text, assistantMetadata)) {
-      context.setMessages((prev) => sortByTime([...prev, assistantMessage]));
+      context.setMessages((prev) =>
+        appendMessage(
+          dateQuestion(prev, optimisticMessage.id, assistantMessage.createdAt),
+          assistantMessage,
+        ),
+      );
     } else {
       logEmptyAssistantResponse('audio');
     }

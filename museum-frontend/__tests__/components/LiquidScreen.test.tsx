@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Image, StyleSheet, Text } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { render, screen } from '@testing-library/react-native';
 
 jest.mock('expo-linear-gradient', () => {
@@ -34,6 +35,19 @@ import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 
 describe('LiquidScreen', () => {
   const background = { uri: 'https://example.com/bg.jpg' };
+
+  it('is one plain color without a background', () => {
+    render(
+      <LiquidScreen>
+        <Text>Plain</Text>
+      </LiquidScreen>,
+    );
+
+    expect(screen.getByText('Plain')).toBeTruthy();
+    expect(screen.UNSAFE_queryAllByType(Image)).toHaveLength(0);
+    expect(screen.UNSAFE_queryAllByType(LinearGradient)).toHaveLength(0);
+    expect(StyleSheet.flatten(screen.root.props.style).backgroundColor).toBe('#EAF2FF');
+  });
 
   it('renders children', () => {
     render(

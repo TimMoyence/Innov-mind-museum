@@ -24,6 +24,7 @@ jest.mock('@/shared/infrastructure/connectivity/useConnectivity', () => ({
 }));
 
 jest.mock('@/features/chat/application/offlineImageStorage', () => ({
+  purgeViewedPhotos: jest.fn(),
   persistOfflineImage: jest.fn((uri: string) => Promise.resolve(`persistent://${uri}`)),
   cleanupOfflineImage: jest.fn(),
   cleanupOfflineImages: jest.fn(),

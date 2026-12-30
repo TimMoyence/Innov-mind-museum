@@ -16,12 +16,6 @@ interface ModalSpec {
 
 const MODALS: ModalSpec[] = [
   {
-    name: 'ArtworkHeroModal',
-    source: 'features/chat/ui/ArtworkHeroModal.tsx',
-    flow: 'modal-chat-artwork-hero.yaml',
-    newTestIds: ['artwork-hero-modal-close'],
-  },
-  {
     name: 'ImageFullscreenModal',
     source: 'features/chat/ui/ImageFullscreenModal.tsx',
     flow: 'modal-chat-image-fullscreen.yaml',

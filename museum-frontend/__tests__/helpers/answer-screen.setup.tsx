@@ -149,7 +149,6 @@ const applySetup = (setup: AnswerScreenSetup): jest.Mock => {
     isLoading: setup.isLoading ?? false,
     isSending: setup.isSending ?? false,
     hasQueuedMessage: setup.hasQueuedMessage ?? false,
-    isStreaming: false,
     error: null,
     clearError: jest.fn(),
     dailyLimitReached: false,
