@@ -29,19 +29,12 @@ const tick = async () => {
   } catch {}
 };
 
-const colorsOf = (
-  variant: ButtonVariant,
-  tint: LiquidButtonProps['tint'],
-  primary: string,
-  isDisabled: boolean,
-) => {
-  const { bg, bgDisabled, text } = buttonTokens.variants[variant];
+const colorsOf = (variant: ButtonVariant, tint: LiquidButtonProps['tint'], primary: string) => {
+  const { bg, text } = buttonTokens.variants[variant];
   const accent = tint?.primary ?? primary;
-  if (variant === 'secondary') {
-    return { accent, text: accent, fill: isDisabled && !tint ? bgDisabled : bg };
-  }
+  if (variant === 'secondary') return { accent, text: accent, fill: bg };
   if (tint) return { accent, text: tint.primaryContrast, fill: accent };
-  return { accent, text, fill: isDisabled ? bgDisabled : bg };
+  return { accent, text, fill: bg };
 };
 
 export function LiquidButton({
@@ -63,7 +56,7 @@ export function LiquidButton({
   const sizeTokens = buttonTokens.sizes[size];
   const isDisabled = disabled || loading;
 
-  const { accent, text: textColor, fill } = colorsOf(variant, tint, theme.primary, isDisabled);
+  const { accent, text: textColor, fill } = colorsOf(variant, tint, theme.primary);
 
   const handlePress = () => {
     if (isDisabled) return;

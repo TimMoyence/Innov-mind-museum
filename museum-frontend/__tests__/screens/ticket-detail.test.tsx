@@ -75,6 +75,20 @@ describe('TicketDetailScreen', () => {
     );
   });
 
+  it('LIS-3 · un ticket introuvable ne laisse pas le précédent à l’écran', async () => {
+    const { rerender } = render(<TicketDetailScreen />);
+    await screen.findByText('Cannot scan artwork');
+
+    mockGetTicketDetail.mockRejectedValue(makeAppError());
+    mockExpoRouter.useLocalSearchParams = () => ({ ticketId: 'ticket-456' });
+    rerender(<TicketDetailScreen />);
+    await screen.findByTestId('error-notice');
+    mockExpoRouter.useLocalSearchParams = () => ({ ticketId: 'ticket-123' });
+
+    expect(screen.queryByText('Cannot scan artwork')).toBeNull();
+    expect(screen.queryByText('We are looking into this')).toBeNull();
+  });
+
   it('renders the ticket subject after loading', async () => {
     render(<TicketDetailScreen />);
     await waitFor(() => {

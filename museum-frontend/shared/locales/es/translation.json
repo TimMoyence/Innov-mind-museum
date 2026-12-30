@@ -21,7 +21,6 @@
     "error": "Error",
     "send": "Enviar",
     "delete": "Eliminar",
-    "save": "Guardar",
     "close": "Cerrar",
     "back": "Atrás",
     "retry": "Reintentar",
@@ -62,6 +61,8 @@
     "last_name": "Apellido",
     "email": "Correo electrónico",
     "password": "Contraseña",
+    "email_invalid": "Correo electrónico no válido",
+    "password_length": "La contraseña debe tener entre {{min}} y {{max}} caracteres",
     "date_of_birth_placeholder": "Fecha de nacimiento (DD/MM/AAAA)",
     "date_of_birth_a11y": "Fecha de nacimiento, formato día/mes/año",
     "log_in": "Iniciar sesión",
@@ -69,11 +70,8 @@
     "no_account": "¿No tienes cuenta? Regístrate",
     "has_account": "¿Ya tienes una cuenta? Inicia sesión",
     "sign_in_google": "Iniciar sesión con Google",
-    "agree_terms": "Acepto los Términos de Servicio y la Política de Privacidad",
     "agree_terms_rich": "Acepto los <terms>Términos de Servicio</terms> y la <privacy>Política de Privacidad</privacy>",
     "legal_notice": "Al iniciar sesión, aceptas nuestros Términos de Servicio y Política de Privacidad.",
-    "terms_of_service": "Términos de Servicio",
-    "privacy_policy": "Política de Privacidad",
     "badge_guide": "Guía",
     "biometric_setup": {
       "title": "¿Activar {{method}}?",
@@ -132,7 +130,6 @@
     "change_password": "Cambiar contraseña",
     "change_email": "Cambiar email",
     "export_data": "Exportar mis datos",
-    "export_data_success": "Datos exportados correctamente",
     "rate_musaium": "Valorar Musaium",
     "inviteFriend": "Invitar a un amigo",
     "inviteMessage": "Descubre Musaium, tu compañero cultural con IA para museos y monumentos. Únete: https://musaium.com",
@@ -197,32 +194,32 @@
     "error_short": "La contraseña debe tener al menos {{min}} caracteres"
   },
   "verify_email": {
-    "title": "Verify your email",
-    "loading": "Verifying your email…",
-    "success": "Your email address has been verified.",
-    "invalidToken": "This verification link is invalid or has expired.",
-    "error": "We could not verify your email. Please try again.",
-    "cta_login": "Continue to sign in"
+    "title": "Verifica tu correo electrónico",
+    "loading": "Verificando tu correo electrónico…",
+    "success": "Tu correo electrónico se ha verificado.",
+    "invalidToken": "Este enlace de verificación no es válido o ha caducado.",
+    "error": "No hemos podido verificar tu correo electrónico. Inténtalo de nuevo.",
+    "cta_login": "Ir al inicio de sesión"
   },
   "confirm_email_change": {
-    "title": "Confirm your new email",
-    "loading": "Confirming your new email…",
-    "success": "Your new email address has been confirmed.",
-    "invalidToken": "This confirmation link is invalid or has expired.",
-    "error": "We could not confirm your email change. Please try again.",
-    "cta_login": "Continue to sign in"
+    "title": "Confirma tu nuevo correo electrónico",
+    "loading": "Confirmando tu nuevo correo electrónico…",
+    "success": "Tu nuevo correo electrónico se ha confirmado.",
+    "invalidToken": "Este enlace de confirmación no es válido o ha caducado.",
+    "error": "No hemos podido confirmar el cambio de correo electrónico. Inténtalo de nuevo.",
+    "cta_login": "Ir al inicio de sesión"
   },
   "reset_password": {
-    "title": "Reset your password",
-    "new": "New password",
-    "confirm": "Confirm new password",
-    "submit": "Reset password",
-    "success": "Your password has been reset.",
-    "invalidToken": "This reset link is invalid or has expired.",
-    "error": "We could not reset your password. Please try again.",
+    "title": "Restablece tu contraseña",
+    "new": "Nueva contraseña",
+    "confirm": "Confirmar la nueva contraseña",
+    "submit": "Restablecer la contraseña",
+    "success": "Tu contraseña se ha restablecido.",
+    "invalidToken": "Este enlace de restablecimiento no es válido o ha caducado.",
+    "error": "No hemos podido restablecer tu contraseña. Inténtalo de nuevo.",
     "error_short": "La contraseña debe tener al menos {{min}} caracteres",
-    "error_mismatch": "Passwords do not match",
-    "cta_login": "Continue to sign in"
+    "error_mismatch": "Las contraseñas no coinciden",
+    "cta_login": "Ir al inicio de sesión"
   },
   "change_email": {
     "title": "Cambiar email",
@@ -242,7 +239,6 @@
     "museum_mode_hint": "Añade recomendaciones de siguiente parada e indicaciones de navegación por el museo.",
     "guide_level_label": "Nivel de guía de la IA",
     "guide_level_hint": "Principiante usa un lenguaje educativo sencillo. Intermedio introduce términos técnicos breves. Experto añade vocabulario y contexto más profundos de historia del arte.",
-    "load_failed": "Error al cargar: {{error}}",
     "save_failed": "Error al guardar: {{error}}",
     "saved": "Preferencias guardadas",
     "save_button": "Guardar preferencias"
@@ -307,7 +303,6 @@
     "button": "Ir a Inicio"
   },
   "chat": {
-    "typing_announcement": "El asistente está escribiendo…",
     "typing": {
       "label": "Musaium está pensando…"
     },
@@ -328,13 +323,9 @@
     "link_confirm_open": "Abrir",
     "voice_listening": "Te escucho",
     "voice_ready": "Mensaje de voz listo",
-    "lens": "Cámara",
-    "image_sent": "[Imagen enviada]",
     "share_footer": "Compartido con Musaium — Tu compañero de museo\nhttps://musaium.com",
-    "replace_image": "Reemplazar",
     "remove_image": "Eliminar",
     "share_response": "Compartir",
-    "crop": "Recortar",
     "viewFullscreen": "Ver en pantalla completa",
     "sources": {
       "closeSheet": "Cerrar",
@@ -396,7 +387,6 @@
       "a11yLabel": "Modo ahorro de datos activo. Respuestas de voz en pausa. Abre los ajustes de datos."
     },
     "cachedResponse": "Respuesta desde caché local",
-    "savedForLater": "Pregunta guardada para más tarde",
     "optimistic": {
       "image_placeholder": "Imagen enviada",
       "voice_placeholder": "Mensaje de voz"
@@ -429,8 +419,7 @@
       "subtitle": "¿Preguntar al asistente?",
       "cta_a11y_label": "Iniciar una conversación de voz sobre {{museumName}}",
       "cta_a11y_hint": "Abre una nueva conversación de voz",
-      "a11y_dismiss": "Ocultar sugerencia de museo",
-      "icon_a11y_label": "Marcador de ubicación"
+      "a11y_dismiss": "Ocultar sugerencia de museo"
     },
     "assistant_label": "Asistente de IA",
     "menu": {
@@ -457,13 +446,6 @@
       "medium": "Media",
       "low": "Baja"
     }
-  },
-  "camera": {
-    "requesting_permission": "Solicitando permiso de cámara...",
-    "close": "Cerrar",
-    "no_access": "Sin acceso a la cámara",
-    "grant_permission": "Conceder permiso",
-    "ar_mode": "Modo RA"
   },
   "imagePreview": {
     "title": "Vista previa de imagen"
@@ -557,7 +539,6 @@
     "retry": "Intentar de nuevo",
     "failed": "Error de autenticación",
     "not_available": "Autenticación biométrica no disponible",
-    "not_enrolled": "No hay biometría registrada",
     "continue_with": "Continuar con"
   },
   "museumDirectory": {
@@ -684,22 +665,16 @@
     },
     "chat": {
       "close": "Cerrar conversación",
-      "close_hint": "Vuelve a la lista de conversaciones",
-      "lens": "Abrir cámara",
-      "lens_hint": "Abre la cámara para fotografiar una obra de arte",
       "send": "Enviar mensaje",
       "send_hint": "Envía tu mensaje al asistente del museo",
       "message_input": "Escribe tu mensaje",
       "attached_image": "Imagen adjunta al mensaje",
       "loading": "Cargando la respuesta",
       "user_message": "Tu mensaje",
-      "suggestion_hint": "Inicia la conversación con este tema",
-      "camera_suggestion_hint": "Abre la cámara para fotografiar una obra de arte",
       "fullscreen_close": "Cerrar",
       "previous_image": "Imagen anterior",
       "next_image": "Siguiente imagen",
-      "messages_list": "Mensajes de chat",
-      "follow_up_hint": "Envía esta pregunta de seguimiento"
+      "messages_list": "Mensajes de chat"
     },
     "onboarding": {
       "skip": "Omitir introducción",
@@ -707,7 +682,6 @@
       "get_started": "Comenzar"
     },
     "settings": {
-      "theme_selected": "Seleccionado actualmente",
       "preferences": "Abrir preferencias",
       "privacy_link": "Abrir política de privacidad",
       "delete_account_hint": "Esta acción no se puede deshacer",
@@ -716,14 +690,11 @@
     "reviews": {
       "name_input": "Tu nombre visible",
       "comment_input": "Tu comentario de reseña",
-      "star_button": "Dar {{count}} estrellas",
       "nps_value": "Puntuación de recomendación {{value}} de 10"
     },
     "preferences": {
       "language_button": "Seleccionar idioma {{language}}",
-      "language_selected": "Seleccionado actualmente",
       "guide_level_button": "Seleccionar nivel de guía {{level}}",
-      "guide_level_selected": "Seleccionado actualmente",
       "save": "Guardar preferencias"
     },
     "privacy": {
@@ -748,20 +719,8 @@
     "notFound": {
       "home": "Ir a la pantalla de inicio"
     },
-    "camera": {
-      "close": "Cerrar cámara",
-      "capture": "Tomar foto",
-      "capture_hint": "Captura una foto de la obra de arte",
-      "grid": "Activar/desactivar cuadrícula",
-      "switch_camera": "Cambiar cámara",
-      "grant_permission": "Conceder permiso de cámara"
-    },
     "contextMenu": {
-      "copy": "Copiar texto del mensaje",
-      "share": "Compartir mensaje",
-      "report": "Reportar mensaje",
       "cancel": "Cerrar menú",
-      "overlay_hint": "Toca para cerrar el menú",
       "opened": "Menú de acciones del mensaje abierto"
     },
     "consent": {
@@ -801,15 +760,10 @@
   "consent": {
     "title": "Respuestas generadas por IA",
     "body": "Las respuestas que recibes son producidas por inteligencia artificial. Pueden contener inexactitudes o errores. Verifica siempre la información importante de forma independiente.",
-    "info_accuracy": "Las respuestas pueden ser inexactas — verifica siempre los datos importantes.",
-    "info_privacy": "Tus datos se procesan de acuerdo con nuestra política de privacidad.",
-    "info_report": "Puedes reportar cualquier respuesta problemática usando el botón de bandera.",
     "read_privacy": "Leer nuestra política de privacidad",
     "accept": "Entendido, continuar",
     "save_and_continue": "Guardar y continuar",
     "required_badge": "(obligatorio)",
-    "info_granular": "Elige qué datos recibe cada proveedor de IA — activa o desactiva por categoría.",
-    "info_revoke": "Puedes retirar cualquier consentimiento más tarde desde Ajustes.",
     "provider_openai": "OpenAI (texto, imágenes, audio)",
     "provider_google": "Google AI (opcional — proveedor secundario)",
     "scope_text": "Mensajes de texto",
@@ -820,13 +774,6 @@
     "scope_audio_hint": "El audio se transcribe localmente y luego se envía el texto ; el audio en sí nunca lo almacena la IA.",
     "scope_profile": "Preferencias e historial",
     "scope_profile_hint": "Tus preferencias artísticas y conversaciones anteriores se comparten para personalizar las respuestas.",
-    "data_shared_title": "Datos compartidos con la IA",
-    "data_text": "Mensajes de texto que envías",
-    "data_images": "Fotos que compartes (metadatos eliminados)",
-    "data_audio": "Mensajes de voz (solo transcritos, el audio no es almacenado por la IA)",
-    "data_location": "Tu ubicación (si decides compartirla)",
-    "data_profile": "Tus preferencias artísticas e historial de visitas (para personalizar las respuestas)",
-    "data_providers": "Procesadas por servicios de IA de terceros: OpenAI, Google y DeepSeek",
     "summary_only_content": "Solo se comparten el texto, las imágenes y el audio que envías — nada más.",
     "summary_no_personal_data": "No se transmite ningún dato personal (nombre, correo, ubicación precisa) a los proveedores de IA.",
     "summary_processing": "El procesamiento se limita a la generación de respuestas por los proveedores declarados (OpenAI, Google).",
@@ -853,14 +800,12 @@
     "subject": "Asunto",
     "description": "Descripción",
     "priority": "Prioridad",
-    "status": "Estado",
+    "status": "Todos",
     "messageCount_one": "{{count}} mensaje",
     "messageCount_other": "{{count}} mensajes",
     "noTickets": "Aún no hay tickets",
     "noTicketsDesc": "Crea un ticket para obtener ayuda de nuestro equipo de soporte.",
     "createFirst": "Crea tu primer ticket",
-    "detail": "Detalle del ticket",
-    "reply": "Responder",
     "replyPlaceholder": "Escribe tu mensaje...",
     "send": "Enviar",
     "sending": "Enviando...",
@@ -890,16 +835,12 @@
   "reviews": {
     "title": "Reseñas",
     "writeReview": "Escribir una reseña",
-    "averageRating": "Valoración media",
-    "ratingLabel": "Tu valoración",
     "npsLabel": "¿Qué probabilidad hay de que recomiendes Musaium?",
     "averageOutOf10": "/ 10",
     "ratingOutOf10": "/10",
-    "namePlaceholder": "Tu nombre",
     "commentPlaceholder": "Comparte tu experiencia...",
     "submit": "Enviar reseña",
     "success": "¡Gracias por tu reseña!",
-    "empty": "Aún no hay reseñas. ¡Sé el primero!",
     "reviewCount": "{{count}} reseñas",
     "age": {
       "today": "Hoy",
@@ -939,9 +880,6 @@
       "title": "Aún no hay visitas",
       "description": "Inicia una conversación y tu visita aparecerá aquí."
     }
-  },
-  "followUpButtons": {
-    "section_label": "Preguntas rápidas"
   },
   "paywall": {
     "modalTitle": "Límite mensual gratuito alcanzado",

@@ -21,7 +21,6 @@
     "error": "خطأ",
     "send": "إرسال",
     "delete": "حذف",
-    "save": "حفظ",
     "close": "إغلاق",
     "back": "رجوع",
     "retry": "إعادة المحاولة",
@@ -62,6 +61,8 @@
     "last_name": "اسم العائلة",
     "email": "البريد الإلكتروني",
     "password": "كلمة المرور",
+    "email_invalid": "عنوان البريد الإلكتروني غير صالح",
+    "password_length": "يجب أن تتكون كلمة المرور من {{min}} إلى {{max}} حرفًا",
     "date_of_birth_placeholder": "تاريخ الميلاد (يوم/شهر/سنة)",
     "date_of_birth_a11y": "تاريخ الميلاد، صيغة يوم/شهر/سنة",
     "log_in": "تسجيل الدخول",
@@ -69,11 +70,8 @@
     "no_account": "ليس لديك حساب؟ سجّل الآن",
     "has_account": "لديك حساب بالفعل؟ سجّل الدخول",
     "sign_in_google": "تسجيل الدخول عبر Google",
-    "agree_terms": "أوافق على شروط الخدمة وسياسة الخصوصية",
     "agree_terms_rich": "أوافق على <terms>شروط الخدمة</terms> و<privacy>سياسة الخصوصية</privacy>",
     "legal_notice": "بتسجيل الدخول، فإنك توافق على شروط الخدمة وسياسة الخصوصية الخاصة بنا.",
-    "terms_of_service": "شروط الخدمة",
-    "privacy_policy": "سياسة الخصوصية",
     "badge_guide": "مرشد",
     "biometric_setup": {
       "title": "تفعيل {{method}}؟",
@@ -132,7 +130,6 @@
     "change_password": "تغيير كلمة المرور",
     "change_email": "تغيير البريد الإلكتروني",
     "export_data": "تصدير بياناتي",
-    "export_data_success": "تم تصدير البيانات بنجاح",
     "rate_musaium": "تقييم Musaium",
     "inviteFriend": "دعوة صديق",
     "inviteMessage": "اكتشف Musaium، رفيقك الثقافي بالذكاء الاصطناعي للمتاحف والمعالم. انضم إليّ: https://musaium.com",
@@ -197,32 +194,32 @@
     "error_short": "يجب أن تتكون كلمة المرور من {{min}} أحرف على الأقل"
   },
   "verify_email": {
-    "title": "Verify your email",
-    "loading": "Verifying your email…",
-    "success": "Your email address has been verified.",
-    "invalidToken": "This verification link is invalid or has expired.",
-    "error": "We could not verify your email. Please try again.",
-    "cta_login": "Continue to sign in"
+    "title": "تأكيد بريدك الإلكتروني",
+    "loading": "جارٍ تأكيد بريدك الإلكتروني…",
+    "success": "تم تأكيد عنوان بريدك الإلكتروني.",
+    "invalidToken": "رابط التأكيد هذا غير صالح أو انتهت صلاحيته.",
+    "error": "تعذّر تأكيد بريدك الإلكتروني. يرجى المحاولة مرة أخرى.",
+    "cta_login": "المتابعة إلى تسجيل الدخول"
   },
   "confirm_email_change": {
-    "title": "Confirm your new email",
-    "loading": "Confirming your new email…",
-    "success": "Your new email address has been confirmed.",
-    "invalidToken": "This confirmation link is invalid or has expired.",
-    "error": "We could not confirm your email change. Please try again.",
-    "cta_login": "Continue to sign in"
+    "title": "تأكيد بريدك الإلكتروني الجديد",
+    "loading": "جارٍ تأكيد بريدك الإلكتروني الجديد…",
+    "success": "تم تأكيد عنوان بريدك الإلكتروني الجديد.",
+    "invalidToken": "رابط التأكيد هذا غير صالح أو انتهت صلاحيته.",
+    "error": "تعذّر تأكيد تغيير بريدك الإلكتروني. يرجى المحاولة مرة أخرى.",
+    "cta_login": "المتابعة إلى تسجيل الدخول"
   },
   "reset_password": {
-    "title": "Reset your password",
-    "new": "New password",
-    "confirm": "Confirm new password",
-    "submit": "Reset password",
-    "success": "Your password has been reset.",
-    "invalidToken": "This reset link is invalid or has expired.",
-    "error": "We could not reset your password. Please try again.",
+    "title": "إعادة تعيين كلمة المرور",
+    "new": "كلمة المرور الجديدة",
+    "confirm": "تأكيد كلمة المرور الجديدة",
+    "submit": "إعادة تعيين كلمة المرور",
+    "success": "تمت إعادة تعيين كلمة المرور.",
+    "invalidToken": "رابط إعادة التعيين هذا غير صالح أو انتهت صلاحيته.",
+    "error": "تعذّرت إعادة تعيين كلمة المرور. يرجى المحاولة مرة أخرى.",
     "error_short": "يجب أن تتكون كلمة المرور من {{min}} أحرف على الأقل",
-    "error_mismatch": "Passwords do not match",
-    "cta_login": "Continue to sign in"
+    "error_mismatch": "كلمتا المرور غير متطابقتين",
+    "cta_login": "المتابعة إلى تسجيل الدخول"
   },
   "change_email": {
     "title": "تغيير البريد الإلكتروني",
@@ -242,7 +239,6 @@
     "museum_mode_hint": "يضيف توصيات المحطة التالية وإرشادات التنقل في المتحف.",
     "guide_level_label": "مستوى مرشد الذكاء الاصطناعي",
     "guide_level_hint": "المبتدئ يستخدم لغة تعليمية بسيطة. المتوسط يقدّم مصطلحات تقنية مختصرة. الخبير يضيف مفردات وسياقًا أعمق من تاريخ الفن.",
-    "load_failed": "فشل التحميل: {{error}}",
     "save_failed": "فشل الحفظ: {{error}}",
     "saved": "تم حفظ التفضيلات",
     "save_button": "حفظ التفضيلات"
@@ -307,7 +303,6 @@
     "button": "الذهاب إلى الرئيسية"
   },
   "chat": {
-    "typing_announcement": "المساعد يكتب…",
     "typing": {
       "label": "Musaium يفكر…"
     },
@@ -328,13 +323,9 @@
     "link_confirm_open": "فتح",
     "voice_listening": "أنا أستمع إليك",
     "voice_ready": "الرسالة الصوتية جاهزة",
-    "lens": "الكاميرا",
-    "image_sent": "[تم إرسال صورة]",
     "share_footer": "تمت المشاركة عبر Musaium — رفيقك في المتحف\nhttps://musaium.com",
-    "replace_image": "استبدال",
     "remove_image": "إزالة",
     "share_response": "مشاركة",
-    "crop": "اقتصاص",
     "viewFullscreen": "عرض بالحجم الكامل",
     "sources": {
       "closeSheet": "إغلاق",
@@ -400,7 +391,6 @@
       "a11yLabel": "وضع توفير البيانات نشط. الردود الصوتية متوقفة مؤقتًا. يفتح إعدادات البيانات."
     },
     "cachedResponse": "إجابة من الذاكرة المحلية",
-    "savedForLater": "تم حفظ السؤال لوقت لاحق",
     "optimistic": {
       "image_placeholder": "تم إرسال الصورة",
       "voice_placeholder": "رسالة صوتية"
@@ -433,8 +423,7 @@
       "subtitle": "هل تريد سؤال المساعد؟",
       "cta_a11y_label": "ابدأ محادثة صوتية عن {{museumName}}",
       "cta_a11y_hint": "يفتح محادثة صوتية جديدة",
-      "a11y_dismiss": "إخفاء اقتراح المتحف",
-      "icon_a11y_label": "علامة الموقع"
+      "a11y_dismiss": "إخفاء اقتراح المتحف"
     },
     "assistant_label": "مساعد ذكاء اصطناعي",
     "menu": {
@@ -461,13 +450,6 @@
       "medium": "متوسطة",
       "low": "منخفضة"
     }
-  },
-  "camera": {
-    "requesting_permission": "جارٍ طلب إذن الكاميرا...",
-    "close": "إغلاق",
-    "no_access": "لا يمكن الوصول إلى الكاميرا",
-    "grant_permission": "منح الإذن",
-    "ar_mode": "وضع الواقع المعزز"
   },
   "imagePreview": {
     "title": "معاينة الصورة"
@@ -657,7 +639,6 @@
     "retry": "حاول مرة أخرى",
     "failed": "فشلت المصادقة",
     "not_available": "المصادقة البيومترية غير متاحة",
-    "not_enrolled": "لم يتم تسجيل بيانات بيومترية",
     "continue_with": "المتابعة باستخدام"
   },
   "a11y": {
@@ -688,22 +669,16 @@
     },
     "chat": {
       "close": "إغلاق المحادثة",
-      "close_hint": "العودة إلى قائمة المحادثات",
-      "lens": "فتح الكاميرا",
-      "lens_hint": "يفتح الكاميرا لتصوير عمل فني",
       "send": "إرسال الرسالة",
       "send_hint": "يرسل رسالتك إلى مساعد المتحف",
       "message_input": "اكتب رسالتك",
       "attached_image": "صورة مرفقة بالرسالة",
       "loading": "جارٍ تحميل الرد",
       "user_message": "رسالتك",
-      "suggestion_hint": "يبدأ المحادثة بهذا الموضوع",
-      "camera_suggestion_hint": "يفتح الكاميرا لتصوير عمل فني",
       "fullscreen_close": "إغلاق",
       "previous_image": "الصورة السابقة",
       "next_image": "الصورة التالية",
-      "messages_list": "رسائل الدردشة",
-      "follow_up_hint": "يرسل سؤال المتابعة هذا"
+      "messages_list": "رسائل الدردشة"
     },
     "onboarding": {
       "skip": "تخطي المقدمة",
@@ -711,7 +686,6 @@
       "get_started": "ابدأ الآن"
     },
     "settings": {
-      "theme_selected": "مختار حاليًا",
       "preferences": "فتح التفضيلات",
       "privacy_link": "فتح سياسة الخصوصية",
       "delete_account_hint": "لا يمكن التراجع عن هذا الإجراء",
@@ -720,14 +694,11 @@
     "reviews": {
       "name_input": "اسم العرض الخاص بك",
       "comment_input": "تعليق تقييمك",
-      "star_button": "تعيين تقييم {{count}} نجوم",
       "nps_value": "درجة التوصية {{value}} من 10"
     },
     "preferences": {
       "language_button": "اختيار لغة {{language}}",
-      "language_selected": "مختار حاليًا",
       "guide_level_button": "اختيار مستوى إرشاد {{level}}",
-      "guide_level_selected": "مختار حاليًا",
       "save": "حفظ التفضيلات"
     },
     "privacy": {
@@ -752,20 +723,8 @@
     "notFound": {
       "home": "الذهاب إلى الشاشة الرئيسية"
     },
-    "camera": {
-      "close": "إغلاق الكاميرا",
-      "capture": "التقاط صورة",
-      "capture_hint": "يلتقط صورة للعمل الفني",
-      "grid": "تبديل شبكة الكاميرا",
-      "switch_camera": "تبديل الكاميرا",
-      "grant_permission": "منح إذن الكاميرا"
-    },
     "contextMenu": {
-      "copy": "نسخ نص الرسالة",
-      "share": "مشاركة الرسالة",
-      "report": "الإبلاغ عن الرسالة",
       "cancel": "إغلاق القائمة",
-      "overlay_hint": "انقر لإغلاق القائمة",
       "opened": "تم فتح قائمة إجراءات الرسالة"
     },
     "consent": {
@@ -805,15 +764,10 @@
   "consent": {
     "title": "ردود مولّدة بالذكاء الاصطناعي",
     "body": "الردود التي تتلقاها يتم إنتاجها بواسطة الذكاء الاصطناعي. قد تحتوي على معلومات غير دقيقة أو أخطاء. تحقق دائمًا من المعلومات المهمة بشكل مستقل.",
-    "info_accuracy": "قد تكون الردود غير دقيقة — تحقق دائمًا من الحقائق المهمة.",
-    "info_privacy": "تتم معالجة بياناتك وفقًا لسياسة الخصوصية الخاصة بنا.",
-    "info_report": "يمكنك الإبلاغ عن أي رد مشكوك فيه باستخدام زر العلم.",
     "read_privacy": "اقرأ سياسة الخصوصية",
     "accept": "فهمت، متابعة",
     "save_and_continue": "حفظ ومتابعة",
     "required_badge": "(مطلوب)",
-    "info_granular": "اختر البيانات التي يستلمها كل مزود ذكاء اصطناعي — قم بالتفعيل أو الإيقاف حسب الفئة.",
-    "info_revoke": "يمكنك سحب أي موافقة لاحقًا من الإعدادات.",
     "provider_openai": "OpenAI (نص، صور، صوت)",
     "provider_google": "Google AI (اختياري — مزود ثانوي)",
     "scope_text": "الرسائل النصية",
@@ -824,13 +778,6 @@
     "scope_audio_hint": "يتم نسخ الصوت محليًا ثم يُرسل النص فقط ؛ ولا يُخزَّن الصوت نفسه أبدًا بواسطة الذكاء الاصطناعي.",
     "scope_profile": "التفضيلات والسجل",
     "scope_profile_hint": "تتم مشاركة تفضيلاتك الفنية والمحادثات السابقة لتخصيص الردود.",
-    "data_shared_title": "البيانات المشتركة مع الذكاء الاصطناعي",
-    "data_text": "الرسائل النصية التي ترسلها",
-    "data_images": "الصور التي تشاركها (تمت إزالة البيانات الوصفية)",
-    "data_audio": "الرسائل الصوتية (نسخ فقط، لا يتم تخزين الصوت بواسطة الذكاء الاصطناعي)",
-    "data_location": "موقعك (إذا اخترت مشاركته)",
-    "data_profile": "تفضيلاتك الفنية وسجل الزيارات (لتخصيص الردود)",
-    "data_providers": "تتم المعالجة بواسطة خدمات ذكاء اصطناعي تابعة لجهات خارجية: OpenAI و Google و DeepSeek",
     "summary_only_content": "تتم مشاركة النصوص والصور والمقاطع الصوتية التي ترسلها فقط — لا شيء آخر.",
     "summary_no_personal_data": "لا يتم إرسال أي بيانات شخصية (الاسم، البريد الإلكتروني، الموقع الدقيق) إلى مزوّدي الذكاء الاصطناعي.",
     "summary_processing": "تقتصر المعالجة على توليد الردود من قِبَل المزوّدين المُعلَنين (OpenAI، Google).",
@@ -857,13 +804,11 @@
     "subject": "الموضوع",
     "description": "الوصف",
     "priority": "الأولوية",
-    "status": "الحالة",
+    "status": "الكل",
     "messageCount": "عدد الرسائل: {{count}}",
     "noTickets": "لا توجد تذاكر بعد",
     "noTicketsDesc": "أنشئ تذكرة للحصول على مساعدة من فريق الدعم.",
     "createFirst": "أنشئ تذكرتك الأولى",
-    "detail": "تفاصيل التذكرة",
-    "reply": "رد",
     "replyPlaceholder": "اكتب رسالتك...",
     "send": "إرسال",
     "sending": "جارٍ الإرسال...",
@@ -897,16 +842,12 @@
   "reviews": {
     "title": "التقييمات",
     "writeReview": "كتابة تقييم",
-    "averageRating": "متوسط التقييم",
-    "ratingLabel": "تقييمك",
     "npsLabel": "ما مدى احتمال أن توصي بـ Musaium؟",
     "averageOutOf10": "/ 10",
     "ratingOutOf10": "/10",
-    "namePlaceholder": "اسمك",
     "commentPlaceholder": "شارك تجربتك...",
     "submit": "إرسال التقييم",
     "success": "شكراً لتقييمك!",
-    "empty": "لا توجد تقييمات حتى الآن. كن أول من يقيّم!",
     "reviewCount": "{{count}} تقييمات",
     "age": {
       "today": "اليوم",
@@ -946,9 +887,6 @@
       "title": "لا توجد زيارات بعد",
       "description": "ابدأ محادثة وستظهر زيارتك هنا."
     }
-  },
-  "followUpButtons": {
-    "section_label": "أسئلة سريعة"
   },
   "paywall": {
     "modalTitle": "تم بلوغ الحد الشهري المجاني",

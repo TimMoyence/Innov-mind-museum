@@ -1,3 +1,4 @@
+import { darkTheme, lightTheme } from '@/shared/ui/themes';
 import { semantic } from '@/shared/ui/tokens.semantic';
 
 const AA_TEXT = 4.5;
@@ -5,6 +6,11 @@ const AA_TEXT = 4.5;
 function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace('#', '');
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+function opaqueHex(rgba: string): string {
+  const channels = rgba.match(/\d+/g)?.slice(0, 3) ?? [];
+  return `#${channels.map((c) => Number(c).toString(16).padStart(2, '0')).join('')}`;
 }
 
 function channelLinear(c: number): number {
@@ -32,5 +38,18 @@ describe('semantic token contrast (WCAG AA)', () => {
         expect(contrastRatio(textColor, color)).toBeGreaterThanOrEqual(AA_TEXT);
       });
     }
+  });
+
+  describe.each([
+    ['clair', lightTheme],
+    ['sombre', darkTheme],
+  ])('LIS-1 · thème %s', (_name, theme) => {
+    it.each([
+      ['couleur principale', theme.primaryContrast, theme.primary],
+      ["rouge d'erreur", theme.primaryContrast, theme.error],
+      ['bulle du visiteur', theme.userBubbleText, opaqueHex(theme.userBubble)],
+    ])('LIS-1 · texte sur %s ≥ 4,5', (_surface, text, background) => {
+      expect(contrastRatio(text ?? background, background)).toBeGreaterThanOrEqual(AA_TEXT);
+    });
   });
 });

@@ -27,6 +27,7 @@ jest.mock('@/shared/ui/ThemeContext', () => ({
       inputBorder: 'rgba(148,163,184,0.45)',
       userBubble: 'rgba(30, 64, 175, 0.88)',
       userBubbleBorder: 'rgba(191, 219, 254, 0.6)',
+      userBubbleText: '#FFFFFF',
       assistantBubble: 'rgba(255,255,255,0.72)',
       assistantBubbleBorder: 'rgba(148,163,184,0.22)',
       error: '#991B1B',

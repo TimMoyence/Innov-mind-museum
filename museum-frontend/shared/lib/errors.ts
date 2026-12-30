@@ -161,8 +161,8 @@ const authCodeMessage = (code: string | undefined): string | null => {
         'error.auth.minor_parental_consent_required',
         'Sign-up is reserved for users aged 15 and over (French digital majority).',
       );
-    case 'BAD_REQUEST':
-      return null;
+    case 'QUOTA_EXCEEDED':
+      return t('paywall.modalTitle', 'Free monthly limit reached');
     default:
       return null;
   }

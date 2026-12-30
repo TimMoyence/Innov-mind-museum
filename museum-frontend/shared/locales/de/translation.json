@@ -21,7 +21,6 @@
     "error": "Fehler",
     "send": "Senden",
     "delete": "Löschen",
-    "save": "Speichern",
     "close": "Schließen",
     "back": "Zurück",
     "retry": "Erneut versuchen",
@@ -62,6 +61,8 @@
     "last_name": "Nachname",
     "email": "E-Mail",
     "password": "Passwort",
+    "email_invalid": "Ungültige E-Mail-Adresse",
+    "password_length": "Das Passwort muss {{min}} bis {{max}} Zeichen lang sein",
     "date_of_birth_placeholder": "Geburtsdatum (TT.MM.JJJJ)",
     "date_of_birth_a11y": "Geburtsdatum, Format Tag.Monat.Jahr",
     "log_in": "Anmelden",
@@ -69,11 +70,8 @@
     "no_account": "Kein Konto? Registrieren",
     "has_account": "Bereits ein Konto? Anmelden",
     "sign_in_google": "Mit Google anmelden",
-    "agree_terms": "Ich stimme den Nutzungsbedingungen und der Datenschutzerklärung zu",
     "agree_terms_rich": "Ich stimme den <terms>Nutzungsbedingungen</terms> und der <privacy>Datenschutzerklärung</privacy> zu",
     "legal_notice": "Mit Ihrer Anmeldung stimmen Sie unseren Nutzungsbedingungen und unserer Datenschutzerklärung zu.",
-    "terms_of_service": "Nutzungsbedingungen",
-    "privacy_policy": "Datenschutzerklärung",
     "badge_guide": "Begleitung",
     "biometric_setup": {
       "title": "{{method}} aktivieren?",
@@ -132,7 +130,6 @@
     "change_password": "Passwort ändern",
     "change_email": "E-Mail ändern",
     "export_data": "Meine Daten exportieren",
-    "export_data_success": "Daten erfolgreich exportiert",
     "rate_musaium": "Musaium bewerten",
     "inviteFriend": "Freund einladen",
     "inviteMessage": "Entdecke Musaium, deinen KI-Kulturbegleiter für Museen und Denkmäler. Mach mit: https://musaium.com",
@@ -197,32 +194,32 @@
     "error_short": "Das Passwort muss mindestens {{min}} Zeichen lang sein"
   },
   "verify_email": {
-    "title": "Verify your email",
-    "loading": "Verifying your email…",
-    "success": "Your email address has been verified.",
-    "invalidToken": "This verification link is invalid or has expired.",
-    "error": "We could not verify your email. Please try again.",
-    "cta_login": "Continue to sign in"
+    "title": "E-Mail-Adresse bestätigen",
+    "loading": "Ihre E-Mail-Adresse wird bestätigt…",
+    "success": "Ihre E-Mail-Adresse wurde bestätigt.",
+    "invalidToken": "Dieser Bestätigungslink ist ungültig oder abgelaufen.",
+    "error": "Ihre E-Mail-Adresse konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.",
+    "cta_login": "Weiter zur Anmeldung"
   },
   "confirm_email_change": {
-    "title": "Confirm your new email",
-    "loading": "Confirming your new email…",
-    "success": "Your new email address has been confirmed.",
-    "invalidToken": "This confirmation link is invalid or has expired.",
-    "error": "We could not confirm your email change. Please try again.",
-    "cta_login": "Continue to sign in"
+    "title": "Neue E-Mail-Adresse bestätigen",
+    "loading": "Ihre neue E-Mail-Adresse wird bestätigt…",
+    "success": "Ihre neue E-Mail-Adresse wurde bestätigt.",
+    "invalidToken": "Dieser Bestätigungslink ist ungültig oder abgelaufen.",
+    "error": "Die Änderung Ihrer E-Mail-Adresse konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.",
+    "cta_login": "Weiter zur Anmeldung"
   },
   "reset_password": {
-    "title": "Reset your password",
-    "new": "New password",
-    "confirm": "Confirm new password",
-    "submit": "Reset password",
-    "success": "Your password has been reset.",
-    "invalidToken": "This reset link is invalid or has expired.",
-    "error": "We could not reset your password. Please try again.",
+    "title": "Passwort zurücksetzen",
+    "new": "Neues Passwort",
+    "confirm": "Neues Passwort bestätigen",
+    "submit": "Passwort zurücksetzen",
+    "success": "Ihr Passwort wurde zurückgesetzt.",
+    "invalidToken": "Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen.",
+    "error": "Ihr Passwort konnte nicht zurückgesetzt werden. Bitte versuchen Sie es erneut.",
     "error_short": "Das Passwort muss mindestens {{min}} Zeichen lang sein",
-    "error_mismatch": "Passwords do not match",
-    "cta_login": "Continue to sign in"
+    "error_mismatch": "Die Passwörter stimmen nicht überein",
+    "cta_login": "Weiter zur Anmeldung"
   },
   "change_email": {
     "title": "E-Mail ändern",
@@ -242,7 +239,6 @@
     "museum_mode_hint": "Fügt Empfehlungen für den nächsten Halt und Orientierungshilfen im Museum hinzu.",
     "guide_level_label": "KI-Führungsniveau",
     "guide_level_hint": "Einsteiger verwendet einfache, didaktische Sprache. Fortgeschritten führt kurze Fachbegriffe ein. Experte ergänzt tieferes kunsthistorisches Vokabular und Kontext.",
-    "load_failed": "Laden fehlgeschlagen: {{error}}",
     "save_failed": "Speichern fehlgeschlagen: {{error}}",
     "saved": "Einstellungen gespeichert",
     "save_button": "Einstellungen speichern"
@@ -307,7 +303,6 @@
     "button": "Zur Startseite"
   },
   "chat": {
-    "typing_announcement": "Der Assistent schreibt…",
     "typing": {
       "label": "Musaium denkt nach…"
     },
@@ -328,13 +323,9 @@
     "link_confirm_open": "Öffnen",
     "voice_listening": "Ich höre zu",
     "voice_ready": "Sprachnachricht bereit",
-    "lens": "Kamera",
-    "image_sent": "[Bild gesendet]",
     "share_footer": "Geteilt über Musaium — Ihr Museumsbegleiter\nhttps://musaium.com",
-    "replace_image": "Ersetzen",
     "remove_image": "Entfernen",
     "share_response": "Teilen",
-    "crop": "Zuschneiden",
     "viewFullscreen": "In voller Grosse anzeigen",
     "sources": {
       "closeSheet": "Schliessen",
@@ -396,7 +387,6 @@
       "a11yLabel": "Datensparmodus aktiv. Sprachantworten pausiert. Öffnet die Dateneinstellungen."
     },
     "cachedResponse": "Antwort aus lokalem Cache",
-    "savedForLater": "Frage für später gespeichert",
     "optimistic": {
       "image_placeholder": "Bild gesendet",
       "voice_placeholder": "Sprachnachricht"
@@ -429,8 +419,7 @@
       "subtitle": "Den Assistenten fragen?",
       "cta_a11y_label": "Sprachgespräch über {{museumName}} starten",
       "cta_a11y_hint": "Öffnet ein neues Sprachgespräch",
-      "a11y_dismiss": "Museumsvorschlag ausblenden",
-      "icon_a11y_label": "Standortmarkierung"
+      "a11y_dismiss": "Museumsvorschlag ausblenden"
     },
     "assistant_label": "KI-Assistent",
     "menu": {
@@ -457,13 +446,6 @@
       "medium": "Mittel",
       "low": "Niedrig"
     }
-  },
-  "camera": {
-    "requesting_permission": "Kameraberechtigung wird angefragt...",
-    "close": "Schließen",
-    "no_access": "Kein Zugriff auf die Kamera",
-    "grant_permission": "Berechtigung erteilen",
-    "ar_mode": "AR-Modus"
   },
   "imagePreview": {
     "title": "Bildvorschau"
@@ -557,7 +539,6 @@
     "retry": "Erneut versuchen",
     "failed": "Authentifizierung fehlgeschlagen",
     "not_available": "Biometrische Authentifizierung nicht verfügbar",
-    "not_enrolled": "Keine biometrischen Daten registriert",
     "continue_with": "Weiter mit"
   },
   "museumDirectory": {
@@ -684,22 +665,16 @@
     },
     "chat": {
       "close": "Unterhaltung schließen",
-      "close_hint": "Kehrt zur Unterhaltungsliste zurück",
-      "lens": "Kamera öffnen",
-      "lens_hint": "Öffnet die Kamera zum Fotografieren eines Kunstwerks",
       "send": "Nachricht senden",
       "send_hint": "Sendet Ihre Nachricht an den Museumsassistenten",
       "message_input": "Nachricht eingeben",
       "attached_image": "An die Nachricht angehängtes Bild",
       "loading": "Antwort wird geladen",
       "user_message": "Ihre Nachricht",
-      "suggestion_hint": "Startet die Unterhaltung mit diesem Thema",
-      "camera_suggestion_hint": "Öffnet die Kamera zum Fotografieren eines Kunstwerks",
       "fullscreen_close": "Schließen",
       "previous_image": "Vorheriges Bild",
       "next_image": "Nächstes Bild",
-      "messages_list": "Chat-Nachrichten",
-      "follow_up_hint": "Sendet diese Folgefrage"
+      "messages_list": "Chat-Nachrichten"
     },
     "onboarding": {
       "skip": "Einführung überspringen",
@@ -707,7 +682,6 @@
       "get_started": "Loslegen"
     },
     "settings": {
-      "theme_selected": "Aktuell ausgewählt",
       "preferences": "Einstellungen öffnen",
       "privacy_link": "Datenschutzrichtlinie öffnen",
       "delete_account_hint": "Diese Aktion kann nicht rückgängig gemacht werden",
@@ -716,14 +690,11 @@
     "reviews": {
       "name_input": "Dein Anzeigename",
       "comment_input": "Dein Bewertungskommentar",
-      "star_button": "{{count}} Sterne vergeben",
       "nps_value": "Empfehlungswert {{value}} von 10"
     },
     "preferences": {
       "language_button": "Sprache {{language}} auswählen",
-      "language_selected": "Aktuell ausgewählt",
       "guide_level_button": "Führungsniveau {{level}} auswählen",
-      "guide_level_selected": "Aktuell ausgewählt",
       "save": "Einstellungen speichern"
     },
     "privacy": {
@@ -748,20 +719,8 @@
     "notFound": {
       "home": "Zum Startbildschirm gehen"
     },
-    "camera": {
-      "close": "Kamera schließen",
-      "capture": "Foto aufnehmen",
-      "capture_hint": "Nimmt ein Foto des Kunstwerks auf",
-      "grid": "Kameraraster ein-/ausblenden",
-      "switch_camera": "Kamera wechseln",
-      "grant_permission": "Kamerazugriff erlauben"
-    },
     "contextMenu": {
-      "copy": "Nachrichtentext kopieren",
-      "share": "Nachricht teilen",
-      "report": "Nachricht melden",
       "cancel": "Menü schließen",
-      "overlay_hint": "Tippen zum Schließen des Menüs",
       "opened": "Menü für Nachrichtenaktionen geöffnet"
     },
     "consent": {
@@ -801,15 +760,10 @@
   "consent": {
     "title": "KI-generierte Antworten",
     "body": "Die Antworten, die Sie erhalten, werden von künstlicher Intelligenz erzeugt. Sie können Ungenauigkeiten oder Fehler enthalten. Überprüfen Sie wichtige Informationen immer unabhängig.",
-    "info_accuracy": "Antworten können ungenau sein — überprüfen Sie wichtige Fakten immer selbst.",
-    "info_privacy": "Ihre Daten werden gemäß unserer Datenschutzrichtlinie verarbeitet.",
-    "info_report": "Sie können jede problematische Antwort über die Flaggen-Schaltfläche melden.",
     "read_privacy": "Unsere Datenschutzrichtlinie lesen",
     "accept": "Verstanden, weiter",
     "save_and_continue": "Speichern und fortfahren",
     "required_badge": "(erforderlich)",
-    "info_granular": "Wählen Sie, welche Daten jeder KI-Anbieter erhält — pro Kategorie ein- oder ausschalten.",
-    "info_revoke": "Sie können jede Einwilligung später in den Einstellungen widerrufen.",
     "provider_openai": "OpenAI (Text, Bilder, Audio)",
     "provider_google": "Google AI (optional — sekundärer Anbieter)",
     "scope_text": "Textnachrichten",
@@ -820,13 +774,6 @@
     "scope_audio_hint": "Audio wird lokal transkribiert, dann wird der Text gesendet; das Audio selbst wird von der KI nie gespeichert.",
     "scope_profile": "Präferenzen und Verlauf",
     "scope_profile_hint": "Ihre Kunstpräferenzen und früheren Unterhaltungen werden zur Personalisierung geteilt.",
-    "data_shared_title": "Mit der KI geteilte Daten",
-    "data_text": "Textnachrichten, die Sie senden",
-    "data_images": "Fotos, die Sie teilen (Metadaten entfernt)",
-    "data_audio": "Sprachnachrichten (nur transkribiert, Audio wird nicht von der KI gespeichert)",
-    "data_location": "Ihr Standort (wenn Sie ihn teilen möchten)",
-    "data_profile": "Ihre Kunstpräferenzen und Besuchshistorie (zur Personalisierung der Antworten)",
-    "data_providers": "Verarbeitet durch KI-Dienste von Drittanbietern: OpenAI, Google und DeepSeek",
     "summary_only_content": "Nur die Texte, Bilder und Audios, die Sie senden, werden geteilt — nichts sonst.",
     "summary_no_personal_data": "Es werden keine personenbezogenen Daten (Name, E-Mail, exakter Standort) an KI-Anbieter übertragen.",
     "summary_processing": "Die Verarbeitung beschränkt sich auf die Antwortgenerierung durch die angegebenen Anbieter (OpenAI, Google).",
@@ -853,14 +800,12 @@
     "subject": "Betreff",
     "description": "Beschreibung",
     "priority": "Priorität",
-    "status": "Status",
+    "status": "Alle",
     "messageCount_one": "{{count}} Nachricht",
     "messageCount_other": "{{count}} Nachrichten",
     "noTickets": "Noch keine Tickets",
     "noTicketsDesc": "Erstellen Sie ein Ticket, um Hilfe von unserem Support-Team zu erhalten.",
     "createFirst": "Erstellen Sie Ihr erstes Ticket",
-    "detail": "Ticketdetails",
-    "reply": "Antworten",
     "replyPlaceholder": "Geben Sie Ihre Nachricht ein...",
     "send": "Senden",
     "sending": "Wird gesendet...",
@@ -890,16 +835,12 @@
   "reviews": {
     "title": "Bewertungen",
     "writeReview": "Bewertung schreiben",
-    "averageRating": "Durchschnittsbewertung",
-    "ratingLabel": "Deine Bewertung",
     "npsLabel": "Wie wahrscheinlich ist es, dass du Musaium weiterempfiehlst?",
     "averageOutOf10": "/ 10",
     "ratingOutOf10": "/10",
-    "namePlaceholder": "Dein Name",
     "commentPlaceholder": "Teile deine Erfahrung...",
     "submit": "Bewertung abschicken",
     "success": "Vielen Dank für deine Bewertung!",
-    "empty": "Noch keine Bewertungen. Sei der Erste!",
     "reviewCount": "{{count}} Bewertungen",
     "age": {
       "today": "Heute",
@@ -939,9 +880,6 @@
       "title": "Noch keine Besuche",
       "description": "Starte ein Gespräch und dein Besuch erscheint hier."
     }
-  },
-  "followUpButtons": {
-    "section_label": "Schnelle Fragen"
   },
   "paywall": {
     "modalTitle": "Kostenloses Monatslimit erreicht",

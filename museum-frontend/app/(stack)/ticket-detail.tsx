@@ -36,6 +36,7 @@ export default function TicketDetailScreen() {
 
   const loadDetail = useCallback(async () => {
     if (!ticketId) return;
+    setTicket(null);
     setIsLoading(true);
     setError(null);
     try {
@@ -87,7 +88,7 @@ export default function TicketDetailScreen() {
           <Text
             style={[
               styles.messageText,
-              { color: fromAuthor ? theme.textPrimary : theme.primaryContrast },
+              { color: fromAuthor ? theme.textPrimary : theme.userBubbleText },
             ]}
           >
             {item.text}
@@ -95,7 +96,7 @@ export default function TicketDetailScreen() {
           <Text
             style={[
               styles.messageTime,
-              { color: fromAuthor ? theme.textSecondary : theme.primaryContrast },
+              { color: fromAuthor ? theme.textSecondary : theme.userBubbleText },
             ]}
           >
             {formatTicketDateTime(item.createdAt, i18n.language)}
@@ -107,7 +108,7 @@ export default function TicketDetailScreen() {
   );
 
   return (
-    <LiquidScreen title={ticket?.subject ?? t('tickets.title')}>
+    <LiquidScreen title={ticket?.subject ?? t('tickets.title')} contentStyle={styles.screen}>
       {error ? (
         <ErrorState
           title={error}
@@ -151,12 +152,7 @@ export default function TicketDetailScreen() {
             }}
           />
 
-          <View
-            style={[
-              styles.replyBar,
-              { borderTopColor: theme.separator, backgroundColor: theme.cardBackground },
-            ]}
-          >
+          <View style={[styles.replyBar, { borderTopColor: theme.separator }]}>
             <TextInput
               style={[
                 styles.replyInput,
@@ -195,6 +191,7 @@ const getTicketMessageType = (item: TicketMessageDTO): string =>
   item.fromStaff ? 'staff' : 'author';
 
 const styles = StyleSheet.create({
+  screen: { gap: semantic.card.gapSmall },
   meta: {
     fontSize: fontSize.xs,
   },

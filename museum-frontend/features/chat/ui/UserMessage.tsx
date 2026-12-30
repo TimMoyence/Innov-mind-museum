@@ -33,7 +33,7 @@ export const UserMessage = ({ message, locale, onImageError, onRetry }: UserMess
         accessibilityRole="text"
         accessibilityLabel={t('a11y.chat.user_message')}
       >
-        <Text style={[styles.userText, { color: theme.primaryContrast }]}>{message.text}</Text>
+        <Text style={[styles.userText, { color: theme.userBubbleText }]}>{message.text}</Text>
         {message.image?.url ? (
           <Pressable
             onPress={() => {
@@ -49,7 +49,7 @@ export const UserMessage = ({ message, locale, onImageError, onRetry }: UserMess
             />
           </Pressable>
         ) : null}
-        <Text style={[styles.timestamp, { color: theme.primaryContrast }]}>
+        <Text style={[styles.timestamp, { color: theme.userBubbleText }]}>
           {new Date(message.createdAt).toLocaleTimeString(locale || undefined, {
             hour: '2-digit',
             minute: '2-digit',

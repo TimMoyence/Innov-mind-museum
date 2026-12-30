@@ -21,7 +21,6 @@
     "error": "错误",
     "send": "发送",
     "delete": "删除",
-    "save": "保存",
     "close": "关闭",
     "back": "返回",
     "retry": "重试",
@@ -62,6 +61,8 @@
     "last_name": "姓",
     "email": "邮箱",
     "password": "密码",
+    "email_invalid": "电子邮箱地址无效",
+    "password_length": "密码长度须为{{min}}至{{max}}个字符",
     "date_of_birth_placeholder": "出生日期（YYYY-MM-DD）",
     "date_of_birth_a11y": "出生日期，年-月-日格式",
     "log_in": "登录",
@@ -69,11 +70,8 @@
     "no_account": "没有账户？立即注册",
     "has_account": "已有账户？立即登录",
     "sign_in_google": "使用 Google 登录",
-    "agree_terms": "我同意服务条款和隐私政策",
     "agree_terms_rich": "我同意<terms>服务条款</terms>和<privacy>隐私政策</privacy>",
     "legal_notice": "登录即表示您同意我们的服务条款和隐私政策。",
-    "terms_of_service": "服务条款",
-    "privacy_policy": "隐私政策",
     "badge_guide": "导览",
     "biometric_setup": {
       "title": "启用{{method}}？",
@@ -132,7 +130,6 @@
     "change_password": "修改密码",
     "change_email": "更改邮箱",
     "export_data": "导出我的数据",
-    "export_data_success": "数据导出成功",
     "rate_musaium": "评价Musaium",
     "inviteFriend": "邀请好友",
     "inviteMessage": "体验 Musaium——你的博物馆与古迹 AI 文化伙伴。一起加入吧：https://musaium.com",
@@ -197,32 +194,32 @@
     "error_short": "密码长度至少为{{min}}个字符"
   },
   "verify_email": {
-    "title": "Verify your email",
-    "loading": "Verifying your email…",
-    "success": "Your email address has been verified.",
-    "invalidToken": "This verification link is invalid or has expired.",
-    "error": "We could not verify your email. Please try again.",
-    "cta_login": "Continue to sign in"
+    "title": "验证您的邮箱",
+    "loading": "正在验证您的邮箱…",
+    "success": "您的邮箱地址已验证。",
+    "invalidToken": "此验证链接无效或已过期。",
+    "error": "无法验证您的邮箱，请重试。",
+    "cta_login": "前往登录"
   },
   "confirm_email_change": {
-    "title": "Confirm your new email",
-    "loading": "Confirming your new email…",
-    "success": "Your new email address has been confirmed.",
-    "invalidToken": "This confirmation link is invalid or has expired.",
-    "error": "We could not confirm your email change. Please try again.",
-    "cta_login": "Continue to sign in"
+    "title": "确认您的新邮箱",
+    "loading": "正在确认您的新邮箱…",
+    "success": "您的新邮箱地址已确认。",
+    "invalidToken": "此确认链接无效或已过期。",
+    "error": "无法确认邮箱更改，请重试。",
+    "cta_login": "前往登录"
   },
   "reset_password": {
-    "title": "Reset your password",
-    "new": "New password",
-    "confirm": "Confirm new password",
-    "submit": "Reset password",
-    "success": "Your password has been reset.",
-    "invalidToken": "This reset link is invalid or has expired.",
-    "error": "We could not reset your password. Please try again.",
+    "title": "重置密码",
+    "new": "新密码",
+    "confirm": "确认新密码",
+    "submit": "重置密码",
+    "success": "您的密码已重置。",
+    "invalidToken": "此重置链接无效或已过期。",
+    "error": "无法重置您的密码，请重试。",
     "error_short": "密码长度至少为{{min}}个字符",
-    "error_mismatch": "Passwords do not match",
-    "cta_login": "Continue to sign in"
+    "error_mismatch": "两次输入的密码不一致",
+    "cta_login": "前往登录"
   },
   "change_email": {
     "title": "更改邮箱",
@@ -242,7 +239,6 @@
     "museum_mode_hint": "添加下一站推荐和博物馆导航提示。",
     "guide_level_label": "AI 导览级别",
     "guide_level_hint": "初学者使用简单易懂的语言。中级会引入简短的专业术语。专家则使用更深入的艺术史词汇和背景知识。",
-    "load_failed": "加载失败：{{error}}",
     "save_failed": "保存失败：{{error}}",
     "saved": "偏好已保存",
     "save_button": "保存偏好设置"
@@ -307,7 +303,6 @@
     "button": "返回首页"
   },
   "chat": {
-    "typing_announcement": "助手正在输入…",
     "typing": {
       "label": "Musaium正在思考…"
     },
@@ -328,13 +323,9 @@
     "link_confirm_open": "打开",
     "voice_listening": "我在听",
     "voice_ready": "语音消息已就绪",
-    "lens": "相机",
-    "image_sent": "[已发送图片]",
     "share_footer": "通过Musaium分享 — 您的博物馆伴侣\nhttps://musaium.com",
-    "replace_image": "替换",
     "remove_image": "删除",
     "share_response": "分享",
-    "crop": "裁剪",
     "viewFullscreen": "查看大图",
     "sources": {
       "closeSheet": "关闭",
@@ -395,7 +386,6 @@
       "a11yLabel": "省流量模式已开启。语音回复已暂停。打开数据设置。"
     },
     "cachedResponse": "来自本地缓存的响应",
-    "savedForLater": "问题已保存以便稍后发送",
     "optimistic": {
       "image_placeholder": "已发送图片",
       "voice_placeholder": "语音消息"
@@ -428,8 +418,7 @@
       "subtitle": "问问助手？",
       "cta_a11y_label": "开始关于 {{museumName}} 的语音对话",
       "cta_a11y_hint": "打开新的语音对话",
-      "a11y_dismiss": "关闭博物馆建议",
-      "icon_a11y_label": "位置标记"
+      "a11y_dismiss": "关闭博物馆建议"
     },
     "assistant_label": "AI 助手",
     "menu": {
@@ -456,13 +445,6 @@
       "medium": "中",
       "low": "低"
     }
-  },
-  "camera": {
-    "requesting_permission": "正在请求相机权限...",
-    "close": "关闭",
-    "no_access": "无法访问相机",
-    "grant_permission": "授予权限",
-    "ar_mode": "AR 模式"
   },
   "imagePreview": {
     "title": "图片预览"
@@ -556,7 +538,6 @@
     "retry": "重试",
     "failed": "身份验证失败",
     "not_available": "生物识别认证不可用",
-    "not_enrolled": "未注册生物识别信息",
     "continue_with": "继续使用"
   },
   "museumDirectory": {
@@ -683,22 +664,16 @@
     },
     "chat": {
       "close": "关闭对话",
-      "close_hint": "返回对话列表",
-      "lens": "打开相机",
-      "lens_hint": "打开相机拍摄艺术品",
       "send": "发送消息",
       "send_hint": "将您的消息发送给博物馆助手",
       "message_input": "输入您的消息",
       "attached_image": "附加到消息的图片",
       "loading": "正在加载回复",
       "user_message": "您的消息",
-      "suggestion_hint": "以此主题开始对话",
-      "camera_suggestion_hint": "打开相机拍摄艺术品",
       "fullscreen_close": "关闭",
       "previous_image": "上一张图片",
       "next_image": "下一张图片",
-      "messages_list": "聊天消息",
-      "follow_up_hint": "发送此后续问题"
+      "messages_list": "聊天消息"
     },
     "onboarding": {
       "skip": "跳过引导",
@@ -706,7 +681,6 @@
       "get_started": "开始使用"
     },
     "settings": {
-      "theme_selected": "当前已选",
       "preferences": "打开偏好设置",
       "privacy_link": "打开隐私政策",
       "delete_account_hint": "此操作无法撤销",
@@ -715,14 +689,11 @@
     "reviews": {
       "name_input": "你的显示名称",
       "comment_input": "你的评价内容",
-      "star_button": "设置{{count}}星评分",
       "nps_value": "推荐评分 {{value}}（满分10）"
     },
     "preferences": {
       "language_button": "选择{{language}}语言",
-      "language_selected": "当前已选",
       "guide_level_button": "选择{{level}}导览级别",
-      "guide_level_selected": "当前已选",
       "save": "保存偏好设置"
     },
     "privacy": {
@@ -747,20 +718,8 @@
     "notFound": {
       "home": "前往主页"
     },
-    "camera": {
-      "close": "关闭相机",
-      "capture": "拍照",
-      "capture_hint": "拍摄艺术品照片",
-      "grid": "切换相机网格",
-      "switch_camera": "切换摄像头",
-      "grant_permission": "授予相机权限"
-    },
     "contextMenu": {
-      "copy": "复制消息文本",
-      "share": "分享消息",
-      "report": "举报消息",
       "cancel": "关闭菜单",
-      "overlay_hint": "点击关闭菜单",
       "opened": "已打开消息操作菜单"
     },
     "consent": {
@@ -800,15 +759,10 @@
   "consent": {
     "title": "AI生成的回复",
     "body": "您收到的回复由人工智能生成，可能包含不准确或错误的信息。请务必独立验证重要信息。",
-    "info_accuracy": "回复可能不准确 — 请务必核实重要事实。",
-    "info_privacy": "您的数据按照我们的隐私政策进行处理。",
-    "info_report": "您可以使用旗帜按钮举报任何有问题的回复。",
     "read_privacy": "阅读我们的隐私政策",
     "accept": "我已了解，继续",
     "save_and_continue": "保存并继续",
     "required_badge": "（必需）",
-    "info_granular": "按类别选择每个 AI 提供商接收哪些数据 — 可单独开启或关闭。",
-    "info_revoke": "您可以稍后在“设置”中撤回任何同意。",
     "provider_openai": "OpenAI（文本、图像、音频）",
     "provider_google": "Google AI（可选 — 次要提供商）",
     "scope_text": "文本消息",
@@ -819,13 +773,6 @@
     "scope_audio_hint": "音频在本地转录后只发送文本 ; 音频本身不会被 AI 存储。",
     "scope_profile": "偏好与历史",
     "scope_profile_hint": "您的艺术偏好和过往对话会被共享以个性化回复。",
-    "data_shared_title": "与AI共享的数据",
-    "data_text": "您发送的文字消息",
-    "data_images": "您分享的照片（元数据已移除）",
-    "data_audio": "语音消息（仅转录，音频不被AI存储）",
-    "data_location": "您的位置（如果您选择分享）",
-    "data_profile": "您的艺术偏好和参观历史（用于个性化回复）",
-    "data_providers": "由第三方 AI 服务处理：OpenAI、Google 和 DeepSeek",
     "summary_only_content": "仅共享您发送的文本、图像和音频 — 不会共享其他任何内容。",
     "summary_no_personal_data": "不会向 AI 提供商传输任何个人数据（姓名、电子邮件、精确位置）。",
     "summary_processing": "处理仅限于由所声明的提供商（OpenAI、Google）生成回复。",
@@ -852,13 +799,11 @@
     "subject": "主题",
     "description": "描述",
     "priority": "优先级",
-    "status": "状态",
+    "status": "全部",
     "messageCount": "{{count}} 条消息",
     "noTickets": "暂无工单",
     "noTicketsDesc": "创建工单以获取支持团队的帮助。",
     "createFirst": "创建您的第一个工单",
-    "detail": "工单详情",
-    "reply": "回复",
     "replyPlaceholder": "输入您的消息...",
     "send": "发送",
     "sending": "发送中...",
@@ -887,16 +832,12 @@
   "reviews": {
     "title": "评价",
     "writeReview": "写评价",
-    "averageRating": "平均评分",
-    "ratingLabel": "你的评分",
     "npsLabel": "你向他人推荐 Musaium 的可能性有多大？",
     "averageOutOf10": "/ 10",
     "ratingOutOf10": "/10",
-    "namePlaceholder": "你的名字",
     "commentPlaceholder": "分享你的体验...",
     "submit": "提交评价",
     "success": "感谢你的评价！",
-    "empty": "暂无评价，快来写第一条吧！",
     "reviewCount": "{{count}}条评价",
     "age": {
       "today": "今天",
@@ -936,9 +877,6 @@
       "title": "暂无参观",
       "description": "开始一段对话，您的参观将显示于此。"
     }
-  },
-  "followUpButtons": {
-    "section_label": "快捷提问"
   },
   "paywall": {
     "modalTitle": "已达本月免费使用上限",

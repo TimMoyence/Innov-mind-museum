@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import '@/shared/ui/ErrorBoundary';
+import { ChatInput } from '@/features/chat/ui/ChatInput';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { ThemeProvider } from '@/shared/ui/ThemeContext';
 import '../helpers/test-utils';
@@ -64,6 +65,15 @@ describe.each([
     expect(screen.UNSAFE_getByType(Ionicons).props.color).toBe(theme.warningText);
   });
 
+  it('LIS-7 · la croix de la photo jointe se lit sur le rouge', () => {
+    render(<ChatInput value="" onChangeText={jest.fn()} imageUri="file:///photo.jpg" />, {
+      wrapper: ThemeProvider,
+    });
+
+    expect(styleOf(screen.getByTestId('composer-remove-photo')).backgroundColor).toBe(theme.error);
+    expect(screen.UNSAFE_getByType(Ionicons).props.color).toBe(theme.primaryContrast);
+  });
+
   it("ERR-1 · panne générale de l'app aux couleurs du thème", () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     render(<RootLayout />);
@@ -90,7 +100,7 @@ describe.each([
     const text = await screen.findByText('Réponse');
     const [, time] = text.parent?.parent?.findAllByType(text.type) ?? [];
 
-    expect(styleOf(text).color).toBe(theme.primaryContrast);
-    expect(time && styleOf(time).color).toBe(theme.primaryContrast);
+    expect(styleOf(text).color).toBe(theme.userBubbleText);
+    expect(time && styleOf(time).color).toBe(theme.userBubbleText);
   });
 });

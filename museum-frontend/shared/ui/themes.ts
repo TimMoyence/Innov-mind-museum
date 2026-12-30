@@ -25,6 +25,7 @@ export interface ThemePalette {
   inputBorder: string;
   userBubble: string;
   userBubbleBorder: string;
+  userBubbleText: string;
   assistantBubble: string;
   assistantBubbleBorder: string;
   error: string;
@@ -59,6 +60,7 @@ export const lightTheme: ThemePalette = {
   inputBorder: functional.inputBorder,
   userBubble: functional.userBubble,
   userBubbleBorder: functional.userBubbleBorder,
+  userBubbleText: surfaceColors.default,
   assistantBubble: functional.assistantBubble,
   assistantBubbleBorder: functional.assistantBubbleBorder,
   error: statusColors.error.light,
@@ -80,7 +82,7 @@ export const lightTheme: ThemePalette = {
 export const darkTheme: ThemePalette = {
   pageGradient: [darkSurfaceColors.default, darkSurfaceColors.elevated, darkSurfaceColors.default],
   primary: primaryScale['350'],
-  primaryContrast: surfaceColors.default,
+  primaryContrast: darkSurfaceColors.default,
   textPrimary: darkTextColors.primary,
   textSecondary: darkTextColors.secondary,
   textTertiary: darkTextColors.tertiary,
@@ -93,6 +95,7 @@ export const darkTheme: ThemePalette = {
   inputBorder: functional.darkInputBorder,
   userBubble: functional.darkUserBubble,
   userBubbleBorder: functional.darkUserBubbleBorder,
+  userBubbleText: surfaceColors.default,
   assistantBubble: functional.darkAssistantBubble,
   assistantBubbleBorder: functional.darkAssistantBubbleBorder,
   error: statusColors.error.dark,

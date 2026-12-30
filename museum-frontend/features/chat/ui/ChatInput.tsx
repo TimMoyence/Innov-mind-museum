@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space, radius, surfaceColors, fontSize } from '@/shared/ui/tokens';
+import { semantic, space, radius, fontSize } from '@/shared/ui/tokens';
 
 interface ChatInputProps {
   value: string;
@@ -45,7 +45,7 @@ export const ChatInput = ({
             accessibilityRole="button"
             accessibilityLabel={t('chat.remove_image')}
           >
-            <Ionicons name="close" size={12} color={surfaceColors.default} />
+            <Ionicons name="close" size={12} color={theme.primaryContrast} />
           </Pressable>
         </View>
       ) : null}

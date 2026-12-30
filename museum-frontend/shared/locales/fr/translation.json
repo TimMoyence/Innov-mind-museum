@@ -21,7 +21,6 @@
     "error": "Erreur",
     "send": "Envoyer",
     "delete": "Supprimer",
-    "save": "Enregistrer",
     "close": "Fermer",
     "back": "Retour",
     "retry": "Réessayer",
@@ -62,6 +61,8 @@
     "last_name": "Nom",
     "email": "E-mail",
     "password": "Mot de passe",
+    "email_invalid": "Adresse e-mail invalide",
+    "password_length": "Le mot de passe doit contenir entre {{min}} et {{max}} caractères",
     "date_of_birth_placeholder": "Date de naissance (JJ/MM/AAAA)",
     "date_of_birth_a11y": "Date de naissance, format jour/mois/année",
     "log_in": "Se connecter",
@@ -69,11 +70,8 @@
     "no_account": "Pas de compte ? S'inscrire",
     "has_account": "Déjà un compte ? Se connecter",
     "sign_in_google": "Se connecter avec Google",
-    "agree_terms": "J'accepte les Conditions d'utilisation et la Politique de confidentialité",
     "agree_terms_rich": "J'accepte les <terms>Conditions d'utilisation</terms> et la <privacy>Politique de confidentialité</privacy>",
     "legal_notice": "En vous connectant, vous acceptez nos Conditions d'utilisation et notre Politique de confidentialité.",
-    "terms_of_service": "Conditions d'utilisation",
-    "privacy_policy": "Politique de confidentialité",
     "badge_guide": "Guide",
     "biometric_setup": {
       "title": "Activer {{method}} ?",
@@ -132,7 +130,6 @@
     "change_password": "Changer le mot de passe",
     "change_email": "Changer d'email",
     "export_data": "Exporter mes données",
-    "export_data_success": "Données exportées avec succès",
     "rate_musaium": "Noter Musaium",
     "inviteFriend": "Inviter un ami",
     "inviteMessage": "Découvre Musaium, ton compagnon culturel IA pour les musées et monuments. Rejoins-moi : https://musaium.com",
@@ -242,7 +239,6 @@
     "museum_mode_hint": "Ajoute des recommandations d'étapes suivantes et des repères de navigation.",
     "guide_level_label": "Niveau du Guide IA",
     "guide_level_hint": "Débutant utilise un langage éducatif simple. Intermédiaire introduit des termes techniques courts. Expert ajoute un vocabulaire d'histoire de l'art approfondi et du contexte.",
-    "load_failed": "Échec du chargement : {{error}}",
     "save_failed": "Échec de la sauvegarde : {{error}}",
     "saved": "Préférences enregistrées",
     "save_button": "Enregistrer les préférences"
@@ -307,7 +303,6 @@
     "button": "Aller à l'accueil"
   },
   "chat": {
-    "typing_announcement": "L'assistant écrit…",
     "typing": {
       "label": "Musaium réfléchit…"
     },
@@ -328,13 +323,9 @@
     "link_confirm_open": "Ouvrir",
     "voice_listening": "Je vous écoute",
     "voice_ready": "Message vocal prêt",
-    "lens": "Caméra",
-    "image_sent": "[Image envoyée]",
     "share_footer": "Partagé via Musaium — Votre compagnon de musée\nhttps://musaium.com",
     "share_response": "Partager",
-    "replace_image": "Remplacer",
     "remove_image": "Supprimer",
-    "crop": "Recadrer",
     "viewFullscreen": "Voir en plein ecran",
     "sources": {
       "closeSheet": "Fermer",
@@ -396,7 +387,6 @@
       "a11yLabel": "Mode éco de données actif. Réponses vocales en pause. Ouvre les réglages de données."
     },
     "cachedResponse": "Réponse depuis le cache local",
-    "savedForLater": "Question sauvegardée pour plus tard",
     "optimistic": {
       "image_placeholder": "Image envoyée",
       "voice_placeholder": "Message vocal"
@@ -429,8 +419,7 @@
       "subtitle": "Demander à l'assistant ?",
       "cta_a11y_label": "Démarrer une conversation vocale sur {{museumName}}",
       "cta_a11y_hint": "Ouvre une nouvelle conversation vocale",
-      "a11y_dismiss": "Masquer la suggestion de musée",
-      "icon_a11y_label": "Marqueur de position"
+      "a11y_dismiss": "Masquer la suggestion de musée"
     },
     "assistant_label": "Assistant IA",
     "menu": {
@@ -457,13 +446,6 @@
       "medium": "Moyenne",
       "low": "Faible"
     }
-  },
-  "camera": {
-    "requesting_permission": "Demande d'autorisation de la caméra...",
-    "close": "Fermer",
-    "no_access": "Pas d'accès à la caméra",
-    "grant_permission": "Autoriser l'accès",
-    "ar_mode": "Mode RA"
   },
   "imagePreview": {
     "title": "Aperçu de l'image"
@@ -557,7 +539,6 @@
     "retry": "Réessayer",
     "failed": "Échec de l'authentification",
     "not_available": "Authentification biométrique non disponible",
-    "not_enrolled": "Aucune donnée biométrique enregistrée",
     "continue_with": "Continuer avec"
   },
   "museumDirectory": {
@@ -684,22 +665,16 @@
     },
     "chat": {
       "close": "Fermer la conversation",
-      "close_hint": "Retourne à la liste des conversations",
-      "lens": "Ouvrir l'appareil photo",
-      "lens_hint": "Ouvre l'appareil photo pour photographier une œuvre",
       "send": "Envoyer le message",
       "send_hint": "Envoie votre message à l'assistant du musée",
       "message_input": "Saisissez votre message",
       "attached_image": "Image jointe au message",
       "loading": "Chargement de la réponse",
       "user_message": "Votre message",
-      "suggestion_hint": "Démarre la conversation sur ce sujet",
-      "camera_suggestion_hint": "Ouvre l'appareil photo pour photographier une œuvre",
       "fullscreen_close": "Fermer",
       "previous_image": "Image précédente",
       "next_image": "Image suivante",
-      "messages_list": "Messages du chat",
-      "follow_up_hint": "Envoie cette question de suivi"
+      "messages_list": "Messages du chat"
     },
     "onboarding": {
       "skip": "Passer l'introduction",
@@ -707,7 +682,6 @@
       "get_started": "Commencer"
     },
     "settings": {
-      "theme_selected": "Actuellement sélectionné",
       "preferences": "Ouvrir les préférences",
       "privacy_link": "Ouvrir la politique de confidentialité",
       "delete_account_hint": "Cette action est irréversible",
@@ -716,14 +690,11 @@
     "reviews": {
       "name_input": "Votre nom d'affichage",
       "comment_input": "Votre commentaire d'avis",
-      "star_button": "Donner {{count}} étoiles",
       "nps_value": "Score de recommandation {{value}} sur 10"
     },
     "preferences": {
       "language_button": "Sélectionner la langue {{language}}",
-      "language_selected": "Actuellement sélectionné",
       "guide_level_button": "Sélectionner le niveau de guide {{level}}",
-      "guide_level_selected": "Actuellement sélectionné",
       "save": "Enregistrer les préférences"
     },
     "privacy": {
@@ -748,20 +719,8 @@
     "notFound": {
       "home": "Aller à l'écran d'accueil"
     },
-    "camera": {
-      "close": "Fermer l'appareil photo",
-      "capture": "Prendre une photo",
-      "capture_hint": "Capture une photo de l'œuvre",
-      "grid": "Activer/désactiver la grille",
-      "switch_camera": "Changer de caméra",
-      "grant_permission": "Autoriser l'accès à la caméra"
-    },
     "contextMenu": {
-      "copy": "Copier le texte du message",
-      "share": "Partager le message",
-      "report": "Signaler le message",
       "cancel": "Fermer le menu",
-      "overlay_hint": "Appuyez pour fermer le menu",
       "opened": "Menu d'actions du message ouvert"
     },
     "consent": {
@@ -801,11 +760,6 @@
   "consent": {
     "title": "Réponses générées par IA",
     "body": "Les réponses que vous recevez sont produites par une intelligence artificielle. Elles peuvent contenir des inexactitudes ou des erreurs. Vérifiez toujours les informations importantes de manière indépendante.",
-    "info_accuracy": "Les réponses peuvent être inexactes — vérifiez toujours les faits importants.",
-    "info_privacy": "Vos données sont traitées conformément à notre politique de confidentialité.",
-    "info_report": "Vous pouvez signaler toute réponse problématique via le bouton drapeau.",
-    "info_granular": "Choisissez quelles données chaque fournisseur d'IA reçoit — activez ou désactivez par catégorie.",
-    "info_revoke": "Vous pouvez retirer tout consentement plus tard depuis les Réglages.",
     "read_privacy": "Lire notre politique de confidentialité",
     "accept": "J'ai compris, continuer",
     "save_and_continue": "Enregistrer et continuer",
@@ -820,13 +774,6 @@
     "scope_audio_hint": "L'audio est transcrit localement puis le texte est envoyé ; l'audio n'est jamais conservé par l'IA.",
     "scope_profile": "Préférences et historique",
     "scope_profile_hint": "Vos préférences artistiques et conversations antérieures sont partagées pour personnaliser les réponses.",
-    "data_shared_title": "Données partagées avec l'IA",
-    "data_text": "Messages texte que vous envoyez",
-    "data_images": "Photos que vous partagez (métadonnées supprimées)",
-    "data_audio": "Messages vocaux (transcrits uniquement, audio non conservé par l'IA)",
-    "data_location": "Votre localisation (si vous choisissez de la partager)",
-    "data_profile": "Vos préférences artistiques et historique de visites (pour personnaliser les réponses)",
-    "data_providers": "Traitées par des services d'IA tiers : OpenAI, Google et DeepSeek",
     "summary_only_content": "Seuls les textes, images et audio que tu envoies sont partagés — rien de plus.",
     "summary_no_personal_data": "Aucune donnée personnelle (nom, email, localisation précise) n'est transmise aux fournisseurs IA.",
     "summary_processing": "Le traitement est limité à la génération de réponses par les fournisseurs déclarés (OpenAI, Google).",
@@ -853,14 +800,12 @@
     "subject": "Sujet",
     "description": "Description",
     "priority": "Priorité",
-    "status": "Statut",
+    "status": "Tous",
     "messageCount_one": "{{count}} message",
     "messageCount_other": "{{count}} messages",
     "noTickets": "Aucun ticket",
     "noTicketsDesc": "Créez un ticket pour obtenir l'aide de notre équipe de support.",
     "createFirst": "Créez votre premier ticket",
-    "detail": "Détail du ticket",
-    "reply": "Répondre",
     "replyPlaceholder": "Saisissez votre message...",
     "send": "Envoyer",
     "sending": "Envoi...",
@@ -890,16 +835,12 @@
   "reviews": {
     "title": "Avis",
     "writeReview": "Écrire un avis",
-    "averageRating": "Note moyenne",
-    "ratingLabel": "Votre note",
     "npsLabel": "Quelle est la probabilité que vous recommandiez Musaium ?",
     "averageOutOf10": "/ 10",
     "ratingOutOf10": "/10",
-    "namePlaceholder": "Votre nom",
     "commentPlaceholder": "Partagez votre expérience...",
     "submit": "Envoyer l'avis",
     "success": "Merci pour votre avis !",
-    "empty": "Aucun avis pour le moment. Soyez le premier !",
     "reviewCount": "{{count}} avis",
     "age": {
       "today": "Aujourd'hui",
@@ -940,9 +881,6 @@
       "title": "Aucune visite",
       "description": "Démarre une conversation et ta visite apparaîtra ici."
     }
-  },
-  "followUpButtons": {
-    "section_label": "Questions rapides"
   },
   "paywall": {
     "modalTitle": "Limite mensuelle atteinte",
