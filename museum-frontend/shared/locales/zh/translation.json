@@ -29,8 +29,6 @@
     "loading": "加载中...",
     "on": "开启",
     "off": "关闭",
-    "enabled": "已启用",
-    "disabled": "已禁用",
     "or_continue_with": "或通过以下方式继续",
     "settings": "设置"
   },
@@ -131,19 +129,11 @@
     "museum_mode_label": "导览模式：{{mode}}",
     "guide_level_label": "导览级别：{{level}}",
     "open_preferences": "打开偏好设置",
-    "guided_experience_title": "博物馆导览体验",
-    "guided_experience_subtitle": "了解导览模式如何改变解说内容、下一站推荐以及参观时的回答深度。",
-    "guided_mode_info": "博物馆导览模式说明",
     "compliance_title": "合规与帮助",
-    "privacy_rgpd": "隐私（RGPD）",
     "privacy_short": "隐私",
-    "privacy_desc": "查阅数据处理、权利及法律联系方式。",
     "terms_of_service": "服务条款",
-    "terms_desc": "查阅我们的使用条款和条件。",
     "support": "支持",
-    "support_desc": "通过 Instagram 或 Telegram 渠道联系支持团队。",
     "onboarding_help": "入门帮助",
-    "onboarding_desc": "重新查看使用流程、实用技巧和帮助快捷方式。",
     "danger_zone": "危险操作",
     "danger_zone_desc": "永久删除您的账户及所有关联数据。此操作不可撤销。",
     "delete_account": "删除账户",
@@ -155,7 +145,6 @@
     "change_password": "修改密码",
     "change_email": "更改邮箱",
     "export_data": "导出我的数据",
-    "export_data_desc": "下载所有个人数据（GDPR）",
     "export_data_success": "数据导出成功",
     "rate_musaium": "评价Musaium",
     "inviteFriend": "邀请好友",
@@ -207,7 +196,6 @@
     },
     "voice": {
       "sectionTitle": "语音",
-      "description": "选择Musaium的语音回复声音。",
       "useDefault": "默认 (Alloy)"
     }
   },
@@ -266,12 +254,11 @@
     "museum_mode_label": "博物馆导览模式",
     "museum_mode_hint": "添加下一站推荐和博物馆导航提示。",
     "guide_level_label": "AI 导览级别",
-    "guide_level_hint": "初学者模式使用简单易懂的语言。专家模式使用艺术史专业词汇。",
+    "guide_level_hint": "初学者使用简单易懂的语言。中级会引入简短的专业术语。专家则使用更深入的艺术史词汇和背景知识。",
     "load_failed": "加载失败：{{error}}",
     "save_failed": "保存失败：{{error}}",
     "saved": "偏好已保存",
-    "save_button": "保存偏好设置",
-    "learn_guided": "了解博物馆导览模式"
+    "save_button": "保存偏好设置"
   },
   "onboarding": {
     "skip": "跳过",
@@ -314,43 +301,6 @@
     "channel_failed": "{{label}}链接失败",
     "links_shared": "已分享支持链接",
     "share_title": "Musaium 支持渠道"
-  },
-  "discover": {
-    "title": "发现",
-    "subtitle": "通过最便捷的入口探索艺术品和古迹：拍照分析、语音提问或您最近的会话。",
-    "photo_title": "拍摄一件艺术品",
-    "photo_desc": "直接启动相机，让 Musaium 分析一件艺术品、古迹或文化细节。",
-    "open_lens": "打开相机",
-    "voice_title": "语音提问",
-    "voice_desc": "开始语音对话，在参观博物馆或古迹时录制语音提问。",
-    "start_audio": "开始语音对话",
-    "continue_title": "继续我的对话",
-    "continue_desc": "打开仪表盘，恢复之前的艺术会话、已收藏的聊天和最近的解读。",
-    "open_dashboard": "打开仪表盘",
-    "guided_title": "了解博物馆导览模式",
-    "guided_desc": "了解导览模式如何在参观中添加下一站推荐和更丰富的背景信息。",
-    "open_guided": "打开导览模式说明",
-    "messages": {
-      "opening_camera": "正在打开相机对话...",
-      "opening_voice": "正在打开语音对话...",
-      "opening_default": "正在打开对话..."
-    }
-  },
-  "guidedMode": {
-    "title": "博物馆导览模式",
-    "subtitle": "导览模式将 Musaium 变成博物馆伴侣：它不仅解说艺术品，还会为您的参观推荐相关的下一站。",
-    "status_line": "当前状态：{{status}} • 导览级别：{{level}}",
-    "card1_title": "导览模式有何不同",
-    "card1_text": "Musaium 会添加实用的博物馆导向指引，例如下一站推荐、展厅之间的过渡建议，以及与附近作品或古迹相关的观赏提示。",
-    "card2_title": "导览模式与标准模式",
-    "card2_text": "标准模式保持简洁的描述性回答。导览模式同样聚焦于艺术，但会主动引导您在展览或文化场所中前行。",
-    "card3_title": "导览级别",
-    "card3_text": "初学者使用简单易懂的语言。中级会引入简短的专业术语。专家则使用更深入的艺术史词汇和背景知识。",
-    "card4_title": "示例",
-    "card4_text": "导览行为示例：解说笔触技法，将作品与所属的历史流派联系起来，然后推荐附近一件作品以比较构图或象征手法。",
-    "turn_off": "前往偏好设置关闭导览模式",
-    "turn_on": "前往偏好设置开启导览模式",
-    "start_exploring": "在发现中开始探索"
   },
   "privacy": {
     "subtitle": "本页面说明 Musaium 如何处理个人数据、用户在 GDPR/RGPD 下的权利，以及如何联系支持团队进行隐私相关请求。",
@@ -725,7 +675,6 @@
   "offlineMaps": {
     "title": "离线地图",
     "intro": "下载您要访问的城市，即使没有网络也能使用地图。",
-    "open_cta": "打开离线地图",
     "absent": "尚未下载",
     "downloading": "下载中…",
     "ready_size": "已就绪 · {{size}}",
@@ -792,22 +741,11 @@
       "get_started": "开始使用"
     },
     "settings": {
-      "theme_button": "选择{{theme}}主题",
       "theme_selected": "当前已选",
       "preferences": "打开偏好设置",
-      "guided_mode": "查看导览模式信息",
       "privacy_link": "打开隐私政策",
-      "terms_link": "打开服务条款",
-      "support_link": "打开支持",
-      "onboarding_link": "重新播放引导教程",
-      "delete_account": "永久删除账户",
       "delete_account_hint": "此操作无法撤销",
-      "sign_out": "退出登录",
-      "sign_out_hint": "退出登录并返回登录页面",
-      "change_password": "更改账户密码",
-      "change_email": "更改账户邮箱地址",
-      "export_data": "导出所有个人数据",
-      "rate_musaium": "打开评价"
+      "sign_out_hint": "退出登录并返回登录页面"
     },
     "reviews": {
       "name_input": "你的显示名称",
@@ -818,18 +756,9 @@
     "preferences": {
       "language_button": "选择{{language}}语言",
       "language_selected": "当前已选",
-      "museum_mode_switch": "博物馆模式",
       "guide_level_button": "选择{{level}}导览级别",
       "guide_level_selected": "当前已选",
-      "save": "保存偏好设置",
-      "learn_guided": "了解导览模式"
-    },
-    "discover": {
-      "photo_card": "拍摄艺术品",
-      "photo_card_hint": "打开相机识别艺术品",
-      "voice": "开始语音对话",
-      "dashboard": "查看对话历史",
-      "guided": "打开博物馆导览模式"
+      "save": "保存偏好设置"
     },
     "privacy": {
       "open_support": "联系支持"
@@ -841,11 +770,6 @@
       "instagram": "打开 Instagram",
       "telegram": "打开 Telegram",
       "share": "分享支持渠道"
-    },
-    "guidedMode": {
-      "toggle_on": "开启博物馆模式",
-      "toggle_off": "关闭博物馆模式",
-      "start_exploring": "开始探索"
     },
     "museum": {
       "search_input": "搜索博物馆",

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import { ChoicePills } from '@/shared/ui/ChoicePills';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
+import { SwitchRow } from '@/shared/ui/SwitchRow';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { fontSize, semantic } from '@/shared/ui/tokens';
 
@@ -67,24 +68,12 @@ export default function PreferencesScreen() {
             />
           </GlassCard>
 
-          <GlassCard title={t('preferences.museum_mode_label')}>
-            <View style={styles.switchRow}>
-              <Text style={[hint, styles.switchHint]}>{t('preferences.museum_mode_hint')}</Text>
-              <Switch
-                value={museumMode}
-                onValueChange={setMuseumMode}
-                accessibilityRole="switch"
-                accessibilityLabel={t('a11y.preferences.museum_mode_switch')}
-                accessibilityState={{ checked: museumMode }}
-              />
-            </View>
-            <LiquidButton
-              variant="secondary"
-              label={t('preferences.learn_guided')}
-              accessibilityLabel={t('a11y.preferences.learn_guided')}
-              onPress={() => {
-                router.push('/(stack)/guided-museum-mode');
-              }}
+          <GlassCard>
+            <SwitchRow
+              label={t('preferences.museum_mode_label')}
+              hint={t('preferences.museum_mode_hint')}
+              value={museumMode}
+              onChange={setMuseumMode}
             />
           </GlassCard>
 
@@ -136,10 +125,4 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
     lineHeight: semantic.card.paddingLarge,
   },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: semantic.card.gapSmall,
-  },
-  switchHint: { flex: 1 },
 });

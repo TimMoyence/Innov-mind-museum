@@ -78,9 +78,9 @@ describe('secondary pages', () => {
 
   it('keeps in the page every destination the floating bar held alone', async () => {
     await openPage(SettingsScreen);
-    expect(screen.getByLabelText('a11y.settings.privacy_link')).toBeTruthy();
-    expect(screen.getByLabelText('a11y.settings.preferences')).toBeTruthy();
-    expect(screen.getByLabelText('a11y.settings.support_link')).toBeTruthy();
+    expect(screen.getByLabelText('settings.privacy_short')).toBeTruthy();
+    expect(screen.getByLabelText('settings.open_preferences')).toBeTruthy();
+    expect(screen.getByLabelText('settings.support')).toBeTruthy();
     screen.unmount();
 
     await openPage(SupportScreen);

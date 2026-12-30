@@ -1,11 +1,13 @@
-import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useContentPreferences } from '@/features/settings/application/useContentPreferences';
-import { CONTENT_PREFERENCES, type ContentPreference } from '@/shared/types/content-preference';
+import { CONTENT_PREFERENCES } from '@/shared/types/content-preference';
+import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { SwitchRow } from '@/shared/ui/SwitchRow';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space } from '@/shared/ui/tokens';
+import { semantic } from '@/shared/ui/tokens';
 
 export const ContentPreferencesCard = () => {
   const { t } = useTranslation();
@@ -17,100 +19,19 @@ export const ContentPreferencesCard = () => {
       <Text style={[styles.hint, { color: theme.textSecondary }]}>
         {t('settings.content_preferences.subtitle')}
       </Text>
-      {error ? (
-        <Pressable
-          onPress={clearError}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.dismiss')}
-          style={[styles.errorBanner, { borderColor: theme.error }]}
-        >
-          <Text style={[styles.errorText, { color: theme.error }]}>{error}</Text>
-        </Pressable>
-      ) : null}
+      {error ? <ErrorState variant="inline" title={error} onDismiss={clearError} /> : null}
       {CONTENT_PREFERENCES.map((preference) => (
-        <PreferenceRow
+        <SwitchRow
           key={preference}
-          preference={preference}
-          selected={isSelected(preference)}
-          isSaving={isSaving}
-          onToggle={toggle}
-          theme={theme}
           label={t(`settings.content_preferences.options.${preference}.label`)}
           hint={t(`settings.content_preferences.options.${preference}.hint`)}
+          value={isSelected(preference)}
+          onChange={() => void toggle(preference)}
+          isBusy={isSaving}
         />
       ))}
     </GlassCard>
   );
 };
 
-interface PreferenceRowProps {
-  preference: ContentPreference;
-  selected: boolean;
-  isSaving: boolean;
-  onToggle: (p: ContentPreference) => Promise<void>;
-  theme: ReturnType<typeof useTheme>['theme'];
-  label: string;
-  hint: string;
-}
-
-const PreferenceRow = ({
-  preference,
-  selected,
-  isSaving,
-  onToggle,
-  theme,
-  label,
-  hint,
-}: PreferenceRowProps) => {
-  return (
-    <View style={styles.row}>
-      <View style={styles.info}>
-        <Text style={[styles.label, { color: theme.textPrimary }]}>{label}</Text>
-        <Text style={[styles.optionHint, { color: theme.textSecondary }]}>{hint}</Text>
-      </View>
-      {isSaving ? (
-        <ActivityIndicator color={theme.primary} />
-      ) : (
-        <Switch
-          value={selected}
-          onValueChange={() => void onToggle(preference)}
-          trackColor={{ false: theme.cardBorder, true: theme.primary }}
-          accessibilityLabel={label}
-        />
-      )}
-    </View>
-  );
-};
-
-const styles = StyleSheet.create({
-  hint: {
-    fontSize: semantic.card.captionSize,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  info: {
-    flex: 1,
-    gap: space['0.5'],
-    paddingEnd: space['3'],
-  },
-  label: {
-    fontWeight: '600',
-    fontSize: semantic.card.bodySize,
-  },
-  optionHint: {
-    fontSize: semantic.card.captionSize,
-  },
-  errorBanner: {
-    borderWidth: 1,
-    borderRadius: semantic.button.radiusSmall,
-    paddingVertical: space['1.5'],
-    paddingHorizontal: space['2'],
-  },
-  errorText: {
-    fontSize: semantic.card.captionSize,
-    fontWeight: '600',
-  },
-});
+const styles = StyleSheet.create({ hint: { fontSize: semantic.form.labelSize } });

@@ -149,23 +149,21 @@ describe('SettingsScreen a11y', () => {
 
   it('all theme buttons have accessibilityRole=button', () => {
     render(<SettingsScreen />);
-    const themeButtons = screen.getAllByLabelText('a11y.settings.theme_button');
-    expect(themeButtons.length).toBe(3);
-    for (const btn of themeButtons) {
-      expect(btn.props.accessibilityRole).toBe('button');
+    for (const name of ['settings.theme_system', 'settings.theme_light', 'settings.theme_dark']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
     }
   });
 
   it('change password button has accessibilityRole=button', () => {
     render(<SettingsScreen />);
-    const changePwBtn = screen.getByLabelText('a11y.settings.change_password');
+    const changePwBtn = screen.getByLabelText('settings.change_password');
     expect(changePwBtn).toBeTruthy();
     expect(changePwBtn.props.accessibilityRole).toBe('button');
   });
 
   it('delete account button has accessibilityRole=button with hint', () => {
     render(<SettingsScreen />);
-    const deleteBtn = screen.getByLabelText('a11y.settings.delete_account');
+    const deleteBtn = screen.getByLabelText('settings.delete_account');
     expect(deleteBtn).toBeTruthy();
     expect(deleteBtn.props.accessibilityRole).toBe('button');
     expect(deleteBtn.props.accessibilityHint).toBe('a11y.settings.delete_account_hint');
@@ -173,7 +171,7 @@ describe('SettingsScreen a11y', () => {
 
   it('sign out button has accessibilityRole=button with hint', () => {
     render(<SettingsScreen />);
-    const signOutBtn = screen.getByLabelText('a11y.settings.sign_out');
+    const signOutBtn = screen.getByLabelText('settings.sign_out');
     expect(signOutBtn).toBeTruthy();
     expect(signOutBtn.props.accessibilityRole).toBe('button');
     expect(signOutBtn.props.accessibilityHint).toBe('a11y.settings.sign_out_hint');
@@ -181,8 +179,8 @@ describe('SettingsScreen a11y', () => {
 
   it('compliance links have accessibilityRole=link', () => {
     render(<SettingsScreen />);
-    const termsLink = screen.getByLabelText('a11y.settings.terms_link');
-    const supportLink = screen.getByLabelText('a11y.settings.support_link');
+    const termsLink = screen.getByLabelText('settings.terms_of_service');
+    const supportLink = screen.getByLabelText('settings.support');
 
     expect(termsLink.props.accessibilityRole).toBe('link');
     expect(supportLink.props.accessibilityRole).toBe('link');

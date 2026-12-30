@@ -29,8 +29,6 @@
     "loading": "Loading...",
     "on": "On",
     "off": "Off",
-    "enabled": "Enabled",
-    "disabled": "Disabled",
     "or_continue_with": "or continue with",
     "settings": "Settings"
   },
@@ -131,19 +129,11 @@
     "museum_mode_label": "Guided mode: {{mode}}",
     "guide_level_label": "Guide level: {{level}}",
     "open_preferences": "Open Preferences",
-    "guided_experience_title": "Guided Museum Experience",
-    "guided_experience_subtitle": "Understand how guided mode changes explanations, next-stop suggestions, and response depth during museum visits.",
-    "guided_mode_info": "Guided Museum Mode Info",
     "compliance_title": "Compliance & Help",
-    "privacy_rgpd": "Privacy (RGPD)",
     "privacy_short": "Privacy",
-    "privacy_desc": "Read data processing, rights, and legal contacts.",
     "terms_of_service": "Terms of Service",
-    "terms_desc": "Read our terms and conditions of use.",
     "support": "Support",
-    "support_desc": "Contact support through Instagram or Telegram channels.",
     "onboarding_help": "Onboarding Help",
-    "onboarding_desc": "Revisit usage flow, practical tips, and help shortcuts.",
     "danger_zone": "Danger Zone",
     "danger_zone_desc": "Permanently delete your account and all associated data. This action cannot be undone.",
     "delete_account": "Delete Account",
@@ -155,7 +145,6 @@
     "change_password": "Change password",
     "change_email": "Change email",
     "export_data": "Export my data",
-    "export_data_desc": "Download all your personal data (GDPR)",
     "export_data_success": "Data exported successfully",
     "rate_musaium": "Rate Musaium",
     "inviteFriend": "Invite a friend",
@@ -207,7 +196,6 @@
     },
     "voice": {
       "sectionTitle": "Voice",
-      "description": "Choose Musaium's voice for spoken replies.",
       "useDefault": "Default (Alloy)"
     }
   },
@@ -266,12 +254,11 @@
     "museum_mode_label": "Guided Museum Mode",
     "museum_mode_hint": "Adds next-step recommendations and museum navigation cues.",
     "guide_level_label": "AI Guide Level",
-    "guide_level_hint": "Beginner keeps explanations simple. Expert uses art-history vocabulary.",
+    "guide_level_hint": "Beginner uses simple educational language. Intermediate introduces short technical terms. Expert adds deeper art-history vocabulary and context.",
     "load_failed": "Load failed: {{error}}",
     "save_failed": "Save failed: {{error}}",
     "saved": "Preferences saved",
-    "save_button": "Save Preferences",
-    "learn_guided": "Learn About Guided Museum Mode"
+    "save_button": "Save Preferences"
   },
   "onboarding": {
     "skip": "Skip",
@@ -314,43 +301,6 @@
     "channel_failed": "{{label}} link failed",
     "links_shared": "Support links shared",
     "share_title": "Musaium support channels"
-  },
-  "discover": {
-    "title": "Discover",
-    "subtitle": "Explore artworks and monuments with the fastest entry points: photo analysis, voice question, or your recent sessions.",
-    "photo_title": "Take a Photo of an Artwork",
-    "photo_desc": "Launch the camera directly and ask Musaium to analyze an artwork, monument, or cultural detail.",
-    "open_lens": "Open Camera",
-    "voice_title": "Voice Question",
-    "voice_desc": "Start an audio-first chat to record a spoken question while visiting a museum or monument.",
-    "start_audio": "Start Audio Conversation",
-    "continue_title": "Continue My Conversations",
-    "continue_desc": "Open your dashboard to resume previous art sessions, saved chats, and recent interpretations.",
-    "open_dashboard": "Open Dashboard",
-    "guided_title": "Understand Guided Museum Mode",
-    "guided_desc": "Learn how guided mode adds next-stop suggestions and richer context for museum visits.",
-    "open_guided": "Open Guided Mode Info",
-    "messages": {
-      "opening_camera": "Opening camera conversation...",
-      "opening_voice": "Opening voice conversation...",
-      "opening_default": "Opening conversation..."
-    }
-  },
-  "guidedMode": {
-    "title": "Guided Museum Mode",
-    "subtitle": "Guided mode turns Musaium into a museum companion: it explains the artwork and suggests a relevant next step for your visit.",
-    "status_line": "Current status: {{status}} • Guide level: {{level}}",
-    "card1_title": "What changes in guided mode",
-    "card1_text": "Musaium adds practical museum-oriented guidance such as the next stop, transitions between rooms, and observation prompts tied to nearby works or monuments.",
-    "card2_title": "Guided vs standard",
-    "card2_text": "Standard mode stays concise and descriptive. Guided mode remains art-focused but actively supports your path through an exhibition or cultural site.",
-    "card3_title": "Guide levels",
-    "card3_text": "Beginner uses simple educational language. Intermediate introduces short technical terms. Expert adds deeper art-history vocabulary and context.",
-    "card4_title": "Examples",
-    "card4_text": "Example guided behavior: explain brushwork, connect the piece to its historical movement, then suggest a nearby work to compare composition or symbolism.",
-    "turn_off": "Go to Preferences to Turn Off Guided Mode",
-    "turn_on": "Go to Preferences to Turn On Guided Mode",
-    "start_exploring": "Start Exploring in Discover"
   },
   "privacy": {
     "subtitle": "This page explains how Musaium processes personal data, user rights under GDPR/RGPD, and how to contact support for privacy requests.",
@@ -726,7 +676,6 @@
   "offlineMaps": {
     "title": "Offline maps",
     "intro": "Download the cities you visit so the map stays available when you have no signal.",
-    "open_cta": "Open offline maps",
     "absent": "Not downloaded",
     "downloading": "Downloading…",
     "ready_size": "Ready · {{size}}",
@@ -793,22 +742,11 @@
       "get_started": "Get started"
     },
     "settings": {
-      "theme_button": "Select {{theme}} theme",
       "theme_selected": "Currently selected",
       "preferences": "Open preferences",
-      "guided_mode": "View guided museum mode info",
       "privacy_link": "Open privacy policy",
-      "terms_link": "Open terms of service",
-      "support_link": "Open support",
-      "onboarding_link": "Replay onboarding guide",
-      "delete_account": "Delete account permanently",
       "delete_account_hint": "This action cannot be undone",
-      "sign_out": "Sign out",
-      "sign_out_hint": "Signs out and returns to login",
-      "change_password": "Change your account password",
-      "change_email": "Change your account email",
-      "export_data": "Export all your personal data",
-      "rate_musaium": "Open reviews"
+      "sign_out_hint": "Signs out and returns to login"
     },
     "reviews": {
       "name_input": "Your display name",
@@ -819,18 +757,9 @@
     "preferences": {
       "language_button": "Select {{language}} language",
       "language_selected": "Currently selected",
-      "museum_mode_switch": "Museum mode",
       "guide_level_button": "Select {{level}} guide level",
       "guide_level_selected": "Currently selected",
-      "save": "Save preferences",
-      "learn_guided": "Learn about guided mode"
-    },
-    "discover": {
-      "photo_card": "Photograph an artwork",
-      "photo_card_hint": "Opens camera to identify artwork",
-      "voice": "Start voice conversation",
-      "dashboard": "View conversation history",
-      "guided": "Open guided museum mode"
+      "save": "Save preferences"
     },
     "privacy": {
       "open_support": "Contact support"
@@ -842,11 +771,6 @@
       "instagram": "Open Instagram",
       "telegram": "Open Telegram",
       "share": "Share support channels"
-    },
-    "guidedMode": {
-      "toggle_on": "Turn on museum mode",
-      "toggle_off": "Turn off museum mode",
-      "start_exploring": "Start exploring"
     },
     "museum": {
       "search_input": "Search museums",

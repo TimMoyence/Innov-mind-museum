@@ -36,7 +36,7 @@ describe('M4 · un refus du serveur est nommé dans la carte de réglage où le 
     mockUpdateTtsVoice.mockRejectedValue(new Error('Network Error'));
     renderWithQueryClient(<VoicePreferenceSection currentVoice={null} />);
 
-    fireEvent.press(screen.getByTestId('voice-row-alloy'));
+    fireEvent.press(screen.getByLabelText('Alloy'));
 
     await waitFor(() => {
       expect(screen.queryByText('preferences.save_failed')).not.toBeNull();

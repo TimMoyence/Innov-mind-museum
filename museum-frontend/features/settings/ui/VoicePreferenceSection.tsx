@@ -1,117 +1,33 @@
-import type { ReactElement } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 
 import { useUpdateTtsVoice } from '@/features/settings/application/useUpdateTtsVoice';
 import { SaveRefusalNotice } from '@/features/settings/ui/SaveRefusalNotice';
 import { TTS_VOICES, type TtsVoice } from '@/features/settings/voice-catalog';
+import { ChoicePills } from '@/shared/ui/ChoicePills';
 import { GlassCard } from '@/shared/ui/GlassCard';
-import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space } from '@/shared/ui/tokens';
 
-interface Row {
-  id: 'default' | TtsVoice;
-  label: string;
-}
+const DEFAULT = 'default';
 
-export interface VoicePreferenceSectionProps {
-  currentVoice: TtsVoice | null;
-}
-
-const capitalize = (v: string): string => v.charAt(0).toUpperCase() + v.slice(1);
-
-export const VoicePreferenceSection = ({
-  currentVoice,
-}: VoicePreferenceSectionProps): ReactElement => {
+export const VoicePreferenceSection = ({ currentVoice }: { currentVoice: TtsVoice | null }) => {
   const { t } = useTranslation();
-  const { theme } = useTheme();
-  const mutation = useUpdateTtsVoice();
-
-  const pendingId: Row['id'] | null = mutation.isPending ? (mutation.variables ?? 'default') : null;
-
-  const rows: Row[] = [
-    { id: 'default', label: t('settings.voice.useDefault') },
-    ...TTS_VOICES.map((v) => ({ id: v, label: capitalize(v) })),
-  ];
-
-  const isSelected = (row: Row): boolean =>
-    (row.id === 'default' && currentVoice === null) || row.id === currentVoice;
-
-  const onPress = (row: Row): void => {
-    void Haptics.selectionAsync();
-    mutation.mutate(row.id === 'default' ? null : row.id);
-  };
+  const { mutate, error, isPending, variables } = useUpdateTtsVoice();
 
   return (
     <GlassCard title={t('settings.voice.sectionTitle')}>
-      <Text style={[styles.hint, { color: theme.textSecondary }]}>
-        {t('settings.voice.description')}
-      </Text>
-      {rows.map((row) => (
-        <VoiceRow
-          key={row.id}
-          row={row}
-          selected={isSelected(row)}
-          busy={pendingId === row.id}
-          onPress={onPress}
-          theme={theme}
-        />
-      ))}
-      <SaveRefusalNotice refusal={mutation.error} />
+      <ChoicePills
+        choices={[
+          { value: DEFAULT, label: t('settings.voice.useDefault') },
+          ...TTS_VOICES.map((voice) => ({
+            value: voice,
+            label: voice.charAt(0).toUpperCase() + voice.slice(1),
+          })),
+        ]}
+        selected={(isPending ? variables : currentVoice) ?? DEFAULT}
+        onSelect={(voice) => {
+          mutate(voice === DEFAULT ? null : voice);
+        }}
+      />
+      <SaveRefusalNotice refusal={error} />
     </GlassCard>
   );
 };
-
-interface VoiceRowProps {
-  row: Row;
-  selected: boolean;
-  busy: boolean;
-  onPress: (row: Row) => void;
-  theme: ReturnType<typeof useTheme>['theme'];
-}
-
-const VoiceRow = ({ row, selected, busy, onPress, theme }: VoiceRowProps): ReactElement => (
-  <Pressable
-    testID={`voice-row-${row.id}`}
-    accessibilityRole="button"
-    accessibilityLabel={row.label}
-    accessibilityState={{ selected, busy }}
-    onPress={() => {
-      onPress(row);
-    }}
-    style={[
-      styles.row,
-      { borderColor: theme.cardBorder },
-      selected && {
-        borderColor: theme.primary,
-        backgroundColor: theme.primaryTint,
-      },
-    ]}
-  >
-    <Text style={[styles.rowLabel, { color: selected ? theme.primary : theme.textPrimary }]}>
-      {row.label}
-    </Text>
-    {selected ? <Ionicons name="checkmark" size={20} color={theme.primary} /> : null}
-  </Pressable>
-);
-
-const styles = StyleSheet.create({
-  hint: {
-    fontSize: semantic.card.captionSize,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: semantic.card.radiusCompact,
-    borderWidth: semantic.input.borderWidth,
-    paddingVertical: space['2.5'],
-    paddingHorizontal: space['3'],
-  },
-  rowLabel: {
-    fontWeight: '600',
-    fontSize: semantic.card.bodySize,
-  },
-});

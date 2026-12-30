@@ -85,11 +85,6 @@ describe('PreferencesScreen', () => {
     });
   });
 
-  it('renders learn guided button', () => {
-    render(<PreferencesScreen />);
-    expect(screen.getByLabelText('a11y.preferences.learn_guided')).toBeTruthy();
-  });
-
   it('leads to the privacy page', () => {
     render(<PreferencesScreen />);
     fireEvent.press(screen.getByLabelText('a11y.settings.privacy_link'));

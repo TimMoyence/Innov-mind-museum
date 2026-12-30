@@ -41,7 +41,6 @@ export interface ThemePalette {
   separator: string;
   timestamp: string;
   surface: string;
-  overlay: string;
 }
 
 export const lightTheme: ThemePalette = {
@@ -76,7 +75,6 @@ export const lightTheme: ThemePalette = {
   separator: functional.separator,
   timestamp: functional.timestamp,
   surface: functional.surface,
-  overlay: functional.overlay,
 };
 
 export const darkTheme: ThemePalette = {
@@ -111,5 +109,4 @@ export const darkTheme: ThemePalette = {
   separator: functional.darkSeparator,
   timestamp: functional.darkTimestamp,
   surface: functional.darkSurface,
-  overlay: functional.darkOverlay,
 };

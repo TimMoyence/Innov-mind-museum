@@ -67,6 +67,8 @@ const styles = StyleSheet.create({
     gap: semantic.card.gapSmall,
   },
   pill: {
+    minHeight: semantic.button.heightApple,
+    justifyContent: 'center',
     borderRadius: semantic.button.radiusSmall,
     borderWidth: semantic.input.borderWidth,
     paddingVertical: semantic.button.paddingY,

@@ -22,7 +22,6 @@ export const functional = {
   inputBackground: 'rgba(234, 242, 255, 0.7)',
   inputBorder: 'rgba(148, 163, 184, 0.45)',
   surface: 'rgba(234, 242, 255, 0.64)',
-  overlay: 'rgba(255, 255, 255, 0.70)',
   separator: 'rgba(148, 163, 184, 0.35)',
 
   userBubble: 'rgba(30, 64, 175, 0.88)',
@@ -51,7 +50,6 @@ export const functional = {
   darkInputBackground: 'rgba(30, 41, 59, 0.7)',
   darkInputBorder: 'rgba(148, 163, 184, 0.25)',
   darkSurface: 'rgba(30, 41, 59, 0.64)',
-  darkOverlay: 'rgba(15, 23, 42, 0.70)',
   darkSeparator: 'rgba(148, 163, 184, 0.25)',
 
   darkUserBubble: 'rgba(30, 64, 175, 0.92)',
