@@ -1,6 +1,7 @@
 import '../../../helpers/test-utils';
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 jest.mock('@/features/paywall/infrastructure/leadsApi', () => ({
   leadsApi: {
@@ -15,6 +16,7 @@ jest.mock('@/shared/analytics/plausible', () => ({
 import { QuotaUpsellModal } from '@/features/paywall/ui/QuotaUpsellModal';
 
 import { makeQuotaReason } from '../../../helpers/factories';
+import { openSheet, timesClosed, touchOutside } from '../../../helpers/sheets.setup';
 
 interface MinimalNode {
   type?: string;
@@ -59,13 +61,26 @@ describe('QuotaUpsellModal — backdrop is NOT a Pressable (audit #14, R11)', ()
       if (backdrop) return;
       const style = flattenStyle(node.props?.style);
       const bg = style.backgroundColor;
-      if (typeof bg === 'string' && bg === 'rgba(0,0,0,0.4)') {
+      if (typeof bg === 'string' && bg === 'rgba(0, 0, 0, 0.4)') {
         backdrop = node;
       }
     });
 
     expect(backdrop).not.toBeNull();
     expect((backdrop as MinimalNode | null)?.props?.onPress).toBeUndefined();
+  });
+
+  it('toucher le fond ferme le clavier et garde la fenêtre ouverte', () => {
+    const dismissKeyboard = jest.spyOn(Keyboard, 'dismiss');
+    openSheet('quota');
+    touchOutside();
+    expect(dismissKeyboard).toHaveBeenCalledTimes(1);
+    expect(timesClosed()).toBe(0);
+  });
+
+  it("l'adresse saisie n'est pas corrigée par le clavier", () => {
+    openSheet('quota');
+    expect(screen.getByTestId('quota-upsell-email').props.autoCorrect).toBe(false);
   });
 
   it('the × close button calls onClose', () => {

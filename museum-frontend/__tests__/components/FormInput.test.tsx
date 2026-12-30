@@ -50,6 +50,16 @@ describe('FormInput — variant-driven defaults', () => {
     expect(input.props.textContentType).toBe('newPassword');
   });
 
+  it.each([
+    ['text', undefined],
+    ['email', false],
+    ['password', false],
+    ['password-new', false],
+  ] as const)('variante %s : correction automatique %s', (variant, autoCorrect) => {
+    const { getByPlaceholderText } = render(<FormInput {...baseProps} variant={variant} />);
+    expect(getByPlaceholderText('placeholder').props.autoCorrect).toBe(autoCorrect);
+  });
+
   it('respects explicit prop overrides over variant defaults', () => {
     const { getByPlaceholderText } = render(
       <FormInput

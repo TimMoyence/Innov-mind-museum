@@ -10,6 +10,9 @@ import { darkTheme, lightTheme } from '@/shared/ui/themes';
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'fr' } }),
 }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/shared/ui/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
 

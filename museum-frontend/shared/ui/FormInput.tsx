@@ -117,6 +117,7 @@ export function FormInput({
           onBlur={onBlur}
           secureTextEntry={secureTextEntry ?? defaults.secureTextEntry}
           autoCapitalize={autoCapitalize ?? defaults.autoCapitalize}
+          autoCorrect={variant === 'text' ? undefined : false}
           keyboardType={keyboardType ?? defaults.keyboardType}
           autoComplete={autoComplete ?? defaults.autoComplete}
           textContentType={textContentType ?? defaults.textContentType}

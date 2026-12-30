@@ -1,6 +1,5 @@
 import { memo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
@@ -8,7 +7,7 @@ import {
   decideMarkdownLinkAction,
   type CitationSource,
 } from '@/features/chat/application/chatSessionLogic.pure';
-import { forceOpaque } from '@/shared/ui/colorUtils';
+import { Sheet, SheetHeader } from '@/shared/ui/Sheet';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { fontSize, semantic, space } from '@/shared/ui/tokens';
 
@@ -62,74 +61,47 @@ export const SourceCitation = memo(function SourceCitation({
         <Text style={[styles.markerText, { color: theme.primary }]}>{label}</Text>
       </Pressable>
 
-      <Modal
-        animationType="slide"
-        transparent
+      <Sheet
         visible={isOpen}
-        onRequestClose={close}
-        statusBarTranslucent
+        onClose={close}
+        fixedHeader={
+          <SheetHeader
+            title={label}
+            closeLabel={t('chat.sources.closeSheet')}
+            onClose={close}
+            titleTestID="source-citation-title"
+            closeTestID="source-citation-close"
+          />
+        }
       >
-        <Pressable
-          style={[styles.backdrop, { backgroundColor: theme.modalOverlay }]}
-          onPress={close}
-          accessibilityLabel={t('chat.sources.closeSheet')}
-        />
-        <SafeAreaView
-          edges={['bottom']}
-          style={[
-            styles.sheet,
-            { backgroundColor: forceOpaque(theme.cardBackground), borderColor: theme.cardBorder },
-          ]}
-        >
-          <View style={[styles.handle, { backgroundColor: theme.separator }]} />
-          <View style={styles.sheetHeader}>
-            <Text
-              style={[styles.title, { color: theme.textPrimary }]}
-              accessibilityRole="header"
-              testID="source-citation-title"
-            >
-              {label}
-            </Text>
-            <Pressable
-              onPress={close}
-              accessibilityRole="button"
-              accessibilityLabel={t('chat.sources.closeSheet')}
-              hitSlop={12}
-              testID="source-citation-close"
-            >
-              <Ionicons name="close" size={24} color={theme.textPrimary} />
-            </Pressable>
-          </View>
-
-          <ScrollView>
-            {distinct.map((source) =>
-              onLinkPress && decideMarkdownLinkAction(source.url) === 'in-app' ? (
-                <Pressable
-                  key={source.url}
-                  onPress={() => {
-                    close();
-                    onLinkPress(source.url);
-                  }}
-                  accessibilityRole="link"
-                  accessibilityLabel={source.title}
-                  style={[styles.source, { borderBottomColor: theme.separator }]}
-                  testID="source-citation-open-url"
-                >
-                  <SourceSummary source={source} />
-                  <Ionicons name="open-outline" size={18} color={theme.primary} />
-                </Pressable>
-              ) : (
-                <View
-                  key={source.url}
-                  style={[styles.source, { borderBottomColor: theme.separator }]}
-                >
-                  <SourceSummary source={source} />
-                </View>
-              ),
-            )}
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
+        <View>
+          {distinct.map((source) =>
+            onLinkPress && decideMarkdownLinkAction(source.url) === 'in-app' ? (
+              <Pressable
+                key={source.url}
+                onPress={() => {
+                  close();
+                  onLinkPress(source.url);
+                }}
+                accessibilityRole="link"
+                accessibilityLabel={source.title}
+                style={[styles.source, { borderBottomColor: theme.separator }]}
+                testID="source-citation-open-url"
+              >
+                <SourceSummary source={source} />
+                <Ionicons name="open-outline" size={18} color={theme.primary} />
+              </Pressable>
+            ) : (
+              <View
+                key={source.url}
+                style={[styles.source, { borderBottomColor: theme.separator }]}
+              >
+                <SourceSummary source={source} />
+              </View>
+            ),
+          )}
+        </View>
+      </Sheet>
     </>
   );
 });
@@ -145,41 +117,6 @@ const styles = StyleSheet.create({
   markerText: {
     fontSize: fontSize.sm,
     fontWeight: '600',
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-  },
-  sheet: {
-    position: 'absolute',
-    start: 0,
-    end: 0,
-    bottom: 0,
-    borderTopLeftRadius: semantic.card.radius,
-    borderTopRightRadius: semantic.card.radius,
-    paddingHorizontal: semantic.screen.padding,
-    paddingTop: space['2'],
-    paddingBottom: semantic.screen.paddingLarge,
-    borderWidth: semantic.input.borderWidth,
-    maxHeight: '70%',
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    marginBottom: space['2'],
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: space['2'],
-    gap: space['2'],
-  },
-  title: {
-    flex: 1,
-    fontSize: fontSize.lg,
-    fontWeight: '700',
   },
   source: {
     flexDirection: 'row',

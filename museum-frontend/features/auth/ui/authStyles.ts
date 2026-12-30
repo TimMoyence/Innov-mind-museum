@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { semantic, space, radius, fontSize, lineHeightPx } from '@/shared/ui/tokens';
+import { semantic, space, fontSize, lineHeightPx } from '@/shared/ui/tokens';
 
 export const authStyles = StyleSheet.create({
   screen: {
@@ -71,29 +71,6 @@ export const authStyles = StyleSheet.create({
   appleButton: {
     height: semantic.button.heightApple,
     width: '100%',
-  },
-  gdprRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: space['2.5'],
-    marginTop: space['1'],
-  },
-  checkbox: {
-    width: semantic.chat.iconSize,
-    height: semantic.chat.iconSize,
-    borderRadius: radius.sm,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-  },
-  gdprText: {
-    flex: 1,
-    fontSize: semantic.badge.fontSize,
-    lineHeight: lineHeightPx['18'],
-  },
-  gdprLink: {
-    fontWeight: '600',
   },
   legalText: {
     fontSize: semantic.section.labelSize,
