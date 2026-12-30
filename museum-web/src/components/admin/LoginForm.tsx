@@ -6,6 +6,7 @@ import { useAdminLocale } from '@/lib/admin-dictionary';
 import { useAuth } from '@/lib/auth';
 import Button from '@/components/ui/Button';
 import type { Dictionary } from '@/lib/i18n';
+import { AuthTitle } from '@/components/auth/AuthTitle';
 
 interface LoginFormProps {
   dict: Dictionary['admin']['login'];
@@ -74,10 +75,7 @@ export default function LoginForm({ dict }: LoginFormProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-50 via-primary-100 to-[var(--sem-web-auth-gradient)] px-4">
       <div className="w-full max-w-md rounded-2xl border border-primary-100 bg-white p-8 shadow-lg">
-        <div className="mb-8 text-center">
-          <h1 className="text-2xl font-bold text-primary-700">Musaium</h1>
-          <p className="mt-2 text-sm text-text-secondary">{dict.title}</p>
-        </div>
+        <AuthTitle title={dict.title} />
 
         <form
           onSubmit={(e) => {

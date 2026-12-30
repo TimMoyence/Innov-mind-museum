@@ -1,91 +1,27 @@
-'use client';
-
 import Link from 'next/link';
-import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+
 import type { Dictionary, Locale } from '@/lib/i18n';
 
 interface FooterProps {
-  dict: Dictionary;
+  dict: Dictionary['footer'];
   locale: Locale;
 }
 
 export default function Footer({ dict, locale }: FooterProps) {
-  const pathname = usePathname();
-  const year = new Date().getFullYear();
-  const copyright = dict.footer.copyright.replace('{year}', String(year));
-
-  if (/\/[a-z]{2}\/admin(\/|$)/.test(pathname)) return null;
-
   return (
-    <footer className="border-t border-primary-100/50 bg-white/50 backdrop-blur-sm">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:justify-between sm:text-left">
-          <div className="flex items-center gap-3">
-            <Image
-              src="/images/logo.png"
-              alt="Musaium"
-              width={28}
-              height={28}
-              className="rounded-md"
-            />
-            <div className="space-y-0.5">
-              <p className="text-sm text-text-secondary">{copyright}</p>
-              <p className="text-xs text-text-tertiary">{dict.footer.madeBy}</p>
-            </div>
-          </div>
-
-          <nav className="flex gap-6" aria-label="Footer">
-            <Link
-              href={`/${locale}/privacy`}
-              className="text-sm text-text-secondary transition-colors hover:text-primary-600"
-            >
-              {dict.footer.links.privacy}
-            </Link>
-            <Link
-              href={`/${locale}/support`}
-              className="text-sm text-text-secondary transition-colors hover:text-primary-600"
-            >
-              {dict.footer.links.support}
-            </Link>
-            <Link
-              href={`/${locale}/accessibility`}
-              className="text-sm text-text-secondary transition-colors hover:text-primary-600"
-            >
-              {dict.footer.links.accessibility}
-            </Link>
-            <Link
-              href={`/${locale}/security`}
-              className="text-sm text-text-secondary transition-colors hover:text-primary-600"
-            >
-              {dict.footer.links.security}
-            </Link>
-            <Link
-              href={`/${locale}/b2b`}
-              className="text-sm text-text-secondary transition-colors hover:text-primary-600"
-            >
-              {dict.footer.links.b2b}
-            </Link>
-            <Link
-              href={`/${locale}/terms`}
-              className="text-sm text-text-secondary transition-colors hover:text-primary-600"
-            >
-              {dict.footer.links.terms}
-            </Link>
-            <Link
-              href={`/${locale}/subprocessors`}
-              className="text-sm text-text-secondary transition-colors hover:text-primary-600"
-            >
-              {dict.footer.links.subprocessors}
-            </Link>
-            <Link
-              href={`/${locale}/cookies`}
-              className="text-sm text-text-secondary transition-colors hover:text-primary-600"
-            >
-              {dict.footer.links.cookies}
-            </Link>
-          </nav>
+    <footer className="relative z-10 border-t border-primary-200 bg-surface">
+      <div className="mx-auto flex max-w-[96rem] flex-col gap-8 px-5 py-10 text-sm text-text-secondary lg:flex-row lg:justify-between lg:px-16">
+        <div className="space-y-1">
+          <p>{dict.copyright.replace('{year}', String(new Date().getFullYear()))}</p>
+          <p>{dict.aiNotice}</p>
         </div>
+        <nav aria-label={dict.label} className="flex flex-wrap gap-x-6 gap-y-3">
+          {Object.entries(dict.links).map(([page, label]) => (
+            <Link key={page} href={`/${locale}/${page}`} className="hover:text-text-primary">
+              {label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </footer>
   );

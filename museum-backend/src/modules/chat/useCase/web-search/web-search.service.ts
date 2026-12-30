@@ -21,7 +21,10 @@ export class WebSearchService {
     private readonly cacheService?: CacheService,
   ) {}
 
-  async searchRaw(searchQuery: string): Promise<SearchResult[]> {
+  async searchRaw(
+    searchQuery: string,
+    foundTtlSeconds = this.config.cacheTtlSeconds,
+  ): Promise<SearchResult[]> {
     const key = searchQuery.toLowerCase().trim();
     if (!key) return [];
 
@@ -59,7 +62,8 @@ export class WebSearchService {
 
         if (this.cacheService) {
           try {
-            await this.cacheService.set(cacheKey, { results }, this.config.cacheTtlSeconds);
+            const ttlSeconds = results.length > 0 ? foundTtlSeconds : this.config.cacheTtlSeconds;
+            await this.cacheService.set(cacheKey, { results }, ttlSeconds);
           } catch {}
         }
 

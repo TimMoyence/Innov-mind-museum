@@ -5,8 +5,8 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { charCount, clampChars, TEXT_LIMITS } from '@musaium/shared/validation';
 import { apiPost } from '@/lib/api';
-import Button from '@/components/ui/Button';
 import type { Dictionary, Locale } from '@/lib/i18n';
+import { AuthTitle } from '@/components/auth/AuthTitle';
 
 interface ResetPasswordFormProps {
   dict: Dictionary['resetPassword'];
@@ -25,8 +25,8 @@ function ResetPasswordFormInner({ dict, locale }: ResetPasswordFormProps) {
 
   if (!token) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-50 via-primary-100 to-[var(--sem-web-auth-gradient)] px-4">
-        <div className="w-full max-w-md rounded-2xl border border-primary-100 bg-white p-8 shadow-lg text-center">
+      <div className="flex min-h-[80svh] items-center justify-center px-4">
+        <div className="w-full max-w-md rounded-2xl bg-surface-elevated p-8 text-center">
           <div className="mb-4 text-4xl">🔗</div>
           <h1 className="text-xl font-bold text-primary-700">{dict.invalidToken}</h1>
           <Link
@@ -42,8 +42,8 @@ function ResetPasswordFormInner({ dict, locale }: ResetPasswordFormProps) {
 
   if (isSuccess) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-50 via-primary-100 to-[var(--sem-web-auth-gradient)] px-4">
-        <div className="w-full max-w-md rounded-2xl border border-primary-100 bg-white p-8 shadow-lg text-center">
+      <div className="flex min-h-[80svh] items-center justify-center px-4">
+        <div className="w-full max-w-md rounded-2xl bg-surface-elevated p-8 text-center">
           <div className="mb-4 text-4xl">✓</div>
           <h1 className="text-xl font-bold text-primary-700">{dict.success}</h1>
           <p className="mt-2 text-sm text-text-secondary">{dict.successHint}</p>
@@ -84,12 +84,9 @@ function ResetPasswordFormInner({ dict, locale }: ResetPasswordFormProps) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-50 via-primary-100 to-[var(--sem-web-auth-gradient)] px-4">
-      <div className="w-full max-w-md rounded-2xl border border-primary-100 bg-white p-8 shadow-lg">
-        <div className="mb-8 text-center">
-          <h1 className="text-2xl font-bold text-primary-700">Musaium</h1>
-          <p className="mt-2 text-sm text-text-secondary">{dict.title}</p>
-        </div>
+    <div className="flex min-h-[80svh] items-center justify-center px-4">
+      <div className="w-full max-w-md rounded-2xl bg-surface-elevated p-8">
+        <AuthTitle title={dict.title} />
 
         <form
           onSubmit={(e) => {
@@ -111,7 +108,7 @@ function ResetPasswordFormInner({ dict, locale }: ResetPasswordFormProps) {
               onChange={(e) => {
                 setNewPassword(clampChars(e.target.value, TEXT_LIMITS.password.max));
               }}
-              className="w-full rounded-lg border border-primary-200 bg-white px-4 py-3 text-text-primary placeholder:text-text-muted focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
+              className="champ"
             />
           </div>
           <div>
@@ -128,7 +125,7 @@ function ResetPasswordFormInner({ dict, locale }: ResetPasswordFormProps) {
               onChange={(e) => {
                 setConfirmPassword(clampChars(e.target.value, TEXT_LIMITS.password.max));
               }}
-              className="w-full rounded-lg border border-primary-200 bg-white px-4 py-3 text-text-primary placeholder:text-text-muted focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
+              className="champ"
             />
           </div>
 
@@ -138,9 +135,9 @@ function ResetPasswordFormInner({ dict, locale }: ResetPasswordFormProps) {
             </p>
           )}
 
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <button type="submit" className="bouton w-full" disabled={isLoading}>
             {isLoading ? '...' : dict.submit}
-          </Button>
+          </button>
         </form>
 
         <div className="mt-6 text-center">

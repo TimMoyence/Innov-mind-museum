@@ -58,7 +58,7 @@ import type { DbLookupService } from '@modules/knowledge-extraction/useCase/look
 import type { AuditService } from '@shared/audit/audit.service';
 import type { CacheService } from '@shared/cache/cache.port';
 
-const mapOrchestratorError = (err: unknown, requestId?: string): Error => {
+export const mapOrchestratorError = (err: unknown, requestId?: string): Error => {
   if (err instanceof AppError) return err;
   const candidate = err as { statusCode?: unknown; code?: unknown } | undefined;
   if (

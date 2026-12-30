@@ -58,18 +58,21 @@ export class RedisRateLimitStore {
     });
   }
 
-  async increment(key: string, windowMs: number): Promise<CountedUnit> {
+  async countInRedis(key: string, windowMs: number): Promise<CountedUnit> {
     const redisKey = `${this.keyPrefix}${key}`;
+    const [count, pttl, expireAtMs] = (await this.redis.eval(
+      INCR_EXPIRE_LUA,
+      1,
+      redisKey,
+      String(windowMs),
+    )) as [number, number, number];
+    const resetAt = Date.now() + Math.max(pttl, 0);
+    return { count, resetAt, release: () => this.releaseRedisUnit(redisKey, expireAtMs) };
+  }
 
+  async increment(key: string, windowMs: number): Promise<CountedUnit> {
     try {
-      const [count, pttl, expireAtMs] = (await this.redis.eval(
-        INCR_EXPIRE_LUA,
-        1,
-        redisKey,
-        String(windowMs),
-      )) as [number, number, number];
-      const resetAt = Date.now() + Math.max(pttl, 0);
-      return { count, resetAt, release: () => this.releaseRedisUnit(redisKey, expireAtMs) };
+      return await this.countInRedis(key, windowMs);
     } catch (err) {
       logger.warn('redis_rate_limit_fallback', {
         reason: errorMessage(err),

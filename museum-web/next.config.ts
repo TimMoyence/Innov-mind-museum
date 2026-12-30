@@ -12,6 +12,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  htmlLimitedBots: /.*/,
   images: {
     formats: ['image/avif', 'image/webp'],
   },
@@ -21,6 +22,12 @@ const nextConfig: NextConfig = {
       {
         source: '/.well-known/apple-app-site-association',
         headers: [{ key: 'Content-Type', value: 'application/json' }],
+      },
+      {
+        source: '/images/:dossier(3d|fins|visite)/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=2592000' },
+        ],
       },
       { source: '/:path*', headers: securityHeaders },
     ];

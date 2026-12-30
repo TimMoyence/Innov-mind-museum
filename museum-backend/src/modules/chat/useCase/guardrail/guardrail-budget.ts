@@ -1,4 +1,5 @@
 import { logger } from '@shared/logger/logger';
+import { utcDayKey } from '@shared/utils/utc-day';
 import { env } from '@src/config/env';
 
 import type { CacheService } from '@shared/cache/cache.port';
@@ -10,8 +11,6 @@ export interface IGuardrailBudgetStore {
 }
 
 let nowProvider: () => Date = () => new Date();
-
-const utcDayKey = (date: Date): string => date.toISOString().slice(0, 10);
 
 const REDIS_KEY_PREFIX = 'guardrail:judge:budget:';
 

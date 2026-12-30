@@ -14,6 +14,7 @@ Sentry.init({
   environment: process.env.NODE_ENV,
   enabled: !!process.env.NEXT_PUBLIC_SENTRY_DSN,
   sendDefaultPii: false,
+  integrations: [Sentry.requestDataIntegration({ include: { cookies: false, data: false } })],
   beforeSend: (event) => scrubEvent(event as unknown as ScrubbableEvent) as typeof event,
   beforeBreadcrumb: (breadcrumb) =>
     shouldDropBreadcrumb(breadcrumb as ScrubbableBreadcrumb) ? null : breadcrumb,

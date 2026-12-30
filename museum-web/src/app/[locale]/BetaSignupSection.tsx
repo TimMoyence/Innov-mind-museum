@@ -3,10 +3,7 @@
 import { useState } from 'react';
 import { isEmail } from '@musaium/shared/validation';
 
-import Button from '@/components/ui/Button';
-import { AlertBanner } from '@/components/ui/AlertBanner';
-import { FormFieldError } from '@/components/forms/FormFieldError';
-import { HoneypotField } from '@/components/forms/HoneypotField';
+import { ConsentField, Field, PublicForm } from '@/components/forms/PublicForm';
 import { usePublicSubmit } from '@/components/forms/usePublicSubmit';
 import type { Dictionary, Locale } from '@/lib/i18n';
 
@@ -21,120 +18,61 @@ export default function BetaSignupSection({ dict, locale }: BetaSignupSectionPro
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<ValidationKey, string>>>({});
-  const { website, setWebsite, submitting, submitted, failed, send } =
-    usePublicSubmit('/api/leads/beta');
-
-  const requiredMark = dict.errorValidation;
-  const pendingLabel = dict.sending;
+  const submission = usePublicSubmit('/api/leads/beta');
 
   function validate(): Partial<Record<ValidationKey, string>> {
     const next: Partial<Record<ValidationKey, string>> = {};
-    if (!email.trim()) next.email = requiredMark;
+    if (!email.trim()) next.email = dict.errorValidation;
     else if (!isEmail(email.trim())) next.email = dict.errorEmail;
-    if (!consent) next.consent = requiredMark;
+    if (!consent) next.consent = dict.errorValidation;
     return next;
   }
 
-  function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
-    e.preventDefault();
+  function handleSubmit() {
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length > 0) {
       return;
     }
-    void send({ email: email.trim(), consent: true });
+    void submission.send({ email: email.trim(), consent: true });
   }
 
   return (
-    <section
-      id="beta-signup"
-      aria-labelledby="beta-signup-heading"
-      className="mx-auto w-full max-w-2xl px-4 py-16"
-    >
-      <div className="text-center">
-        <h2
-          id="beta-signup-heading"
-          className="text-2xl font-semibold text-text-primary md:text-3xl"
-        >
+    <section id="beta-signup" aria-labelledby="beta-signup-heading">
+      <div>
+        <h2 id="beta-signup-heading" className="text-2xl font-semibold">
           {dict.heading}
         </h2>
         <p className="mt-3 text-base text-text-secondary">{dict.subheading}</p>
       </div>
 
-      {submitted ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mt-8 rounded-xl border border-green-200 bg-green-50 p-6 text-center"
-        >
-          <p className="text-base font-medium text-green-800">{dict.success}</p>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
-          <div>
-            <label
-              htmlFor="beta-email"
-              className="mb-1 block text-sm font-medium text-text-primary"
-            >
-              {dict.fieldEmail}
-            </label>
-            <input
-              id="beta-email"
-              name="email"
-              type="email"
-              required
-              aria-required="true"
-              aria-invalid={errors.email ? true : undefined}
-              aria-describedby={errors.email ? 'beta-email-error' : undefined}
-              autoComplete="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-              }}
-              className="w-full rounded-lg border border-primary-200 bg-white px-4 py-3 text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-            />
-            <FormFieldError id="beta-email-error" error={errors.email} />
-          </div>
+      <div className="mt-8">
+        <PublicForm dict={dict} submission={submission} onSubmit={handleSubmit}>
+          <Field id="beta-email" label={dict.fieldEmail} error={errors.email}>
+            {(attributes) => (
+              <input
+                {...attributes}
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                }}
+              />
+            )}
+          </Field>
 
-          <div className="flex items-start gap-3">
-            <input
-              id="beta-consent"
-              name="consent"
-              type="checkbox"
-              required
-              aria-required="true"
-              aria-invalid={errors.consent ? true : undefined}
-              aria-describedby="beta-consent-help"
-              checked={consent}
-              onChange={(e) => {
-                setConsent(e.target.checked);
-              }}
-              className="mt-1 h-4 w-4 rounded border-primary-300 text-primary-600 focus:ring-primary-200"
-            />
-            <label htmlFor="beta-consent" className="text-sm text-text-secondary">
-              <span>{dict.fieldConsent}</span>{' '}
-              <a
-                id="beta-consent-help"
-                href={`/${locale}/privacy`}
-                className="text-primary-600 underline hover:text-primary-700"
-              >
-                {dict.consentPrivacyLink}
-              </a>
-            </label>
-          </div>
-          <FormFieldError error={errors.consent} />
-
-          <HoneypotField value={website} onChange={setWebsite} />
-
-          <div aria-live="polite" className="min-h-[1.5rem]">
-            {failed ? <AlertBanner variant="error" message={dict.error} /> : null}
-          </div>
-
-          <Button type="submit" className="w-full" disabled={submitting}>
-            {submitting ? pendingLabel : dict.submit}
-          </Button>
-        </form>
-      )}
+          <ConsentField
+            id="beta-consent"
+            dict={dict}
+            locale={locale}
+            error={errors.consent}
+            checked={consent}
+            onChange={setConsent}
+          />
+        </PublicForm>
+      </div>
     </section>
   );
 }

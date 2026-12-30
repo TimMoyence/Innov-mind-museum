@@ -1,3 +1,5 @@
+import { notFound } from 'next/navigation';
+
 import type en from '@/dictionaries/en.json';
 
 export const locales = ['fr', 'en'] as const;
@@ -10,7 +12,14 @@ const dictionaries: Record<Locale, () => Promise<Dictionary>> = {
 };
 
 export async function getDictionary(locale: Locale): Promise<Dictionary> {
+  if (!locales.includes(locale)) notFound();
   return dictionaries[locale]();
 }
 
 export type Dictionary = typeof en;
+
+export const formatLongDate = (date: string, locale: Locale): string =>
+  new Intl.DateTimeFormat(locale === 'fr' ? 'fr-FR' : 'en-US', {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(date));

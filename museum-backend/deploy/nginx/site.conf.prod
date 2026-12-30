@@ -192,6 +192,7 @@ server {
     application/json
     application/xml
     image/svg+xml
+    model/gltf-binary
     font/woff2;
 
   location ^~ /.well-known/acme-challenge/ {

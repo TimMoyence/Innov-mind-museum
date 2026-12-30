@@ -90,7 +90,8 @@ describe('TIM-2026-11-08-DEUX-SIGNAUX · formulaires web : délai de remplissage
     });
     fireEvent.change(screen.getByLabelText(dict.fieldName), { target: { value: 'Alice' } });
     fireEvent.change(screen.getByLabelText(dict.fieldMuseum), { target: { value: 'Louvre' } });
-    fireEvent.change(screen.getByLabelText(dict.fieldRole), { target: { value: 'curator' } });
+    fireEvent.click(screen.getByLabelText(dict.fieldRole));
+    fireEvent.click(screen.getByRole('option', { name: dict.roleOptions.curator }));
     fireEvent.change(screen.getByLabelText(dict.fieldMessage), {
       target: { value: 'We would like a demo for our museum.' },
     });

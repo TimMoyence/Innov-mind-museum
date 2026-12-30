@@ -9,6 +9,7 @@ import {
   registerSchema,
   resetPasswordSchema,
 } from '@modules/auth/adapters/primary/http/schemas/auth.schemas';
+import { siteQuestionSchema } from '@modules/chat/adapters/primary/http/schemas/site-question.schemas';
 import {
   submitB2bLeadSchema,
   submitBetaSignupSchema,
@@ -51,6 +52,7 @@ const ROUTES: { method: 'post' | 'put' | 'patch'; path: string; schema: z.ZodTyp
   { method: 'post', path: '/api/leads/b2b', schema: submitB2bLeadSchema },
   { method: 'post', path: '/api/leads/beta', schema: submitBetaSignupSchema },
   { method: 'post', path: '/api/leads/paywall-interest', schema: submitPaywallInterestSchema },
+  { method: 'post', path: '/api/site/questions', schema: siteQuestionSchema },
   { method: 'post', path: '/api/support/contact', schema: submitSupportContactSchema },
   { method: 'post', path: '/api/support/tickets', schema: createTicketSchema },
   { method: 'post', path: '/api/support/tickets/{id}/messages', schema: addTicketMessageSchema },
@@ -69,16 +71,22 @@ function boundsOf(node: JsonSchemaNode | undefined): Bounds {
   return { minLength: node?.minLength, maxLength: node?.maxLength };
 }
 
+function propertiesOf(node: JsonSchemaNode): Map<string, JsonSchemaNode> {
+  return new Map(Object.entries(node.properties ?? {}));
+}
+
 function contractBody(method: string, path: string): JsonSchemaNode {
-  const paths = spec.paths as Record<string, Record<string, unknown>>;
-  const operation = paths[path]?.[method] as
+  const operations = new Map(Object.entries(spec.paths)).get(path) ?? {};
+  const operation = new Map<string, unknown>(Object.entries(operations)).get(method) as
     | { requestBody?: { content?: { 'application/json'?: { schema?: JsonSchemaNode } } } }
     | undefined;
   const schema = operation?.requestBody?.content?.['application/json']?.schema;
   if (!schema) throw new Error(`corps absent du contrat : ${method.toUpperCase()} ${path}`);
   if (!schema.$ref) return schema;
   const name = schema.$ref.split('/').pop() ?? '';
-  return (spec.components.schemas as Record<string, JsonSchemaNode>)[name];
+  const referenced = new Map<string, unknown>(Object.entries(spec.components.schemas)).get(name);
+  if (!referenced) throw new Error(`schéma absent du contrat : ${name}`);
+  return referenced as JsonSchemaNode;
 }
 
 describe('L3 · le contrat OpenAPI porte les mêmes bornes de texte que le serveur', () => {
@@ -88,18 +96,19 @@ describe('L3 · le contrat OpenAPI porte les mêmes bornes de texte que le serve
         io: 'input',
         unrepresentable: 'any',
       }) as JsonSchemaNode;
-      const contract = contractBody(route.method, route.path);
+      const accepted = propertiesOf(zodBody);
+      const documented = propertiesOf(contractBody(route.method, route.path));
 
-      const fields = Object.keys(zodBody.properties ?? {}).filter(
-        (field) => stringBranch(zodBody.properties?.[field]) !== undefined,
+      const fields = [...accepted.keys()].filter(
+        (field) => stringBranch(accepted.get(field)) !== undefined,
       );
 
       expect(fields.length).toBeGreaterThan(0);
       const server = Object.fromEntries(
-        fields.map((field) => [field, boundsOf(stringBranch(zodBody.properties?.[field]))]),
+        fields.map((field) => [field, boundsOf(stringBranch(accepted.get(field)))]),
       );
       const declared = Object.fromEntries(
-        fields.map((field) => [field, boundsOf(stringBranch(contract.properties?.[field]))]),
+        fields.map((field) => [field, boundsOf(stringBranch(documented.get(field)))]),
       );
       expect(declared).toEqual(server);
     });

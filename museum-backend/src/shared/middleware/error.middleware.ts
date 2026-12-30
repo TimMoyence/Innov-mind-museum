@@ -40,6 +40,17 @@ const MULTER_413_MESSAGES: Partial<Record<MulterError['code'], string>> = {
   LIMIT_FIELD_VALUE: 'Field value too long',
 };
 
+const isBodyReadError = (error: unknown): error is Error & { statusCode: number } => {
+  if (!(error instanceof Error) || error instanceof AppError) return false;
+  const { statusCode, type } = error as Error & { statusCode?: unknown; type?: unknown };
+  return (
+    typeof type === 'string' &&
+    typeof statusCode === 'number' &&
+    statusCode >= 400 &&
+    statusCode < 500
+  );
+};
+
 const normalizeError = (error: unknown): unknown => {
   if (error instanceof MulterError) {
     if (MULTER_PAYLOAD_TOO_LARGE_CODES.has(error.code)) {
@@ -54,6 +65,16 @@ const normalizeError = (error: unknown): unknown => {
       message: error.message,
       statusCode: 400,
       code: 'BAD_REQUEST',
+      inputRejected: true,
+    });
+  }
+
+  if (isBodyReadError(error)) {
+    const tooLarge = error.statusCode === 413;
+    return new AppError({
+      message: tooLarge ? 'Payload too large' : 'Malformed request body',
+      statusCode: error.statusCode,
+      code: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'BAD_REQUEST',
       inputRejected: true,
     });
   }

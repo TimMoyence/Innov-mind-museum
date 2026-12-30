@@ -3,10 +3,8 @@
 import { useState } from 'react';
 import { clampChars, isEmail, isWithinLimit, TEXT_LIMITS } from '@musaium/shared/validation';
 
-import Button from '@/components/ui/Button';
-import { AlertBanner } from '@/components/ui/AlertBanner';
-import { FormFieldError } from '@/components/forms/FormFieldError';
-import { HoneypotField } from '@/components/forms/HoneypotField';
+import { ChoiceList } from '@/components/forms/ChoiceList';
+import { ConsentField, Field, PublicForm } from '@/components/forms/PublicForm';
 import { usePublicSubmit } from '@/components/forms/usePublicSubmit';
 import type { Dictionary, Locale } from '@/lib/i18n';
 
@@ -26,8 +24,7 @@ export default function B2bContactForm({ dict, locale }: B2bContactFormProps) {
   const [message, setMessage] = useState('');
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<ValidationKey, string>>>({});
-  const { website, setWebsite, submitting, submitted, failed, send } =
-    usePublicSubmit('/api/leads/b2b');
+  const submission = usePublicSubmit('/api/leads/b2b');
 
   function validate(): Partial<Record<ValidationKey, string>> {
     const next: Partial<Record<ValidationKey, string>> = {};
@@ -43,14 +40,13 @@ export default function B2bContactForm({ dict, locale }: B2bContactFormProps) {
     return next;
   }
 
-  function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
-    e.preventDefault();
+  function handleSubmit() {
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length > 0 || !role) {
       return;
     }
-    void send({
+    void submission.send({
       email: email.trim(),
       name: name.trim(),
       museum: museum.trim(),
@@ -60,173 +56,87 @@ export default function B2bContactForm({ dict, locale }: B2bContactFormProps) {
     });
   }
 
-  if (submitted) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="rounded-xl border border-green-200 bg-green-50 p-8 text-center"
-      >
-        <p className="text-lg font-medium text-green-800">{dict.success}</p>
-      </div>
-    );
-  }
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-      <div>
-        <label htmlFor="b2b-email" className="mb-1 block text-sm font-medium text-text-primary">
-          {dict.fieldEmail}
-        </label>
-        <input
-          id="b2b-email"
-          name="email"
-          type="email"
-          required
-          aria-required="true"
-          aria-invalid={errors.email ? true : undefined}
-          aria-describedby={errors.email ? 'b2b-email-error' : undefined}
-          autoComplete="email"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-          }}
-          className="w-full rounded-lg border border-primary-200 bg-white px-4 py-3 text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-        />
-        <FormFieldError id="b2b-email-error" error={errors.email} />
-      </div>
+    <PublicForm dict={dict} submission={submission} onSubmit={handleSubmit}>
+      <Field id="b2b-email" label={dict.fieldEmail} error={errors.email}>
+        {(attributes) => (
+          <input
+            {...attributes}
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+            }}
+          />
+        )}
+      </Field>
 
-      <div>
-        <label htmlFor="b2b-name" className="mb-1 block text-sm font-medium text-text-primary">
-          {dict.fieldName}
-        </label>
-        <input
-          id="b2b-name"
-          name="name"
-          type="text"
-          required
-          aria-required="true"
-          aria-invalid={errors.name ? true : undefined}
-          aria-describedby={errors.name ? 'b2b-name-error' : undefined}
-          autoComplete="name"
-          value={name}
-          onChange={(e) => {
-            setName(clampChars(e.target.value, TEXT_LIMITS.contactName.max));
-          }}
-          className="w-full rounded-lg border border-primary-200 bg-white px-4 py-3 text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-        />
-        <FormFieldError id="b2b-name-error" error={errors.name} />
-      </div>
+      <Field id="b2b-name" label={dict.fieldName} error={errors.name}>
+        {(attributes) => (
+          <input
+            {...attributes}
+            name="name"
+            type="text"
+            autoComplete="name"
+            value={name}
+            onChange={(event) => {
+              setName(clampChars(event.target.value, TEXT_LIMITS.contactName.max));
+            }}
+          />
+        )}
+      </Field>
 
-      <div>
-        <label htmlFor="b2b-museum" className="mb-1 block text-sm font-medium text-text-primary">
-          {dict.fieldMuseum}
-        </label>
-        <input
-          id="b2b-museum"
-          name="museum"
-          type="text"
-          required
-          aria-required="true"
-          aria-invalid={errors.museum ? true : undefined}
-          aria-describedby={errors.museum ? 'b2b-museum-error' : undefined}
-          autoComplete="organization"
-          value={museum}
-          onChange={(e) => {
-            setMuseum(clampChars(e.target.value, TEXT_LIMITS.leadMuseum.max));
-          }}
-          className="w-full rounded-lg border border-primary-200 bg-white px-4 py-3 text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-        />
-        <FormFieldError id="b2b-museum-error" error={errors.museum} />
-      </div>
+      <Field id="b2b-museum" label={dict.fieldMuseum} error={errors.museum}>
+        {(attributes) => (
+          <input
+            {...attributes}
+            name="museum"
+            type="text"
+            autoComplete="organization"
+            value={museum}
+            onChange={(event) => {
+              setMuseum(clampChars(event.target.value, TEXT_LIMITS.leadMuseum.max));
+            }}
+          />
+        )}
+      </Field>
 
-      <div>
-        <label htmlFor="b2b-role" className="mb-1 block text-sm font-medium text-text-primary">
-          {dict.fieldRole}
-        </label>
-        <select
-          id="b2b-role"
-          name="role"
-          required
-          aria-required="true"
-          aria-invalid={errors.role ? true : undefined}
-          aria-describedby={errors.role ? 'b2b-role-error' : undefined}
-          value={role}
-          onChange={(e) => {
-            setRole(e.target.value as B2bRole);
-          }}
-          className="w-full rounded-lg border border-primary-200 bg-white px-4 py-3 text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-        >
-          <option value="" disabled>
-            —
-          </option>
-          {(Object.keys(dict.roleOptions) as (keyof typeof dict.roleOptions)[]).map((key) => (
-            <option key={key} value={key}>
-              {dict.roleOptions[key]}
-            </option>
-          ))}
-        </select>
-        <FormFieldError id="b2b-role-error" error={errors.role} />
-      </div>
+      <Field id="b2b-role" label={dict.fieldRole} error={errors.role}>
+        {(attributes) => (
+          <ChoiceList
+            {...attributes}
+            options={dict.roleOptions}
+            placeholder={dict.rolePlaceholder}
+            value={role}
+            onChange={setRole}
+          />
+        )}
+      </Field>
 
-      <div>
-        <label htmlFor="b2b-message" className="mb-1 block text-sm font-medium text-text-primary">
-          {dict.fieldMessage}
-        </label>
-        <textarea
-          id="b2b-message"
-          name="message"
-          required
-          aria-required="true"
-          rows={5}
-          aria-invalid={errors.message ? true : undefined}
-          aria-describedby={errors.message ? 'b2b-message-error' : undefined}
-          value={message}
-          onChange={(e) => {
-            setMessage(clampChars(e.target.value, TEXT_LIMITS.contactMessage.max));
-          }}
-          className="w-full rounded-lg border border-primary-200 bg-white px-4 py-3 text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-        />
-        <FormFieldError id="b2b-message-error" error={errors.message} />
-      </div>
+      <Field id="b2b-message" label={dict.fieldMessage} error={errors.message}>
+        {(attributes) => (
+          <textarea
+            {...attributes}
+            name="message"
+            rows={5}
+            value={message}
+            onChange={(event) => {
+              setMessage(clampChars(event.target.value, TEXT_LIMITS.contactMessage.max));
+            }}
+          />
+        )}
+      </Field>
 
-      <div className="flex items-start gap-3">
-        <input
-          id="b2b-consent"
-          name="consent"
-          type="checkbox"
-          required
-          aria-required="true"
-          aria-invalid={errors.consent ? true : undefined}
-          aria-describedby="b2b-consent-help"
-          checked={consent}
-          onChange={(e) => {
-            setConsent(e.target.checked);
-          }}
-          className="mt-1 h-4 w-4 rounded border-primary-300 text-primary-600 focus:ring-primary-200"
-        />
-        <label htmlFor="b2b-consent" className="text-sm text-text-secondary">
-          <span>{dict.fieldConsent}</span>{' '}
-          <a
-            id="b2b-consent-help"
-            href={`/${locale}/privacy`}
-            className="text-primary-600 underline hover:text-primary-700"
-          >
-            {dict.consentPrivacyLink}
-          </a>
-        </label>
-      </div>
-      <FormFieldError error={errors.consent} />
-
-      <HoneypotField value={website} onChange={setWebsite} />
-
-      <div aria-live="polite" className="min-h-[1.5rem]">
-        {failed ? <AlertBanner variant="error" message={dict.error} /> : null}
-      </div>
-
-      <Button type="submit" className="w-full" disabled={submitting}>
-        {submitting ? dict.sending : dict.submit}
-      </Button>
-    </form>
+      <ConsentField
+        id="b2b-consent"
+        dict={dict}
+        locale={locale}
+        error={errors.consent}
+        checked={consent}
+        onChange={setConsent}
+      />
+    </PublicForm>
   );
 }
