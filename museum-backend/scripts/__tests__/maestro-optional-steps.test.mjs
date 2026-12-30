@@ -6,7 +6,6 @@ import { flowNames, readFlow } from './helpers/maestro-flows.mjs';
 
 const SYSTEM_WINDOWS = [
   'Ouvrir|Open',
-  'Plus tard|Not Now',
   'Allow|OK|Autoriser',
   'test-artwork.jpg',
   '15%,30%',
@@ -98,44 +97,22 @@ describe('PAR-1 · a flow checks its results', () => {
     ).toEqual([]);
   });
 
-  it('never answers the biometric window of the app in place of the iPhone password window', () => {
-    const answers = steps.filter(
-      ({ name, target }) => name === 'tapOn' && target === 'Plus tard|Not Now',
-    );
-
-    expect(answers.length).toBeGreaterThan(0);
-    expect(
-      answers
-        .filter(
-          ({ conditions }) =>
-            !conditions.some((when) => when?.notVisible?.id === 'biometric-setup-skip'),
-        )
-        .map(describeStep),
-    ).toEqual([]);
-  });
-
-  it('answers the iPhone password window on an iPhone only', () => {
-    expect(
-      steps
-        .filter(
-          ({ target, conditions }) =>
-            target === 'Plus tard|Not Now' && !conditions.some((when) => when?.platform === 'iOS'),
-        )
-        .map(describeStep),
-    ).toEqual([]);
-  });
-
-  it('answers the biometric window of the app when it shows, before requiring home', () => {
+  it('waits for the end of the sign-in, answers the biometric window of the app when it shows, then requires home', () => {
     const signIn = stepsIn(commandsOf('helpers/sign-in.yaml'));
     const later = signIn.findIndex(({ target }) => target === 'biometric-setup-skip');
-    const home = signIn.findIndex(({ target }) => /^Que regardez-vous/.test(target));
 
-    expect(signIn[later]?.conditions).toContainEqual({ visible: { id: 'biometric-setup-skip' } });
-    expect(signIn[later + 1]).toMatchObject({
-      target: 'dismiss-save-password.yaml',
-      conditions: [{ visible: { id: 'biometric-setup-skip' } }],
+    expect(signIn[later - 1]).toMatchObject({
+      name: 'extendedWaitUntil',
+      target: expect.stringMatching(/Que regardez-vous.*Skip onboarding.*Plus tard/),
+      isOptional: false,
+      conditions: [],
     });
-    expect(home).toBeGreaterThan(later + 1);
+    expect(signIn[later].conditions).toEqual([{ visible: { id: 'biometric-setup-skip' } }]);
+    expect(signIn.at(-1)).toMatchObject({
+      target: expect.stringMatching(/^Que regardez-vous/),
+      isOptional: false,
+      conditions: [],
+    });
   });
 
   it('prepares the token of each page that a link opens', () => {

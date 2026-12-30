@@ -64,10 +64,15 @@ appId: com.musaium.mobile.preview
 
 - tapOn:
     id: 'chat-back-button'
-- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: 'museum-start-chat'
+    timeout: 40000
+- assertNotVisible:
+    id: 'chat-input'
+- tapOn:
+    id: 'screen-back-button'
 - extendedWaitUntil:
     visible:
       text: 'Musées à proximité|Nearby Museums'
     timeout: 40000
-- assertNotVisible:
-    id: 'chat-input'

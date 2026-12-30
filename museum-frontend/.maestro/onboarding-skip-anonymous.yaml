@@ -11,8 +11,6 @@ appId: com.musaium.mobile.preview
 - scroll
 - tapOn:
     text: 'Guide'
-- runFlow:
-    file: helpers/dismiss-save-password.yaml
 - extendedWaitUntil:
     visible:
       text: 'Welcome to Musaium|Bienvenue sur Musaium'

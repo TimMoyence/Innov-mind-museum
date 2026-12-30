@@ -8,7 +8,6 @@ const ENTRY = 'helpers/signed-in.yaml';
 const CHAT_ENTRY = 'helpers/chat-entry.yaml';
 const SHARED_ACCOUNT = 'e2e-test-login@test.musaium.dev';
 const BANNER = 'analytics-consent-banner';
-const DISMISS_PASSWORD = 'helpers/dismiss-save-password.yaml';
 const LOGIN_SCREEN = ['Welcome back', 'Bon retour', 'email-input', 'password-input', 'auth-submit'];
 
 const homeTitle = (locale) =>
@@ -66,7 +65,7 @@ describe('SESSION-MAESTRO-3', () => {
       expect(fresh.names.indexOf('setAirplaneMode')).toBe(0);
       expect(fresh.targets[0]).toBe('disabled');
       expect(fresh.targets).toEqual(
-        expect.arrayContaining([BANNER, SHARED_ACCOUNT, 'auth-submit', DISMISS_PASSWORD]),
+        expect.arrayContaining([BANNER, SHARED_ACCOUNT, 'auth-submit']),
       );
       expect(fresh.home).toMatch(new RegExp(`^(${fresh.last})$`));
       expect(() => open(env, { reopensOn: 'home', banner: false })).toThrow(BANNER);
@@ -76,7 +75,6 @@ describe('SESSION-MAESTRO-3', () => {
     expect(resumed.launches).toEqual([{ clearState: false }]);
     expect(resumed.names).not.toContain('inputText');
     expect(resumed.names).not.toContain('tapOn');
-    expect(resumed.targets).not.toContain(DISMISS_PASSWORD);
     expect(resumed.home).toMatch(new RegExp(`^(${resumed.last})$`));
 
     const signedOut = open({ SESSION_OPEN: 'true' }, { reopensOn: 'login' });

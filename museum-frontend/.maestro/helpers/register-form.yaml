@@ -40,12 +40,3 @@ appId: com.musaium.mobile.preview
     timeout: 10000
 - tapOn:
     id: 'auth-submit'
-- runFlow:
-    when:
-      platform: iOS
-      notVisible:
-        id: 'biometric-setup-skip'
-    commands:
-      - tapOn:
-          text: 'Plus tard|Not Now'
-          optional: true
