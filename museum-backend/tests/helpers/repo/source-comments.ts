@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import * as ts from 'typescript';
@@ -26,7 +26,8 @@ export const trackedSources = (): string[] =>
     maxBuffer: 1 << 28,
   })
     .split('\n')
-    .filter((path) => path !== '' && !EXEMPT.test(path) && (CODE.test(path) || HASHED.test(path)));
+    .filter((path) => path !== '' && existsSync(resolve(REPO_ROOT, path)))
+    .filter((path) => !EXEMPT.test(path) && (CODE.test(path) || HASHED.test(path)));
 
 const lineOf = (text: string, pos: number): number => text.slice(0, pos).split('\n').length;
 
