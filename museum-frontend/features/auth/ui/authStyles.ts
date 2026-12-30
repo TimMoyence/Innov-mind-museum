@@ -78,25 +78,6 @@ export const authStyles = StyleSheet.create({
     lineHeight: lineHeightPx['18'],
     marginTop: space['1'],
   },
-  faceIdButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space['2'],
-    borderRadius: semantic.button.radius,
-    paddingVertical: semantic.button.paddingYCompact,
-    marginBottom: space['1'],
-  },
-  faceIdButtonDisabled: {
-    opacity: 0.6,
-  },
-  faceIdButtonIcon: {
-    marginEnd: 0,
-  },
-  faceIdButtonLabel: {
-    fontWeight: '700',
-    fontSize: fontSize['base-'],
-  },
   gated: {
     opacity: 0.5,
   },

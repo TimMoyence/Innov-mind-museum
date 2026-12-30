@@ -1,19 +1,13 @@
 import { useCallback, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { WebView } from 'react-native-webview';
 import type { WebView as WebViewType } from 'react-native-webview';
 
+import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { RoundButton } from '@/shared/ui/RoundButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, space, fontSize as fontSizeTokens } from './tokens';
 
@@ -43,14 +37,12 @@ export const InAppBrowserSheetContent = ({ url, close }: InAppBrowserSheetConten
   return (
     <View style={[styles.container, { backgroundColor: theme.surface, paddingTop: insets.top }]}>
       <View style={[styles.header, { borderBottomColor: theme.cardBorder }]}>
-        <Pressable
+        <RoundButton
+          testID="in-app-browser-close"
+          icon="close"
+          label={t('common.close')}
           onPress={close}
-          style={styles.headerButton}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.close')}
-        >
-          <Ionicons name="close" size={24} color={theme.textPrimary} />
-        </Pressable>
+        />
         <View style={styles.urlBar}>
           <Text
             style={[styles.urlText, { color: theme.textSecondary }]}
@@ -60,27 +52,19 @@ export const InAppBrowserSheetContent = ({ url, close }: InAppBrowserSheetConten
             {safeHostFromUrl(currentUrl)}
           </Text>
         </View>
-        <Pressable
+        <RoundButton
+          testID="in-app-browser-back"
+          icon="chevron-back"
+          label={t('common.back')}
+          isDisabled={!canGoBack}
           onPress={handleBack}
-          disabled={!canGoBack}
-          style={[styles.headerButton, !canGoBack && styles.disabled]}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-        >
-          <Ionicons
-            name="chevron-back"
-            size={22}
-            color={canGoBack ? theme.textPrimary : theme.textTertiary}
-          />
-        </Pressable>
-        <Pressable
+        />
+        <RoundButton
+          testID="in-app-browser-open-system"
+          icon="open-outline"
+          label={t('inAppBrowser.openSystem')}
           onPress={handleOpenSystem}
-          style={styles.headerButton}
-          accessibilityRole="button"
-          accessibilityLabel={t('inAppBrowser.openSystem')}
-        >
-          <Ionicons name="open-outline" size={22} color={theme.textPrimary} />
-        </Pressable>
+        />
       </View>
 
       {loading ? (
@@ -95,16 +79,7 @@ export const InAppBrowserSheetContent = ({ url, close }: InAppBrowserSheetConten
           <Text style={[styles.errorText, { color: theme.textSecondary }]}>
             {t('inAppBrowser.loadError')}
           </Text>
-          <Pressable
-            onPress={handleOpenSystem}
-            style={[styles.errorButton, { backgroundColor: theme.primary }]}
-            accessibilityRole="button"
-            accessibilityLabel={t('inAppBrowser.openSystem')}
-          >
-            <Text style={[styles.errorButtonText, { color: theme.primaryContrast }]}>
-              {t('inAppBrowser.openSystem')}
-            </Text>
-          </Pressable>
+          <LiquidButton label={t('inAppBrowser.openSystem')} onPress={handleOpenSystem} />
         </View>
       ) : null}
 
@@ -172,15 +147,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: semantic.card.gapTiny,
   },
-  headerButton: {
-    width: space['10'],
-    height: space['10'],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: {
-    opacity: 0.4,
-  },
   urlBar: {
     flex: 1,
     paddingHorizontal: semantic.badge.paddingX,
@@ -208,15 +174,6 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: fontSizeTokens['base-'],
     textAlign: 'center',
-  },
-  errorButton: {
-    paddingHorizontal: semantic.button.paddingX,
-    paddingVertical: semantic.button.paddingY,
-    borderRadius: semantic.button.radiusSmall,
-  },
-  errorButtonText: {
-    fontWeight: '700',
-    fontSize: fontSizeTokens['base-'],
   },
   loadingOverlay: {
     position: 'absolute',

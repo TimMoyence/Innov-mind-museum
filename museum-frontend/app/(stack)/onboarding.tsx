@@ -1,44 +1,33 @@
 import { useCallback, useRef } from 'react';
-import {
-  Dimensions,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ViewToken,
-} from 'react-native';
+import { FlatList, StyleSheet, View, type ViewToken } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/features/auth/application/AuthContext';
 import { useOnboarding } from '@/features/onboarding/application/useOnboarding';
-import { CameraIntentSlide } from '@/features/onboarding/ui/CameraIntentSlide';
-import { GreetingSlide } from '@/features/onboarding/ui/GreetingSlide';
-import { MuseumModeSlide } from '@/features/onboarding/ui/MuseumModeSlide';
+import {
+  OnboardingSlide,
+  SLIDE_WIDTH,
+  type SlideName,
+} from '@/features/onboarding/ui/OnboardingSlide';
 import { StepIndicator } from '@/features/onboarding/ui/StepIndicator';
-import { WalkIntentSlide } from '@/features/onboarding/ui/WalkIntentSlide';
 import { useUserProfileStore } from '@/features/settings/infrastructure/userProfileStore';
 import { goBack } from '@/shared/lib/goBack';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic } from '@/shared/ui/tokens';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const SLIDE_COUNT = 4;
+const SLIDES: SlideName[] = ['greeting', 'museumMode', 'cameraIntent', 'walkIntent'];
 const VIEWABILITY_CONFIG = { viewAreaCoveragePercentThreshold: 50 };
 
-type SlideKey = 'greeting' | 'museumMode' | 'cameraIntent' | 'walkIntent';
-
 export default function OnboardingScreen() {
-  const { theme } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const flatListRef = useRef<FlatList<SlideKey>>(null);
+  const flatListRef = useRef<FlatList<SlideName>>(null);
   const setHasSeenOnboarding = useUserProfileStore((s) => s.setHasSeenOnboarding);
   const { markOnboardingComplete, isAuthenticated } = useAuth();
-  const { currentStep, goToStep, next, isLast } = useOnboarding(SLIDE_COUNT);
+  const { currentStep, goToStep, next, isLast } = useOnboarding(SLIDES.length);
 
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
@@ -64,10 +53,6 @@ export default function OnboardingScreen() {
     router.replace('/(tabs)/home');
   }, [isAuthenticated, markOnboardingComplete, setHasSeenOnboarding]);
 
-  const handleSkip = useCallback(async () => {
-    await handleComplete();
-  }, [handleComplete]);
-
   const handleNext = useCallback(() => {
     if (isLast) {
       void handleComplete();
@@ -77,71 +62,49 @@ export default function OnboardingScreen() {
     flatListRef.current?.scrollToIndex({ index: currentStep + 1, animated: true });
   }, [isLast, next, currentStep, handleComplete]);
 
-  const renderSlide = useCallback(({ item }: { item: SlideKey }) => {
-    switch (item) {
-      case 'greeting':
-        return <GreetingSlide />;
-      case 'museumMode':
-        return <MuseumModeSlide />;
-      case 'cameraIntent':
-        return <CameraIntentSlide />;
-      case 'walkIntent':
-        return <WalkIntentSlide />;
-    }
-  }, []);
-
-  const slides: SlideKey[] = ['greeting', 'museumMode', 'cameraIntent', 'walkIntent'];
-
   return (
     <LiquidScreen
       contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.padding }]}
     >
-      <Pressable
-        onPress={() => {
-          void handleSkip();
-        }}
-        style={styles.skipButton}
-        accessibilityRole="button"
-        accessibilityLabel={t('a11y.onboarding.skip')}
-      >
-        <Text style={[styles.skipText, { color: theme.placeholderText }]}>
-          {t('onboarding.skip')}
-        </Text>
-      </Pressable>
+      <View style={styles.skip}>
+        <LiquidButton
+          variant="secondary"
+          size="sm"
+          label={t('onboarding.skip')}
+          accessibilityLabel={t('a11y.onboarding.skip')}
+          onPress={handleComplete}
+        />
+      </View>
 
       <FlatList
         ref={flatListRef}
-        data={slides}
+        data={SLIDES}
         horizontal
         showsHorizontalScrollIndicator={false}
         keyExtractor={(key) => key}
-        renderItem={renderSlide}
+        renderItem={({ item }) => <OnboardingSlide name={item} />}
         getItemLayout={(_, index) => ({
-          length: SCREEN_WIDTH - 36,
-          offset: (SCREEN_WIDTH - 36) * index,
+          length: SLIDE_WIDTH,
+          offset: SLIDE_WIDTH * index,
           index,
         })}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={VIEWABILITY_CONFIG}
         contentContainerStyle={styles.carouselContent}
         style={styles.carousel}
-        snapToInterval={SCREEN_WIDTH - 36}
+        snapToInterval={SLIDE_WIDTH}
         decelerationRate="fast"
       />
 
-      <StepIndicator totalSteps={SLIDE_COUNT} currentStep={currentStep} />
+      <StepIndicator totalSteps={SLIDES.length} currentStep={currentStep} />
 
       <View style={styles.footer}>
-        <Pressable
-          style={[styles.primaryButton, { backgroundColor: theme.primary }]}
-          onPress={handleNext}
-          accessibilityRole="button"
+        <LiquidButton
+          size="lg"
+          label={isLast ? t('onboarding.get_started') : t('onboarding.next')}
           accessibilityLabel={isLast ? t('a11y.onboarding.get_started') : t('a11y.onboarding.next')}
-        >
-          <Text style={[styles.primaryButtonText, { color: theme.primaryContrast }]}>
-            {isLast ? t('onboarding.get_started') : t('onboarding.next')}
-          </Text>
-        </Pressable>
+          onPress={handleNext}
+        />
       </View>
     </LiquidScreen>
   );
@@ -152,15 +115,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: semantic.card.paddingLarge,
     paddingBottom: semantic.screen.padding,
   },
-  skipButton: {
-    alignSelf: 'flex-end',
-    paddingVertical: semantic.card.gapSmall,
-    paddingHorizontal: semantic.card.paddingCompact,
-  },
-  skipText: {
-    fontWeight: '600',
-    fontSize: semantic.button.fontSize,
-  },
+  skip: { alignSelf: 'flex-end' },
   carousel: {
     flex: 1,
   },
@@ -170,14 +125,5 @@ const styles = StyleSheet.create({
   footer: {
     paddingTop: semantic.card.gapSmall,
     gap: semantic.screen.gapSmall,
-  },
-  primaryButton: {
-    borderRadius: semantic.button.radius,
-    alignItems: 'center',
-    paddingVertical: semantic.button.paddingYCompact,
-  },
-  primaryButtonText: {
-    fontWeight: '700',
-    fontSize: semantic.button.fontSizeLarge,
   },
 });

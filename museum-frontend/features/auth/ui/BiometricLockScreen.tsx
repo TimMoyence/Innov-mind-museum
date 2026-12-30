@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, space, fontSize } from '@/shared/ui/tokens';
 
@@ -27,16 +28,11 @@ export const BiometricLockScreen = ({
         {t('biometric.lock_subtitle')}
       </Text>
 
-      <Pressable
-        style={[styles.button, { backgroundColor: theme.primary }]}
-        onPress={onUnlock}
-        accessibilityRole="button"
+      <LiquidButton
+        label={failed ? t('biometric.retry') : `${t('biometric.unlock')} ${biometricLabel}`}
         accessibilityLabel={t('biometric.unlock')}
-      >
-        <Text style={[styles.buttonText, { color: theme.primaryContrast }]}>
-          {failed ? t('biometric.retry') : `${t('biometric.unlock')} ${biometricLabel}`}
-        </Text>
-      </Pressable>
+        onPress={onUnlock}
+      />
 
       {failed ? (
         <Text style={[styles.failedText, { color: theme.error }]}>{t('biometric.failed')}</Text>
@@ -61,16 +57,6 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: fontSize.sm,
     textAlign: 'center',
-  },
-  button: {
-    marginTop: semantic.screen.paddingLarge,
-    borderRadius: semantic.button.radius,
-    paddingHorizontal: space['8'],
-    paddingVertical: semantic.button.paddingYCompact,
-  },
-  buttonText: {
-    fontWeight: '700',
-    fontSize: semantic.button.fontSizeLarge,
   },
   failedText: {
     marginTop: space['2'],

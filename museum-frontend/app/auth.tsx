@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Keyboard, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -186,30 +185,13 @@ export default function AuthScreen() {
               ) : null}
 
               {isLogin && faceIdRestore.canRestore ? (
-                <Pressable
+                <LiquidButton
                   testID="auth-face-id-button"
-                  onPress={() => {
-                    void handleFaceIdRestore();
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t('biometric.continue_with')} ${faceIdRestore.biometricLabel}`}
+                  iconName="finger-print"
+                  label={`${t('biometric.continue_with')} ${faceIdRestore.biometricLabel}`}
                   disabled={asyncBusy}
-                  style={[
-                    styles.faceIdButton,
-                    { backgroundColor: theme.primary },
-                    asyncBusy && styles.faceIdButtonDisabled,
-                  ]}
-                >
-                  <Ionicons
-                    name="finger-print"
-                    size={20}
-                    color={theme.primaryContrast}
-                    style={styles.faceIdButtonIcon}
-                  />
-                  <Text style={[styles.faceIdButtonLabel, { color: theme.primaryContrast }]}>
-                    {`${t('biometric.continue_with')} ${faceIdRestore.biometricLabel}`}
-                  </Text>
-                </Pressable>
+                  onPress={handleFaceIdRestore}
+                />
               ) : null}
 
               {isLogin ? (

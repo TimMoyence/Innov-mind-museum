@@ -1,10 +1,11 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import type { City } from '@/features/museum/infrastructure/cityCatalog';
 import type { CityPackState } from '@/features/museum/application/useOfflinePacks';
 import { formatBytes } from '@/shared/lib/formatBytes';
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, space } from '@/shared/ui/tokens';
 
@@ -32,33 +33,26 @@ export const CityPackRow = ({ city, state, onDownload, onDelete }: CityPackRowPr
     }
     if (state.status === 'complete') {
       return (
-        <Pressable
-          accessibilityRole="button"
+        <LiquidButton
+          variant="secondary"
+          size="sm"
+          label={t('offlineMaps.delete')}
           accessibilityLabel={t('offlineMaps.delete_a11y', { city: city.name })}
-          style={[styles.button, { borderColor: theme.cardBorder }]}
           onPress={() => {
             onDelete(city);
           }}
-        >
-          <Text style={[styles.buttonText, { color: theme.textPrimary }]}>
-            {t('offlineMaps.delete')}
-          </Text>
-        </Pressable>
+        />
       );
     }
     return (
-      <Pressable
-        accessibilityRole="button"
+      <LiquidButton
+        size="sm"
+        label={t('offlineMaps.download')}
         accessibilityLabel={t('offlineMaps.download_a11y', { city: city.name })}
-        style={[styles.button, { backgroundColor: theme.primary }]}
         onPress={() => {
           onDownload(city);
         }}
-      >
-        <Text style={[styles.buttonText, { color: theme.primaryContrast }]}>
-          {t('offlineMaps.download')}
-        </Text>
-      </Pressable>
+      />
     );
   };
 
@@ -113,15 +107,5 @@ const styles = StyleSheet.create({
   percentage: {
     fontSize: semantic.card.captionSize,
     fontVariant: ['tabular-nums'],
-  },
-  button: {
-    paddingVertical: semantic.button.paddingYCompact,
-    paddingHorizontal: semantic.button.paddingX,
-    borderRadius: semantic.button.radius,
-    borderWidth: semantic.input.borderWidth,
-  },
-  buttonText: {
-    fontWeight: '600',
-    fontSize: semantic.button.fontSize,
   },
 });

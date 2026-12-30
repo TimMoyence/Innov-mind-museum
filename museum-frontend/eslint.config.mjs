@@ -127,7 +127,7 @@ export default tseslint.config(
     files: ['app/**/*.{ts,tsx}', 'features/**/*.{ts,tsx}', 'shared/**/*.{ts,tsx}'],
     rules: {
       complexity: ['error', 50],
-      'max-lines': ['error', 486],
+      'max-lines': ['error', 351],
       'max-lines-per-function': ['error', { max: 278, skipBlankLines: true, skipComments: true }],
     },
   },

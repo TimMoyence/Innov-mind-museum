@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import type { VisitSummary } from '@/features/chat/application/chatSessionLogic.pure';
+import { RoundButton } from '@/shared/ui/RoundButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, space, radius, fontSize } from '@/shared/ui/tokens';
 
@@ -31,14 +32,12 @@ export const VisitSummarySheetContent = React.memo(function VisitSummarySheetCon
             {summary.museumName ?? t('visitSummary.visitSummary')}
           </Text>
         </View>
-        <Pressable
+        <RoundButton
+          testID="visit-summary-close"
+          icon="close"
+          label={t('common.close')}
           onPress={close}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.close')}
-          hitSlop={12}
-        >
-          <Ionicons name="close-circle" size={28} color={theme.textTertiary} />
-        </Pressable>
+        />
       </View>
 
       <ScrollView

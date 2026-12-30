@@ -22,45 +22,13 @@ jest.mock('@/features/onboarding/application/useOnboarding', () => ({
   useOnboarding: (...args: unknown[]) => mockUseOnboarding(...args),
 }));
 
-jest.mock('@/features/onboarding/ui/GreetingSlide', () => {
+jest.mock('@/features/onboarding/ui/OnboardingSlide', () => {
   const { View, Text } = require('react-native');
   return {
-    GreetingSlide: () => (
-      <View testID="slide-greeting">
-        <Text>onboarding.v2.greeting.title</Text>
-      </View>
-    ),
-  };
-});
-
-jest.mock('@/features/onboarding/ui/MuseumModeSlide', () => {
-  const { View, Text } = require('react-native');
-  return {
-    MuseumModeSlide: () => (
-      <View testID="slide-museum-mode">
-        <Text>onboarding.v2.museumMode.title</Text>
-      </View>
-    ),
-  };
-});
-
-jest.mock('@/features/onboarding/ui/CameraIntentSlide', () => {
-  const { View, Text } = require('react-native');
-  return {
-    CameraIntentSlide: () => (
-      <View testID="slide-camera-intent">
-        <Text>onboarding.v2.cameraIntent.title</Text>
-      </View>
-    ),
-  };
-});
-
-jest.mock('@/features/onboarding/ui/WalkIntentSlide', () => {
-  const { View, Text } = require('react-native');
-  return {
-    WalkIntentSlide: () => (
-      <View testID="slide-walk-intent">
-        <Text>onboarding.v2.walkIntent.title</Text>
+    SLIDE_WIDTH: 300,
+    OnboardingSlide: ({ name }: { name: string }) => (
+      <View testID={`slide-${name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`}>
+        <Text>{`onboarding.v2.${name}.title`}</Text>
       </View>
     ),
   };

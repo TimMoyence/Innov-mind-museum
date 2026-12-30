@@ -1,7 +1,8 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { RoundButton } from '@/shared/ui/RoundButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, space, fontSize } from '@/shared/ui/tokens';
 
@@ -20,14 +21,12 @@ export const AiDisclosureSheetContent = ({ close, onLearnMore }: AiDisclosureShe
         <Text style={[styles.title, { color: theme.textPrimary }]} accessibilityRole="header">
           {t('voice.disclosure.modalTitle')}
         </Text>
-        <Pressable
+        <RoundButton
+          testID="ai-disclosure-close"
+          icon="close"
+          label={t('voice.disclosure.modalClose')}
           onPress={close}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={t('voice.disclosure.modalClose')}
-        >
-          <Ionicons name="close" size={22} color={theme.textPrimary} />
-        </Pressable>
+        />
       </View>
 
       <ScrollView contentContainerStyle={styles.bodyContent}>
@@ -35,15 +34,13 @@ export const AiDisclosureSheetContent = ({ close, onLearnMore }: AiDisclosureShe
           {t('voice.disclosure.aiNotice')}
         </Text>
         {onLearnMore ? (
-          <Pressable
-            onPress={onLearnMore}
+          <LiquidButton
+            variant="secondary"
+            size="sm"
             accessibilityRole="link"
-            accessibilityLabel={t('voice.disclosure.modalLearnMore')}
-          >
-            <Text style={[styles.link, { color: theme.primary }]}>
-              {t('voice.disclosure.modalLearnMore')}
-            </Text>
-          </Pressable>
+            label={t('voice.disclosure.modalLearnMore')}
+            onPress={onLearnMore}
+          />
         ) : null}
       </ScrollView>
     </View>
@@ -71,10 +68,5 @@ const styles = StyleSheet.create({
   body: {
     fontSize: fontSize['base-'],
     lineHeight: semantic.modal.padding,
-  },
-  link: {
-    fontSize: fontSize.sm,
-    fontWeight: '600',
-    textDecorationLine: 'underline',
   },
 });

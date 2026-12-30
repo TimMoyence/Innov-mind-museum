@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space, radius } from '@/shared/ui/tokens';
+import { semantic } from '@/shared/ui/tokens';
 
 interface ConversationsBulkBarProps {
   selectedCount: number;
@@ -28,29 +28,22 @@ export const ConversationsBulkBar = ({
         { backgroundColor: theme.cardBackground, borderTopColor: theme.cardBorder },
       ]}
     >
-      <Pressable
-        style={[styles.bulkBarButton, { borderColor: theme.glassBorder }]}
+      <LiquidButton
+        variant="secondary"
+        size="sm"
+        iconName="checkmark-done-outline"
+        label={t('conversations.select_all')}
         onPress={onSelectAll}
-        accessibilityRole="button"
-        accessibilityLabel={t('conversations.select_all')}
-      >
-        <Ionicons name="checkmark-done-outline" size={18} color={theme.textPrimary} />
-        <Text style={[styles.bulkBarButtonText, { color: theme.textPrimary }]}>
-          {t('conversations.select_all')}
-        </Text>
-      </Pressable>
-      <Pressable
-        style={[styles.bulkBarButton, { backgroundColor: theme.error, borderColor: theme.error }]}
-        onPress={onDeleteSelected}
+        hapticOnPress={false}
+      />
+      <LiquidButton
+        variant="destructive"
+        size="sm"
+        iconName="trash-outline"
+        label={t('conversations.delete_selected', { count: selectedCount })}
         disabled={isDeleting}
-        accessibilityRole="button"
-        accessibilityLabel={t('conversations.delete_selected', { count: selectedCount })}
-      >
-        <Ionicons name="trash-outline" size={18} color={theme.primaryContrast} />
-        <Text style={[styles.bulkBarButtonText, { color: theme.primaryContrast }]}>
-          {t('conversations.delete_selected', { count: selectedCount })}
-        </Text>
-      </Pressable>
+        onPress={onDeleteSelected}
+      />
     </View>
   );
 };
@@ -64,18 +57,5 @@ const styles = StyleSheet.create({
     paddingVertical: semantic.list.itemPaddingY,
     borderTopWidth: semantic.list.separatorWidth,
     gap: semantic.section.gap,
-  },
-  bulkBarButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: semantic.section.gapTight,
-    paddingHorizontal: space['3.5'],
-    paddingVertical: space['2.5'],
-    borderRadius: radius.DEFAULT,
-    borderWidth: semantic.input.borderWidth,
-  },
-  bulkBarButtonText: {
-    fontSize: semantic.form.labelSize,
-    fontWeight: '600',
   },
 });
