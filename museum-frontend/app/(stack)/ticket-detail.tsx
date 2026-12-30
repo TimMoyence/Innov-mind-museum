@@ -18,8 +18,6 @@ import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { semantic, space, fontSize } from '@/shared/ui/tokens';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
-const STAFF_TIME_COLOR = 'rgba(255,255,255,0.7)';
-
 type TicketDetailDTO = components['schemas']['TicketDetailDTO'];
 type TicketMessageDTO = components['schemas']['TicketMessageDTO'];
 
@@ -97,7 +95,7 @@ export default function TicketDetailScreen() {
           <Text
             style={[
               styles.messageTime,
-              fromAuthor ? { color: theme.textSecondary } : styles.staffMessageTimeColor,
+              { color: fromAuthor ? theme.textSecondary : theme.primaryContrast },
             ]}
           >
             {formatTicketDateTime(item.createdAt, i18n.language)}
@@ -112,7 +110,6 @@ export default function TicketDetailScreen() {
     <LiquidScreen title={ticket?.subject ?? t('tickets.title')}>
       {error ? (
         <ErrorState
-          variant="inline"
           title={error}
           onDismiss={() => {
             setError(null);
@@ -225,9 +222,6 @@ const styles = StyleSheet.create({
   messageTime: {
     fontSize: space['2.5'],
     alignSelf: 'flex-end',
-  },
-  staffMessageTimeColor: {
-    color: STAFF_TIME_COLOR,
   },
   emptyMessages: {
     textAlign: 'center',

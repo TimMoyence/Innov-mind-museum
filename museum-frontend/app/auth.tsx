@@ -170,7 +170,6 @@ export default function AuthScreen() {
             <View style={styles.form}>
               {errorMessage ? (
                 <ErrorState
-                  variant="inline"
                   title={t('common.error')}
                   description={errorMessage}
                   onDismiss={handleDismissError}

@@ -228,13 +228,9 @@ export default function ChatSessionScreen() {
           </Text>
         ) : null}
 
-        {error ? (
-          <ErrorState variant="inline" title={error} onDismiss={clearError} testID="error-notice" />
-        ) : null}
+        {error ? <ErrorState title={error} onDismiss={clearError} testID="error-notice" /> : null}
 
-        {compareError ? (
-          <ErrorState variant="inline" title={compareError} testID="compare-error-notice" />
-        ) : null}
+        {compareError ? <ErrorState title={compareError} testID="compare-error-notice" /> : null}
 
         <ChatSessionSurface
           isLoading={isLoading}

@@ -19,7 +19,7 @@ export const ContentPreferencesCard = () => {
       <Text style={[styles.hint, { color: theme.textSecondary }]}>
         {t('settings.content_preferences.subtitle')}
       </Text>
-      {error ? <ErrorState variant="inline" title={error} onDismiss={clearError} /> : null}
+      {error ? <ErrorState title={error} onDismiss={clearError} /> : null}
       {CONTENT_PREFERENCES.map((preference) => (
         <SwitchRow
           key={preference}

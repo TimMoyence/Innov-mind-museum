@@ -4,9 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { useTheme } from '@/shared/ui/ThemeContext';
 import { errorStateTokens } from '@/shared/ui/tokens';
-
-export type ErrorStateVariant = 'inline' | 'fullscreen';
 
 export interface ErrorStateProps {
   title: string;
@@ -14,7 +13,6 @@ export interface ErrorStateProps {
   onRetry?: () => void | Promise<void>;
   onDismiss?: () => void;
   retryLabel?: string;
-  variant?: ErrorStateVariant;
   testID?: string;
 }
 
@@ -24,28 +22,14 @@ export function ErrorState({
   onRetry,
   onDismiss,
   retryLabel,
-  variant = 'inline',
   testID,
 }: ErrorStateProps): ReactElement {
   const { t } = useTranslation();
-  const padding =
-    variant === 'fullscreen'
-      ? errorStateTokens.layout.fullscreenPadding
-      : errorStateTokens.layout.padding;
-  const containerStyle = [
-    styles.container,
-    {
-      padding,
-      gap: errorStateTokens.layout.gap,
-      borderRadius: variant === 'inline' ? errorStateTokens.layout.inlineRadius : 0,
-      backgroundColor: variant === 'inline' ? errorStateTokens.iconBg : 'transparent',
-      flex: variant === 'fullscreen' ? 1 : 0,
-    },
-  ];
+  const { theme } = useTheme();
 
   return (
     <View
-      style={containerStyle}
+      style={[styles.container, { backgroundColor: theme.warningBackground }]}
       testID={testID}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
@@ -53,20 +37,15 @@ export function ErrorState({
       <View style={styles.iconRow}>
         <Ionicons
           name={errorStateTokens.iconName as keyof typeof Ionicons.glyphMap}
-          size={variant === 'fullscreen' ? 48 : 24}
-          color={errorStateTokens.iconColor}
+          size={24}
+          color={theme.warningText}
         />
-        <Text
-          style={[styles.title, { color: errorStateTokens.titleColor }]}
-          accessibilityRole="header"
-        >
+        <Text style={[styles.title, { color: theme.textPrimary }]} accessibilityRole="header">
           {title}
         </Text>
       </View>
       {description !== undefined && (
-        <Text style={[styles.description, { color: errorStateTokens.descriptionColor }]}>
-          {description}
-        </Text>
+        <Text style={[styles.description, { color: theme.textSecondary }]}>{description}</Text>
       )}
       {(onRetry !== undefined || onDismiss !== undefined) && (
         <View style={styles.actions}>
@@ -98,7 +77,12 @@ export function ErrorState({
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: 'flex-start' },
+  container: {
+    alignItems: 'flex-start',
+    padding: errorStateTokens.layout.padding,
+    gap: errorStateTokens.layout.gap,
+    borderRadius: errorStateTokens.layout.inlineRadius,
+  },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontWeight: '600', flexShrink: 1 },
   description: { fontSize: 14 },

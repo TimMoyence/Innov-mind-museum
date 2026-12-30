@@ -68,7 +68,6 @@ export default function HomeScreen() {
           />
           {error ? (
             <ErrorState
-              variant="inline"
               title={error}
               onDismiss={() => {
                 setError(null);

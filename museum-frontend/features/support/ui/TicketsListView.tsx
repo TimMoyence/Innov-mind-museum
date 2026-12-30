@@ -88,9 +88,7 @@ export const TicketsListView = ({
         onSelect={handleStatusFilter}
       />
 
-      {error ? (
-        <ErrorState variant="inline" title={error} onDismiss={dismissError} testID="error-notice" />
-      ) : null}
+      {error ? <ErrorState title={error} onDismiss={dismissError} testID="error-notice" /> : null}
 
       <LiquidButton label={t('tickets.create')} onPress={openCreateTicket} />
 

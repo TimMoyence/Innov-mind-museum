@@ -220,7 +220,6 @@ function buildReactNativeTS(): string {
     'export type ButtonVariant = keyof typeof buttonTokens.variants;',
     'export type ButtonSize = keyof typeof buttonTokens.sizes;',
     'export type EmptyStateVariant = keyof typeof emptyStateTokens.variants;',
-    "export type ErrorStateVariant = 'inline' | 'fullscreen';",
     '',
   );
 
@@ -389,7 +388,7 @@ const rnBarrel = [
   "export { functional, withOpacity } from './tokens.functional';",
   "export { semantic } from './tokens.semantic';",
   "export { buttonTokens, emptyStateTokens, errorStateTokens } from './tokens.generated';",
-  "export type { ButtonVariant, ButtonSize, EmptyStateVariant, ErrorStateVariant } from './tokens.generated';",
+  "export type { ButtonVariant, ButtonSize, EmptyStateVariant } from './tokens.generated';",
   '',
 ].join('\n');
 

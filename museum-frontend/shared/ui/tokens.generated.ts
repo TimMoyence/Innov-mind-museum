@@ -218,19 +218,13 @@ export const emptyStateTokens = {
 
 export const errorStateTokens = {
   iconName: 'warning-outline',
-  iconBg: '#FEF3C7',
-  iconColor: '#92400E',
-  titleColor: '#172554',
-  descriptionColor: '#1E40AF',
   layout: {
     padding: 20,
     gap: 12,
     inlineRadius: 10,
-    fullscreenPadding: 32,
   },
 } as const;
 
 export type ButtonVariant = keyof typeof buttonTokens.variants;
 export type ButtonSize = keyof typeof buttonTokens.sizes;
 export type EmptyStateVariant = keyof typeof emptyStateTokens.variants;
-export type ErrorStateVariant = 'inline' | 'fullscreen';

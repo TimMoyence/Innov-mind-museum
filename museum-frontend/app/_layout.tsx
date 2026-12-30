@@ -89,19 +89,19 @@ function RootLayout() {
 
   return (
     <GestureHandlerRootView style={layoutStyles.gestureRoot}>
-      <ErrorBoundary>
-        <PersistQueryClientProvider
-          client={queryClient}
-          persistOptions={{
-            persister: queryPersister,
-            maxAge: persistMaxAge,
-            buster: persistBuster,
-            dehydrateOptions: { shouldDehydrateQuery },
-          }}
-        >
-          <I18nProvider>
-            <PaywallProvider>
-              <ThemeProvider>
+      <ThemeProvider>
+        <ErrorBoundary>
+          <PersistQueryClientProvider
+            client={queryClient}
+            persistOptions={{
+              persister: queryPersister,
+              maxAge: persistMaxAge,
+              buster: persistBuster,
+              dehydrateOptions: { shouldDehydrateQuery },
+            }}
+          >
+            <I18nProvider>
+              <PaywallProvider>
                 <AuthProvider>
                   <ConnectivityProvider>
                     <OfflineQueueProvider>
@@ -145,11 +145,11 @@ function RootLayout() {
                     </OfflineQueueProvider>
                   </ConnectivityProvider>
                 </AuthProvider>
-              </ThemeProvider>
-            </PaywallProvider>
-          </I18nProvider>
-        </PersistQueryClientProvider>
-      </ErrorBoundary>
+              </PaywallProvider>
+            </I18nProvider>
+          </PersistQueryClientProvider>
+        </ErrorBoundary>
+      </ThemeProvider>
     </GestureHandlerRootView>
   );
 }

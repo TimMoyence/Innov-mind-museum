@@ -10,16 +10,6 @@ jest.mock('@/shared/i18n/i18n', () => ({
   },
 }));
 
-jest.mock('@/shared/ui/themes', () => ({
-  darkTheme: {
-    primary: '#2563EB',
-    pageGradient: ['#0F172A', '#1E293B', '#0F172A'] as readonly [string, string, ...string[]],
-    textPrimary: '#F8FAFC',
-    textSecondary: '#94A3B8',
-    primaryContrast: '#FFFFFF',
-  },
-}));
-
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 
 jest.mock('@/features/chat/ui/MarkdownBubble', () => {
