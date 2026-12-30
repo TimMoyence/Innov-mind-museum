@@ -7,9 +7,12 @@ appId: com.musaium.mobile.preview
     id: 'composer-mic-button'
 - waitForAnimationToEnd
 
+- extendedWaitUntil:
+    visible:
+      id: 'voice-disclosure-start'
+    timeout: 15000
 - tapOn:
     id: 'voice-disclosure-start'
-    optional: true
 - waitForAnimationToEnd
 
 - tapOn:
@@ -47,6 +50,7 @@ appId: com.musaium.mobile.preview
     timeout: 60000
 
 - tapOn:
-    text: 'Fermer la conversation|Close conversation'
-    optional: true
+    id: 'chat-back-button'
 - waitForAnimationToEnd
+- assertNotVisible:
+    id: 'chat-input'

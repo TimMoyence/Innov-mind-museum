@@ -40,3 +40,21 @@ appId: com.musaium.mobile.preview
     timeout: 60000
 - assertVisible:
     id: 'chat-bubble-assistant'
+- waitForAnimationToEnd
+
+- scrollUntilVisible:
+    element:
+      text: 'Image jointe au message|Image attached to message'
+    direction: UP
+    timeout: 60000
+- tapOn:
+    text: 'Image jointe au message|Image attached to message'
+- extendedWaitUntil:
+    visible:
+      id: 'image-fullscreen-photo'
+    timeout: 15000
+- tapOn:
+    id: 'image-fullscreen-modal-close'
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: 'image-fullscreen-photo'

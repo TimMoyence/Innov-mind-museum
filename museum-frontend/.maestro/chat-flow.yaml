@@ -79,6 +79,10 @@ appId: com.musaium.mobile.preview
     visible:
       id: 'chat-input'
     timeout: 40000
+- assertVisible:
+    id: 'chat-empty-state'
+- assertVisible:
+    text: 'Photographier|Take a photo'
 
 - tapOn:
     id: 'chat-input'
@@ -105,11 +109,23 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'send-button'
 - assertVisible: 'Tell me about the style of this painting'
-- waitForAnimationToEnd:
-    timeout: 30000
+- runFlow:
+    file: helpers/question-answered.yaml
 
 - tapOn:
-    text: 'Fermer la conversation|Close conversation'
+    id: 'chat-menu-button'
+- extendedWaitUntil:
+    visible:
+      text: 'Lecture à voix haute|Read aloud'
+    timeout: 15000
+- tapOn:
+    text: 'Fermer le menu|Close menu'
+- waitForAnimationToEnd
+- assertNotVisible:
+    text: 'Lecture à voix haute|Read aloud'
+
+- tapOn:
+    id: 'chat-back-button'
 - waitForAnimationToEnd
 - assertNotVisible:
     id: 'chat-input'

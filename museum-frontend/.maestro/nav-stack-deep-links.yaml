@@ -79,11 +79,10 @@ appId: com.musaium.mobile.preview
 - waitForAnimationToEnd
 - extendedWaitUntil:
     visible:
-      id: 'send-button'
+      id: 'composer-mic-button'
     timeout: 40000
 - tapOn:
-    text: 'Fermer la conversation|Close conversation'
-    optional: true
+    id: 'chat-back-button'
 - waitForAnimationToEnd
 - tapOn:
     text: '.*(Accueil|Home).*'
