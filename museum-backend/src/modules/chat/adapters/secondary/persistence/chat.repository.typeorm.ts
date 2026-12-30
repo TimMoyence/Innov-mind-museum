@@ -270,6 +270,21 @@ export class TypeOrmChatRepository implements ChatRepository {
     return [...rows].reverse();
   }
 
+  async findLookedAtMessage(sessionId: string): Promise<ChatMessage | null> {
+    return await this.messageRepo
+      .createQueryBuilder('message')
+      .where('message.sessionId = :sessionId', { sessionId })
+      .andWhere(
+        `((message.role = 'user' AND message.imageRef IS NOT NULL)
+          OR message.metadata -> 'detectedArtwork' ->> 'title' <> ''
+          OR message.metadata ->> 'compareResults' IS NOT NULL)`,
+      )
+      .orderBy('message.createdAt', 'DESC')
+      .addOrderBy('message.id', 'DESC')
+      .take(1)
+      .getOne();
+  }
+
   async listSessions({ userId, limit, cursor }: ListSessionsParams): Promise<ChatSessionsPage> {
     const effectiveLimit = Math.max(1, Math.min(limit, MAX_PAGE_SIZE));
     const queryBuilder = this.sessionRepo

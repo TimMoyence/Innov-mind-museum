@@ -430,6 +430,37 @@ describeIntegration('TypeOrmChatRepository (real PG) [integration]', () => {
     });
   });
 
+  describe('findLookedAtMessage', () => {
+    type Look = Omit<Parameters<TypeOrmChatRepository['persistMessage']>[0], 'sessionId'>;
+    const PHOTO: Look = { role: 'user', imageRef: 'local://photo.jpg' };
+    const WORK: Look = { role: 'assistant', metadata: { detectedArtwork: { title: 'Mona Lisa' } } };
+    const COMPARISON: Look = { role: 'assistant', metadata: { compareResults: { matches: [] } } };
+    const UNTITLED: Look = { role: 'assistant', metadata: { detectedArtwork: { artist: 'X' } } };
+    const PLAIN: Look = { role: 'user', text: 'Qui est-ce ?' };
+
+    it.each<[string, Look[], number | null]>([
+      ['la photo, au-delà de 50 messages', [PHOTO, ...Array<Look>(55).fill(PLAIN)], 0],
+      ['l’œuvre reconnue après la photo', [PHOTO, WORK, PLAIN], 1],
+      ['la nouvelle photo', [PHOTO, WORK, PHOTO], 2],
+      ['la comparaison', [PHOTO, WORK, COMPARISON, PLAIN], 2],
+      ['la photo quand l’œuvre n’a pas de titre', [PHOTO, UNTITLED], 0],
+      ['rien sans photo ni œuvre', [PLAIN, UNTITLED], null],
+    ])('CHAT-SOURCES-1 · rend %s', async (_name, looks, wanted) => {
+      const userId = await seedUser({ email: 'looked-at@test.dev' });
+      const session = await repo.createSession({ userId });
+      const ids: string[] = [];
+      for (const [index, look] of looks.entries()) {
+        const { id } = await repo.persistMessage({ sessionId: session.id, ...look });
+        await forceMessageCreatedAt(id, new Date(Date.UTC(2026, 3, 2, 10, 0, index)));
+        ids.push(id);
+      }
+
+      const found = await repo.findLookedAtMessage(session.id);
+
+      expect(found?.id ?? null).toBe(wanted === null ? null : ids[wanted]);
+    });
+  });
+
   describe('listSessionHistory', () => {
     it('returns last N messages chronological-first (oldest of slice → newest)', async () => {
       const userId = await seedUser({ email: 'history@test.dev' });

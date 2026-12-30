@@ -8,6 +8,7 @@ const START_SPREAD_MAX_MS = 30;
 const recordedStarts: { name: string; at: number }[] = [];
 
 jest.mock('@modules/chat/useCase/enrichment/enrichment-fetcher', () => ({
+  ...jest.requireActual<object>('@modules/chat/useCase/enrichment/enrichment-fetcher'),
   fetchEnrichmentData: jest.fn(async () => {
     recordedStarts.push({ name: 'fetchEnrichmentData', at: Date.now() });
     await new Promise((r) => setTimeout(r, FETCH_DELAY_MS));

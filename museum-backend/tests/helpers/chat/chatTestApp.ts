@@ -35,7 +35,7 @@ import type { CacheService } from '@shared/cache/cache.port';
 import type { LlmJudgeFn } from '@modules/chat/useCase/guardrail/guardrail-evaluation.types';
 import type { IGuardrailFrictionStore } from '@modules/chat/useCase/guardrail/guardrail-friction.store';
 
-class InMemoryChatRepository implements ChatRepository {
+export class InMemoryChatRepository implements ChatRepository {
   private readonly sessions = new Map<string, ChatSession>();
   private readonly messages = new Map<string, ChatMessage[]>();
   private readonly artworkMatches: PersistArtworkMatchInput[] = [];
@@ -199,6 +199,14 @@ class InMemoryChatRepository implements ChatRepository {
       hasMore: list.length > limit,
       nextCursor: null,
     };
+  }
+
+  async findLookedAtMessage(sessionId: string): Promise<ChatMessage | null> {
+    const looks = ({ role, imageRef, metadata }: ChatMessage) =>
+      (role === 'user' && imageRef) ||
+      (metadata?.detectedArtwork as { title?: string } | undefined)?.title ||
+      metadata?.compareResults;
+    return (this.messages.get(sessionId) ?? []).findLast(looks) ?? null;
   }
 
   async listSessionHistory(sessionId: string, limit: number): Promise<ChatMessage[]> {

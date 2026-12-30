@@ -1,4 +1,8 @@
-import { fetchEnrichmentData } from '@modules/chat/useCase/enrichment/enrichment-fetcher';
+import {
+  extractSourceQuery,
+  fetchEnrichmentData,
+  type LookedAt,
+} from '@modules/chat/useCase/enrichment/enrichment-fetcher';
 import { evaluateUserInputGuardrail } from '@modules/chat/useCase/guardrail/art-topic-guardrail';
 import { resolveLocationForMessage } from '@modules/chat/useCase/location-resolver';
 import { checkThirdPartyAiConsent } from '@modules/chat/useCase/orchestration/consent-gate';
@@ -40,7 +44,8 @@ import type { LlmJudgeScope } from '@shared/observability/derive-tier';
 export interface PrepareReady {
   kind: 'ready';
   session: Awaited<ReturnType<typeof ensureSessionAccess>>;
-  currentArtwork?: { title: string; roomId: string | null } | null;
+  currentArtwork?: { title: string; artist: string | null; roomId: string | null } | null;
+  lookedAt?: LookedAt;
   imageRef?: string;
   orchestratorImage?: PostMessageInput['image'];
   imageContentHash?: string;
@@ -227,21 +232,22 @@ export class PrepareMessagePipeline {
     await this.repository.persistMessage({ sessionId, role: 'user', text, imageRef });
 
     const history = await this.repository.listSessionHistory(sessionId, env.llm.maxHistoryMessages);
+    const currentArtwork = await this.resolveCurrentArtwork(session);
+    const lookedAt = await this.resolveLookedAt(sessionId, currentArtwork);
     const enrichment = await this.enrichAndResolveLocation({
       input,
       session,
       requestedLocale,
-      history,
+      lookedAt,
       ownerId,
       currentUserId,
       requestId,
     });
 
-    const currentArtwork = await this.resolveCurrentArtwork(session);
-
     return {
       kind: 'ready',
       session,
+      lookedAt,
       imageRef,
       orchestratorImage,
       imageContentHash,
@@ -253,23 +259,41 @@ export class PrepareMessagePipeline {
     };
   }
 
+  private async resolveLookedAt(
+    sessionId: string,
+    scanned: PrepareReady['currentArtwork'],
+  ): Promise<LookedAt> {
+    const message = await this.repository.findLookedAtMessage(sessionId);
+    if (!message) return scanned ?? undefined;
+    const detected = message.metadata?.detectedArtwork as
+      | { title?: string; artist?: string }
+      | undefined;
+    return detected?.title
+      ? { title: detected.title, artist: detected.artist }
+      : { unrecognisedIn: message.id };
+  }
+
   private async resolveCurrentArtwork(
     session: ChatSession,
-  ): Promise<{ title: string; roomId: string | null } | null | undefined> {
+  ): Promise<PrepareReady['currentArtwork']> {
     const repo = this.artworkKnowledgeRepo;
     const currentArtworkId = session.currentArtworkId;
     if (!repo || !currentArtworkId) return undefined;
     try {
       const row = await repo.findById(currentArtworkId, session.museumId);
       if (!row) return null;
-      return { title: row.title, roomId: row.roomId ?? session.currentRoom ?? null };
+      return {
+        title: row.title,
+        artist: row.artist,
+        roomId: row.roomId ?? session.currentRoom ?? null,
+      };
     } catch {
       return null;
     }
   }
 
   private async resolveRouterFacts(
-    inputText: string | undefined,
+    searchTerm: string | null,
     scope?: LlmJudgeScope,
   ): Promise<{
     routerFacts: readonly string[];
@@ -277,7 +301,6 @@ export class PrepareMessagePipeline {
     routerSource: KnowledgeRouterSource;
   }> {
     const router = this.knowledgeRouter;
-    const searchTerm = inputText?.trim();
     if (!router || !searchTerm) {
       return { routerFacts: [], routerSources: [], routerSource: 'none' };
     }
@@ -293,7 +316,7 @@ export class PrepareMessagePipeline {
     input: PostMessageInput;
     session: ChatSession;
     requestedLocale: string | undefined;
-    history: ChatMessage[];
+    lookedAt: LookedAt;
     ownerId: number | undefined;
     currentUserId: number | undefined;
     requestId: string | undefined;
@@ -307,7 +330,7 @@ export class PrepareMessagePipeline {
     routerSources: readonly CitationSource[];
     routerSource: KnowledgeRouterSource;
   }> {
-    const { input, session, requestedLocale, history, ownerId, currentUserId, requestId } = args;
+    const { input, session, requestedLocale, lookedAt, ownerId, currentUserId, requestId } = args;
     const routerScope: LlmJudgeScope = {
       ...(session.museumId != null ? { museumId: session.museumId } : {}),
       tier: deriveTier(ownerId ?? currentUserId),
@@ -332,7 +355,7 @@ export class PrepareMessagePipeline {
           webSearch: this.webSearch,
           dbLookup: this.dbLookup,
         },
-        history,
+        lookedAt,
         inputText: searchText,
         ownerId,
         locale: requestedLocale,
@@ -341,7 +364,7 @@ export class PrepareMessagePipeline {
         userId: ownerId ?? currentUserId,
         consentChecker: this.locationConsentChecker,
       }),
-      this.resolveRouterFacts(searchText, routerScope),
+      this.resolveRouterFacts(extractSourceQuery(lookedAt, searchText), routerScope),
     ]);
 
     this.enqueueForExtraction(webSearchResults, requestedLocale);

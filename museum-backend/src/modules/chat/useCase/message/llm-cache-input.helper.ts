@@ -10,6 +10,11 @@ function hashString16(value: string): string {
   return createHash('sha256').update(value).digest('hex').slice(0, 16);
 }
 
+function currentArtworkKey({ session, imageContentHash, lookedAt }: PrepareReady): string {
+  const seen = imageContentHash === undefined && lookedAt ? Object.values(lookedAt) : [];
+  return [session.currentArtworkId, ...seen].filter(Boolean).join(' ');
+}
+
 export function buildLlmCacheInput(
   prep: PrepareReady,
   sanitizedText: string,
@@ -31,6 +36,6 @@ export function buildLlmCacheInput(
     voiceMode: input.context?.voiceMode,
     audioDescriptionMode: input.context?.audioDescriptionMode,
     lowDataMode: input.context?.lowDataMode,
-    currentArtworkKey: prep.session.currentArtworkId ?? prep.currentArtwork?.title ?? undefined,
+    currentArtworkKey: currentArtworkKey(prep),
   };
 }

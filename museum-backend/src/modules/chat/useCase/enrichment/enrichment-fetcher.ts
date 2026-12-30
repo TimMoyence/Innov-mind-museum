@@ -11,23 +11,21 @@ interface EnrichmentDeps {
   dbLookup?: DbLookupService;
 }
 
-export function extractSearchTerm(
-  history: { role: string; metadata?: Record<string, unknown> | null }[],
-  inputText?: string,
-): string | null {
-  for (let i = history.length - 1; i >= 0; i--) {
-    const msg = history[i];
-    if (msg.role === 'assistant' && msg.metadata) {
-      const meta = msg.metadata as { detectedArtwork?: { title?: string } };
-      if (meta.detectedArtwork?.title) {
-        return meta.detectedArtwork.title;
-      }
-    }
-  }
-  if (inputText && inputText.split(/\s+/).length >= 3) {
-    return inputText;
-  }
-  return null;
+export type LookedAt =
+  | { title: string; artist?: string | null }
+  | { unrecognisedIn: string }
+  | undefined;
+
+export function extractSearchTerm(lookedAt: LookedAt, inputText?: string): string | null {
+  if (lookedAt) return 'title' in lookedAt ? lookedAt.title : null;
+  return inputText && inputText.split(/\s+/).length >= 3 ? inputText : null;
+}
+
+export function extractSourceQuery(lookedAt: LookedAt, inputText?: string): string | null {
+  if (!inputText) return null;
+  if (!lookedAt) return inputText;
+  if (!('title' in lookedAt)) return null;
+  return [lookedAt.title, lookedAt.artist, inputText].filter(Boolean).join(' ');
 }
 
 function failOpen<T>(p: Promise<T>): Promise<T | undefined> {
@@ -71,7 +69,7 @@ function fetchLocalKnowledge(
 
 export interface FetchEnrichmentArgs {
   deps: EnrichmentDeps;
-  history: { role: string; metadata?: Record<string, unknown> | null }[];
+  lookedAt: LookedAt;
   inputText: string | undefined;
   ownerId: number | undefined;
   locale?: string;
@@ -84,8 +82,8 @@ export async function fetchEnrichmentData(args: FetchEnrichmentArgs): Promise<{
   webSearchBlock: string;
   webSearchResults: SearchResult[];
 }> {
-  const { deps, history, inputText, ownerId, locale } = args;
-  const searchTerm = extractSearchTerm(history, inputText);
+  const { deps, lookedAt, inputText, ownerId, locale } = args;
+  const searchTerm = extractSearchTerm(lookedAt, inputText);
   const resolvedLocale = locale ?? 'en';
 
   const [memory, kb, webResults, localKb] = await Promise.all([

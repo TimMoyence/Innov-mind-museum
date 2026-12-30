@@ -51,6 +51,7 @@ const makeRepo = (
       hasMore: false,
     } satisfies SessionMessagesPage),
     listSessionHistory: jest.fn().mockResolvedValue([]),
+    findLookedAtMessage: jest.fn().mockResolvedValue(null),
     listSessions: jest.fn().mockResolvedValue({
       sessions: [],
       nextCursor: null,

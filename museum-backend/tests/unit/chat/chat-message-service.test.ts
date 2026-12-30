@@ -47,6 +47,7 @@ const makeRepo = (
       hasMore: false,
     } satisfies SessionMessagesPage),
     listSessionHistory: jest.fn().mockResolvedValue([]),
+    findLookedAtMessage: jest.fn().mockResolvedValue(null),
     listSessions: jest.fn().mockResolvedValue({
       sessions: [],
       nextCursor: null,
@@ -736,15 +737,14 @@ describe('ChatMessageService', () => {
     it('calls knowledge base with detected artwork title from history', async () => {
       const mockKB = makeMockKnowledgeBase();
       const repo = makeRepo();
-      repo.listSessionHistory.mockResolvedValue([
+      repo.findLookedAtMessage.mockResolvedValue(
         makeMessage({
           role: 'assistant',
           metadata: {
             detectedArtwork: { title: 'Water Lilies', artist: 'Monet' },
           } as Record<string, unknown>,
         }),
-        makeMessage({ role: 'user', text: 'Tell me more about this painting' }),
-      ]);
+      );
       const { service } = buildService({
         repository: repo,
         enrichment: { knowledgeBase: mockKB },
@@ -800,14 +800,14 @@ describe('ChatMessageService', () => {
         lookup: jest.fn().mockRejectedValue(new Error('KB down')),
       });
       const repo = makeRepo();
-      repo.listSessionHistory.mockResolvedValue([
+      repo.findLookedAtMessage.mockResolvedValue(
         makeMessage({
           role: 'assistant',
           metadata: {
             detectedArtwork: { title: 'Starry Night' },
           } as Record<string, unknown>,
         }),
-      ]);
+      );
       const { service, orchestrator } = buildService({
         repository: repo,
         enrichment: { knowledgeBase: mockKB },

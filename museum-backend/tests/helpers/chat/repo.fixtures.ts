@@ -12,6 +12,7 @@ export const makeChatRepo = (
   persistBlockedExchange: jest.fn(),
   listSessionMessages: jest.fn(),
   listSessionHistory: jest.fn(),
+  findLookedAtMessage: jest.fn().mockResolvedValue(null),
   listSessions: jest.fn(),
   hasMessageReport: jest.fn(),
   persistMessageReport: jest.fn(),

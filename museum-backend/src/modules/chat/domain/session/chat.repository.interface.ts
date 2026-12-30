@@ -154,6 +154,8 @@ export interface ChatRepository {
 
   listSessionHistory(sessionId: string, limit: number): Promise<ChatMessage[]>;
 
+  findLookedAtMessage(sessionId: string): Promise<ChatMessage | null>;
+
   listSessions(params: ListSessionsParams): Promise<ChatSessionsPage>;
 
   hasMessageReport(messageId: string, userId: number): Promise<boolean>;

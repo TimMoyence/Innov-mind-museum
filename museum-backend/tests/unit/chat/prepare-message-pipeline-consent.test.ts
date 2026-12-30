@@ -1,6 +1,7 @@
 const recordedEnrichmentCalls = { fetchEnrichmentData: 0, resolveLocationForMessage: 0 };
 
 jest.mock('@modules/chat/useCase/enrichment/enrichment-fetcher', () => ({
+  ...jest.requireActual<object>('@modules/chat/useCase/enrichment/enrichment-fetcher'),
   fetchEnrichmentData: jest.fn(async () => {
     recordedEnrichmentCalls.fetchEnrichmentData += 1;
     return await Promise.resolve({
@@ -17,7 +18,7 @@ jest.mock('@modules/chat/useCase/location-resolver', () => {
   return {
     resolveLocationForMessage: jest.fn(async () => {
       recordedEnrichmentCalls.resolveLocationForMessage += 1;
-      return await Promise.resolve(undefined);
+      await Promise.resolve(undefined);
     }),
   };
 });
