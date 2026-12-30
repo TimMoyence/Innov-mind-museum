@@ -10,7 +10,7 @@ import {
   wait,
 } from '../helpers/composer-screen.setup';
 import { makeApiMessage } from '../helpers/factories';
-import { captureKeyboard } from '../helpers/keyboard';
+import { androidKeyboardRooms, captureKeyboard } from '../helpers/keyboard';
 import { fireEvent, screen } from '../helpers/render-chat-screen';
 
 const mockPosition: { latitude: number | null; longitude: number | null } = {
@@ -99,6 +99,14 @@ describe('CHAT-VIDE-1 · une invitation qui agit', () => {
     expect(screen.getByText(TAKE_PHOTO)).toBeTruthy();
     expect(suggestions()).toEqual([]);
     expect(screen.queryByText(AI_MENTION)).toBeNull();
+  });
+
+  it('APP-ONGLETS-3 · on Android the message bar stays above the keyboard, then goes back down', async () => {
+    expect(await androidKeyboardRooms(() => openComposerScreen())).toEqual({
+      covered: 292,
+      closed: 0,
+      alreadyResized: 0,
+    });
   });
 
   it.each(['never', 'unread'] as const)(

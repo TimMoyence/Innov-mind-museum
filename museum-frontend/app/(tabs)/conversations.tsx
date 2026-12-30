@@ -19,7 +19,6 @@ import { EmptyState, type EmptyStateProps } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { SkeletonConversationCard } from '@/shared/ui/SkeletonConversationCard';
-import { useTabBarSpace } from '@/shared/ui/tabBar';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { fontSize, semantic } from '@/shared/ui/tokens';
 
@@ -27,7 +26,6 @@ export default function CarnetScreen() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const bottomPad = useTabBarSpace();
   const [searchQuery, setSearchQuery] = useState('');
   const query = searchQuery.trim().toLowerCase();
 
@@ -126,23 +124,21 @@ export default function CarnetScreen() {
         extraData={[editMode, selectedIds, savedSessionIds]}
         ListEmptyComponent={renderEmpty()}
         ItemSeparatorComponent={ItemSeparator}
-        contentContainerStyle={{ paddingBottom: bottomPad }}
+        contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         refreshing={isRefreshing}
         onRefresh={refresh}
       />
 
       {editMode && selectedIds.size > 0 ? (
-        <View style={{ marginBottom: bottomPad }}>
-          <ConversationsBulkBar
-            selectedCount={selectedIds.size}
-            onSelectAll={selectAll}
-            onDeleteSelected={() => {
-              confirmDelete([...selectedIds], resetSelection);
-            }}
-            isDeleting={isDeleting}
-          />
-        </View>
+        <ConversationsBulkBar
+          selectedCount={selectedIds.size}
+          onSelectAll={selectAll}
+          onDeleteSelected={() => {
+            confirmDelete([...selectedIds], resetSelection);
+          }}
+          isDeleting={isDeleting}
+        />
       ) : null}
     </LiquidScreen>
   );
@@ -158,4 +154,5 @@ const styles = StyleSheet.create({
   title: { fontSize: fontSize['2xl'], fontWeight: '700', textAlign: 'center' },
   menuStatus: { fontSize: semantic.card.captionSize, textAlign: 'center' },
   separator: { height: semantic.form.gap },
+  list: { paddingBottom: semantic.card.gapSmall },
 });

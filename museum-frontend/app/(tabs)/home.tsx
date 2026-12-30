@@ -1,4 +1,4 @@
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -16,15 +16,14 @@ import { HomeCard } from '@/features/home/ui/HomeCard';
 import { useLocation } from '@/features/museum/application/useLocation';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { useKeyboardVisible } from '@/shared/ui/hooks/useKeyboardVisible';
+import { KeyboardPage } from '@/shared/ui/KeyboardPage';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { RoundButton } from '@/shared/ui/RoundButton';
-import { useTabBarSpace } from '@/shared/ui/tabBar';
 import { semantic } from '@/shared/ui/tokens';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const tabBarSpace = useTabBarSpace();
   const isKeyboardOpen = useKeyboardVisible();
   const location = useLocation();
   const draft = useHomeDraft();
@@ -40,14 +39,11 @@ export default function HomeScreen() {
         styles.screen,
         {
           paddingTop: insets.top + semantic.card.gapSmall,
-          paddingBottom: semantic.card.gapSmall + (isKeyboardOpen ? 0 : tabBarSpace),
+          paddingBottom: semantic.card.gapSmall,
         },
       ]}
     >
-      <KeyboardAvoidingView
-        style={styles.page}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardPage>
         <View style={styles.settings}>
           <RoundButton
             testID="home-settings-button"
@@ -96,14 +92,13 @@ export default function HomeScreen() {
           onSpeak={() => void startConversation({ tool: 'audio' })}
           onOpenAttachments={() => void startConversation({ tool: 'attach' })}
         />
-      </KeyboardAvoidingView>
+      </KeyboardPage>
     </LiquidScreen>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { paddingHorizontal: semantic.screen.padding },
-  page: { flex: 1 },
   settings: { alignItems: 'flex-end' },
   invitation: { flexGrow: 1, justifyContent: 'center', gap: semantic.screen.gapSmall },
 });

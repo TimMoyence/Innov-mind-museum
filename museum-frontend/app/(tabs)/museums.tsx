@@ -19,7 +19,6 @@ import { ErrorState } from '@/shared/ui/ErrorState';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { useTabBarSpace } from '@/shared/ui/tabBar';
 import { semantic, fontSize } from '@/shared/ui/tokens';
 
 type ViewMode = 'list' | 'map';
@@ -27,7 +26,6 @@ type ViewMode = 'list' | 'map';
 export default function MuseumsScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const bottomPad = useTabBarSpace();
   const { theme } = useTheme();
 
   const { latitude, longitude, status } = useLocation();
@@ -128,13 +126,7 @@ export default function MuseumsScreen() {
 
   return (
     <LiquidScreen
-      contentStyle={[
-        styles.screen,
-        {
-          paddingTop: insets.top + semantic.screen.gapSmall,
-          paddingBottom: bottomPad,
-        },
-      ]}
+      contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.gapSmall }]}
     >
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>

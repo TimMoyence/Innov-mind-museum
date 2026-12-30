@@ -1,20 +1,12 @@
 import { useMemo, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Sentry from '@sentry/react-native';
 import { useTranslation } from 'react-i18next';
 
 import { trackFunnelEvent } from '@/shared/analytics/plausible';
 import type { QuotaInfo } from '@/shared/types/quota-info';
 import { formatAppDate } from '@/shared/lib/formatDate';
+import { KeyboardPage } from '@/shared/ui/KeyboardPage';
 import { leadsApi } from '@/features/paywall/infrastructure/leadsApi';
 
 interface QuotaUpsellModalProps {
@@ -81,7 +73,7 @@ export function QuotaUpsellModal({ visible, reason, onClose }: QuotaUpsellModalP
 
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
+      <KeyboardPage style={styles.backdrop}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -157,7 +149,7 @@ export function QuotaUpsellModal({ visible, reason, onClose }: QuotaUpsellModalP
             {state === 'error' && <Text style={styles.error}>{t('paywall.error')}</Text>}
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardPage>
     </Modal>
   );
 }

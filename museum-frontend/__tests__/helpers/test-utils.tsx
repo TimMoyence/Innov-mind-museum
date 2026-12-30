@@ -66,10 +66,6 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-jest.mock('@react-navigation/bottom-tabs', () => ({
-  useBottomTabBarHeight: () => 0,
-}));
-
 jest.mock('@expo/vector-icons', () => {
   const { Text } = require('react-native');
   return {

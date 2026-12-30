@@ -1,13 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,6 +32,7 @@ import { authStyles as styles } from '@/features/auth/ui/authStyles';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { KeyboardPage } from '@/shared/ui/KeyboardPage';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
@@ -169,10 +162,7 @@ export default function AuthScreen() {
 
   return (
     <LiquidScreen contentStyle={[styles.screen, { paddingTop: insets.top + 12 }]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.flex}
-      >
+      <KeyboardPage>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
@@ -274,7 +264,7 @@ export default function AuthScreen() {
             </View>
           </GlassCard>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardPage>
 
       <BiometricSetupSheet
         visible={showBiometricSheet}

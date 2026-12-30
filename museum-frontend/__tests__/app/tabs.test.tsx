@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
 import '../helpers/test-utils';
 import { speakAppLanguage } from '../helpers/real-i18n';
@@ -12,6 +12,8 @@ interface TabOptions {
 interface BarOptions {
   tabBarHideOnKeyboard?: boolean;
   tabBarBackground?: unknown;
+  tabBarStyle?: StyleProp<ViewStyle>;
+  tabBarVisibilityAnimationConfig?: object;
 }
 
 import TabLayout from '@/app/(tabs)/_layout';
@@ -58,5 +60,24 @@ describe('APP-ONGLETS-1 · Musaium, Musées, Carnet, dans cet ordre', () => {
     render(<TabsIndex />);
 
     expect(screen.getByTestId('redirect')).toHaveTextContent('/(tabs)/home');
+  });
+});
+
+describe('APP-ONGLETS-2 · rien ne passe sous la barre', () => {
+  it('comes back at once when the keyboard closes', () => {
+    render(<TabLayout />);
+
+    expect(bar.screenOptions?.tabBarVisibilityAnimationConfig).toMatchObject({
+      show: { config: { duration: 0 } },
+    });
+  });
+
+  it('takes its own room at the bottom of the screen', () => {
+    render(<TabLayout />);
+    const style = StyleSheet.flatten(bar.screenOptions?.tabBarStyle);
+
+    expect(style.position).toBeUndefined();
+    expect(style.height).toBeUndefined();
+    expect(style.marginBottom).toBeUndefined();
   });
 });

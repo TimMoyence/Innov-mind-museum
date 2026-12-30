@@ -12,9 +12,6 @@ export const authStyles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
   },
-  flex: {
-    flex: 1,
-  },
   panel: {
     paddingHorizontal: semantic.card.paddingLarge,
     paddingVertical: semantic.card.paddingLarge,

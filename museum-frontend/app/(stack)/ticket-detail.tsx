@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clampChars, TEXT_LIMITS } from '@musaium/shared/validation';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +13,7 @@ import { getErrorMessage } from '@/shared/lib/errors';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { KeyboardPage } from '@/shared/ui/KeyboardPage';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { semantic, space, fontSize } from '@/shared/ui/tokens';
 import { useTheme } from '@/shared/ui/ThemeContext';
@@ -130,10 +123,7 @@ export default function TicketDetailScreen() {
       {isLoading ? (
         <ActivityIndicator size="large" color={theme.primary} />
       ) : ticket ? (
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        >
+        <KeyboardPage>
           <GlassCard>
             <TicketBadges status={ticket.status} priority={ticket.priority} />
             <Text style={[styles.meta, { color: theme.textSecondary }]}>
@@ -196,7 +186,7 @@ export default function TicketDetailScreen() {
               onPress={handleSend}
             />
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardPage>
       ) : null}
     </LiquidScreen>
   );
@@ -208,9 +198,6 @@ const getTicketMessageType = (item: TicketMessageDTO): string =>
   item.fromStaff ? 'staff' : 'author';
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
   meta: {
     fontSize: fontSize.xs,
   },

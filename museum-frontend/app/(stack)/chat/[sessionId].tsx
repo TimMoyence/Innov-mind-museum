@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, Text } from 'react-native';
+import { Keyboard, Pressable, Text } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,6 +29,7 @@ import type { MusaiumDeeplink } from '@/features/chat/application/sanitizeCartel
 import { setSessionContext } from '@/features/chat/infrastructure/chatApi/metadata';
 import { WalkSuggestionChips } from '@/features/chat/ui/WalkSuggestionChips';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { KeyboardPage } from '@/shared/ui/KeyboardPage';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic } from '@/shared/ui/tokens';
@@ -249,11 +250,7 @@ export default function ChatSessionScreen() {
     <LiquidScreen
       contentStyle={[styles.screen, { paddingTop: insets.top + semantic.card.gapSmall }]}
     >
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
+      <KeyboardPage>
         <Pressable onPress={Keyboard.dismiss} accessible={false}>
           <ChatHeader
             sessionTitle={sessionTitle}
@@ -336,7 +333,7 @@ export default function ChatSessionScreen() {
             onOpenAttachments={onOpenAttachments}
           />
         </Pressable>
-      </KeyboardAvoidingView>
+      </KeyboardPage>
 
       <BottomSheetRouter />
 

@@ -1,6 +1,6 @@
 import '../helpers/test-utils';
 
-import { captureKeyboard } from '../helpers/keyboard';
+import { androidKeyboardRooms, captureKeyboard } from '../helpers/keyboard';
 import { BORDEAUX, inHome, openHome, pressIn } from '../helpers/home-screen.setup';
 import { screen } from '../helpers/render-chat-screen';
 
@@ -13,6 +13,10 @@ const suggestions = (): string[] =>
   [NEARBY, HOW_TO_LOOK, ARTWORK].filter((label) => inHome().queryByText(label) !== null);
 
 describe("APP-ACCUEIL-1 · l'accueil est l'invitation du chat", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('shows the invitation, two suggestions, the AI mention and the message bar', async () => {
     await openHome();
 
@@ -55,5 +59,13 @@ describe("APP-ACCUEIL-1 · l'accueil est l'invitation du chat", () => {
     expect(inHome().getByText('Photographier')).toBeTruthy();
     expect(inHome().getByTestId('chat-input')).toBeTruthy();
     expect(suggestions()).toEqual([]);
+  });
+
+  it('APP-ONGLETS-3 · on Android the message bar stays above the keyboard, then goes back down', async () => {
+    expect(await androidKeyboardRooms(() => openHome())).toEqual({
+      covered: 292,
+      closed: 0,
+      alreadyResized: 0,
+    });
   });
 });

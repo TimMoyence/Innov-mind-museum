@@ -1,6 +1,6 @@
-import { Keyboard } from 'react-native';
-import type { KeyboardEvent } from 'react-native';
-import { act } from '@testing-library/react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import type { KeyboardEvent, ViewStyle } from 'react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 
 type KeyboardListener = (event: KeyboardEvent) => void;
 
@@ -37,4 +37,35 @@ export const captureKeyboard = () => {
       await Promise.resolve();
     });
   };
+};
+
+const keyboardPage = () => {
+  const [page] = screen.UNSAFE_getAllByType(KeyboardAvoidingView);
+  const [host] = page?.findAll(({ type }) => typeof type === 'string') ?? [];
+  if (!host) throw new Error('aucune page ne suit le clavier');
+  return host;
+};
+
+const roomUnderPage = () =>
+  StyleSheet.flatten(keyboardPage().props.style as ViewStyle).paddingBottom;
+
+export const androidKeyboardRooms = async (openScreen: () => Promise<unknown>) => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const emitKeyboard = captureKeyboard();
+  await openScreen();
+  const layout = (height: number) => {
+    fireEvent(keyboardPage(), 'layout', {
+      persist: jest.fn(),
+      nativeEvent: { layout: { x: 0, y: 32, width: 360, height } },
+    });
+  };
+
+  layout(760);
+  await emitKeyboard('keyboardDidShow', 500, 300);
+  const covered = roomUnderPage();
+  await emitKeyboard('keyboardDidHide', 728, 0);
+  const closed = roomUnderPage();
+  layout(460);
+  await emitKeyboard('keyboardDidShow', 500, 300);
+  return { covered, closed, alreadyResized: roomUnderPage() };
 };
