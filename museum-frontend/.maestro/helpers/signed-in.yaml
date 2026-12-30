@@ -25,7 +25,7 @@ appId: com.musaium.mobile.preview
           clearState: false
       - extendedWaitUntil:
           visible:
-            text: 'Votre compagnon de musée|Your museum companion|Bon retour|Welcome back'
+            text: 'Que regardez-vous.*|What are you looking at.*|Bon retour|Welcome back'
           timeout: 40000
 - runFlow:
     when:
@@ -51,5 +51,5 @@ appId: com.musaium.mobile.preview
           optional: true
 - extendedWaitUntil:
     visible:
-      text: 'Votre compagnon de musée|Your museum companion'
+      text: 'Que regardez-vous.*|What are you looking at.*'
     timeout: 40000
