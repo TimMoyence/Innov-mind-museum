@@ -29,6 +29,10 @@ fi
 exit 0
 `;
 
+const FAKE_SEED = `#!/usr/bin/env bash
+echo "seed false" >> "$FAKE_ROOT/calls"
+`;
+
 export const CONNECTED = `appId: test
 ---
 - runFlow:
@@ -51,6 +55,7 @@ const runIn = (root, { shard, failures = {}, attempts }) => {
   mkdirSync(join(root, 'scripts'), { recursive: true });
   mkdirSync(join(root, 'failures'), { recursive: true });
   copyFileSync(RUNNER, join(root, 'scripts/maestro-run-shard.sh'));
+  writeFileSync(join(root, 'scripts/maestro-seed-accounts.sh'), FAKE_SEED);
   writeFileSync(join(bin, 'maestro'), FAKE_MAESTRO);
   chmodSync(join(bin, 'maestro'), 0o755);
   for (const [flow, count] of Object.entries(failures)) {

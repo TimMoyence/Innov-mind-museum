@@ -6,11 +6,8 @@ appId: com.musaium.mobile.preview
     file: museum-page.yaml
 - tapOn:
     id: 'museum-start-chat'
-- waitForAnimationToEnd
-- tapOn:
-    text: 'Accepter tout|Accept all'
-    optional: true
-- waitForAnimationToEnd
+- runFlow:
+    file: accept-ai.yaml
 - extendedWaitUntil:
     visible:
       id: 'chat-input'

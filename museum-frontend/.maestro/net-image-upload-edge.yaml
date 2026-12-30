@@ -41,26 +41,27 @@ appId: com.musaium.mobile.preview
 - extendedWaitUntil:
     visible:
       id: 'chat-bubble-assistant'
-    timeout: 90000
-    optional: true
+    timeout: 120000
 
 - assertNotVisible:
     text: 'NETWORK_ERROR|ECONNREFUSED|undefined|null|TypeError'
 
 - setAirplaneMode: enabled
 - waitForAnimationToEnd
-- extendedWaitUntil:
-    visible:
-      text: "Vous êtes hors ligne|You're offline"
-    timeout: 12000
-    optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: 'offline-banner'
+          timeout: 20000
 - setAirplaneMode: disabled
 - waitForAnimationToEnd
 - extendedWaitUntil:
     notVisible:
       id: 'offline-banner'
-    timeout: 20000
-    optional: true
+    timeout: 40000
 
 - runFlow:
     file: helpers/data-saving-mode.yaml

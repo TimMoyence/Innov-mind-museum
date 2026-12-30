@@ -17,10 +17,8 @@ appId: com.musaium.mobile.preview
 
 - tapOn:
     text: 'Démarrer un chat ici|Start Chat Here'
-- tapOn:
-    text: 'Accepter tout|Accept all'
-    optional: true
-- waitForAnimationToEnd
+- runFlow:
+    file: helpers/accept-ai.yaml
 - extendedWaitUntil:
     visible:
       id: 'chat-input'

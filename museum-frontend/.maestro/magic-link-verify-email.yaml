@@ -17,7 +17,7 @@ appId: com.musaium.mobile.preview
 
 - extendedWaitUntil:
     visible:
-      id: 'verify-email-(success|invalidToken|error)'
+      id: 'verify-email-success'
     timeout: 40000
 - tapOn:
     id: 'verify-email-cta'

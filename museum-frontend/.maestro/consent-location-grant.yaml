@@ -15,9 +15,13 @@ appId: com.musaium.mobile.preview
 - tapOn:
     text: 'Gérer mes choix|Manage my choices'
 - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: 'consent-switch-third_party_ai_text_openai'
+    direction: DOWN
+    timeout: 60000
 - tapOn:
     id: 'consent-switch-third_party_ai_text_openai'
-    optional: true
 - scrollUntilVisible:
     element:
       id: 'consent-switch-location_to_llm'

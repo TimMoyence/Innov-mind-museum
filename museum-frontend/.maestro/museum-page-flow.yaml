@@ -47,13 +47,8 @@ appId: com.musaium.mobile.preview
     timeout: 40000
 - tapOn:
     id: 'museum-start-chat'
-- waitForAnimationToEnd
 - runFlow:
-    when:
-      visible: 'Accepter tout|Accept all'
-    commands:
-      - tapOn:
-          text: 'Accepter tout|Accept all'
+    file: helpers/accept-ai.yaml
 - extendedWaitUntil:
     visible:
       id: 'chat-input'

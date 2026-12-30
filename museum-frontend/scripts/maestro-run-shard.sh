@@ -59,6 +59,7 @@ while IFS= read -r flow; do
     echo "[shard:$SHARD] $flow attempt $attempt failed"
     attempt=$((attempt + 1))
     session_open=false
+    if [ "$attempt" -le "$MAX_ATTEMPTS" ]; then bash "$SCRIPT_DIR/maestro-seed-accounts.sh"; fi
   done
   if [ "$passed" -eq 1 ]; then
     echo "[shard:$SHARD] $flow PASS"

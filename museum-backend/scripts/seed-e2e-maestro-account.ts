@@ -6,12 +6,34 @@ import bcrypt from 'bcrypt';
 import { AppDataSource } from '@data/db/data-source';
 import { User } from '@modules/auth/domain/user/user.entity';
 import { BCRYPT_ROUNDS } from '@shared/security/bcrypt';
+import { hashEmailTokenForLookup } from '@shared/security/single-use-email-token';
 
 import { createSmokeAccount } from './seed-smoke-account';
 
 const EMAIL = process.env.E2E_LOGIN_EMAIL ?? 'e2e-test-login@test.musaium.dev';
 const PASSWORD = process.env.E2E_LOGIN_PASSWORD ?? 'TestPassword123!';
 const EXHAUST_QUOTA = process.env.E2E_EXHAUST_QUOTA === '1';
+const LINK_TOKENS = process.env.E2E_LINK_TOKENS;
+const ONE_DAY_MS = 86_400_000;
+
+const linkTokens = (pages: string): Partial<User> => {
+  const hashOf = Object.fromEntries(
+    pages.split(' ').map((entry) => {
+      const [page = '', token = ''] = entry.split('=');
+      return [page, hashEmailTokenForLookup(token)];
+    }),
+  );
+  const expires = new Date(Date.now() + ONE_DAY_MS);
+  return {
+    verification_token: hashOf['verify-email'],
+    verification_token_expires: expires,
+    email_change_token: hashOf['confirm-email-change'],
+    email_change_token_expiry: expires,
+    pending_email: EMAIL,
+    reset_token: hashOf['reset-password'],
+    reset_token_expires: expires,
+  };
+};
 
 const firstOfCurrentUtcMonthIso = (): string => {
   const now = new Date();
@@ -39,7 +61,10 @@ async function main(): Promise<void> {
     const { userId } = await createSmokeAccount(AppDataSource, { email: EMAIL });
 
     const passwordHash = await bcrypt.hash(PASSWORD, BCRYPT_ROUNDS);
-    await AppDataSource.getRepository(User).update({ id: userId }, { password: passwordHash });
+    await AppDataSource.getRepository(User).update(
+      { id: userId },
+      { password: passwordHash, ...(LINK_TOKENS ? linkTokens(LINK_TOKENS) : {}) },
+    );
 
     if (EXHAUST_QUOTA) {
       const limit = resolveFreeTierLimit();

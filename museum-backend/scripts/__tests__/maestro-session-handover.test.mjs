@@ -6,12 +6,23 @@ import {
   runFakeShards,
 } from './helpers/maestro-runner.mjs';
 
-const sessionsOf = (flows, options = {}) =>
-  runFakeShards({ shards: { groupe: flows }, shard: 'groupe', ...options }).map(
-    ({ flow, resumes }) => `${flow} ${resumes ? 'reprend' : 'zéro'}`,
-  );
+const callsOf = (flows, options = {}) =>
+  runFakeShards({ shards: { groupe: flows }, shard: 'groupe', ...options });
+
+const sessionsOf = (flows, options) =>
+  callsOf(flows, options)
+    .filter(({ flow }) => flow !== 'seed')
+    .map(({ flow, resumes }) => `${flow} ${resumes ? 'reprend' : 'zéro'}`);
 
 const twoConnected = { 'a.yaml': CONNECTED, 'b.yaml': CONNECTED_BY_CHAT };
+
+describe('PAR-1 · a second attempt starts from fresh accounts', () => {
+  it('seeds again before each retry, never before a first attempt', () => {
+    const calls = callsOf(twoConnected, { failures: { 'a.yaml': 1 } });
+
+    expect(calls.map(({ flow }) => flow)).toEqual(['a.yaml', 'seed', 'a.yaml', 'b.yaml']);
+  });
+});
 
 describe('SESSION-MAESTRO-1', () => {
   it("SESSION-MAESTRO-1 · la session passe d'un parcours connecté réussi au suivant, jamais d'un isolé ni d'un échec", () => {

@@ -6,36 +6,34 @@ appId: com.musaium.mobile.preview
 - assertNotVisible:
     id: 'offline-banner'
 
-- setAirplaneMode: enabled
-- waitForAnimationToEnd
-
-- extendedWaitUntil:
-    visible:
-      id: 'offline-banner'
-    timeout: 10000
-    optional: true
-
-- tapOn:
-    id: 'home-settings-button'
-    optional: true
-- waitForAnimationToEnd
-
-- assertVisible:
-    id: 'offline-banner'
-    optional: true
-
 - runFlow:
-    file: helpers/back.yaml
-- waitForAnimationToEnd
-
-- assertVisible:
-    id: 'offline-banner'
-    optional: true
-
-- setAirplaneMode: disabled
-- waitForAnimationToEnd
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+      - extendedWaitUntil:
+          visible:
+            id: 'offline-banner'
+          timeout: 20000
+      - tapOn:
+          id: 'home-settings-button'
+      - extendedWaitUntil:
+          visible:
+            id: 'screen-header-title'
+          timeout: 15000
+      - assertVisible:
+          id: 'offline-banner'
+      - runFlow:
+          file: helpers/back.yaml
+      - extendedWaitUntil:
+          visible:
+            id: 'home-settings-button'
+          timeout: 15000
+      - assertVisible:
+          id: 'offline-banner'
+      - setAirplaneMode: disabled
 
 - extendedWaitUntil:
     notVisible:
       id: 'offline-banner'
-    timeout: 15000
+    timeout: 40000

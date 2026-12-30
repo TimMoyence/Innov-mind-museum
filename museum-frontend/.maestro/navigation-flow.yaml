@@ -42,9 +42,8 @@ appId: com.musaium.mobile.preview
     timeout: 15000
 - tapOn:
     id: 'museums-walk-button'
-- tapOn:
-    text: 'Accepter tout|Accept all'
-    optional: true
+- runFlow:
+    file: helpers/accept-ai.yaml
 - extendedWaitUntil:
     visible:
       id: 'walk-mode-banner'

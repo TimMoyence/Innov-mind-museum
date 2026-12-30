@@ -35,7 +35,6 @@ appId: com.musaium.mobile.preview
     id: 'image-fullscreen-modal-close'
 - tapOn:
     id: 'image-fullscreen-modal-next'
-    optional: true
 - waitForAnimationToEnd
 - tapOn:
     id: 'image-fullscreen-modal-close'
