@@ -46,6 +46,21 @@ describe('ImageFullscreenModal', () => {
     expect(screen.getByLabelText('Second')).toBeTruthy();
   });
 
+  it('never leaves the previous image under the next caption while it loads', () => {
+    mockReduceMotion.mockReturnValue(true);
+    const images = [
+      makeEnrichedImage({ url: 'https://example.test/1.jpg' }),
+      makeEnrichedImage({ url: 'https://example.test/2.jpg' }),
+    ];
+    render(<ImageFullscreenModal images={images} initialIndex={0} visible onClose={jest.fn()} />);
+    const recyclingKey = () =>
+      screen.getByTestId('image-fullscreen-photo').props.recyclingKey as unknown;
+
+    expect(recyclingKey()).toBe('https://example.test/1.jpg');
+    fireEvent.press(screen.getByTestId('image-fullscreen-modal-next'));
+    expect(recyclingKey()).toBe('https://example.test/2.jpg');
+  });
+
   it('renders the counter as "currentIndex+1 / total"', () => {
     const images = [makeEnrichedImage(), makeEnrichedImage(), makeEnrichedImage()];
     render(<ImageFullscreenModal images={images} initialIndex={1} visible onClose={jest.fn()} />);

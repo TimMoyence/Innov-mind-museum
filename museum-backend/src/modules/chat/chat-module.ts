@@ -248,6 +248,7 @@ function buildCompareImageUseCase(
     imageProcessor: buildCompareImageProcessor(imageStorage, ocr),
     similarityService: visualSimilarityService,
     chatService: buildCompareChatPersistence(repository),
+    cache,
   });
 }
 

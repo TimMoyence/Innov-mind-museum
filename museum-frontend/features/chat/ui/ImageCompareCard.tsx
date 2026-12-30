@@ -49,6 +49,7 @@ export const ImageCompareCard = React.memo(({ match, onPress }: ImageCompareCard
             source={{ uri: match.imageUrl }}
             style={styles.thumb}
             contentFit="cover"
+            contentPosition="top"
             recyclingKey={match.qid}
             transition={150}
             cachePolicy="memory-disk"

@@ -8,6 +8,7 @@ import { buildLlmCacheInput } from '@modules/chat/useCase/message/llm-cache-inpu
 import { commitAssistantResponse } from '@modules/chat/useCase/orchestration/message-commit';
 import { PrepareMessagePipeline } from '@modules/chat/useCase/orchestration/prepare-message.pipeline';
 import { ensureSessionAccess } from '@modules/chat/useCase/session/session-access';
+import { forgetSessionPages } from '@modules/chat/useCase/session/session-cache';
 import { AppError, badRequest, countedRefusal, serviceUnavailable } from '@shared/errors/app.error';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
@@ -195,7 +196,6 @@ export class ChatMessageService {
       {
         guardrail: this.guardrail,
         repository: this.repository,
-        cache: this.cache,
         userMemory: this.userMemory,
         urlHeadProbe: this.urlHeadProbe,
         imageEnrichment: this.imageEnrichment,
@@ -217,6 +217,20 @@ export class ChatMessageService {
   }
 
   async postMessage(
+    sessionId: string,
+    input: PostMessageInput,
+    requestId?: string,
+    currentUserId?: number,
+    ip?: string,
+  ): Promise<PostMessageResult> {
+    try {
+      return await this.answer(sessionId, input, requestId, currentUserId, ip);
+    } finally {
+      await forgetSessionPages(this.cache, sessionId, currentUserId);
+    }
+  }
+
+  private async answer(
     sessionId: string,
     input: PostMessageInput,
     requestId?: string,

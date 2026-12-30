@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +23,8 @@ export const ChatInput = ({
 }: ChatInputProps) => {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const { fontScale } = useWindowDimensions();
+  const emptyHeight = semantic.media.sendButtonSize * Math.max(1, fontScale);
 
   return (
     <View style={styles.field}>
@@ -48,7 +50,7 @@ export const ChatInput = ({
         </View>
       ) : null}
       <TextInput
-        style={[styles.input, { color: theme.textPrimary }]}
+        style={[styles.input, { color: theme.textPrimary }, value ? null : { height: emptyHeight }]}
         value={value}
         onChangeText={onChangeText}
         placeholder={t('chatInput.placeholder')}

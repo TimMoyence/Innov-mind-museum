@@ -37,6 +37,7 @@ export const AnswerImage = memo(function AnswerImage({ image, onPress }: AnswerI
           source={{ uri: image.thumbnailUrl }}
           style={styles.fill}
           contentFit="cover"
+          contentPosition="top"
           cachePolicy="memory-disk"
           onLoad={() => {
             fadeIn(opacity, reduceMotion, 300);

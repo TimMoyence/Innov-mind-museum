@@ -186,6 +186,7 @@ export const ImageFullscreenModal = React.memo(
             <Image
               testID="image-fullscreen-photo"
               source={{ uri: current.url, cacheKey: current.cacheKey }}
+              recyclingKey={current.url}
               style={[styles.fullImage, { width: screenWidth }]}
               contentFit="contain"
               accessibilityLabel={current.caption || t('a11y.chat.attached_image')}

@@ -17,12 +17,10 @@ import type { GuardrailEvaluationService } from '@modules/chat/useCase/guardrail
 import type { ImageEnrichmentService } from '@modules/chat/useCase/image/image-enrichment.service';
 import type { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
 import type { ensureSessionAccess } from '@modules/chat/useCase/session/session-access';
-import type { CacheService } from '@shared/cache/cache.port';
 
 interface CommitDeps {
   guardrail: GuardrailEvaluationService;
   repository: ChatRepository;
-  cache?: CacheService;
   userMemory?: UserMemoryService;
   urlHeadProbe?: UrlHeadProbe;
   imageEnrichment?: ImageEnrichmentService;
@@ -99,20 +97,13 @@ function buildCommitPayload(
   return { assistantText: outputCheck.text, assistantMetadata, sessionUpdates, artworkMatch };
 }
 
-export async function postCommitSideEffects(
-  deps: { cache?: CacheService; userMemory?: UserMemoryService },
+function rememberVisit(
+  deps: { userMemory?: UserMemoryService },
   sessionId: string,
   ownerId: number | undefined,
   sessionUpdates: ReturnType<typeof computeSessionUpdates> | undefined,
   locale?: string | null,
-): Promise<void> {
-  if (deps.cache) {
-    await deps.cache.delByPrefix(`session:${sessionId}:`);
-    if (ownerId) {
-      await deps.cache.delByPrefix(`sessions:user:${String(ownerId)}:`);
-    }
-  }
-
+): void {
   if (deps.userMemory && ownerId && sessionUpdates?.visitContext) {
     deps.userMemory
       .updateAfterSession(ownerId, sessionUpdates.visitContext, sessionId, locale ?? 'en')
@@ -208,13 +199,7 @@ export async function commitAssistantResponse(
     }
   }
 
-  await postCommitSideEffects(
-    { cache: deps.cache, userMemory: deps.userMemory },
-    sessionId,
-    ownerId,
-    sessionUpdates,
-    session.locale,
-  );
+  rememberVisit(deps, sessionId, ownerId, sessionUpdates, session.locale);
 
   const mapped = (outputCheck.allowed ? (aiResult.suggestions ?? []) : [])
     .map((s) => sanitizePromptInput(s, 60))

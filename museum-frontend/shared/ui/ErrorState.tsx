@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
+
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { errorStateTokens } from '@/shared/ui/tokens';
 
@@ -25,6 +27,7 @@ export function ErrorState({
   variant = 'inline',
   testID,
 }: ErrorStateProps): ReactElement {
+  const { t } = useTranslation();
   const padding =
     variant === 'fullscreen'
       ? errorStateTokens.layout.fullscreenPadding
@@ -71,7 +74,7 @@ export function ErrorState({
             <LiquidButton
               variant="primary"
               size="sm"
-              label={retryLabel ?? 'Retry'}
+              label={retryLabel ?? t('common.retry')}
               onPress={onRetry}
               iconName="refresh-outline"
               testID={testID !== undefined ? `${testID}-retry` : undefined}
@@ -81,7 +84,7 @@ export function ErrorState({
             <LiquidButton
               variant="secondary"
               size="sm"
-              label="Dismiss"
+              label={t('common.dismiss')}
               onPress={onDismiss}
               iconName="close-outline"
               hapticOnPress={false}

@@ -58,6 +58,7 @@ export const ImageSection = memo(function ImageSection({
         { borderColor: theme.separator, backgroundColor: theme.surface },
       ]}
       contentFit="cover"
+      contentPosition="top"
       recyclingKey={messageId}
       cachePolicy="memory-disk"
       onError={handleImageError}

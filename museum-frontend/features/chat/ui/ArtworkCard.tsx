@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     gap: space['2.5'],
   },
   content: {
-    flex: 1,
+    flexShrink: 1,
   },
   title: {
     fontSize: fontSize.sm,

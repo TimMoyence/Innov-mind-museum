@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 
+import { forgetSessionPages } from '@modules/chat/useCase/session/session-cache';
 import { logger } from '@shared/logger/logger';
 
 import type { CompareResult } from '@modules/chat/domain/visual-similarity/compare-result.types';
+import type { CacheService } from '@shared/cache/cache.port';
 
 export type CompareMimeType = 'image/jpeg' | 'image/png' | 'image/webp';
 
@@ -38,6 +40,7 @@ export interface CompareUseCaseDeps {
   imageProcessor: ImageProcessorPort;
   similarityService: SimilarityServicePort;
   chatService: ChatPersistencePort;
+  cache?: CacheService;
 }
 
 export interface CompareUseCaseInput {
@@ -54,7 +57,7 @@ export interface CompareUseCaseInput {
 export function compareImageUseCase(
   deps: CompareUseCaseDeps,
 ): (input: CompareUseCaseInput) => Promise<CompareResult> {
-  const { imageProcessor, similarityService, chatService } = deps;
+  const { imageProcessor, similarityService, chatService, cache } = deps;
 
   return async function runCompare(input: CompareUseCaseInput): Promise<CompareResult> {
     const startedAt = Date.now();
@@ -102,6 +105,7 @@ export function compareImageUseCase(
       sessionId: input.sessionId,
       metadata,
     });
+    await forgetSessionPages(cache, input.sessionId, input.ownerId);
 
     logger.info('compare_request', {
       sessionId: input.sessionId,

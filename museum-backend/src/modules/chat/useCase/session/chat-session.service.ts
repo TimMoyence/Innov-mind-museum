@@ -5,6 +5,7 @@ import { nonEmpty } from '@shared/utils/defaults';
 import { env } from '@src/config/env';
 
 import { ensureSessionAccess } from './session-access';
+import { forgetSessionPages } from './session-cache';
 import { toPageLimit, toSessionDTO, toSessionMessageView, withHttpsImages } from './session.view';
 
 import type {
@@ -247,12 +248,7 @@ export class ChatSessionService {
 
     const deleted = await this.repository.deleteSessionIfEmpty(sessionId);
 
-    if (deleted && this.cache) {
-      await this.cache.delByPrefix(`session:${sessionId}:`);
-      if (session.user?.id) {
-        await this.cache.delByPrefix(`sessions:user:${String(session.user.id)}:`);
-      }
-    }
+    if (deleted) await forgetSessionPages(this.cache, sessionId, session.user?.id);
 
     return {
       sessionId,
