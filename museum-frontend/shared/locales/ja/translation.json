@@ -102,8 +102,9 @@
     "edit": "編集",
     "select_all": "すべて選択",
     "delete_selected": "削除 ({{count}})",
-    "selected_count": "{{count}}件の会話が削除されます。",
-    "saved_mark": "保存済み"
+    "selected_count": "ノートから削除する会話：{{count}}件",
+    "saved_mark": "保存済み",
+    "delete_failed": "削除できませんでした。接続を確認して、もう一度お試しください。"
   },
   "settings": {
     "title": "設定",

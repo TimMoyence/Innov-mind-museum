@@ -28,7 +28,15 @@ jest.mock('@/features/chat/infrastructure/chatSessionStore', () => {
     (selector: (state: { sessions: typeof mockStoreSessions; setSession: jest.Mock }) => unknown) =>
       selector({ sessions: mockStoreSessions, setSession: mockSetSession }),
     {
-      getState: () => ({ sessions: mockStoreSessions, setSession: mockSetSession }),
+      getState: () => ({
+        sessions: mockStoreSessions,
+        setSession: mockSetSession,
+        clearSession: (id: string) => {
+          mockStoreSessions = Object.fromEntries(
+            Object.entries(mockStoreSessions).filter(([key]) => key !== id),
+          );
+        },
+      }),
     },
   );
   return { useChatSessionStore: hook };
@@ -315,6 +323,34 @@ describe('useSessionLoader', () => {
     expect(result.current.sessionTitle).toBe('Cached Title');
     expect(result.current.museumName).toBe('Cached Museum');
     expect(result.current.error).toBe('Network unavailable. Check your connection and try again.');
+  });
+
+  it('shows nothing of a conversation the server no longer has, and forgets its copy', async () => {
+    mockStoreSessions[SESSION_ID] = {
+      messages: [
+        {
+          id: 'cached-msg-1',
+          role: 'user',
+          text: 'Hi',
+          imageRef: null,
+          createdAt: '2025-01-01T00:01:00Z',
+          metadata: null,
+        },
+      ],
+      title: 'Cached Title',
+      museumName: 'Cached Museum',
+      updatedAt: Date.now(),
+    };
+    mockGetSession.mockRejectedValue(makeAppError({ kind: 'NotFound' }));
+
+    const result = renderLoader();
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    expect(result.current).toMatchObject({ messages: [], sessionTitle: null, museumName: null });
+    expect(result.current.error).not.toBeNull();
+    expect(mockStoreSessions).toEqual({});
   });
 
   it('leaves messages empty when API fails and no cache entry exists', async () => {

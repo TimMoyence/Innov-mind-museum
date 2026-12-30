@@ -43,8 +43,7 @@ export default function CarnetScreen() {
     toggleSortMode,
     toggleSavedFilter,
     toggleSavedSession,
-    confirmDeleteSingle,
-    confirmDeleteSelected,
+    confirmDelete,
   } = useConversationsActions();
 
   const visibleItems = useMemo(() => {
@@ -121,7 +120,7 @@ export default function CarnetScreen() {
             isSaved={savedSessionIds.includes(item.id)}
             toggleSelection={toggleSelection}
             toggleSavedSession={toggleSavedSession}
-            confirmDeleteSingle={confirmDeleteSingle}
+            confirmDelete={confirmDelete}
           />
         )}
         extraData={[editMode, selectedIds, savedSessionIds]}
@@ -139,8 +138,7 @@ export default function CarnetScreen() {
             selectedCount={selectedIds.size}
             onSelectAll={selectAll}
             onDeleteSelected={() => {
-              confirmDeleteSelected(selectedIds);
-              resetSelection();
+              confirmDelete([...selectedIds], resetSelection);
             }}
             isDeleting={isDeleting}
           />

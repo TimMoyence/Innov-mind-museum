@@ -102,8 +102,9 @@
     "edit": "Edit",
     "select_all": "Select All",
     "delete_selected": "Delete ({{count}})",
-    "selected_count": "{{count}} conversation(s) will be deleted.",
-    "saved_mark": "Saved"
+    "selected_count": "Conversations removed from your notebook: {{count}}",
+    "saved_mark": "Saved",
+    "delete_failed": "Could not delete. Check your connection and try again."
   },
   "settings": {
     "title": "Settings",

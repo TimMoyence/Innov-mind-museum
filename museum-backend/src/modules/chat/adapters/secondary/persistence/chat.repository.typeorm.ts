@@ -143,6 +143,13 @@ export class TypeOrmChatRepository implements ChatRepository {
     });
   }
 
+  async archiveSession(sessionId: string): Promise<void> {
+    await this.sessionRepo.update(
+      { id: sessionId },
+      { archivedAt: new Date(), updatedAt: () => '"updatedAt"' },
+    );
+  }
+
   private async persistMessageWithinTx(
     transactionManager: EntityManager,
     input: PersistMessageInput,
@@ -175,7 +182,10 @@ export class TypeOrmChatRepository implements ChatRepository {
       await artworkMatchRepo.save(match);
     }
 
-    const session = await sessionRepository.findOneBy({ id: input.sessionId });
+    const session = await sessionRepository.findOne({
+      where: { id: input.sessionId },
+      lock: { mode: 'for_no_key_update' },
+    });
     if (session) {
       session.updatedAt = new Date();
       applySessionUpdates(session, input.sessionUpdates);
@@ -265,6 +275,7 @@ export class TypeOrmChatRepository implements ChatRepository {
     const queryBuilder = this.sessionRepo
       .createQueryBuilder('session')
       .where('session."userId" = :userId', { userId })
+      .andWhere('session.archivedAt IS NULL')
       .orderBy('session.updatedAt', 'DESC')
       .addOrderBy('session.id', 'DESC')
       .take(effectiveLimit + 1);

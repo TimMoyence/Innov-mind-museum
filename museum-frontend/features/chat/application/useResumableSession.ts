@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { dismissBanner, isBannerDismissed } from '@/features/chat/application/bannerDismissal';
 import type { SessionListItemDTO } from '@/features/chat/domain/contracts';
 import { chatApi } from '@/features/chat/infrastructure/chatApi';
+import { useConversationsStore } from '@/features/conversation/infrastructure/conversationsStore';
 import { migrateStorageKey } from '@/shared/infrastructure/migrateStorageKey';
 
 export const RESUMPTION_BANNER_DISMISS_STORAGE_KEY =
@@ -47,6 +48,9 @@ export function useResumableSession(): {
   const [session, setSession] = useState<ResumableSession | null>();
   const [isLoading, setIsLoading] = useState(true);
   const readingRef = useRef<symbol | null>(null);
+  const isRemoved = useConversationsStore(
+    ({ removedIds }) => !!session && removedIds.includes(session.id),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -74,5 +78,5 @@ export function useResumableSession(): {
     );
   }, []);
 
-  return { session, isLoading, dismiss };
+  return { session: isRemoved ? null : session, isLoading, dismiss };
 }

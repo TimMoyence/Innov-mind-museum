@@ -1069,7 +1069,10 @@ export interface paths {
     post?: never;
     delete: {
       parameters: {
-        query?: never;
+        query?: {
+          /** @description true: a conversation with messages is archived, hidden from its owner and kept in the database */
+          archive?: boolean;
+        };
         header?: never;
         path: {
           id: string;
@@ -1078,7 +1081,7 @@ export interface paths {
       };
       requestBody?: never;
       responses: {
-        /** @description Delete if empty */
+        /** @description deleted is false when the conversation has messages and archive is not true */
         200: {
           headers: {
             [name: string]: unknown;
@@ -3069,6 +3072,86 @@ export interface paths {
         400: components['responses']['BadRequest'];
         429: components['responses']['TooManyRequests'];
         500: components['responses']['InternalError'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/site/questions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask a free question about an artwork of the website tour
+     * @description Public endpoint (no auth). Three questions per address (IPv6 /64) and per UTC day, within a daily budget reserved for the website. The question is never stored. A guardrail refusal and an AI failure count; a malformed request does not.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            artwork:
+              | 'liberty-leading-the-people'
+              | 'arnolfini-portrait'
+              | 'night-watch'
+              | 'wanderer-above-the-sea-of-fog'
+              | 'birth-of-venus'
+              | 'garden-of-earthly-delights';
+            question: string;
+            /** @enum {string} */
+            locale: 'fr' | 'en';
+            /**
+             * @description Agreement to send the question to the AI provider.
+             * @enum {boolean}
+             */
+            consent: true;
+          };
+        };
+      };
+      responses: {
+        /** @description Answer, or guardrail refusal in the requested language */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              text: string;
+              sources: {
+                title: string;
+                /** Format: uri */
+                url: string;
+              }[];
+              remaining: number;
+            };
+          };
+        };
+        400: components['responses']['BadRequest'];
+        429: components['responses']['TooManyRequests'];
+        500: components['responses']['InternalError'];
+        /** @description SITE_QUESTIONS_CLOSED: live questions are closed (daily budget reached, counter unavailable or AI stopped). Any other code: the AI failed, the visitor may retry. */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
       };
     };
     delete?: never;

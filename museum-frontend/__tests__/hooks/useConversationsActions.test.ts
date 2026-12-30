@@ -16,11 +16,13 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-const mockDeleteSessionIfEmpty = jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined);
+const mockArchiveSession = jest
+  .fn<Promise<{ deleted: boolean }>, [string]>()
+  .mockResolvedValue({ deleted: true });
 
 jest.mock('@/features/chat/infrastructure/chatApi', () => ({
   chatApi: {
-    deleteSessionIfEmpty: (...args: unknown[]) => mockDeleteSessionIfEmpty(args[0] as string),
+    archiveSession: (...args: unknown[]) => mockArchiveSession(args[0] as string),
   },
 }));
 
@@ -177,11 +179,11 @@ describe('useConversationsActions', () => {
     expect(result.current.menuStatus).toBe('conversations.session_unsaved');
   });
 
-  it('confirmDeleteSingle shows an Alert with cancel and destructive actions', () => {
+  it('confirmDelete shows an Alert with cancel and destructive actions', () => {
     const { result } = renderHook(() => useConversationsActions());
 
     act(() => {
-      result.current.confirmDeleteSingle('session-1');
+      result.current.confirmDelete(['session-1']);
     });
 
     expect(mockAlertAlert).toHaveBeenCalledTimes(1);
@@ -197,11 +199,11 @@ describe('useConversationsActions', () => {
     expect(buttons[1]?.style).toBe('destructive');
   });
 
-  it('confirmDeleteSingle onPress calls deleteSession API and removes from store', async () => {
+  it('confirmDelete onPress calls deleteSession API and removes from store', async () => {
     const { result } = renderHook(() => useConversationsActions());
 
     act(() => {
-      result.current.confirmDeleteSingle('session-1');
+      result.current.confirmDelete(['session-1']);
     });
 
     const buttons = nonNull(mockAlertAlert.mock.calls[0])[2] as {
@@ -215,17 +217,17 @@ describe('useConversationsActions', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    expect(mockDeleteSessionIfEmpty).toHaveBeenCalledWith('session-1');
+    expect(mockArchiveSession).toHaveBeenCalledWith('session-1');
     expect(mockRemoveItems).toHaveBeenCalledWith(['session-1']);
   });
 
-  it('confirmDeleteSelected shows alert with count and bulk deletes', async () => {
+  it('confirmDelete shows alert with count and bulk deletes', async () => {
     const { result } = renderHook(() => useConversationsActions());
 
     const selectedIds = new Set(['session-1', 'session-2']);
 
     act(() => {
-      result.current.confirmDeleteSelected(selectedIds);
+      result.current.confirmDelete([...selectedIds]);
     });
 
     expect(mockAlertAlert).toHaveBeenCalledTimes(1);
@@ -244,26 +246,16 @@ describe('useConversationsActions', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    expect(mockDeleteSessionIfEmpty).toHaveBeenCalledTimes(2);
+    expect(mockArchiveSession).toHaveBeenCalledTimes(2);
     expect(mockRemoveItems).toHaveBeenCalledWith(['session-1', 'session-2']);
   });
 
-  it('confirmDeleteSelected does nothing for empty selection', () => {
+  it('removes nothing and says so when the server refuses', async () => {
+    mockArchiveSession.mockRejectedValue(new Error('Server error'));
     const { result } = renderHook(() => useConversationsActions());
 
     act(() => {
-      result.current.confirmDeleteSelected(new Set());
-    });
-
-    expect(mockAlertAlert).not.toHaveBeenCalled();
-  });
-
-  it('deleteSession still removes from store when API fails', async () => {
-    mockDeleteSessionIfEmpty.mockRejectedValue(new Error('Server error'));
-    const { result } = renderHook(() => useConversationsActions());
-
-    act(() => {
-      result.current.confirmDeleteSingle('session-1');
+      result.current.confirmDelete(['session-1']);
     });
 
     const buttons = nonNull(mockAlertAlert.mock.calls[0])[2] as {
@@ -277,6 +269,7 @@ describe('useConversationsActions', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    expect(mockRemoveItems).toHaveBeenCalledWith(['session-1']);
+    expect(mockRemoveItems).toHaveBeenCalledWith([]);
+    expect(result.current.menuStatus).toBe('conversations.delete_failed');
   });
 });

@@ -102,8 +102,9 @@
     "edit": "Modifier",
     "select_all": "Tout sélectionner",
     "delete_selected": "Supprimer ({{count}})",
-    "selected_count": "{{count}} conversation(s) seront supprimées.",
-    "saved_mark": "Enregistrée"
+    "selected_count": "Conversations retirées de votre carnet : {{count}}",
+    "saved_mark": "Enregistrée",
+    "delete_failed": "Suppression impossible. Vérifiez votre connexion et réessayez."
   },
   "settings": {
     "title": "Paramètres",

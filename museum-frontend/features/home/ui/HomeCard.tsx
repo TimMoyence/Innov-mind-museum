@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useProactiveMuseumSuggestion } from '@/features/chat/application/useProactiveMuseumSuggestion';
@@ -45,7 +45,7 @@ export const HomeCard = ({
   const { session, isLoading, dismiss } = useResumableSession();
   if (session === undefined) return null;
   return (
-    <View style={{ display: isHidden || (isLoading && !session) ? 'none' : 'flex' }}>
+    <View style={isHidden || (isLoading && !session) ? styles.hidden : null}>
       {session ? (
         <ConversationResumptionBanner
           session={session}
@@ -60,3 +60,5 @@ export const HomeCard = ({
     </View>
   );
 };
+
+const styles = StyleSheet.create({ hidden: { display: 'none' } });

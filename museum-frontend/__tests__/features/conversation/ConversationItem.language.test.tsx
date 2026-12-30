@@ -31,7 +31,7 @@ const renderCard = (overrides: Partial<Session>) => {
       isSaved={false}
       toggleSelection={jest.fn()}
       toggleSavedSession={jest.fn()}
-      confirmDeleteSingle={jest.fn()}
+      confirmDelete={jest.fn()}
     />,
   );
 };

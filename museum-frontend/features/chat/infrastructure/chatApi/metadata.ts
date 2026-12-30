@@ -27,13 +27,18 @@ export const getSession = async (sessionId: string): Promise<GetSessionResponseD
   return ensureContract(data, isGetSessionResponseDTO, 'get-session');
 };
 
+export const archiveSession = (sessionId: string): Promise<DeleteSessionResponseDTO> =>
+  deleteSessionIfEmpty(sessionId, true);
+
 export const deleteSessionIfEmpty = async (
   sessionId: string,
+  archive = false,
 ): Promise<DeleteSessionResponseDTO> => {
   const data = await openApiRequest({
     path: '/api/chat/sessions/{id}',
     method: 'delete',
     pathParams: { id: sessionId },
+    query: { archive },
   });
 
   return ensureContract(data, isDeleteSessionResponseDTO, 'delete-session');

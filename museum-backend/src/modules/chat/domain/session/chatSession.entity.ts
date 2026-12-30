@@ -74,4 +74,7 @@ export class ChatSession {
 
   @Column({ type: 'timestamptz', nullable: true, name: 'purged_at' })
   purgedAt?: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true, name: 'archived_at' })
+  archivedAt?: Date | null;
 }

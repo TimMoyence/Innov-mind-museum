@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Sentry from '@sentry/react-native';
 
-import { getErrorMessage } from '@/shared/lib/errors';
+import { getErrorMessage, isNotFound } from '@/shared/lib/errors';
 import { chatApi } from '../infrastructure/chatApi';
 import { useChatSessionStore } from '../infrastructure/chatSessionStore';
 import {
@@ -98,8 +98,14 @@ export const useSessionLoader = ({
       Sentry.captureException(loadError, { tags: { flow: 'chat.loadSession' } });
       if (tick.cancelled) return;
       setError(getErrorMessage(loadError));
-      const cached = useChatSessionStore.getState().sessions[sessionId];
-      if (cached) {
+      const { sessions, clearSession } = useChatSessionStore.getState();
+      const cached = sessions[sessionId];
+      if (isNotFound(loadError)) {
+        clearSession(sessionId);
+        setMessages([]);
+        setSessionTitle(null);
+        setMuseumName(null);
+      } else if (cached) {
         setMessages(cached.messages);
         setSessionTitle(cached.title);
         setMuseumName(cached.museumName);

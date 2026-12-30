@@ -102,8 +102,9 @@
     "edit": "تعديل",
     "select_all": "تحديد الكل",
     "delete_selected": "حذف ({{count}})",
-    "selected_count": "سيتم حذف {{count}} محادثة.",
-    "saved_mark": "محفوظة"
+    "selected_count": "المحادثات التي ستُزال من دفترك: {{count}}",
+    "saved_mark": "محفوظة",
+    "delete_failed": "تعذّر الحذف. تحقّق من اتصالك وحاول مرة أخرى."
   },
   "settings": {
     "title": "الإعدادات",

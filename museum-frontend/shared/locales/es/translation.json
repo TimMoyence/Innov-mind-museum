@@ -102,8 +102,9 @@
     "edit": "Editar",
     "select_all": "Seleccionar todo",
     "delete_selected": "Eliminar ({{count}})",
-    "selected_count": "Se eliminaran {{count}} conversacion(es).",
-    "saved_mark": "Guardada"
+    "selected_count": "Conversaciones retiradas de su cuaderno: {{count}}",
+    "saved_mark": "Guardada",
+    "delete_failed": "No se pudo eliminar. Compruebe su conexión e inténtelo de nuevo."
   },
   "settings": {
     "title": "Ajustes",

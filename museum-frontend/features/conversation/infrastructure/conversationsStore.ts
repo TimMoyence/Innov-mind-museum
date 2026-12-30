@@ -11,6 +11,7 @@ const LEGACY_SAVED_SESSIONS_KEY = 'dashboard.savedSessions';
 
 interface ConversationsState {
   items: DashboardSessionCard[];
+  removedIds: string[];
   savedSessionIds: string[];
   sortMode: SortMode;
 
@@ -25,14 +26,17 @@ export const useConversationsStore = create<ConversationsState>()(
   persist(
     (set, get) => ({
       items: [],
+      removedIds: [],
       savedSessionIds: [],
       sortMode: 'recent' as SortMode,
 
-      setItems: (items) => set({ items }),
+      setItems: (items) =>
+        set(({ removedIds }) => ({ items: items.filter(({ id }) => !removedIds.includes(id)) })),
 
       removeItems: (sessionIds) =>
         set((state) => ({
           items: state.items.filter((item) => !sessionIds.includes(item.id)),
+          removedIds: [...state.removedIds, ...sessionIds],
           savedSessionIds: state.savedSessionIds.filter((id) => !sessionIds.includes(id)),
         })),
 
@@ -75,5 +79,5 @@ export const useConversationsStore = create<ConversationsState>()(
 );
 
 onAccountChange(() => {
-  useConversationsStore.setState({ items: [] });
+  useConversationsStore.setState({ items: [], removedIds: [] });
 });

@@ -131,6 +131,11 @@ class InMemoryChatRepository implements ChatRepository {
     return true;
   }
 
+  async archiveSession(sessionId: string): Promise<void> {
+    const session = this.sessions.get(sessionId);
+    if (session) session.archivedAt = new Date();
+  }
+
   async persistMessage(input: PersistMessageInput): Promise<ChatMessage> {
     const row = {
       id: randomUUID(),
@@ -352,7 +357,7 @@ class InMemoryChatRepository implements ChatRepository {
   async listSessions(params: ListSessionsParams): Promise<ChatSessionsPage> {
     const limit = Math.max(1, Math.min(params.limit, 50));
     let sessions = [...this.sessions.values()]
-      .filter((session) => session.user?.id === params.userId)
+      .filter((session) => session.user?.id === params.userId && !session.archivedAt)
       .sort((left, right) => {
         const byTime = right.updatedAt.getTime() - left.updatedAt.getTime();
         if (byTime !== 0) return byTime;
@@ -436,6 +441,7 @@ class FakeOrchestrator implements ChatOrchestrator {
 }
 
 interface BuildChatTestServiceOptions {
+  repository?: ChatRepository;
   orchestrator?: ChatOrchestrator;
   audioTranscriber?: AudioTranscriber;
   tts?: TextToSpeechService;
@@ -466,7 +472,7 @@ export function buildChatTestService(
   if (isOptions) {
     const opts = arg1;
     return new ChatService({
-      repository: new InMemoryChatRepository(),
+      repository: opts.repository ?? new InMemoryChatRepository(),
       orchestrator: opts.orchestrator ?? new FakeOrchestrator(),
       imageStorage: new LocalImageStorage(),
       audioTranscriber: opts.audioTranscriber,

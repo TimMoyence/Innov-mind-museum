@@ -102,8 +102,9 @@
     "edit": "Modifica",
     "select_all": "Seleziona tutto",
     "delete_selected": "Elimina ({{count}})",
-    "selected_count": "{{count}} conversazione/i verranno eliminate.",
-    "saved_mark": "Salvata"
+    "selected_count": "Conversazioni rimosse dal tuo taccuino: {{count}}",
+    "saved_mark": "Salvata",
+    "delete_failed": "Eliminazione non riuscita. Controlla la connessione e riprova."
   },
   "settings": {
     "title": "Impostazioni",

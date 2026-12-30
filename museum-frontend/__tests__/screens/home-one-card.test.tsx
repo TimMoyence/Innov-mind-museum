@@ -15,6 +15,8 @@ import {
 } from '../helpers/home-screen.setup';
 import { makeListSessionsResponse } from '../helpers/factories';
 
+import { useConversationsStore } from '@/features/conversation/infrastructure/conversationsStore';
+
 const RESUME = 'conversation-resumption-banner';
 const MUSEUM = 'proactive-museum-banner';
 const ARTWORK = 'daily-art-card';
@@ -161,6 +163,19 @@ describe("APP-ACCUEIL-4 · une seule carte, dans l'ordre reprise, musée, œuvre
     await answer(DAY);
 
     expect(cards()).toEqual([MUSEUM]);
+  });
+
+  it('no longer offers a visit removed in the notebook, even before the list answers', async () => {
+    const visits = visitFrom(DAY);
+    mockSuggestions.listSessions.mockResolvedValue(visits);
+    const app = await openHome({ position: BORDEAUX });
+    expect(cards()).toEqual([RESUME]);
+    await app.follow('/(stack)/settings');
+    useConversationsStore.getState().removeItems(visits.sessions.map(({ id }) => id ?? ''));
+    holdVisits();
+    await app.goBack();
+
+    expect(cards()).toEqual([]);
   });
 
   it('never swaps the artwork for the visit when coming back', async () => {

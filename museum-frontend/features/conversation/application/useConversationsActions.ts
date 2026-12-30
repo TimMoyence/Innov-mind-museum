@@ -3,7 +3,17 @@ import { Alert } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { chatApi } from '@/features/chat';
+import { useChatSessionStore } from '@/features/chat/infrastructure/chatSessionStore';
 import { useConversationsStore } from '@/features/conversation/infrastructure/conversationsStore';
+import { isNotFound } from '@/shared/lib/errors';
+
+const isGone = async (id: string): Promise<boolean> => {
+  try {
+    return (await chatApi.archiveSession(id)).deleted;
+  } catch (error) {
+    return isNotFound(error);
+  }
+};
 
 export function useConversationsActions() {
   const { t } = useTranslation();
@@ -56,46 +66,21 @@ export function useConversationsActions() {
     [toggleSaved, t],
   );
 
-  const deleteSession = useCallback(
-    async (sessionId: string) => {
-      try {
-        await chatApi.deleteSessionIfEmpty(sessionId);
-      } catch {}
-      removeItems([sessionId]);
-    },
-    [removeItems],
-  );
-
-  const confirmDeleteSingle = useCallback(
-    (sessionId: string) => {
-      Alert.alert(t('conversations.delete_confirm'), undefined, [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('common.delete'),
-          style: 'destructive',
-          onPress: () => void deleteSession(sessionId),
-        },
-      ]);
-    },
-    [t, deleteSession],
-  );
-
-  const deleteBulk = useCallback(
+  const deleteSessions = useCallback(
     async (ids: string[]) => {
       setIsDeleting(true);
-      try {
-        await Promise.allSettled(ids.map((id) => chatApi.deleteSessionIfEmpty(id)));
-      } catch {}
-      removeItems(ids);
+      const answers = await Promise.all(ids.map(isGone));
+      const removed = ids.filter((_, index) => answers[index]);
+      removeItems(removed);
+      removed.forEach(useChatSessionStore.getState().clearSession);
+      setMenuStatus(removed.length < ids.length ? t('conversations.delete_failed') : '');
       setIsDeleting(false);
     },
-    [removeItems],
+    [removeItems, t],
   );
 
-  const confirmDeleteSelected = useCallback(
-    (selectedIds: Set<string>) => {
-      const ids = [...selectedIds];
-      if (ids.length === 0) return;
+  const confirmDelete = useCallback(
+    (ids: string[], onConfirmed?: () => void) => {
       Alert.alert(
         t('conversations.delete_confirm'),
         t('conversations.selected_count', { count: ids.length }),
@@ -104,12 +89,15 @@ export function useConversationsActions() {
           {
             text: t('common.delete'),
             style: 'destructive',
-            onPress: () => void deleteBulk(ids),
+            onPress: () => {
+              onConfirmed?.();
+              void deleteSessions(ids);
+            },
           },
         ],
       );
     },
-    [t, deleteBulk],
+    [t, deleteSessions],
   );
 
   return {
@@ -121,7 +109,6 @@ export function useConversationsActions() {
     toggleSortMode,
     toggleSavedFilter,
     toggleSavedSession,
-    confirmDeleteSingle,
-    confirmDeleteSelected,
+    confirmDelete,
   };
 }

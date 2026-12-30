@@ -16,7 +16,7 @@ interface ConversationItemProps {
   isSaved: boolean;
   toggleSelection: (id: string) => void;
   toggleSavedSession: (id: string) => void;
-  confirmDeleteSingle: (id: string) => void;
+  confirmDelete: (ids: string[]) => void;
 }
 
 export const ConversationItem = memo(function ConversationItem({
@@ -26,7 +26,7 @@ export const ConversationItem = memo(function ConversationItem({
   isSaved,
   toggleSelection,
   toggleSavedSession,
-  confirmDeleteSingle,
+  confirmDelete,
 }: ConversationItemProps) {
   const { theme } = useTheme();
   const { t } = useTranslation();
@@ -41,7 +41,7 @@ export const ConversationItem = memo(function ConversationItem({
     <SwipeableConversationCard
       editMode={editMode}
       onDelete={() => {
-        confirmDeleteSingle(item.id);
+        confirmDelete([item.id]);
       }}
     >
       <Pressable

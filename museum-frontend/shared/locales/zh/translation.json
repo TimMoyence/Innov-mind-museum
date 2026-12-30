@@ -102,8 +102,9 @@
     "edit": "编辑",
     "select_all": "全选",
     "delete_selected": "删除 ({{count}})",
-    "selected_count": "将删除{{count}}个对话。",
-    "saved_mark": "已收藏"
+    "selected_count": "将从手册中移除的对话：{{count}}",
+    "saved_mark": "已收藏",
+    "delete_failed": "无法删除。请检查网络连接后重试。"
   },
   "settings": {
     "title": "设置",

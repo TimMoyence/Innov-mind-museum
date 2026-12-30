@@ -1,6 +1,7 @@
 import { postAudioMessage, synthesizeSpeech } from './audio';
 import { getMessageImageUrl } from './image';
 import {
+  archiveSession,
   deleteSessionIfEmpty,
   getSession,
   listSessions,
@@ -19,6 +20,7 @@ export const chatApi = {
   synthesizeSpeech,
   getMessageImageUrl,
   getSession,
+  archiveSession,
   deleteSessionIfEmpty,
   listSessions,
   reportMessage,
@@ -31,6 +33,7 @@ export {
   postAudioMessage,
   synthesizeSpeech,
   getMessageImageUrl,
+  archiveSession,
   deleteSessionIfEmpty,
   getSession,
   listSessions,

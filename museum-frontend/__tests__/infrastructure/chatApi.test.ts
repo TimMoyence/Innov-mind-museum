@@ -226,7 +226,18 @@ describe('chatApi', () => {
           path: '/api/chat/sessions/{id}',
           method: 'delete',
           pathParams: { id: 'sess-1' },
+          query: { archive: false },
         }),
+      );
+    });
+
+    it('asks to archive only when the visitor removes the conversation', async () => {
+      mockOpenApiRequest.mockResolvedValue({ sessionId: 'sess-1', deleted: true });
+
+      await chatApi.archiveSession('sess-1');
+
+      expect(mockOpenApiRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ method: 'delete', query: { archive: true } }),
       );
     });
 

@@ -118,7 +118,10 @@ export const createSessionRouter = (
     if (!sessionId) {
       throw invalidInput('session id param is required');
     }
-    const result = await chatService.deleteSessionIfEmpty(sessionId, currentUser?.id);
+    const result =
+      req.query.archive === 'true'
+        ? await chatService.archiveSession(sessionId, currentUser?.id)
+        : await chatService.deleteSessionIfEmpty(sessionId, currentUser?.id);
     res.status(200).json(result);
   });
 

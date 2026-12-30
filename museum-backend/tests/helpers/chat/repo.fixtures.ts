@@ -7,6 +7,7 @@ export const makeChatRepo = (
   getSessionById: jest.fn(),
   getMessageById: jest.fn(),
   deleteSessionIfEmpty: jest.fn(),
+  archiveSession: jest.fn(),
   persistMessage: jest.fn(),
   persistBlockedExchange: jest.fn(),
   listSessionMessages: jest.fn(),

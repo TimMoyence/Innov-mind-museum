@@ -30,7 +30,7 @@ export const ensureSessionAccess = async (
   }
 
   const session = await repository.getSessionById(sessionId);
-  if (!session) {
+  if (!session || session.archivedAt) {
     throw notFound('Chat session not found');
   }
 
@@ -48,7 +48,7 @@ export const ensureMessageAccess = async (
   }
 
   const row = await repository.getMessageById(messageId);
-  if (!row) {
+  if (!row || row.session.archivedAt) {
     throw notFound('Chat message not found');
   }
 

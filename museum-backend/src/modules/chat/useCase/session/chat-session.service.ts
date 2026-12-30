@@ -255,4 +255,13 @@ export class ChatSessionService {
       deleted,
     };
   }
+
+  async archiveSession(sessionId: string, currentUserId?: number): Promise<DeleteSessionResult> {
+    const { deleted } = await this.deleteSessionIfEmpty(sessionId, currentUserId);
+    if (!deleted) {
+      await this.repository.archiveSession(sessionId);
+      await forgetSessionPages(this.cache, sessionId, currentUserId);
+    }
+    return { sessionId, deleted: true };
+  }
 }

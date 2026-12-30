@@ -3679,11 +3679,20 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "in": "query",
+            "name": "archive",
+            "description": "true: a conversation with messages is archived, hidden from its owner and kept in the database",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Delete if empty",
+            "description": "deleted is false when the conversation has messages and archive is not true",
             "content": {
               "application/json": {
                 "schema": {
@@ -6411,6 +6420,110 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/site/questions": {
+      "post": {
+        "tags": ["Site"],
+        "summary": "Ask a free question about an artwork of the website tour",
+        "description": "Public endpoint (no auth). Three questions per address (IPv6 /64) and per UTC day, within a daily budget reserved for the website. The question is never stored. A guardrail refusal and an AI failure count; a malformed request does not.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["artwork", "question", "locale", "consent"],
+                "properties": {
+                  "artwork": {
+                    "type": "string",
+                    "enum": [
+                      "liberty-leading-the-people",
+                      "arnolfini-portrait",
+                      "night-watch",
+                      "wanderer-above-the-sea-of-fog",
+                      "birth-of-venus",
+                      "garden-of-earthly-delights"
+                    ]
+                  },
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "locale": {
+                    "type": "string",
+                    "enum": ["fr", "en"]
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "enum": [true],
+                    "description": "Agreement to send the question to the AI provider."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer, or guardrail refusal in the requested language",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["text", "sources", "remaining"],
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["title", "url"],
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string",
+                            "format": "uri"
+                          }
+                        }
+                      }
+                    },
+                    "remaining": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "description": "SITE_QUESTIONS_CLOSED: live questions are closed (daily budget reached, counter unavailable or AI stopped). Any other code: the AI failed, the visitor may retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }

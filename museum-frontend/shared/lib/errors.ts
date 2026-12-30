@@ -217,3 +217,6 @@ export const getErrorMessage = (error: unknown): string => {
 
   return t('error.unknown', 'Something went wrong. Please try again.');
 };
+
+export const isNotFound = (error: unknown): boolean =>
+  isAppError(error) && error.kind === 'NotFound';

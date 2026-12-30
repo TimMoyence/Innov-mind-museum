@@ -102,8 +102,9 @@
     "edit": "Bearbeiten",
     "select_all": "Alle auswahlen",
     "delete_selected": "Loschen ({{count}})",
-    "selected_count": "{{count}} Gesprach(e) werden geloscht.",
-    "saved_mark": "Gespeichert"
+    "selected_count": "Aus Ihrem Notizbuch entfernte Unterhaltungen: {{count}}",
+    "saved_mark": "Gespeichert",
+    "delete_failed": "Löschen nicht möglich. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
   },
   "settings": {
     "title": "Einstellungen",

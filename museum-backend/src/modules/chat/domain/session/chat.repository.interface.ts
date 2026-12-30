@@ -141,6 +141,8 @@ export interface ChatRepository {
 
   deleteSessionIfEmpty(sessionId: string): Promise<boolean>;
 
+  archiveSession(sessionId: string): Promise<void>;
+
   persistMessage(input: PersistMessageInput): Promise<ChatMessage>;
 
   persistBlockedExchange(input: {
