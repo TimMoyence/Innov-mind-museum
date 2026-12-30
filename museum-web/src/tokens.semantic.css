@@ -92,12 +92,10 @@
 
   /* deviceChrome */
   --sem-device-chrome-bezel: #000000;
-  --sem-device-chrome-bezel-alt: #0a0a0a;
   --sem-device-chrome-frame: #111111;
   --sem-device-chrome-frame-dark: #1a1a1a;
   --sem-device-chrome-frame-accent: #2a2a2a;
   --sem-device-chrome-notch: #000000;
-  --sem-device-chrome-speaker: #000000;
 
   /* sectionDark */
   --sem-section-dark-background: #0a0a1a;

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { HOME_ROUTE } from '@/features/auth/routes';
@@ -13,19 +12,18 @@ import { useConversationsData } from '@/features/conversation/application/useCon
 import { useConversationsStore } from '@/features/conversation/infrastructure/conversationsStore';
 import { ConversationItem } from '@/features/conversation/ui/ConversationItem';
 import { ConversationsBulkBar } from '@/features/conversation/ui/ConversationsBulkBar';
-import { ConversationSearchBar } from '@/features/conversation/ui/ConversationSearchBar';
 import { ConversationsHeader } from '@/features/conversation/ui/ConversationsHeader';
 import { EmptyState, type EmptyStateProps } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
+import { SearchField } from '@/shared/ui/SearchField';
 import { SkeletonConversationCard } from '@/shared/ui/SkeletonConversationCard';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { fontSize, semantic } from '@/shared/ui/tokens';
+import { semantic } from '@/shared/ui/tokens';
 
 export default function CarnetScreen() {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState('');
   const query = searchQuery.trim().toLowerCase();
 
@@ -81,12 +79,7 @@ export default function CarnetScreen() {
   };
 
   return (
-    <LiquidScreen
-      contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.gapSmall }]}
-    >
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>
-        {t('carnet.title')}
-      </Text>
+    <LiquidScreen title={t('carnet.title')} isTab>
       <ConversationsHeader
         editMode={editMode}
         isSavedOnly={isSavedOnly}
@@ -95,7 +88,12 @@ export default function CarnetScreen() {
         onToggleSortMode={toggleSortMode}
         onToggleSavedFilter={toggleSavedFilter}
       />
-      <ConversationSearchBar value={searchQuery} onChangeText={setSearchQuery} />
+      <SearchField
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        placeholder={t('conversationSearch.placeholder')}
+        label={t('a11y.conversations.search_input')}
+      />
       {menuStatus ? (
         <Text
           accessibilityLiveRegion="polite"
@@ -147,11 +145,6 @@ export default function CarnetScreen() {
 const ItemSeparator = () => <View style={styles.separator} />;
 
 const styles = StyleSheet.create({
-  screen: {
-    paddingHorizontal: semantic.card.paddingLarge,
-    gap: semantic.card.gapSmall,
-  },
-  title: { fontSize: fontSize['2xl'], fontWeight: '700', textAlign: 'center' },
   menuStatus: { fontSize: semantic.card.captionSize, textAlign: 'center' },
   separator: { height: semantic.form.gap },
   list: { paddingBottom: semantic.card.gapSmall },

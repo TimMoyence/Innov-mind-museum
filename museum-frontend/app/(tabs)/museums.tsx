@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { useStartConversation } from '@/features/chat/application/useStartConversation';
@@ -17,7 +16,7 @@ import { ErrorState } from '@/shared/ui/ErrorState';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, fontSize } from '@/shared/ui/tokens';
+import { semantic } from '@/shared/ui/tokens';
 
 type ViewMode = 'list' | 'map';
 
@@ -31,7 +30,6 @@ const openMuseum = (museum: MuseumWithDistance) => {
 
 export default function MuseumsScreen() {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const { theme } = useTheme();
 
   const { latitude, longitude, status } = useLocation();
@@ -88,13 +86,8 @@ export default function MuseumsScreen() {
   const showSearchAreaChip = viewMode === 'map' && mapBbox !== null;
 
   return (
-    <LiquidScreen
-      contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.gapSmall }]}
-    >
+    <LiquidScreen title={t('museumDirectory.title')} isTab>
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>
-          {t('museumDirectory.title')}
-        </Text>
         {status === 'denied' && (
           <Text
             style={[styles.locationDenied, { color: theme.error }]}
@@ -171,17 +164,8 @@ export default function MuseumsScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    paddingHorizontal: semantic.card.paddingLarge,
-  },
   header: {
     gap: semantic.card.gapSmall,
-    paddingBottom: semantic.card.gapSmall,
-  },
-  title: {
-    fontSize: fontSize['2xl'],
-    fontWeight: '700',
-    textAlign: 'center',
   },
   locationDenied: {
     textAlign: 'center',

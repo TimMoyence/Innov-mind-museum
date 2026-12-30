@@ -104,12 +104,10 @@ export const semantic = {
 
   deviceChrome: {
     bezel: '#000000',
-    bezelAlt: '#0a0a0a',
     frame: '#111111',
     frameDark: '#1a1a1a',
     frameAccent: '#2a2a2a',
     notch: '#000000',
-    speaker: '#000000',
   },
 
   sectionDark: {

@@ -1,22 +1,17 @@
 import { StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useTranslation } from 'react-i18next';
 
-import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space } from '@/shared/ui/tokens';
+import { useTheme } from './ThemeContext';
+import { semantic, space } from './tokens';
 
-interface ConversationSearchBarProps {
+interface SearchFieldProps {
   value: string;
   onChangeText: (text: string) => void;
-  placeholder?: string;
+  placeholder: string;
+  label: string;
 }
 
-export const ConversationSearchBar = ({
-  value,
-  onChangeText,
-  placeholder,
-}: ConversationSearchBarProps) => {
-  const { t } = useTranslation();
+export const SearchField = ({ value, onChangeText, placeholder, label }: SearchFieldProps) => {
   const { theme } = useTheme();
 
   return (
@@ -31,13 +26,13 @@ export const ConversationSearchBar = ({
         style={[styles.input, { color: theme.textPrimary }]}
         value={value}
         onChangeText={onChangeText}
-        placeholder={placeholder ?? t('conversationSearch.placeholder')}
+        placeholder={placeholder}
         placeholderTextColor={theme.placeholderText}
         autoCapitalize="none"
         autoCorrect={false}
         clearButtonMode="while-editing"
         accessibilityRole="search"
-        accessibilityLabel={t('a11y.conversations.search_input')}
+        accessibilityLabel={label}
       />
     </View>
   );

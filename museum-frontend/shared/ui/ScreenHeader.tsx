@@ -14,6 +14,7 @@ interface ScreenHeaderProps {
   testID?: string;
   backLabel?: string;
   isBackDisabled?: boolean;
+  isTab?: boolean;
   onBack?: () => void;
   action?: ReactNode;
 }
@@ -24,6 +25,7 @@ export const ScreenHeader = ({
   testID = 'screen',
   backLabel,
   isBackDisabled,
+  isTab = false,
   onBack = goBack,
   action,
 }: ScreenHeaderProps) => {
@@ -32,16 +34,18 @@ export const ScreenHeader = ({
 
   return (
     <View style={styles.header}>
-      <RoundButton
-        testID={`${testID}-back-button`}
-        icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
-        label={backLabel ?? t('common.back')}
-        isDisabled={isBackDisabled}
-        onPress={onBack}
-      />
+      {isTab ? null : (
+        <RoundButton
+          testID={`${testID}-back-button`}
+          icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
+          label={backLabel ?? t('common.back')}
+          isDisabled={isBackDisabled}
+          onPress={onBack}
+        />
+      )}
       <View style={styles.titles}>
         <Text
-          style={[styles.title, { color: theme.textPrimary }]}
+          style={[styles.title, isTab && styles.tabTitle, { color: theme.textPrimary }]}
           numberOfLines={2}
           accessibilityRole="header"
           testID={`${testID}-header-title`}
@@ -52,7 +56,7 @@ export const ScreenHeader = ({
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text>
         ) : null}
       </View>
-      {action ?? <View style={styles.balance} />}
+      {action ?? (isTab ? null : <View style={styles.balance} />)}
     </View>
   );
 };
@@ -66,6 +70,7 @@ const styles = StyleSheet.create({
   },
   titles: { flex: 1, alignItems: 'center' },
   title: { fontSize: fontSize.base, fontWeight: '700', textAlign: 'center' },
+  tabTitle: { fontSize: fontSize['2xl'] },
   subtitle: { fontSize: fontSize.xs },
   balance: { width: semantic.media.sendButtonSize },
 });

@@ -2,6 +2,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import { Alert } from 'react-native';
 
 import '../helpers/test-utils';
+import { androidKeyboardRooms } from '../helpers/keyboard';
 import { speakAppLanguage } from '../helpers/real-i18n';
 import { makeCreateSessionResponse, makeListSessionsResponse } from '../helpers/factories';
 
@@ -113,6 +114,20 @@ beforeEach(async () => {
   await storage.removeItem('musaium.offline.queue');
   useConversationsStore.setState({ items: [], savedSessionIds: [], sortMode: 'recent' });
   speakAppLanguage('fr');
+});
+
+describe('CLA-1 · onglet Carnet, clavier ouvert', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('CLA-1 · la liste se réduit puis reprend sa hauteur', async () => {
+    expect(await androidKeyboardRooms(() => openCarnet([visit()]))).toEqual({
+      covered: 292,
+      closed: 0,
+      alreadyResized: 0,
+    });
+  });
 });
 
 describe('APP-CARNET-1 · une seule liste, chaque ligne ouvre sa conversation', () => {

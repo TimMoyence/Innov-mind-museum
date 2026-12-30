@@ -25,6 +25,7 @@ import {
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { FormInput } from '@/shared/ui/FormInput';
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { KeyboardPage } from '@/shared/ui/KeyboardPage';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { useTheme } from '@/shared/ui/ThemeContext';
@@ -182,19 +183,22 @@ export default function ReviewsScreen() {
           <Text style={[styles.errorText, { color: theme.error }]}>{error}</Text>
         </View>
       ) : (
-        <FlashList
-          data={reviews}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          ListHeaderComponent={renderHeader()}
-          ListEmptyComponent={renderEmpty}
-          ListFooterComponent={renderFooter}
-          contentContainerStyle={styles.listContent}
-          ItemSeparatorComponent={ReviewSeparator}
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.3}
-          showsVerticalScrollIndicator={false}
-        />
+        <KeyboardPage>
+          <FlashList
+            data={reviews}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            ListHeaderComponent={renderHeader()}
+            ListEmptyComponent={renderEmpty}
+            ListFooterComponent={renderFooter}
+            contentContainerStyle={styles.listContent}
+            ItemSeparatorComponent={ReviewSeparator}
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.3}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          />
+        </KeyboardPage>
       )}
 
       {showConfetti ? (
