@@ -257,6 +257,29 @@ describe('AuthProvider / useAuth', () => {
     expect(useAudioDescriptionStore.getState().enabled).toBe(false);
   });
 
+  it('LIEN-FROID-2 · une session expirée laisse le garde choisir l’écran et n’emporte pas un lien d’e-mail', async () => {
+    mockGetRefreshToken.mockResolvedValue('valid-refresh');
+    mockGetPersistedAccessToken.mockResolvedValue('cached');
+    mockIsAccessTokenExpired.mockReturnValue(false);
+    const httpClient = require('@/shared/infrastructure/httpClient');
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => {
+      expect(result.current.isAuthenticated).toBe(true);
+    });
+    const endSession = (httpClient.setUnauthorizedHandler as jest.Mock).mock.calls
+      .map(([handler]: unknown[]) => handler)
+      .findLast((handler): handler is () => void => typeof handler === 'function');
+    mockReplace.mockClear();
+
+    await act(async () => {
+      endSession?.();
+      await Promise.resolve();
+    });
+
+    expect(result.current.isAuthenticated).toBe(false);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
   it('FACE-ID-CHOIX-1 · une session expirée efface les données du compte et garde le choix Face ID', async () => {
     mockGetRefreshToken.mockResolvedValue('valid-refresh');
     mockGetPersistedAccessToken.mockResolvedValue('cached');

@@ -220,6 +220,27 @@ describe('useProtectedRoute', () => {
     expect(goesTo('settings', null)).toEqual(['/auth']);
   });
 
+  it('LIEN-FROID-1 · déconnecté, l’app attend l’adresse du lien avant de rediriger', () => {
+    mockedUseAuth.mockReturnValue({
+      isAuthenticated: false,
+      isLoading: false,
+      isFirstLaunch: true,
+    });
+    mockedUseSegments.mockReturnValue([]);
+    const { rerender } = renderHook(() => {
+      useProtectedRoute();
+    });
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    mockedUseSegments.mockReturnValue(['(stack)', 'verify-email']);
+    rerender({});
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    mockedUseSegments.mockReturnValue(['(stack)', 'settings']);
+    rerender({});
+    expect(mockReplace).toHaveBeenCalledWith('/auth');
+  });
+
   it('still sends a signed-out visitor away from any other stack screen', () => {
     mockedUseAuth.mockReturnValue({
       isAuthenticated: false,

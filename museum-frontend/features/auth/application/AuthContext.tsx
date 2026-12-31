@@ -237,7 +237,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setIsFirstLaunch(null);
       resetBootstrapProfileGuard();
       Sentry.setUser(null);
-      router.replace(AUTH_ROUTE);
     });
 
     return () => {

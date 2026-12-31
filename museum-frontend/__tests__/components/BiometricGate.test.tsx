@@ -242,7 +242,7 @@ describe('BiometricGate (P6 — auto-prompt UX)', () => {
       expect(mockUnlockBiometric).not.toHaveBeenCalled();
     });
 
-    it('still unlocks when refresh returns invalid — unauthorizedHandler navigates to /auth, gate must stop covering the Stack', async () => {
+    it('still unlocks when refresh returns invalid — the route guard leads to /auth, gate must stop covering the Stack', async () => {
       mockAuthenticate.mockResolvedValueOnce(true);
       mockRunAuthRefresh.mockResolvedValueOnce({ kind: 'invalid' });
 
