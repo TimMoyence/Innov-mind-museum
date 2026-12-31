@@ -21,6 +21,7 @@ export interface MonthlyQuotaRepo {
     now: Date,
     limit: number,
   ): Promise<{ sessionsMonthCount: number; visitDayStartedAt: Date } | null>;
+  keepDayCounted?(userId: number, openedAt: Date): Promise<void>;
   revertConsume?(userId: number, openedAt: Date, before: VisitDays): Promise<void>;
 }
 
@@ -127,23 +128,23 @@ export const monthlySessionQuota = async (
   const consumed = await consumeRepo.tryConsume(user.id, now, limit);
 
   if (consumed) {
-    let reverted = false;
-    const compensateOnServerError = (): void => {
-      if (reverted) return;
-      if (res.statusCode < 500) return;
-      if (consumed.visitDayStartedAt.getTime() !== now.getTime()) return;
-      reverted = true;
-      const revert = consumeRepo.revertConsume?.bind(consumeRepo);
-      if (!revert) return;
-      void revert(user.id, now, row).catch((err: unknown) => {
-        logger.warn('monthly_quota_revert_failed', {
+    const openedAt = consumed.visitDayStartedAt;
+    const settleVisitDay = async (): Promise<void> => {
+      if (res.statusCode < 400) {
+        await consumeRepo.keepDayCounted?.(user.id, openedAt);
+      } else if (openedAt.getTime() === now.getTime()) {
+        await consumeRepo.revertConsume?.(user.id, openedAt, row);
+      }
+    };
+    res.on('finish', () => {
+      settleVisitDay().catch((err: unknown) => {
+        logger.warn('monthly_quota_settle_failed', {
           userId: user.id,
-          openedAt: now.toISOString(),
+          openedAt: openedAt.toISOString(),
           error: err instanceof Error ? err.message : 'unknown',
         });
       });
-    };
-    res.on('finish', compensateOnServerError);
+    });
     next();
     return;
   }

@@ -1,15 +1,20 @@
+import { randomUUID } from 'node:crypto';
+
 import express from 'express';
 import fc from 'fast-check';
 import request from 'supertest';
+import { QueryFailedError } from 'typeorm';
 
 import { User } from '@modules/auth/domain/user/user.entity';
 import { createSessionRouter } from '@modules/chat/adapters/primary/http/routes/chat-session.route';
+import { ChatSession } from '@modules/chat/domain/session/chatSession.entity';
 import { errorHandler } from '@shared/middleware/error.middleware';
 import { setMonthlyQuotaRepo } from '@shared/middleware/monthly-session-quota.middleware';
 import { PgMonthlyQuotaRepo } from '@shared/middleware/monthly-session-quota.repo.pg';
 import { env } from '@src/config/env';
 import { makeToken } from 'tests/helpers/auth/token.helpers';
 import { makeUser } from 'tests/helpers/auth/user.fixtures';
+import { makeSession, makeSessionUser } from 'tests/helpers/chat/message.fixtures';
 import { resetRateLimits, stopRateLimitSweep } from 'tests/helpers/http/route-test-setup';
 import {
   createIntegrationHarness,
@@ -27,7 +32,17 @@ const FREE_DAYS = 3;
 const PER_MINUTE = 5;
 const USER_ID = 1;
 
+const SETTLED_MS = 150;
+
 const createSession = jest.fn();
+
+const gate = (): { passed: Promise<void>; open: () => void } => {
+  let open = (): void => undefined;
+  const passed = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { passed, open };
+};
 
 const setClock = (iso: string | number): void => {
   jest.useFakeTimers({
@@ -183,6 +198,97 @@ describeIntegration('VIS-1 · trois jours de visite gratuits par mois [vraie bas
 
     expect(await openAt('2026-06-16T10:00:00Z')).toBe(201);
     expect(await openAt('2026-06-18T10:00:00Z')).toBe(402);
+  });
+
+  it.each(['22001', '22021', '22P05', '22003'])(
+    'VIS-1 · une ouverture refusée par la base (%s) n’ouvre aucun jour',
+    async (code) => {
+      const cause = Object.assign(new Error('valeur refusée'), { code });
+      createSession.mockRejectedValueOnce(new QueryFailedError('INSERT', [], cause));
+
+      expect(await openAt('2026-06-10T10:00:00Z')).toBe(400);
+      jest.useRealTimers();
+      await waitFor(async () => {
+        expect(await countedDays()).toBe(0);
+      }, 2_000);
+    },
+  );
+
+  it.each([
+    ['refusée', '22001', 400, 'avant'],
+    ['refusée', '22001', 400, 'après'],
+    ['en panne', '57P01', 500, 'avant'],
+    ['en panne', '57P01', 500, 'après'],
+  ] as const)(
+    'VIS-1 · une ouverture %s (%s, %i) garde le jour qu’une autre conversation, créée %s, utilise',
+    async (_cas, code, status, order) => {
+      const [bothArrived, failure, creation] = [gate(), gate(), gate()];
+      const cause = Object.assign(new Error('valeur refusée'), { code });
+      createSession
+        .mockImplementationOnce(async () => {
+          await failure.passed;
+          throw new QueryFailedError('INSERT', [], cause);
+        })
+        .mockImplementationOnce(async () => {
+          bothArrived.open();
+          await creation.passed;
+          return await harness.dataSource.getRepository(ChatSession).save(
+            makeSession({
+              id: randomUUID(),
+              user: makeSessionUser(USER_ID),
+              createdAt: new Date('2026-06-10T10:00:00Z'),
+            }),
+          );
+        });
+      setClock('2026-06-10T10:00:00Z');
+      const answers = [open(), open()].map(async (sent) => (await sent).status);
+      await bothArrived.passed;
+      jest.useRealTimers();
+
+      const steps = order === 'avant' ? [creation, failure] : [failure, creation];
+      for (const [turn, step] of steps.entries()) {
+        step.open();
+        await Promise.any(turn === 0 ? answers : [Promise.all(answers)]);
+        await new Promise((resolve) => setTimeout(resolve, SETTLED_MS));
+      }
+
+      const statuses = await Promise.all(answers);
+      expect(new Set(statuses)).toEqual(new Set([201, status]));
+      expect(await countedDays()).toBe(1);
+    },
+  );
+
+  it('VIS-1 · une conversation qui aboutit après l’ouverture du jour suivant ne recompte rien', async () => {
+    await openAt('2026-06-10T10:00:00Z');
+    const [arrived, creation] = [gate(), gate()];
+    createSession.mockImplementationOnce(async () => {
+      arrived.open();
+      await creation.passed;
+      return { id: 'visite' };
+    });
+    setClock('2026-06-11T09:59:59.999Z');
+    const late = Promise.resolve(open());
+    await arrived.passed;
+    expect(await openAt('2026-06-11T10:00:00Z')).toBe(201);
+
+    creation.open();
+    expect((await late).status).toBe(201);
+    await new Promise((resolve) => setTimeout(resolve, SETTLED_MS));
+
+    expect(await countedDays()).toBe(2);
+    expect(await openAt('2026-06-11T11:00:00Z')).toBe(201);
+    expect(await openAt('2026-06-12T10:00:00Z')).toBe(201);
+    expect(await openAt('2026-06-13T10:00:00Z')).toBe(402);
+  });
+
+  it('VIS-1 · un refus pendant un jour déjà ouvert laisse ce jour ouvert et compté', async () => {
+    await openAt('2026-06-10T10:00:00Z');
+    const cause = Object.assign(new Error('valeur refusée'), { code: '22001' });
+    createSession.mockRejectedValueOnce(new QueryFailedError('INSERT', [], cause));
+
+    expect(await openAt('2026-06-10T12:00:00Z')).toBe(400);
+    expect(await openAt('2026-06-10T14:00:00Z')).toBe(201);
+    expect(await countedDays()).toBe(1);
   });
 
   it('VIS-1 · une panne pendant un jour déjà ouvert laisse ce jour ouvert et compté', async () => {

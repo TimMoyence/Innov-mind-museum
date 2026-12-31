@@ -74,13 +74,29 @@ export class PgMonthlyQuotaRepo implements MonthlyQuotaRepo {
     };
   }
 
+  async keepDayCounted(userId: number, openedAt: Date): Promise<void> {
+    await this.dataSource.query(
+      `UPDATE "users"
+            SET "sessions_month_count" =
+                  CASE WHEN "visit_day_started_at" >= $3 THEN "sessions_month_count" + 1 ELSE 1 END,
+                "visit_day_started_at" = $2
+          WHERE "id" = $1
+            AND "tier" = 'free'
+            AND ("visit_day_started_at" IS NULL OR "visit_day_started_at" < $2)`,
+      [userId, openedAt, firstOfUtcMonth(openedAt)],
+    );
+  }
+
   async revertConsume(userId: number, openedAt: Date, before: VisitDays): Promise<void> {
     await this.dataSource.query(
       `UPDATE "users"
             SET "sessions_month_count" = $3,
                 "visit_day_started_at" = $4
           WHERE "id" = $1
-            AND "visit_day_started_at" = $2`,
+            AND "visit_day_started_at" = $2
+            AND NOT EXISTS (
+              SELECT 1 FROM "chat_sessions" WHERE "userId" = $1 AND "createdAt" >= $2
+            )`,
       [userId, openedAt, before.sessionsMonthCount, before.visitDayStartedAt],
     );
   }
