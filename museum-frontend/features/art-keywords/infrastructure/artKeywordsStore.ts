@@ -61,7 +61,7 @@ export const useArtKeywordsStore = create<ArtKeywordsStore>()(
 
       recordSyncFailure(locale, failedAt) {
         set((state) => {
-          const prev = state.failuresByLocale[locale] as ArtKeywordsSyncFailure | undefined;
+          const prev = state.failuresByLocale[locale];
           const attempts = prev ? prev.attempts + 1 : 1;
           return {
             failuresByLocale: {
@@ -74,7 +74,7 @@ export const useArtKeywordsStore = create<ArtKeywordsStore>()(
 
       clearSyncFailure(locale) {
         set((state) => {
-          const existing = state.failuresByLocale[locale] as ArtKeywordsSyncFailure | undefined;
+          const existing = state.failuresByLocale[locale];
           if (!existing) return state;
           const next = Object.fromEntries(
             Object.entries(state.failuresByLocale).filter(([key]) => key !== locale),
@@ -98,7 +98,7 @@ export const useArtKeywordsStore = create<ArtKeywordsStore>()(
             keywordsByLocale: base.keywordsByLocale ?? {},
             lastSyncedAt: base.lastSyncedAt ?? {},
             failuresByLocale: {},
-          } as ArtKeywordsSyncState;
+          };
         }
         return persisted as ArtKeywordsSyncState;
       },

@@ -1,6 +1,5 @@
 import type React from 'react';
 import { createContext, useEffect, useState } from 'react';
-import type { NetInfoState } from '@react-native-community/netinfo';
 import NetInfo from '@react-native-community/netinfo';
 
 import { isOnline } from './isOnline';
@@ -25,7 +24,7 @@ export const ConnectivityProvider: React.FC<{ children: React.ReactNode }> = ({ 
   });
 
   useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener((netState: NetInfoState) => {
+    const unsubscribe = NetInfo.addEventListener((netState) => {
       const isConnected = netState.isConnected;
       const isInternetReachable = netState.isInternetReachable;
       setState({

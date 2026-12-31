@@ -11,7 +11,7 @@ describe('thirdPartyAiConsent — location_to_llm scope (B9)', () => {
   });
 
   it('accepts location_to_llm as a ThirdPartyAiScope value', () => {
-    const scope: ThirdPartyAiScope = 'location_to_llm' as ThirdPartyAiScope;
+    const scope: ThirdPartyAiScope = 'location_to_llm';
     expect(THIRD_PARTY_AI_SCOPES as readonly string[]).toContain(scope);
   });
 });

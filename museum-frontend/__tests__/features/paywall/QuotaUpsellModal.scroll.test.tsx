@@ -18,7 +18,7 @@ import { QuotaUpsellModal } from '@/features/paywall/ui/QuotaUpsellModal';
 const scrollAround = (testID: string): ScrollViewProps => {
   let node = screen.getByTestId(testID).parent;
   while (node && !('contentContainerStyle' in node.props)) node = node.parent;
-  return (node?.props ?? {}) as ScrollViewProps;
+  return node?.props ?? {};
 };
 
 describe('PAYWALL-CLAVIER-2', () => {

@@ -39,16 +39,18 @@ const humanizeKey = (key: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-const toText = (value: unknown): string => {
+type DetailValue = string | number | boolean | object | null | undefined;
+
+const toText = (value: DetailValue): string => {
   if (Array.isArray(value)) return value.map(toText).filter(Boolean).join(', ');
   if (typeof value === 'object') return toLines(value).join(' · ');
-  return value === undefined ? '' : String(value as string | number | boolean);
+  return value === undefined ? '' : String(value);
 };
 
 const toLines = (record: object | null | undefined): string[] =>
   Array.isArray(record)
     ? []
-    : Object.entries(record ?? {}).flatMap(([key, value]) => {
+    : Object.entries<DetailValue>({ ...record }).flatMap(([key, value]) => {
         const text = toText(value);
         return text ? [`${humanizeKey(key)} : ${text}`] : [];
       });

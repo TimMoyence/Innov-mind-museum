@@ -1,6 +1,6 @@
 {
   "name": "ExpoSymbols",
-  "version": "55.0.7",
+  "version": "55.0.9",
   "summary": "Provides access to the SF Symbols library on iOS for React Native and Expo apps.",
   "description": "Provides access to the SF Symbols library on iOS for React Native and Expo apps.",
   "license": "MIT",

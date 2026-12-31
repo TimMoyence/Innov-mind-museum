@@ -88,7 +88,7 @@ export const setMessageFeedback = async (
     json: { value },
   });
 
-  return data as { messageId: string; status: string };
+  return data;
 };
 
 export interface SetSessionContextResult {
@@ -115,5 +115,5 @@ export const setSessionContext = async (params: {
     pathParams: { id: params.sessionId },
     json: body,
   });
-  return data as SetSessionContextResult;
+  return data;
 };

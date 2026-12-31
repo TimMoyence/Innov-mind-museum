@@ -4,8 +4,8 @@ import { env } from '@src/config/env';
 import { registerDailyPurgeCron, type DailyPurgeCronHandle } from './daily-purge-cron';
 import { runS3OrphanPurge } from './s3-orphan-purge.job';
 
-import type { S3OrphanPurgeResult } from './s3-orphan-purge.job';
 import type { S3ImageStorageConfig } from '../adapters/secondary/storage/s3-operations';
+import type { S3OrphanPurgeResult } from './s3-orphan-purge.job';
 import type { ConnectionOptions } from 'bullmq';
 import type { DataSource } from 'typeorm';
 

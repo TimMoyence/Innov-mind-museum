@@ -124,8 +124,8 @@ describe('toToxics (B-R3 — the single kbps→KB/s site, both streams, 10 profi
     expect(Number.isInteger(rateOf(down))).toBe(true);
 
     const bandwidthStreams = toxics
-      .filter((t: ToxiproxyToxic) => t.type === 'bandwidth')
-      .map((t: ToxiproxyToxic) => t.stream)
+      .filter((t) => t.type === 'bandwidth')
+      .map((t) => t.stream)
       .sort();
     expect(bandwidthStreams).toEqual(['downstream', 'upstream']);
   });
@@ -164,10 +164,8 @@ describe('toToxics (B-R3 — the single kbps→KB/s site, both streams, 10 profi
     const isBlocking = (t: ToxiproxyToxic): boolean =>
       t.type === 'timeout' || (t.type === 'bandwidth' && rateOf(t) === 0);
 
-    const blockingUp = toxics.some((t: ToxiproxyToxic) => t.stream === 'upstream' && isBlocking(t));
-    const blockingDown = toxics.some(
-      (t: ToxiproxyToxic) => t.stream === 'downstream' && isBlocking(t),
-    );
+    const blockingUp = toxics.some((t) => t.stream === 'upstream' && isBlocking(t));
+    const blockingDown = toxics.some((t) => t.stream === 'downstream' && isBlocking(t));
     expect(blockingUp).toBe(true);
     expect(blockingDown).toBe(true);
   });

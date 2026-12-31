@@ -25,7 +25,7 @@ const extractSignalOpt = (call: unknown[] | undefined): { signal?: unknown } | u
       typeof candidate === 'object' &&
       'signal' in (candidate as Record<string, unknown>)
     ) {
-      return candidate as { signal?: unknown };
+      return candidate;
     }
   }
   return undefined;

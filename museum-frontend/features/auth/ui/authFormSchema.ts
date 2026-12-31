@@ -4,22 +4,22 @@ import { z } from 'zod';
 import { parseDateOfBirth } from '@/shared/lib/dateOfBirth';
 
 export const loginFormSchema = z.object({
-  email: z.string().trim().refine(isEmail, { message: 'auth.email_invalid' }),
-  password: z.string().min(1, { message: 'auth.fill_all_fields' }),
+  email: z.string().trim().refine(isEmail, { error: 'auth.email_invalid' }),
+  password: z.string().min(1, { error: 'auth.fill_all_fields' }),
   firstname: z.string().optional(),
   lastname: z.string().optional(),
   gdprAccepted: z.boolean().optional(),
   dateOfBirth: z
     .string()
     .refine((raw) => raw === '' || parseDateOfBirth(raw) !== null, {
-      message: 'auth.date_of_birth_placeholder',
+      error: 'auth.date_of_birth_placeholder',
     })
     .optional(),
 });
 
 export const registerFormSchema = loginFormSchema.extend({
   password: z.string().refine((value) => isWithinLimit(value, TEXT_LIMITS.password), {
-    message: 'auth.password_length',
+    error: 'auth.password_length',
   }),
 });
 

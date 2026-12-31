@@ -20,7 +20,7 @@ beforeEach(() => {
   addEventListenerMock.mockImplementation(
     (event: string, handler: (...args: unknown[]) => void) => {
       if (event === 'reduceMotionChanged') {
-        capturedListener = handler as ReduceMotionListener;
+        capturedListener = handler;
       }
       return { remove: subscriptionRemove };
     },

@@ -1,5 +1,4 @@
 import React from 'react';
-import { Animated } from 'react-native';
 import { act, render } from '@testing-library/react-native';
 
 import '../../../helpers/test-utils';
@@ -232,7 +231,6 @@ describe('<BottomSheetContainer /> — backdrop dismiss + pointer-events (R5, R6
       expect(foundDismissLabel).toBe(true);
       expect(foundSheetLabelOnBackdropPressable).toBe(false);
 
-      void Animated;
       jest.useRealTimers();
     });
   });

@@ -196,7 +196,7 @@ export const useChatSession = (sessionId: string) => {
       setMessages((prev) => prev.filter((m) => m.id !== failedMessage.id));
       void sendMessage({
         text: failedMessage.hasFallbackText ? undefined : failedMessage.text || undefined,
-        imageUri: failedMessage.image?.url ?? undefined,
+        imageUri: failedMessage.image?.url,
         ...failedMessage.voice,
       });
     },

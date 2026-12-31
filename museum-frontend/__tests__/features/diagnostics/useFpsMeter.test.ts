@@ -23,14 +23,14 @@ const createRafHarness = (): RafHarness => {
 
   return {
     install() {
-      global.requestAnimationFrame = ((cb: FrameCallback) => {
+      global.requestAnimationFrame = (cb: FrameCallback) => {
         frame += 1;
         queue.set(frame, cb);
         return frame;
-      }) as typeof global.requestAnimationFrame;
-      global.cancelAnimationFrame = ((id: number) => {
+      };
+      global.cancelAnimationFrame = (id: number) => {
         queue.delete(id);
-      }) as typeof global.cancelAnimationFrame;
+      };
     },
     uninstall() {
       global.requestAnimationFrame = originalRaf;

@@ -103,7 +103,7 @@ describe('useDetectMuseum', () => {
     });
     const { rerender, result } = renderHook(
       ({ lat, lng }: { lat: number | null; lng: number | null }) => useDetectMuseum(lat, lng),
-      { initialProps: { lat: 48.8606 as number | null, lng: 2.3376 as number | null } },
+      { initialProps: { lat: 48.8606, lng: 2.3376 } },
     );
 
     await waitFor(() => {

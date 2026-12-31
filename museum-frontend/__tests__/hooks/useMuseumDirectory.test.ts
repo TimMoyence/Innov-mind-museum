@@ -155,7 +155,7 @@ describe('useMuseumDirectory', () => {
   it('re-fetches when coordinates change significantly', async () => {
     const { result, rerender } = renderHookWithQueryClient(
       ({ lat, lng }: { lat: number | null; lng: number | null }) => useMuseumDirectory(lat, lng),
-      { initialProps: { lat: 48.8566 as number | null, lng: 2.3522 as number | null } },
+      { initialProps: { lat: 48.8566, lng: 2.3522 } },
     );
 
     await waitFor(() => {
@@ -174,7 +174,7 @@ describe('useMuseumDirectory', () => {
   it('skips re-fetch when coordinates round to the same 2-decimal key', async () => {
     const { result, rerender } = renderHookWithQueryClient(
       ({ lat, lng }: { lat: number | null; lng: number | null }) => useMuseumDirectory(lat, lng),
-      { initialProps: { lat: 48.8566 as number | null, lng: 2.3522 as number | null } },
+      { initialProps: { lat: 48.8566, lng: 2.3522 } },
     );
 
     await waitFor(() => {

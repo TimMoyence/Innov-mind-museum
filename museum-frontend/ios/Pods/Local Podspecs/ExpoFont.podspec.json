@@ -1,6 +1,6 @@
 {
   "name": "ExpoFont",
-  "version": "55.0.6",
+  "version": "55.0.8",
   "summary": "Load fonts at runtime and use them in React Native components.",
   "description": "Load fonts at runtime and use them in React Native components.",
   "license": "MIT",

@@ -48034,7 +48034,7 @@
 			);
 			name = MapLibreReactNative;
 			packageProductDependencies = (
-				E9E024742BAB9A83EB28BC1E /* MapLibre */,
+				E76D60A77F46479EDAB63820 /* MapLibre */,
 			);
 			productName = MapLibreReactNative;
 			productReference = FB71C3A9D5AB88E2DC193FB46AC06597 /* MapLibreReactNative */;
@@ -50196,7 +50196,7 @@
 			mainGroup = 46EB2E00000010;
 			minimizedProjectReferenceProxies = 0;
 			packageReferences = (
-				4F40BE670B9E0B9A7D753178 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
+				A2613286E6E3D3CFE721F5C1 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
 			);
 			preferredProjectObjectVersion = 100;
 			productRefGroup = 46EB2E00000020 /* Products */;
@@ -51519,6 +51519,7 @@
 		};
 		46EB2E0003FC90 /* [CP-User] Generate updates resources for expo-updates */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -76969,7 +76970,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		4F40BE670B9E0B9A7D753178 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+		A2613286E6E3D3CFE721F5C1 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
 			requirement = {
@@ -76977,7 +76978,7 @@
 				version = 6.26.0;
 			};
 		};
-		6E72CA03C956E745BB9487AB /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+		AFFFB34E9020C0931405FA31 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
 			requirement = {
@@ -76988,9 +76989,9 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		E9E024742BAB9A83EB28BC1E /* MapLibre */ = {
+		E76D60A77F46479EDAB63820 /* MapLibre */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 6E72CA03C956E745BB9487AB /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			package = AFFFB34E9020C0931405FA31 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
 			productName = MapLibre;
 		};
 /* End XCSwiftPackageProductDependency section */

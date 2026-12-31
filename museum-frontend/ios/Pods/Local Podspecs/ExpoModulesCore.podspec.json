@@ -1,6 +1,6 @@
 {
   "name": "ExpoModulesCore",
-  "version": "55.0.20",
+  "version": "55.0.27",
   "summary": "The core of Expo Modules architecture",
   "description": "The core of Expo Modules architecture",
   "license": "MIT",
@@ -32,7 +32,7 @@
       "$(PODS_ROOT)/SocketRocket",
       "$(PODS_ROOT)/RCT-Folly"
     ],
-    "GCC_PREPROCESSOR_DEFINITIONS": "$(inherited) WORKLETS_ENABLED=1 REACT_NATIVE_MINOR_VERSION=83 EXPO_MODULES_CORE_VERSION=55.0.20",
+    "GCC_PREPROCESSOR_DEFINITIONS": "$(inherited) WORKLETS_ENABLED=1 REACT_NATIVE_MINOR_VERSION=83 EXPO_MODULES_CORE_VERSION=55.0.27",
     "OTHER_CPLUSPLUSFLAGS": "$(inherited) -DRCT_NEW_ARCH_ENABLED=1 "
   },
   "user_target_xcconfig": {

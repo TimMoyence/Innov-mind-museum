@@ -12,7 +12,7 @@ const INITIAL_METRICS: PerfMetrics = {
   lastRenderMs: null,
 };
 
-let metrics: PerfMetrics = INITIAL_METRICS;
+let metrics = INITIAL_METRICS;
 const listeners = new Set<Listener>();
 let renderStartedAt: number | null = null;
 

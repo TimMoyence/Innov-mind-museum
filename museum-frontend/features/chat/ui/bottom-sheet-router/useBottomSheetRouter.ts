@@ -36,7 +36,7 @@ export function useBottomSheetRouter(): BottomSheetRouter {
       dispatchBottomSheetEvent({
         type: 'OPEN',
         route,
-        params: params as unknown,
+        params: params,
         blocking,
       });
     },

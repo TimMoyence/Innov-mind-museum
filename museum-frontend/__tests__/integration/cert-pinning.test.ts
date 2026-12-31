@@ -60,11 +60,11 @@ describe('cert-pinning integration (mocked native module)', () => {
     const fetchImpl = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ pinningEnabled: true }),
-    } as Response);
+    });
 
     const outcome = await initCertPinning({
       apiBaseUrl: 'https://musaium.com',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: inMemoryStorage(),
     });
 
@@ -78,11 +78,11 @@ describe('cert-pinning integration (mocked native module)', () => {
     const fetchImpl = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ pinningEnabled: false }),
-    } as Response);
+    });
 
     const outcome = await initCertPinning({
       apiBaseUrl: 'https://musaium.com',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: inMemoryStorage(),
     });
 

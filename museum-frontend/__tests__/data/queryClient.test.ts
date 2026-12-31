@@ -33,7 +33,7 @@ describe('queryClient defaults', () => {
       'RateLimited',
     ];
     for (const kind of terminalKinds) {
-      expect(retry?.(0, { kind, message: 'x' } as unknown)).toBe(false);
+      expect(retry?.(0, { kind, message: 'x' })).toBe(false);
     }
   });
 

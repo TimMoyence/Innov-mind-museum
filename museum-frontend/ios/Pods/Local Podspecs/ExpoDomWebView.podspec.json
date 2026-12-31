@@ -1,6 +1,6 @@
 {
   "name": "ExpoDomWebView",
-  "version": "55.0.5",
+  "version": "55.0.6",
   "summary": "A WebView specifically designed for Expo DOM components",
   "description": "A WebView specifically designed for Expo DOM components",
   "license": "MIT",

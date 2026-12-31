@@ -42,7 +42,7 @@ export default function ChatSessionScreen() {
     sessionId: string;
     intent?: string;
   }>();
-  const sessionId = useMemo(() => params.sessionId || '', [params.sessionId]);
+  const sessionId = params.sessionId;
   const insets = useSafeAreaInsets();
 
   const bottomSheetRouter = useBottomSheetRouter();
@@ -75,7 +75,7 @@ export default function ChatSessionScreen() {
     reload,
   } = useChatSession(sessionId);
 
-  useMuseumPrefetch(museumName ?? null, locale);
+  useMuseumPrefetch(museumName, locale);
 
   const voice = useVoiceMessage({ sessionId, locale, isAiBlocked, openSheet, sendMessage });
 

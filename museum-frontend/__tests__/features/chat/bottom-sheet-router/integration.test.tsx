@@ -57,7 +57,7 @@ function installMockRoutes(): void {
     blocking: true,
     a11yAnnounceKey: 'a11y.consent.opened',
     Content: MockConsentContent as BottomSheetRouteDefinition<'consent'>['Content'],
-  } as BottomSheetRouteDefinition<BottomSheetRouteId>;
+  };
   routesModule.ROUTES['voice-intro'] = {
     id: 'voice-intro',
     presentation: 'fullscreen',

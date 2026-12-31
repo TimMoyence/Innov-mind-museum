@@ -16,7 +16,7 @@ type BackHandlerCallback = () => boolean | null | undefined;
 function captureBackHandler(): { invoke: () => boolean | null | undefined } {
   let captured: BackHandlerCallback | null = null;
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation((event, cb) => {
-    if (event === 'hardwareBackPress') captured = cb as BackHandlerCallback;
+    if (event === 'hardwareBackPress') captured = cb;
     return { remove: jest.fn() };
   });
   return {

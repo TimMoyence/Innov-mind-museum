@@ -19,7 +19,8 @@ const sharedCoveragePathIgnorePatterns = [
   'src/shared/cache/noop-cache\\.service\\.ts$',
 ];
 
-const ESM_ONLY_PACKAGES = 'domutils|domhandler|dom-serializer|domelementtype|entities';
+const ESM_ONLY_PACKAGES =
+  'boolbase|cssomnom|css-select|css-what|domutils|domhandler|dom-serializer|domelementtype|entities|nth-check';
 
 const sharedProjectOptions = {
   testEnvironment: 'node' as const,

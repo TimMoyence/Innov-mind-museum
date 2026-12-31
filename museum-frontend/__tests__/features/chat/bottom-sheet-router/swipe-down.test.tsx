@@ -49,7 +49,7 @@ interface CapturedConfig {
 function findSheetLayout(
   start: unknown,
 ): ((event: { nativeEvent: { layout: { height: number } } }) => void) | null {
-  let node: unknown = start;
+  let node = start;
   while (node && typeof node === 'object' && 'parent' in node) {
     const candidate = node as {
       parent: unknown;
@@ -151,14 +151,11 @@ describe('BottomSheetContainer — swipe-down dismiss (R8 / R13)', () => {
 
   it('non-blocking sheet route: drag at 30% springs back without closing', () => {
     jest.useFakeTimers();
-    const springSpy = jest.spyOn(Animated, 'spring').mockImplementation(
-      () =>
-        ({
-          start: jest.fn(),
-          stop: jest.fn(),
-          reset: jest.fn(),
-        }) as unknown as ReturnType<typeof Animated.spring>,
-    );
+    const springSpy = jest.spyOn(Animated, 'spring').mockImplementation(() => ({
+      start: jest.fn(),
+      stop: jest.fn(),
+      reset: jest.fn(),
+    }));
     const ref = React.createRef<RouterHandle>();
     const view = render(<RouterTestHost ref={ref} />);
 

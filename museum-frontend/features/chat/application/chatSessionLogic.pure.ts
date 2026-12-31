@@ -188,7 +188,7 @@ export const mapApiMessageToUiMessage = (apiMsg: ApiMessage): ChatUiMessage => (
   createdAt: apiMsg.createdAt,
   imageRef: apiMsg.imageRef,
   image: apiMsg.image ?? null,
-  metadata: (apiMsg.metadata ?? null) as ChatUiMessageMetadata | null,
+  metadata: apiMsg.metadata ?? null,
 });
 
 export interface VisitSummary {

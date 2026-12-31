@@ -1,6 +1,5 @@
 import * as Sentry from '@sentry/react-native';
 
-import type { AppError } from '@/shared/types/AppError';
 import { isAppError } from '@/shared/lib/errors';
 
 const REPORTABLE_KINDS: ReadonlySet<string> = new Set([
@@ -18,7 +17,7 @@ export const reportError = (error: unknown, context?: Record<string, string>): v
   try {
     if (!Sentry.getClient()) return;
 
-    const appError: AppError | null = isAppError(error) ? error : null;
+    const appError = isAppError(error) ? error : null;
 
     if (appError?._reported) return;
 

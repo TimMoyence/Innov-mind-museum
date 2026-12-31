@@ -53,7 +53,6 @@ jobs:
               - 'museum-backend/**'
               - 'packages/musaium-shared/**'
               - 'tools/eslint-plugin-musaium-test-discipline/**'
-              - '.trivyignore'
               - '.github/actions/scan-prod-image/**'
               - '.github/workflows/ci-cd-backend.yml'
 
@@ -94,7 +93,6 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: '1'
           ignore-unfixed: true
-          trivyignores: .trivyignore
 
       - name: Generate SBOM
         run: npx @cyclonedx/cyclonedx-npm --ignore-npm-errors --output-file sbom.json --spec-version 1.5 --output-reproducible
@@ -159,7 +157,6 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: '1'
           ignore-unfixed: true
-          trivyignores: .trivyignore
 
   test-coverage:
     needs: [changes, quality]

@@ -39,7 +39,7 @@ export const parseKillSwitchPayload = (raw: unknown): KillSwitchState => {
     raw !== null &&
     typeof raw === 'object' &&
     'pinningEnabled' in raw &&
-    typeof (raw as { pinningEnabled: unknown }).pinningEnabled === 'boolean'
+    typeof raw.pinningEnabled === 'boolean'
   ) {
     const enabled = (raw as { pinningEnabled: boolean }).pinningEnabled;
     return {

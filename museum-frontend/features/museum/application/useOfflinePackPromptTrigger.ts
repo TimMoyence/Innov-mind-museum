@@ -32,9 +32,7 @@ export function useOfflinePackPromptTrigger(
   const [visible, setVisible] = useState(false);
   const [errorVisible, setErrorVisible] = useState(false);
 
-  const packState: CityPackState = nearestCity
-    ? (packsByCity[nearestCity.cityId] ?? ABSENT)
-    : ABSENT;
+  const packState = nearestCity ? (packsByCity[nearestCity.cityId] ?? ABSENT) : ABSENT;
 
   useEffect(() => {
     if (!nearestCity) return;

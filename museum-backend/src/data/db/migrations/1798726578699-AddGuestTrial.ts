@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner } from "typeorm";
+import type { MigrationInterface, QueryRunner } from "typeorm";
 
 export class AddGuestTrial1798726578699 implements MigrationInterface {
     name = 'AddGuestTrial1798726578699'

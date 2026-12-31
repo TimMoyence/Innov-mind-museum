@@ -6,7 +6,11 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -362,21 +366,18 @@ var no_inline_test_entities_default = createRule({
       return false;
     }
     return {
-      // pattern A: { ... } as User
       TSAsExpression(node) {
         const name = typeNameOf(node.typeAnnotation);
         if (name && entities.includes(name) && node.expression.type === "ObjectExpression") {
           reportInlineEntity(node, name);
         }
       },
-      // pattern B: <User>{ ... }
       TSTypeAssertion(node) {
         const name = typeNameOf(node.typeAnnotation);
         if (name && entities.includes(name) && node.expression.type === "ObjectExpression") {
           reportInlineEntity(node, name);
         }
       },
-      // pattern C: const u: User = { ...3+ properties... }
       VariableDeclarator(node) {
         if (node.init?.type === "ObjectExpression" && node.init.properties.length >= 3 && node.id.type === "Identifier" && node.id.typeAnnotation?.typeAnnotation) {
           const name = typeNameOf(node.id.typeAnnotation.typeAnnotation);
@@ -385,7 +386,6 @@ var no_inline_test_entities_default = createRule({
           }
         }
       },
-      // pattern D (Phase 7): shape-match — ObjectExpression containing all signature props
       ObjectExpression(node) {
         if (!detectShapeMatch) return;
         if (isFactoryCallArgument(node)) return;
@@ -456,7 +456,6 @@ var no_typeorm_set_undefined_default = createRule2({
       return {};
     }
     return {
-      // Pattern A: <anything>.set({ field: undefined, ... })
       CallExpression(node) {
         if (node.callee.type !== "MemberExpression") return;
         const prop = node.callee.property;
