@@ -21,6 +21,16 @@ export class WebSearchService {
     private readonly cacheService?: CacheService,
   ) {}
 
+  private async readCache(cacheKey: string, query: string): Promise<SearchResult[] | undefined> {
+    try {
+      const cached = await this.cacheService?.get<CacheEntry>(cacheKey);
+      if (cached) logger.info('web_search_cache_hit', { query });
+      return cached?.results;
+    } catch {
+      return undefined;
+    }
+  }
+
   async searchRaw(
     searchQuery: string,
     foundTtlSeconds = this.config.cacheTtlSeconds,
@@ -31,15 +41,8 @@ export class WebSearchService {
 
     const cacheKey = `ws:search:${String(maxResults)}:${key}`;
 
-    if (this.cacheService) {
-      try {
-        const cached = await this.cacheService.get<CacheEntry>(cacheKey);
-        if (cached) {
-          logger.info('web_search_cache_hit', { query: key });
-          return cached.results;
-        }
-      } catch {}
-    }
+    const cached = await this.readCache(cacheKey, key);
+    if (cached) return cached;
 
     try {
       const controller = new AbortController();

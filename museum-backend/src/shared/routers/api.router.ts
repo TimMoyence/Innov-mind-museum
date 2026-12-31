@@ -49,6 +49,8 @@ interface ApiRouterDeps {
   mediaPurger?: ChatMediaPurger;
 }
 
+type RedisStatus = 'up' | 'down' | 'skipped';
+
 type CircuitBreakerHealthState = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
 
 export interface HealthPayload {
@@ -56,7 +58,7 @@ export interface HealthPayload {
   checks: {
     database: 'up' | 'down';
     llmConfigured?: boolean;
-    redis?: 'up' | 'down' | 'skipped';
+    redis?: RedisStatus;
     llmCircuitBreaker?: CircuitBreakerHealthState;
     llmGuard?: CircuitBreakerHealthState;
   };
@@ -70,7 +72,7 @@ export interface HealthPayload {
 export const buildHealthPayload = (params: {
   checks: {
     database: 'up' | 'down';
-    redis?: 'up' | 'down' | 'skipped';
+    redis?: RedisStatus;
     llmCircuitBreaker?: CircuitBreakerHealthState;
     llmGuard?: CircuitBreakerHealthState;
   };
@@ -117,6 +119,32 @@ export const buildHealthPayload = (params: {
   return payload;
 };
 
+const REDIS_PING_TIMEOUT_MS = 2_000;
+
+const pingRedis = async (cacheService: CacheService | undefined): Promise<RedisStatus> => {
+  if (!cacheService || cacheService instanceof NoopCacheService) return 'skipped';
+  try {
+    const alive = await Promise.race([
+      cacheService.ping(),
+      new Promise<false>((resolve) =>
+        setTimeout(() => {
+          resolve(false);
+        }, REDIS_PING_TIMEOUT_MS),
+      ),
+    ]);
+    return alive ? 'up' : 'down';
+  } catch {
+    return 'down';
+  }
+};
+
+const isLlmConfigured = (): boolean => {
+  const { provider, openAiApiKey, deepseekApiKey, googleApiKey } = env.llm;
+  return Boolean(
+    { openai: openAiApiKey, deepseek: deepseekApiKey, google: googleApiKey }[provider],
+  );
+};
+
 export const createApiRouter = ({
   chatService,
   healthCheck,
@@ -125,43 +153,19 @@ export const createApiRouter = ({
 }: ApiRouterDeps): Router => {
   const router = Router();
 
-  const REDIS_PING_TIMEOUT_MS = 2_000;
-
   router.get('/health', async (_req, res) => {
     res.set('Cache-Control', 'public, max-age=10, s-maxage=10');
     const start = Date.now();
 
-    const isNoop = !cacheService || cacheService instanceof NoopCacheService;
-
-    const [dbChecks, redisStatus] = await Promise.all([
-      healthCheck(),
-      isNoop
-        ? Promise.resolve('skipped' as const)
-        : Promise.race([
-            cacheService.ping().then((ok) => (ok ? ('up' as const) : ('down' as const))),
-            new Promise<'down'>((resolve) =>
-              setTimeout(() => {
-                resolve('down');
-              }, REDIS_PING_TIMEOUT_MS),
-            ),
-          ]).catch(() => 'down' as const),
-    ]);
-
+    const [dbChecks, redis] = await Promise.all([healthCheck(), pingRedis(cacheService)]);
     const responseTimeMs = Date.now() - start;
-    const llmConfigured =
-      (env.llm.provider === 'openai' && !!env.llm.openAiApiKey) ||
-      (env.llm.provider === 'deepseek' && !!env.llm.deepseekApiKey) ||
-      (env.llm.provider === 'google' && !!env.llm.googleApiKey);
-
-    const cbState = getLlmCircuitBreakerState();
-
     const payload = buildHealthPayload({
       checks: {
         database: dbChecks.database,
-        redis: redisStatus,
-        llmCircuitBreaker: cbState?.state,
+        redis,
+        llmCircuitBreaker: getLlmCircuitBreakerState()?.state,
       },
-      llmConfigured,
+      llmConfigured: isLlmConfigured(),
     });
     if (env.nodeEnv !== 'production') {
       payload.responseTimeMs = responseTimeMs;

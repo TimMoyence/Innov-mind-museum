@@ -150,6 +150,20 @@ export interface ResolveLocationOptions {
   consentChecker?: LocationConsentChecker;
 }
 
+async function grantedGranularity({
+  consentChecker,
+  userId,
+}: ResolveLocationOptions): Promise<'coarse' | 'full' | null> {
+  if (!consentChecker) return 'full';
+  if (!userId) return null;
+  try {
+    if (await consentChecker.isGranted(userId, 'location_to_llm')) return 'full';
+    return (await consentChecker.isGranted(userId, 'location_coarse_to_llm')) ? 'coarse' : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function resolveLocationForMessage(
   resolver: LocationResolver | undefined,
   rawLocation: string | undefined,
@@ -158,20 +172,8 @@ export async function resolveLocationForMessage(
 ): Promise<ResolvedLocation | undefined> {
   if (!resolver || !rawLocation) return undefined;
 
-  let granularity: 'coarse' | 'full' = 'full';
-  if (options.consentChecker) {
-    if (!options.userId) return undefined;
-    try {
-      const full = await options.consentChecker.isGranted(options.userId, 'location_to_llm');
-      const coarse = full
-        ? true
-        : await options.consentChecker.isGranted(options.userId, 'location_coarse_to_llm');
-      if (!full && !coarse) return undefined;
-      granularity = full ? 'full' : 'coarse';
-    } catch {
-      return undefined;
-    }
-  }
+  const granularity = await grantedGranularity(options);
+  if (!granularity) return undefined;
 
   const coords = parseLocationString(rawLocation);
   if (!coords) return undefined;

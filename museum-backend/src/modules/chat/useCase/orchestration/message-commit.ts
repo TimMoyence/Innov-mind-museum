@@ -150,6 +150,9 @@ async function persistAssistantMessage(
   }
 }
 
+const cleanSuggestions = (suggestions: string[] = []): string[] =>
+  suggestions.map((s) => sanitizePromptInput(s, 60)).filter((s) => s.length > 0);
+
 export async function commitAssistantResponse(
   deps: CommitDeps,
   sessionId: string,
@@ -211,10 +214,7 @@ export async function commitAssistantResponse(
 
   rememberVisit(deps, sessionId, ownerId, sessionUpdates, session.locale);
 
-  const mapped = (outputCheck.allowed ? (aiResult.suggestions ?? []) : [])
-    .map((s) => sanitizePromptInput(s, 60))
-    .filter((s) => s.length > 0);
-  const sanitizedSuggestions = mapped.length > 0 ? mapped : undefined;
+  const suggestions = outputCheck.allowed ? cleanSuggestions(aiResult.suggestions) : [];
 
   assistantMetadata.phase = 'done';
 
@@ -225,7 +225,7 @@ export async function commitAssistantResponse(
       role: 'assistant',
       text: assistantText,
       createdAt: assistantMessage.createdAt.toISOString(),
-      ...(sanitizedSuggestions ? { suggestions: sanitizedSuggestions } : {}),
+      ...(suggestions.length > 0 ? { suggestions } : {}),
     },
     metadata: assistantMetadata,
     ...(aiResult.degraded && { degraded: true }),
