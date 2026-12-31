@@ -1,4 +1,11 @@
-import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +18,7 @@ interface ChatInputProps {
   onChangeText: (text: string) => void;
   disabled?: boolean;
   imageUri?: string | null;
+  isPhotoPending?: boolean;
   onClearImage?: () => void;
 }
 
@@ -19,6 +27,7 @@ export const ChatInput = ({
   onChangeText,
   disabled = false,
   imageUri,
+  isPhotoPending = false,
   onClearImage,
 }: ChatInputProps) => {
   const { theme } = useTheme();
@@ -28,6 +37,13 @@ export const ChatInput = ({
 
   return (
     <View style={styles.field}>
+      {isPhotoPending ? (
+        <ActivityIndicator
+          testID="composer-photo-pending"
+          style={styles.thumbWrap}
+          color={theme.primary}
+        />
+      ) : null}
       {imageUri ? (
         <View style={styles.thumbWrap}>
           <Image
