@@ -17,8 +17,8 @@ import { apiGet } from '@/lib/api';
 import { useAdminDict } from '@/lib/admin-dictionary';
 import { EmptyChartPlaceholder } from '@/components/admin/EmptyChartPlaceholder';
 import { ExportCsvButton } from '@/components/admin/ExportCsvButton';
-import { Spinner } from '@/components/ui/Spinner';
-import { AlertBanner } from '@/components/ui/AlertBanner';
+import { AdminHeader } from '@/components/admin/AdminHeader';
+import { LoadState } from '@/components/admin/LoadState';
 import {
   ANALYTICS_GRANULARITIES,
   type UsageAnalytics,
@@ -147,23 +147,13 @@ export default function AnalyticsPage() {
 
   return (
     <div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-text-primary">{adminDict.analytics}</h1>
-          <p className="mt-1 text-text-secondary">{adminDict.analyticsPage.subtitle}</p>
-        </div>
+      <AdminHeader title={adminDict.analytics} subtitle={adminDict.analyticsPage.subtitle}>
         <div className="flex items-center gap-3">
           <ExportCsvButton kind="sessions" />
         </div>
-      </div>
+      </AdminHeader>
 
-      {loading && (
-        <div className="mt-12 flex justify-center">
-          <Spinner />
-        </div>
-      )}
-
-      {error && <AlertBanner variant="error" message={error} className="mt-4" />}
+      <LoadState loading={loading} error={error} />
 
       {engagement && (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">

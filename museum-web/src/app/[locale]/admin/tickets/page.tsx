@@ -1,254 +1,139 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { apiPatch } from '@/lib/api';
 import { useAdminDict, useAdminLocale } from '@/lib/admin-dictionary';
-import { useDateLocale, formatDate } from '@/lib/i18n-format';
-import { useFetchData } from '@/lib/hooks/useFetchData';
-import { AdminPagination } from '@/components/admin/AdminPagination';
+import { useDateLocale, formatShortDate } from '@/lib/i18n-format';
+import { useAdminList } from '@/lib/hooks/useAdminList';
+import { AdminList, ROW_ACTION_CLASSES } from '@/components/admin/AdminList';
 import { ExportCsvButton } from '@/components/admin/ExportCsvButton';
-import { AlertBanner } from '@/components/ui/AlertBanner';
+import { Badge } from '@/components/ui/Badge';
 import { BaseModal } from '@/components/ui/BaseModal';
 import { ModalActions } from '@/components/ui/ModalActions';
-import { Spinner } from '@/components/ui/Spinner';
-import { TableHeaderCell } from '@/components/ui/TableHeaderCell';
-import { TableDataCell } from '@/components/ui/TableDataCell';
+import { SelectField } from '@/components/ui/SelectField';
 import type { Ticket, TicketStatus, TicketPriority } from '@/lib/admin-types';
 import { TICKET_STATUSES, TICKET_PRIORITIES } from '@/lib/admin-types';
-import { adminListUrl } from '@/lib/admin-list-url';
-
-const STATUS_COLORS: Record<TicketStatus, string> = {
-  open: 'bg-blue-100 text-blue-700',
-  in_progress: 'bg-amber-100 text-amber-700',
-  resolved: 'bg-green-100 text-green-700',
-  closed: 'bg-gray-100 text-gray-600',
-};
-
-const PRIORITY_COLORS: Record<TicketPriority, string> = {
-  low: 'bg-gray-100 text-gray-600',
-  medium: 'bg-amber-100 text-amber-700',
-  high: 'bg-red-100 text-red-700',
-};
+import { TICKET_PRIORITY_COLORS, TICKET_STATUS_COLORS } from '@/lib/ticket-colors';
 
 export default function TicketsPage() {
   const adminDict = useAdminDict();
   const locale = useAdminLocale();
   const dateLocale = useDateLocale();
 
-  const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<TicketStatus | ''>('');
   const [priorityFilter, setPriorityFilter] = useState<TicketPriority | ''>('');
 
   const [editingTicket, setEditingTicket] = useState<Ticket | null>(null);
   const [newStatus, setNewStatus] = useState<TicketStatus>('open');
   const [newPriority, setNewPriority] = useState<TicketPriority>('low');
-  const [saving, setSaving] = useState(false);
-  const [mutationError, setMutationError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setPage(1);
-  }, [statusFilter, priorityFilter]);
-
-  const ticketsUrl = adminListUrl('/api/admin/tickets', page, 20, {
-    status: statusFilter,
-    priority: priorityFilter,
-  });
-
-  const {
-    data: ticketsPayload,
-    loading,
-    error,
-    pagination,
-    refetch: fetchTickets,
-  } = useFetchData<Ticket[]>(ticketsUrl, {
-    deps: [page, statusFilter, priorityFilter],
+  const list = useAdminList({
+    name: 'tickets',
+    filters: { status: statusFilter, priority: priorityFilter },
     errorFallback: adminDict.ticketsPage.errorLoad,
   });
 
-  const tickets = ticketsPayload ?? [];
-  const totalPages = pagination?.totalPages ?? 0;
-  const total = pagination?.total ?? 0;
-  const combinedError = error ?? mutationError;
+  function closeModal() {
+    setEditingTicket(null);
+  }
 
-  async function handleUpdate() {
-    if (!editingTicket) return;
-    setSaving(true);
-    setMutationError(null);
-    try {
-      await apiPatch<Ticket>(`/api/admin/tickets/${editingTicket.id}`, {
-        status: newStatus,
-        priority: newPriority,
-      });
-      setEditingTicket(null);
-      void fetchTickets();
-    } catch {
-      setMutationError(adminDict.ticketsPage.errorUpdate);
-    } finally {
-      setSaving(false);
-    }
+  function handleUpdate(ticket: Ticket) {
+    return list.mutate({
+      request: () =>
+        apiPatch<Ticket>(`/api/admin/tickets/${ticket.id}`, {
+          status: newStatus,
+          priority: newPriority,
+        }),
+      onSaved: closeModal,
+      errorFallback: adminDict.ticketsPage.errorUpdate,
+    });
   }
 
   return (
     <div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-text-primary">{adminDict.tickets}</h1>
-          <p className="mt-1 text-text-secondary">{adminDict.ticketsPage.subtitle}</p>
-        </div>
-        <ExportCsvButton kind="tickets" />
-      </div>
-
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <select
-          aria-label={adminDict.common.allStatuses}
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value as TicketStatus | '');
-          }}
-          className="rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-        >
-          <option value="">{adminDict.common.allStatuses}</option>
-          {TICKET_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-
-        <select
-          aria-label={adminDict.common.allPriorities}
-          value={priorityFilter}
-          onChange={(e) => {
-            setPriorityFilter(e.target.value as TicketPriority | '');
-          }}
-          className="rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-        >
-          <option value="">{adminDict.common.allPriorities}</option>
-          {TICKET_PRIORITIES.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {combinedError && <AlertBanner variant="error" message={combinedError} className="mt-4" />}
-
-      {loading && (
-        <div className="mt-12 flex justify-center">
-          <Spinner />
-        </div>
-      )}
-
-      {!loading && (
-        <div className="mt-6 overflow-hidden rounded-xl border border-primary-100 bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-primary-100 bg-surface-elevated">
-                <tr>
-                  <TableHeaderCell>{adminDict.common.date}</TableHeaderCell>
-                  <TableHeaderCell>{adminDict.common.subject}</TableHeaderCell>
-                  <TableHeaderCell>{adminDict.common.user}</TableHeaderCell>
-                  <TableHeaderCell>{adminDict.common.status}</TableHeaderCell>
-                  <TableHeaderCell>{adminDict.common.priority}</TableHeaderCell>
-                  <TableHeaderCell>{adminDict.common.messages}</TableHeaderCell>
-                  <TableHeaderCell>{adminDict.common.actions}</TableHeaderCell>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-primary-50">
-                {tickets.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-text-muted">
-                      {adminDict.ticketsPage.noTickets}
-                    </td>
-                  </tr>
-                ) : (
-                  tickets.map((t) => (
-                    <tr key={t.id} className="hover:bg-surface-muted/50">
-                      <TableDataCell nowrap>
-                        {formatDate(t.createdAt, dateLocale, {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </TableDataCell>
-                      <TableDataCell className="max-w-[200px] truncate font-medium text-text-primary">
-                        {t.subject}
-                      </TableDataCell>
-                      <TableDataCell nowrap>{t.userId}</TableDataCell>
-                      <TableDataCell nowrap>
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[t.status]}`}
-                        >
-                          {t.status}
-                        </span>
-                      </TableDataCell>
-                      <TableDataCell nowrap>
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${PRIORITY_COLORS[t.priority]}`}
-                        >
-                          {t.priority}
-                        </span>
-                      </TableDataCell>
-                      <TableDataCell nowrap>{t.messageCount ?? 0}</TableDataCell>
-                      <TableDataCell nowrap>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingTicket(t);
-                              setNewStatus(t.status);
-                              setNewPriority(t.priority);
-                            }}
-                            className="rounded-md px-3 py-1 text-xs font-medium text-primary-600 hover:bg-primary-50"
-                          >
-                            {adminDict.ticketsPage.update}
-                          </button>
-                          <a
-                            href={`/${locale}/admin/support?ticket=${t.id}`}
-                            className="rounded-md px-3 py-1 text-xs font-medium text-primary-600 hover:bg-primary-50"
-                          >
-                            {adminDict.ticketsPage.view}
-                          </a>
-                        </div>
-                      </TableDataCell>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <AdminPagination
-            page={page}
-            totalPages={totalPages}
-            total={total}
-            onPageChange={setPage}
-          />
-        </div>
-      )}
+      <AdminList
+        title={adminDict.tickets}
+        subtitle={adminDict.ticketsPage.subtitle}
+        action={<ExportCsvButton kind="tickets" />}
+        filters={
+          <>
+            <SelectField
+              label={adminDict.common.allStatuses}
+              value={statusFilter}
+              options={TICKET_STATUSES}
+              allLabel={adminDict.common.allStatuses}
+              onChange={setStatusFilter}
+            />
+            <SelectField
+              label={adminDict.common.allPriorities}
+              value={priorityFilter}
+              options={TICKET_PRIORITIES}
+              allLabel={adminDict.common.allPriorities}
+              onChange={setPriorityFilter}
+            />
+          </>
+        }
+        list={list}
+        emptyLabel={adminDict.ticketsPage.noTickets}
+        columns={[
+          { header: adminDict.common.date, cell: (t) => formatShortDate(t.createdAt, dateLocale) },
+          {
+            header: adminDict.common.subject,
+            wrap: true,
+            className: 'max-w-[200px] truncate font-medium text-text-primary',
+            cell: (t) => t.subject,
+          },
+          { header: adminDict.common.user, cell: (t) => t.userId },
+          {
+            header: adminDict.common.status,
+            cell: (t) => <Badge className={TICKET_STATUS_COLORS[t.status]}>{t.status}</Badge>,
+          },
+          {
+            header: adminDict.common.priority,
+            cell: (t) => <Badge className={TICKET_PRIORITY_COLORS[t.priority]}>{t.priority}</Badge>,
+          },
+          { header: adminDict.common.messages, cell: (t) => t.messageCount ?? 0 },
+          {
+            header: adminDict.common.actions,
+            cell: (t) => (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingTicket(t);
+                    setNewStatus(t.status);
+                    setNewPriority(t.priority);
+                  }}
+                  className={ROW_ACTION_CLASSES}
+                >
+                  {adminDict.ticketsPage.update}
+                </button>
+                <a href={`/${locale}/admin/support?ticket=${t.id}`} className={ROW_ACTION_CLASSES}>
+                  {adminDict.ticketsPage.view}
+                </a>
+              </div>
+            ),
+          },
+        ]}
+      />
 
       {editingTicket && (
         <BaseModal
           open
-          onClose={() => {
-            setEditingTicket(null);
-          }}
+          onClose={closeModal}
           title={adminDict.ticketsPage.updateTicket}
           size="sm"
-          dismissable={!saving}
+          dismissable={!list.saving}
           footer={
             <ModalActions
               cancelLabel={adminDict.common.cancel}
               confirmLabel={adminDict.common.confirm}
-              onCancel={() => {
-                setEditingTicket(null);
-              }}
-              onConfirm={() => void handleUpdate()}
+              onCancel={closeModal}
+              onConfirm={() => void handleUpdate(editingTicket)}
               confirmDisabled={
                 newStatus === editingTicket.status && newPriority === editingTicket.priority
               }
-              confirmBusy={saving}
+              confirmBusy={list.saving}
             />
           }
         >
@@ -257,38 +142,24 @@ export default function TicketsPage() {
           <label className="mt-4 block text-sm font-medium text-text-secondary">
             {adminDict.common.status}
           </label>
-          <select
-            aria-label={adminDict.common.status}
+          <SelectField
+            label={adminDict.common.status}
             value={newStatus}
-            onChange={(e) => {
-              setNewStatus(e.target.value as TicketStatus);
-            }}
-            className="mt-1 w-full rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-          >
-            {TICKET_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+            options={TICKET_STATUSES}
+            className="mt-1 w-full"
+            onChange={setNewStatus}
+          />
 
           <label className="mt-4 block text-sm font-medium text-text-secondary">
             {adminDict.common.priority}
           </label>
-          <select
-            aria-label={adminDict.common.priority}
+          <SelectField
+            label={adminDict.common.priority}
             value={newPriority}
-            onChange={(e) => {
-              setNewPriority(e.target.value as TicketPriority);
-            }}
-            className="mt-1 w-full rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-          >
-            {TICKET_PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
+            options={TICKET_PRIORITIES}
+            className="mt-1 w-full"
+            onChange={setNewPriority}
+          />
         </BaseModal>
       )}
     </div>

@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useAdminDict, useAdminLocale } from '@/lib/admin-dictionary';
 import { apiGet, apiPost, registerLogoutHandler } from '@/lib/api';
+import { displayName, type NamedAccount } from '@/lib/display-name';
 import { Spinner } from '@/components/ui/Spinner';
 import type { AuthSessionResponse, UserRole } from '@/lib/admin-types';
 
@@ -43,6 +44,18 @@ export interface AuthUser {
   role: UserRole;
 }
 
+interface AccountResponse extends NamedAccount {
+  id: number;
+  role: UserRole;
+}
+
+const toAuthUser = ({ id, email, role, ...names }: AccountResponse): AuthUser => ({
+  id,
+  email,
+  name: displayName({ email, ...names }),
+  role,
+});
+
 interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
@@ -53,16 +66,6 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-interface AuthMeResponse {
-  user: {
-    id: number;
-    email: string;
-    firstname: string | null;
-    lastname: string | null;
-    role: string;
-  };
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -80,12 +83,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     void (async () => {
       try {
-        const data = await apiGet<AuthMeResponse>('/api/auth/me');
+        const data = await apiGet<{ user: AccountResponse }>('/api/auth/me');
         if (cancelledRef.current) return;
-        const u = data.user;
-        const nameParts = [u.firstname, u.lastname].filter(Boolean);
-        const name = nameParts.length > 0 ? nameParts.join(' ') : u.email;
-        setUser({ id: u.id, email: u.email, name, role: u.role as UserRole });
+        setUser(toAuthUser(data.user));
       } catch {
         if (cancelledRef.current) return;
         setUser(null);
@@ -121,10 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         { skipAuthRefresh: true },
       );
       setAdminAuthzCookie();
-      const u = data.user;
-      const nameParts = [u.firstname, u.lastname].filter(Boolean);
-      const name = nameParts.length > 0 ? nameParts.join(' ') : u.email;
-      setUser({ id: u.id, email: u.email, name, role: u.role });
+      setUser(toAuthUser(data.user));
     } finally {
       setIsLoading(false);
     }
@@ -186,29 +183,18 @@ interface RoleGuardProps {
 }
 
 export function RoleGuard({ children, allowedRoles }: RoleGuardProps) {
-  const { user, isAuthenticated, isLoading, isHydrating } = useAuth();
+  return (
+    <AuthGuard>
+      <RoleGate allowedRoles={allowedRoles}>{children}</RoleGate>
+    </AuthGuard>
+  );
+}
+
+function RoleGate({ children, allowedRoles }: RoleGuardProps) {
+  const { user } = useAuth();
   const adminDict = useAdminDict();
   const router = useRouter();
   const locale = useAdminLocale();
-  const blocking = isLoading || isHydrating;
-
-  useEffect(() => {
-    if (!blocking && !isAuthenticated) {
-      router.replace(`/${locale}/admin/login`);
-    }
-  }, [isAuthenticated, blocking, router, locale]);
-
-  if (blocking) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <Spinner />
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return null;
-  }
 
   const hasRole = user && (user.role === 'super_admin' || allowedRoles.includes(user.role));
   if (!user || !hasRole) {

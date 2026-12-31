@@ -10,23 +10,12 @@ import { useFetchData } from '@/lib/hooks/useFetchData';
 import { ExportCsvButton } from '@/components/admin/ExportCsvButton';
 import { Spinner } from '@/components/ui/Spinner';
 import { AlertBanner } from '@/components/ui/AlertBanner';
+import { Badge } from '@/components/ui/Badge';
+import { TICKET_PRIORITY_COLORS, TICKET_STATUS_COLORS } from '@/lib/ticket-colors';
 import { useDateLocale, formatDate } from '@/lib/i18n-format';
-import type { TicketDetail, TicketMessage, TicketStatus, TicketPriority } from '@/lib/admin-types';
+import type { TicketDetail, TicketMessage } from '@/lib/admin-types';
 
 const TICKET_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-const STATUS_COLORS: Record<TicketStatus, string> = {
-  open: 'bg-blue-100 text-blue-700',
-  in_progress: 'bg-yellow-100 text-yellow-700',
-  resolved: 'bg-green-100 text-green-700',
-  closed: 'bg-gray-100 text-gray-600',
-};
-
-const PRIORITY_COLORS: Record<TicketPriority, string> = {
-  low: 'bg-gray-100 text-gray-600',
-  medium: 'bg-orange-100 text-orange-700',
-  high: 'bg-red-100 text-red-700',
-};
 
 export default function AdminSupportPage() {
   const adminDict = useAdminDict();
@@ -134,16 +123,8 @@ export default function AdminSupportPage() {
         <h2 className="text-lg font-bold text-text-primary">{ticket.subject}</h2>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span
-            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[ticket.status]}`}
-          >
-            {ticket.status}
-          </span>
-          <span
-            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${PRIORITY_COLORS[ticket.priority]}`}
-          >
-            {ticket.priority}
-          </span>
+          <Badge className={TICKET_STATUS_COLORS[ticket.status]}>{ticket.status}</Badge>
+          <Badge className={TICKET_PRIORITY_COLORS[ticket.priority]}>{ticket.priority}</Badge>
         </div>
 
         <div className="mt-4 grid gap-2 text-sm text-text-secondary sm:grid-cols-2">

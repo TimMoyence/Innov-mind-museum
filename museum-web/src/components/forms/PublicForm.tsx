@@ -1,4 +1,5 @@
 import type { ReactNode, SyntheticEvent } from 'react';
+import { isEmail } from '@musaium/shared/validation';
 
 import { AlertBanner } from '@/components/ui/AlertBanner';
 
@@ -42,6 +43,42 @@ export const Field = ({ id, label, error, labelHidden = false, children }: Field
     <FormFieldError id={`${id}-error`} error={error} />
   </div>
 );
+
+interface EmailFieldProps {
+  id: string;
+  label: string;
+  error: string | undefined;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+export const EmailField = ({ value, onChange, ...field }: EmailFieldProps) => (
+  <Field {...field}>
+    {(attributes) => (
+      <input
+        {...attributes}
+        name="email"
+        type="email"
+        autoComplete="email"
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
+    )}
+  </Field>
+);
+
+export const contactErrors = (
+  { email, consent }: { email: string; consent: boolean },
+  dict: { errorValidation: string; errorEmail: string },
+): { email?: string; consent?: string } => {
+  const errors: { email?: string; consent?: string } = {};
+  if (!email.trim()) errors.email = dict.errorValidation;
+  else if (!isEmail(email.trim())) errors.email = dict.errorEmail;
+  if (!consent) errors.consent = dict.errorValidation;
+  return errors;
+};
 
 interface ConsentFieldProps {
   id: string;

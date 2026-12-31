@@ -2,17 +2,20 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { use, useCallback, useEffect, useMemo, useState } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 
 import { TierToggleButton } from '@/components/admin/TierToggleButton';
 import { AlertBanner } from '@/components/ui/AlertBanner';
+import { Badge } from '@/components/ui/Badge';
 import { BaseModal } from '@/components/ui/BaseModal';
 import { ModalActions } from '@/components/ui/ModalActions';
+import { SelectField } from '@/components/ui/SelectField';
 import { Spinner } from '@/components/ui/Spinner';
 import { useAdminDict, userActionRefusals } from '@/lib/admin-dictionary';
 import { ROLE_BADGE_CLASSES, assignableRoles, canChangeRole, isAdminRole } from '@/lib/admin-roles';
 import { apiDelete, apiGet, apiPatch, apiPost, ApiError, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { displayName } from '@/lib/display-name';
 import { formatDateTime, useDateLocale } from '@/lib/i18n-format';
 
 import type { AdminUserDTO, UserRole } from '@/lib/admin-types';
@@ -183,11 +186,7 @@ export default function UserDetailPage({ params }: PageProps) {
     );
   }, [userId, runMutation, dict.successDeleted, router, locale]);
 
-  const displayName = useMemo(() => {
-    if (!user) return '';
-    const parts = [user.firstname, user.lastname].filter(Boolean);
-    return parts.length > 0 ? parts.join(' ') : user.email;
-  }, [user]);
+  const userName = user ? displayName(user) : '';
 
   if (loading) {
     return (
@@ -223,7 +222,7 @@ export default function UserDetailPage({ params }: PageProps) {
         ← {dict.backToList}
       </Link>
 
-      <h1 className="mt-3 text-2xl font-bold text-text-primary">{displayName}</h1>
+      <h1 className="mt-3 text-2xl font-bold text-text-primary">{userName}</h1>
       <p className="mt-1 text-text-secondary">{dict.subtitle}</p>
 
       {flash && <AlertBanner variant="success" message={flash} className="mt-4" />}
@@ -243,18 +242,10 @@ export default function UserDetailPage({ params }: PageProps) {
           <dl className="mt-4 space-y-3 text-sm">
             <DescRow label={dict.fieldId} value={String(user.id)} />
             <DescRow label={dict.fieldEmail} value={user.email} />
-            <DescRow label={dict.fieldName} value={displayName} />
+            <DescRow label={dict.fieldName} value={userName} />
             <DescRow
               label={dict.fieldRole}
-              valueNode={
-                <span
-                  className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    ROLE_BADGE_CLASSES[user.role]
-                  }`}
-                >
-                  {user.role}
-                </span>
-              }
+              valueNode={<Badge className={ROLE_BADGE_CLASSES[user.role]}>{user.role}</Badge>}
             />
             <DescRow
               label={dict.fieldMuseum}
@@ -311,9 +302,9 @@ export default function UserDetailPage({ params }: PageProps) {
               <DescRow
                 label={dict.fieldDeletedAt}
                 valueNode={
-                  <span className="inline-block rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700">
+                  <Badge className="bg-red-100 text-red-700">
                     {dict.badgeDeleted} · {formatDateTime(user.deletedAt as string, dateLocale)}
-                  </span>
+                  </Badge>
                 }
               />
             )}
@@ -488,20 +479,12 @@ function StatusBadge({
 }) {
   if (active) {
     return (
-      <span
-        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-          warningOn ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-700'
-        }`}
-      >
+      <Badge className={warningOn ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-700'}>
         {labelOn}
-      </span>
+      </Badge>
     );
   }
-  return (
-    <span className="inline-block rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
-      {labelOff}
-    </span>
-  );
+  return <Badge className="bg-gray-100 text-gray-600">{labelOff}</Badge>;
 }
 
 function RoleChangeModal({
@@ -549,20 +532,13 @@ function RoleChangeModal({
       <label htmlFor="new-role-select" className="mt-4 block text-sm text-text-secondary">
         {dict.newRoleLabel}
       </label>
-      <select
+      <SelectField
         id="new-role-select"
         value={newRole}
-        onChange={(e) => {
-          onNewRoleChange(e.target.value as UserRole);
-        }}
-        className="mt-1 w-full rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-      >
-        {roles.map((r) => (
-          <option key={r} value={r}>
-            {r}
-          </option>
-        ))}
-      </select>
+        options={roles}
+        className="mt-1 w-full"
+        onChange={onNewRoleChange}
+      />
     </BaseModal>
   );
 }

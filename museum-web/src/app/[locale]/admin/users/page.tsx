@@ -2,26 +2,19 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { apiPatch, errorMessage } from '@/lib/api';
+import { apiPatch } from '@/lib/api';
 import { useAdminDict, useAdminLocale, userActionRefusals } from '@/lib/admin-dictionary';
-import { useDateLocale, formatDate } from '@/lib/i18n-format';
+import { useDateLocale, formatShortDate } from '@/lib/i18n-format';
 import { ROLE_BADGE_CLASSES, USER_ROLES, assignableRoles, canChangeRole } from '@/lib/admin-roles';
 import { useAuth } from '@/lib/auth';
-import { useFetchData } from '@/lib/hooks/useFetchData';
-import { AdminPagination } from '@/components/admin/AdminPagination';
-import { AlertBanner } from '@/components/ui/AlertBanner';
+import { useAdminList } from '@/lib/hooks/useAdminList';
+import { AdminList, ROW_ACTION_CLASSES } from '@/components/admin/AdminList';
+import { Badge } from '@/components/ui/Badge';
 import { BaseModal } from '@/components/ui/BaseModal';
 import { ModalActions } from '@/components/ui/ModalActions';
-import { Spinner } from '@/components/ui/Spinner';
-import { TableHeaderCell } from '@/components/ui/TableHeaderCell';
-import { TableDataCell } from '@/components/ui/TableDataCell';
+import { SelectField } from '@/components/ui/SelectField';
 import type { AdminUserDTO, UserRole } from '@/lib/admin-types';
-import { adminListUrl } from '@/lib/admin-list-url';
-
-function displayName(u: AdminUserDTO): string {
-  const parts = [u.firstname, u.lastname].filter(Boolean);
-  return parts.length > 0 ? parts.join(' ') : u.email;
-}
+import { displayName } from '@/lib/display-name';
 
 function useDebouncedValue(value: string, delay: number): string {
   const [debounced, setDebounced] = useState(value);
@@ -41,214 +34,128 @@ export default function UsersPage() {
   const { user: currentUser } = useAuth();
   const locale = useAdminLocale();
 
-  const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<UserRole | ''>('');
 
   const [editingUser, setEditingUser] = useState<AdminUserDTO | null>(null);
   const [newRole, setNewRole] = useState<UserRole>('visitor');
-  const [changingRole, setChangingRole] = useState(false);
-  const [mutationError, setMutationError] = useState<string | null>(null);
 
   const debouncedSearch = useDebouncedValue(search, 300);
 
   const dateLocale = useDateLocale();
 
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch, roleFilter]);
-
-  const usersUrl = adminListUrl('/api/admin/users', page, 10, {
-    search: debouncedSearch,
-    role: roleFilter,
-  });
-
-  const {
-    data: usersPayload,
-    loading,
-    error,
-    pagination,
-    refetch: fetchUsers,
-  } = useFetchData<AdminUserDTO[]>(usersUrl, {
-    deps: [page, debouncedSearch, roleFilter],
+  const list = useAdminList({
+    name: 'users',
+    limit: 10,
+    filters: { search: debouncedSearch, role: roleFilter },
     errorFallback: adminDict.usersPage.errorLoad,
   });
 
-  const users = usersPayload ?? [];
-  const totalPages = pagination?.totalPages ?? 0;
-  const total = pagination?.total ?? 0;
-  const combinedError = error ?? mutationError;
+  function closeModal() {
+    setEditingUser(null);
+  }
 
-  async function handleChangeRole() {
-    if (!editingUser) return;
-    setChangingRole(true);
-    setMutationError(null);
-    try {
-      await apiPatch<AdminUserDTO>(`/api/admin/users/${editingUser.id}/role`, {
-        role: newRole,
-      });
-      setEditingUser(null);
-      void fetchUsers();
-    } catch (err) {
-      setMutationError(
-        errorMessage(err, adminDict.usersPage.errorRoleChange, userActionRefusals(adminDict)),
-      );
-    } finally {
-      setChangingRole(false);
-    }
+  function handleChangeRole(user: AdminUserDTO) {
+    return list.mutate({
+      request: () => apiPatch<AdminUserDTO>(`/api/admin/users/${user.id}/role`, { role: newRole }),
+      onSaved: closeModal,
+      errorFallback: adminDict.usersPage.errorRoleChange,
+      refusals: userActionRefusals(adminDict),
+    });
   }
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-text-primary">{adminDict.users}</h1>
-      <p className="mt-1 text-text-secondary">{adminDict.usersPage.subtitle}</p>
-
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <input
-          type="text"
-          placeholder={adminDict.usersPage.searchPlaceholder}
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-          }}
-          className="w-full rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200 sm:max-w-xs"
-        />
-        <select
-          aria-label={adminDict.usersPage.columnRole}
-          value={roleFilter}
-          onChange={(e) => {
-            setRoleFilter(e.target.value as UserRole | '');
-          }}
-          className="rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-        >
-          <option value="">{adminDict.usersPage.allRoles}</option>
-          {USER_ROLES.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {combinedError && <AlertBanner variant="error" message={combinedError} className="mt-4" />}
-
-      {loading && (
-        <div className="mt-12 flex justify-center">
-          <Spinner />
-        </div>
-      )}
-
-      {!loading && (
-        <div className="mt-6 overflow-hidden rounded-xl border border-primary-100 bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-primary-100 bg-surface-elevated">
-                <tr>
-                  <TableHeaderCell>{adminDict.usersPage.columnName}</TableHeaderCell>
-                  <TableHeaderCell>Email</TableHeaderCell>
-                  <TableHeaderCell>{adminDict.usersPage.columnRole}</TableHeaderCell>
-                  <TableHeaderCell>{adminDict.usersPage.columnStatus}</TableHeaderCell>
-                  <TableHeaderCell>{adminDict.common.date}</TableHeaderCell>
-                  <TableHeaderCell>{adminDict.common.actions}</TableHeaderCell>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-primary-50">
-                {users.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-text-muted">
-                      {adminDict.usersPage.emptyState}
-                    </td>
-                  </tr>
-                ) : (
-                  users.map((u) => (
-                    <tr key={u.id} className="hover:bg-surface-muted/50">
-                      <TableDataCell nowrap className="font-medium text-text-primary">
-                        {displayName(u)}
-                      </TableDataCell>
-                      <TableDataCell nowrap>{u.email}</TableDataCell>
-                      <TableDataCell nowrap>
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${ROLE_BADGE_CLASSES[u.role]}`}
-                        >
-                          {u.role}
-                        </span>
-                      </TableDataCell>
-                      <TableDataCell nowrap>
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                            u.emailVerified
-                              ? 'bg-green-100 text-green-700'
-                              : 'bg-gray-100 text-gray-600'
-                          }`}
-                        >
-                          {u.emailVerified ? adminDict.common.active : adminDict.common.inactive}
-                        </span>
-                      </TableDataCell>
-                      <TableDataCell nowrap>
-                        {formatDate(u.createdAt, dateLocale, {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </TableDataCell>
-                      <TableDataCell nowrap>
-                        <div className="flex items-center gap-2">
-                          <Link
-                            href={`/${locale}/admin/users/${String(u.id)}`}
-                            aria-label={adminDict.usersPage.viewAria}
-                            className="rounded-md px-3 py-1 text-xs font-medium text-primary-600 hover:bg-primary-50"
-                          >
-                            {adminDict.usersPage.view}
-                          </Link>
-                          {canChangeRole(currentUser?.role, u.role) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingUser(u);
-                                setNewRole(u.role);
-                              }}
-                              className="rounded-md px-3 py-1 text-xs font-medium text-primary-600 hover:bg-primary-50"
-                            >
-                              {adminDict.usersPage.changeRole}
-                            </button>
-                          )}
-                        </div>
-                      </TableDataCell>
-                    </tr>
-                  ))
+      <AdminList
+        title={adminDict.users}
+        subtitle={adminDict.usersPage.subtitle}
+        filters={
+          <>
+            <input
+              type="text"
+              placeholder={adminDict.usersPage.searchPlaceholder}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+              }}
+              className="w-full rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200 sm:max-w-xs"
+            />
+            <SelectField
+              label={adminDict.usersPage.columnRole}
+              value={roleFilter}
+              options={USER_ROLES}
+              allLabel={adminDict.usersPage.allRoles}
+              onChange={setRoleFilter}
+            />
+          </>
+        }
+        list={list}
+        emptyLabel={adminDict.usersPage.emptyState}
+        columns={[
+          {
+            header: adminDict.usersPage.columnName,
+            className: 'font-medium text-text-primary',
+            cell: displayName,
+          },
+          { header: 'Email', cell: (u) => u.email },
+          {
+            header: adminDict.usersPage.columnRole,
+            cell: (u) => <Badge className={ROLE_BADGE_CLASSES[u.role]}>{u.role}</Badge>,
+          },
+          {
+            header: adminDict.usersPage.columnStatus,
+            cell: (u) =>
+              u.emailVerified ? (
+                <Badge className="bg-green-100 text-green-700">{adminDict.common.active}</Badge>
+              ) : (
+                <Badge className="bg-gray-100 text-gray-600">{adminDict.common.inactive}</Badge>
+              ),
+          },
+          { header: adminDict.common.date, cell: (u) => formatShortDate(u.createdAt, dateLocale) },
+          {
+            header: adminDict.common.actions,
+            cell: (u) => (
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/${locale}/admin/users/${String(u.id)}`}
+                  aria-label={adminDict.usersPage.viewAria}
+                  className={ROW_ACTION_CLASSES}
+                >
+                  {adminDict.usersPage.view}
+                </Link>
+                {canChangeRole(currentUser?.role, u.role) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingUser(u);
+                      setNewRole(u.role);
+                    }}
+                    className={ROW_ACTION_CLASSES}
+                  >
+                    {adminDict.usersPage.changeRole}
+                  </button>
                 )}
-              </tbody>
-            </table>
-          </div>
-
-          <AdminPagination
-            page={page}
-            totalPages={totalPages}
-            total={total}
-            onPageChange={setPage}
-          />
-        </div>
-      )}
+              </div>
+            ),
+          },
+        ]}
+      />
 
       {editingUser && (
         <BaseModal
           open
-          onClose={() => {
-            setEditingUser(null);
-          }}
+          onClose={closeModal}
           title={adminDict.usersPage.changeRole}
           size="sm"
-          dismissable={!changingRole}
+          dismissable={!list.saving}
           footer={
             <ModalActions
               cancelLabel={adminDict.common.cancel}
               confirmLabel={adminDict.common.confirm}
-              onCancel={() => {
-                setEditingUser(null);
-              }}
-              onConfirm={() => void handleChangeRole()}
+              onCancel={closeModal}
+              onConfirm={() => void handleChangeRole(editingUser)}
               confirmDisabled={newRole === editingUser.role}
-              confirmBusy={changingRole}
+              confirmBusy={list.saving}
             />
           }
         >
@@ -256,20 +163,13 @@ export default function UsersPage() {
             {displayName(editingUser)} ({editingUser.email})
           </p>
 
-          <select
-            aria-label={adminDict.usersPage.changeRole}
+          <SelectField
+            label={adminDict.usersPage.changeRole}
             value={newRole}
-            onChange={(e) => {
-              setNewRole(e.target.value as UserRole);
-            }}
-            className="mt-4 w-full rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200"
-          >
-            {assignableRoles(currentUser?.role).map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
+            options={assignableRoles(currentUser?.role)}
+            className="mt-4 w-full"
+            onChange={setNewRole}
+          />
         </BaseModal>
       )}
     </div>

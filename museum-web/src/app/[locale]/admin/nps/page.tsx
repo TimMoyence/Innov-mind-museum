@@ -6,8 +6,8 @@ import { apiGet, ApiError } from '@/lib/api';
 import { useAdminDict } from '@/lib/admin-dictionary';
 import { useAuth } from '@/lib/auth';
 import { EmptyChartPlaceholder } from '@/components/admin/EmptyChartPlaceholder';
-import { Spinner } from '@/components/ui/Spinner';
-import { AlertBanner } from '@/components/ui/AlertBanner';
+import { AdminHeader } from '@/components/admin/AdminHeader';
+import { LoadState } from '@/components/admin/LoadState';
 import type { MuseumDTO, NpsResponse, UserRole } from '@/lib/admin-types';
 
 const SELECTOR_ROLES: ReadonlySet<UserRole> = new Set<UserRole>([
@@ -99,12 +99,7 @@ export default function NpsPage() {
 
   return (
     <div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-text-primary">{adminDict.nps}</h1>
-          <p className="mt-1 text-text-secondary">{adminDict.npsPage.subtitle}</p>
-        </div>
-
+      <AdminHeader title={adminDict.nps} subtitle={adminDict.npsPage.subtitle}>
         {showSelector && (
           <div className="flex items-center gap-3">
             <select
@@ -124,15 +119,9 @@ export default function NpsPage() {
             </select>
           </div>
         )}
-      </div>
+      </AdminHeader>
 
-      {loading && (
-        <div className="mt-12 flex justify-center">
-          <Spinner />
-        </div>
-      )}
-
-      {error && <AlertBanner variant="error" message={error} className="mt-4" />}
+      <LoadState loading={loading} error={error} />
 
       {nps && (
         <>
