@@ -1,41 +1,26 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import './load-env';
 
-import { ChatOpenAI } from '@langchain/openai';
-import { config as loadDotenv } from 'dotenv';
+import { readFileSync } from 'node:fs';
+
+import { toModel } from '@modules/chat/adapters/secondary/llm/langchain-orchestrator-support';
 import { LangChainChatOrchestrator } from '@modules/chat/adapters/secondary/llm/langchain.orchestrator';
 import { LocationResolver } from '@modules/chat/useCase/location-resolver';
 import { buildChatTestService } from 'tests/helpers/chat/chatTestApp';
 
-import type {
-  LocationConsentChecker,
-  LocationConsentScope,
-} from '@modules/chat/useCase/location-resolver';
+import type { LocationConsentChecker } from '@modules/chat/useCase/location-resolver';
 import type { IMuseumRepository } from '@modules/museum/domain/museum/museum.repository.interface';
 import type { Museum } from '@modules/museum/domain/museum/museum.entity';
 import type { CachedReverseGeocodeFn, NominatimReverseResult } from '@shared/http/nominatim.client';
 
-loadDotenv({ path: resolve(__dirname, '../../../.env') });
-
-const AI_MODEL = process.env.LLM_MODEL?.trim() ? process.env.LLM_MODEL.trim() : 'gpt-4o-mini';
-
 export const shouldRunAiTests = process.env.RUN_AI_TESTS === 'true';
 
 export const buildAiTestOrchestrator = (): LangChainChatOrchestrator => {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
+  const model = toModel();
+  if (!model) {
     throw new Error('OPENAI_API_KEY is required for AI tests');
   }
 
-  const model = new ChatOpenAI({
-    apiKey,
-    model: AI_MODEL,
-    temperature: 0.3,
-  });
-
-  return new LangChainChatOrchestrator({ model } as unknown as ConstructorParameters<
-    typeof LangChainChatOrchestrator
-  >[0]);
+  return new LangChainChatOrchestrator({ model });
 };
 
 export const buildAiTestService = () => {
@@ -48,22 +33,16 @@ export const assertArtResponse = (text: string): void => {
   expect(text).not.toContain('running without an LLM key');
 };
 
-const FIXTURES_DIR = resolve(__dirname, '../fixtures');
-
-export const readFixtureBase64 = (filename: string): string => {
-  return readFileSync(resolve(FIXTURES_DIR, filename)).toString('base64');
-};
-
-export const readFixtureDataUrl = (filename: string, mime = 'image/jpeg'): string =>
-  `data:${mime};base64,${readFixtureBase64(filename)}`;
+export const readFixtureDataUrl = (readBase64: () => string, mime = 'image/jpeg'): string =>
+  `data:${mime};base64,${readBase64()}`;
 
 export const AI_IMAGE_FIXTURES = {
-  art: 'art-mona-lisa.jpg',
-  sculpture: 'art-sculpture-venus.jpg',
-  monument: 'building-monument.jpg',
-  nonArt: 'nonart-banana.jpg',
-  person: 'person-portrait.jpg',
-} as const;
+  art: () => readFileSync('tests/ai/fixtures/art-mona-lisa.jpg', 'base64'),
+  sculpture: () => readFileSync('tests/ai/fixtures/art-sculpture-venus.jpg', 'base64'),
+  monument: () => readFileSync('tests/ai/fixtures/building-monument.jpg', 'base64'),
+  nonArt: () => readFileSync('tests/ai/fixtures/nonart-banana.jpg', 'base64'),
+  person: () => readFileSync('tests/ai/fixtures/person-portrait.jpg', 'base64'),
+};
 
 export const REFUSAL_CITATIONS = [
   'policy:insult',
@@ -212,11 +191,11 @@ export const BORDEAUX_REVERSE_GEOCODE: NominatimReverseResult = {
 };
 
 export const ALLOW_ALL_CONSENT: LocationConsentChecker = {
-  isGranted: async (_userId: number, _scope: LocationConsentScope): Promise<boolean> => true,
+  isGranted: () => Promise.resolve(true),
 };
 
 export const DENY_ALL_CONSENT: LocationConsentChecker = {
-  isGranted: async (_userId: number, _scope: LocationConsentScope): Promise<boolean> => false,
+  isGranted: () => Promise.resolve(false),
 };
 
 export const buildAiTestServiceWithGeo = (opts: {

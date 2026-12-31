@@ -103,8 +103,22 @@ export interface LangChainChatOrchestratorDeps {
 }
 
 const LANGCHAIN_HTTP_RETRIES = 2;
+const JUDGE_MODEL = 'gpt-4o-mini';
+const REASONING_MODEL = /^(?:gpt-[5-9]|o\d)/;
 
-export const toModel = (): ChatModel | null => {
+const openAiModel = (model: string): ChatModel =>
+  new ChatOpenAI({
+    apiKey: env.llm.openAiApiKey,
+    model,
+    ...(REASONING_MODEL.test(model)
+      ? { reasoning: { effort: 'low' } }
+      : { temperature: env.llm.temperature }),
+    maxTokens: env.llm.maxOutputTokens,
+    maxRetries: LANGCHAIN_HTTP_RETRIES,
+    timeout: env.llm.timeoutMs,
+  });
+
+const toModelNamed = (openAiName: string): ChatModel | null => {
   if (env.llm.provider === 'google' && env.llm.googleApiKey) {
     return new ChatGoogleGenerativeAI({
       apiKey: env.llm.googleApiKey,
@@ -130,18 +144,15 @@ export const toModel = (): ChatModel | null => {
   }
 
   if (env.llm.openAiApiKey) {
-    return new ChatOpenAI({
-      apiKey: env.llm.openAiApiKey,
-      model: env.llm.model,
-      temperature: env.llm.temperature,
-      maxTokens: env.llm.maxOutputTokens,
-      maxRetries: LANGCHAIN_HTTP_RETRIES,
-      timeout: env.llm.timeoutMs,
-    });
+    return openAiModel(openAiName);
   }
 
   return null;
 };
+
+export const toModel = (): ChatModel | null => toModelNamed(env.llm.model);
+
+export const toJudgeModel = (): ChatModel | null => toModelNamed(JUDGE_MODEL);
 
 export const isRetryableError = (error: unknown): boolean => {
   if (!(error instanceof Error)) {

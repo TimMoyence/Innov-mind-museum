@@ -404,7 +404,7 @@
               },
               "sources": {
                 "type": "array",
-                "description": "Citations v2 (C4 anti-hallucination) — user-verifiable sources with verbatim quote post-validated by the sources-validator use-case. Renders as inline `[n]` superscript + bottom-sheet preview on mobile.",
+                "description": "Citations v2 (C4 anti-hallucination) — user-verifiable sources with verbatim quote, limited to the web pages the server received. Renders as inline `[n]` superscript + bottom-sheet preview on mobile.",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -2614,20 +2614,11 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["user"],
+                  "required": ["email"],
                   "properties": {
-                    "user": {
-                      "type": "object",
-                      "required": ["id", "email"],
-                      "properties": {
-                        "id": {
-                          "type": "integer"
-                        },
-                        "email": {
-                          "type": "string",
-                          "format": "email"
-                        }
-                      }
+                    "email": {
+                      "type": "string",
+                      "format": "email"
                     }
                   }
                 }

@@ -46,9 +46,10 @@ describe('buildWebSearchPromptBlock', () => {
     expect(block).not.toContain('Title 9');
   });
 
-  it('includes citation instruction', () => {
+  it('GUI-2 · keeps addresses and markdown out of the answer', () => {
     const block = buildWebSearchPromptBlock(sampleResults);
-    expect(block).toContain('Cite sources as markdown links');
+    expect(block).toContain('Never write a link or an address in your answer');
+    expect(block).not.toContain('markdown links');
   });
 
   it('falls back to "web" when URL is malformed', () => {

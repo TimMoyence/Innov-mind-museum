@@ -88,11 +88,8 @@ export interface paths {
           };
           content: {
             'application/json': {
-              user: {
-                id: number;
-                /** Format: email */
-                email: string;
-              };
+              /** Format: email */
+              email: string;
             };
           };
         };
@@ -4321,7 +4318,7 @@ export interface components {
         expertiseSignal?: 'beginner' | 'intermediate' | 'expert';
         /** @description Legacy citations (string[]) — superseded by `sources` (Citations v2, C4). Kept for one release cycle so legacy clients/cached messages keep parsing. */
         citations?: string[];
-        /** @description Citations v2 (C4 anti-hallucination) — user-verifiable sources with verbatim quote post-validated by the sources-validator use-case. Renders as inline `[n]` superscript + bottom-sheet preview on mobile. */
+        /** @description Citations v2 (C4 anti-hallucination) — user-verifiable sources with verbatim quote, limited to the web pages the server received. Renders as inline `[n]` superscript + bottom-sheet preview on mobile. */
         sources?: {
           /**
            * Format: uri

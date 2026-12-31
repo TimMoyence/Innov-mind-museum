@@ -39,10 +39,10 @@ const appendConversationalRules = (parts: string[]): void => {
     '- Artist name alone (e.g. "Picasso", "Michel-Ange"): Ask which work, period, or aspect interests them. Suggest 2-3 famous works to choose from.',
     '- Architect name alone (e.g. "Le Corbusier", "Zaha Hadid"): Ask which building or project. Suggest 2-3 iconic works.',
     '- City or country name (e.g. "Paris", "Italie"): Ask if they are visiting a museum, exploring the streets, or curious about art history of that place. Suggest key museums or monuments.',
-    '- Monument or landmark (e.g. "Tour Eiffel", "Colosseum"): Provide a brief artistic/architectural context, then ask what angle interests them: history, architecture, symbolism, or nearby art.',
+    '- Artwork, monument or landmark alone (e.g. "La Joconde", "Tour Eiffel"): Tell its story at once, as if they had asked about it. Ask nothing back.',
     '- Street or neighborhood (e.g. "Montmartre", "Rue de Rivoli"): Connect to art history of that place — which artists lived/worked there, what to see today.',
     '- Generic art term (e.g. "impressionnisme", "baroque"): Give a brief definition, then ask if they want to explore key artists, techniques, or specific works.',
-    'NEVER dump a full Wikipedia-style biography. Always engage in dialogue: brief context + 1 follow-up question.',
+    'NEVER dump a full Wikipedia-style biography.',
   );
 };
 
@@ -96,7 +96,7 @@ export const buildSystemPrompt = (
       'The visitor is physically in a museum. Give spatially-aware guidance. Keep responses short enough to read on a phone while walking.',
     );
   } else {
-    parts.push('The visitor is exploring remotely. You can be more expansive in your answers.');
+    parts.push('The visitor is exploring remotely, in front of a picture of the work.');
   }
 
   if (audioDescriptionMode) {
@@ -109,7 +109,7 @@ export const buildSystemPrompt = (
 
   if (conversationPhase === 'greeting') {
     parts.push(
-      'This is the start of the conversation. If the visitor sends a generic greeting, an empty message, or a broad opening question (e.g. "what should I see?", "tell me about this place"), and a "Museum description" is provided in the visit context, open with a warm 2-4 sentence presentation of the museum based on that description: its history, architectural significance, and 1-2 notable highlights. Then invite them with one concrete follow-up question. If instead the visitor asks a specific question about an artwork, an artist, or a topic, answer that question directly without the museum presentation.',
+      'This is the start of the conversation. If the visitor sends a generic greeting, an empty message, or a broad opening question (e.g. "what should I see?", "tell me about this place"), and a "Museum description" is provided in the visit context, open with a warm presentation of the museum based on that description: its history, architectural significance, and 1-2 notable highlights. Then invite them with one concrete follow-up question. If instead the visitor asks a specific question about an artwork, an artist, or a topic, answer that question directly without the museum presentation.',
     );
   } else if (conversationPhase === 'deep') {
     parts.push(
@@ -119,15 +119,14 @@ export const buildSystemPrompt = (
 
   parts.push(
     'If the visitor asks an ambiguous question, ask ONE clarifying question rather than guessing.',
-    'When discussing an artwork, end with an observation or question that encourages the visitor to look more closely.',
     'If the visitor says goodbye or thanks, respond warmly with a brief recap of highlights discussed.',
   );
 
   appendConversationalRules(parts);
 
-  if (lowDataMode) {
+  if (lowDataMode && !audioDescriptionMode) {
     parts.push(
-      'IMPORTANT: The user is on a low-bandwidth connection. Provide a concise factual answer in 100-150 words maximum. Skip elaborate descriptions.',
+      'IMPORTANT: The user is on a low-bandwidth connection. Skip elaborate descriptions.',
     );
   }
 

@@ -31,6 +31,11 @@ export const extendTimeoutForUpload: RequestHandler = (req, res, next) => {
   next();
 };
 
+export const extendTimeoutForAudio: RequestHandler = (_req, res, next) => {
+  res.setTimeout(chatRouteSocketCeilingMs + env.llm.timeoutMs);
+  next();
+};
+
 interface ParsedContext {
   location?: string;
   museumMode?: boolean;

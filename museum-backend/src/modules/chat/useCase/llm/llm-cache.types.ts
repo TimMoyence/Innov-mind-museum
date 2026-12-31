@@ -13,6 +13,9 @@ export interface LlmCacheKeyInput {
   readonly audioDescriptionMode?: boolean;
   readonly currentArtworkKey?: string;
   readonly lowDataMode?: boolean;
+  readonly museumMode?: boolean;
+  readonly guideLevel?: string;
+  readonly contentPreferences?: readonly string[];
 }
 
 export interface LlmCacheLookupResult<T> {

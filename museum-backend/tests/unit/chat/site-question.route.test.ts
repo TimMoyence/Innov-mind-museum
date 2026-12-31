@@ -1,4 +1,8 @@
+import { ServerResponse } from 'node:http';
+
 import request from 'supertest';
+
+import { chatRouteSocketCeilingMs } from '@modules/chat/adapters/primary/http/helpers/chat-route.helpers';
 
 import {
   askSite,
@@ -47,6 +51,15 @@ describe('SITE-DIRECT-1 · une question libre sur une œuvre de la visite', () =
     expect(bench.search.mock.calls[0]?.[0].query).toBe('The Night Watch Rembrandt van Rijn');
   });
 
+  it('GUI-3 · la connexion du site attend le guide', async () => {
+    const waits = jest.spyOn(ServerResponse.prototype, 'setTimeout');
+
+    await askSite(makeSiteApp(makeSiteBench().service));
+
+    expect(waits).toHaveBeenLastCalledWith(chatRouteSocketCeilingMs);
+    waits.mockRestore();
+  });
+
   it('SITE-DIRECT-1 · une réponse sans source n’en affiche aucune', async () => {
     const response = await askSite(makeSiteApp(makeSiteBench().service));
 
@@ -57,6 +70,17 @@ describe('SITE-DIRECT-1 · une question libre sur une œuvre de la visite', () =
     [
       'une page trouvée, citée avec une autre adresse',
       { web: [PAGE], answer: { sources: [inventedSource(PAGE.snippet)] } },
+      [{ title: PAGE.title, url: PAGE.url }],
+    ],
+    [
+      'deux pages trouvées, une seule citée',
+      {
+        web: [
+          PAGE,
+          { ...PAGE, url: 'https://www.louvre.fr/ronde', title: 'Louvre', snippet: 'Autre.' },
+        ],
+        answer: { sources: [inventedSource(PAGE.snippet)] },
+      },
       [{ title: PAGE.title, url: PAGE.url }],
     ],
     [

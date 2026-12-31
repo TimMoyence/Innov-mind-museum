@@ -4,10 +4,15 @@ jest.mock('@modules/chat/useCase/third-party-ai-consent-checker', () => ({
   }),
 }));
 
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
+import { ServerResponse } from 'node:http';
+
 import request from 'supertest';
 
+import { chatRouteSocketCeilingMs } from '@modules/chat/adapters/primary/http/helpers/chat-route.helpers';
 import { AppError } from '@shared/errors/app.error';
 import { createApp } from '@src/app';
+import { env } from '@src/config/env';
 import { resetRateLimits, stopRateLimitSweep } from 'tests/helpers/http/route-test-setup';
 import { userToken } from 'tests/helpers/auth/token.helpers';
 import { buildSignedChatImageReadUrl } from '@modules/chat/adapters/primary/http/chat.image-url';
@@ -41,6 +46,7 @@ const mockChatService: Partial<ChatService> = {
 };
 
 const app = createApp({
+  sessionReader: trustTokenClaims,
   chatService: mockChatService as ChatService,
   healthCheck: async () => ({ database: 'up' }),
 });
@@ -53,6 +59,22 @@ describe('chat-media.route — uncovered paths', () => {
 
   afterAll(() => {
     stopRateLimitSweep();
+  });
+
+  it('GUI-2 · la connexion d’un message vocal attend la transcription puis le guide', async () => {
+    const waits = jest.spyOn(ServerResponse.prototype, 'setTimeout');
+    mockPostAudioMessage.mockResolvedValueOnce({ message: { text: 'Réponse.' } });
+
+    const res = await request(app)
+      .post('/api/chat/sessions/session-uuid/audio')
+      .set('Authorization', `Bearer ${userToken()}`)
+      .attach('audio', Buffer.from('voix'), { filename: 'voix.m4a', contentType: 'audio/mp4' });
+
+    expect(res.status).toBe(201);
+    const wait = waits.mock.calls.at(-1)?.[0];
+    expect(wait).toBeGreaterThanOrEqual(chatRouteSocketCeilingMs + env.llm.timeoutMs);
+    expect(wait).toBeLessThan(60_000);
+    waits.mockRestore();
   });
 
   describe('POST /api/chat/messages/:id/tts — TTS handler', () => {

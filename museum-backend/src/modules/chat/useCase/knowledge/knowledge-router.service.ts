@@ -1,6 +1,8 @@
 import { CitationSourceSchema } from '@modules/chat/domain/chat.types';
 import { logRerankFallback, runRerankWithSignal } from '@modules/chat/useCase/rerank/rerank-guard';
 import { distinctPages } from '@modules/chat/useCase/web-search/distinct-pages';
+import { isWikidataPage } from '@modules/chat/useCase/web-search/shown-pages';
+import { rankPages } from '@modules/chat/useCase/web-search/source-rank';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
 
@@ -61,8 +63,8 @@ const toWebSource = ({ url, title, snippet }: SearchResult): CitationSource | un
   CitationSourceSchema.safeParse({
     url,
     type: 'web',
-    title: title.slice(0, 300),
-    quote: snippet.slice(0, 500),
+    title,
+    quote: snippet,
   }).data;
 
 const RERANK_CALLER_LABEL = 'knowledge-router';
@@ -166,9 +168,15 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
     latencyMs.kb = performance.now() - kbStart;
 
     if (kbFacts) {
+      const { webFacts, webSources, latencyWeb } = await this.runWebSearchLeg(
+        searchTermNormalised,
+        parentSignal,
+      );
+      latencyMs.web = latencyWeb;
+
       return {
-        facts: formatKbFacts(kbFacts),
-        sources: [],
+        facts: [...formatKbFacts(kbFacts), ...webFacts],
+        sources: webSources,
         source: 'wikidata',
         fallback_triggered: false,
         metadata: { searchTerm: searchTermNormalised, latencyMs },
@@ -234,17 +242,24 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
         return [];
       });
     const latencyWeb = performance.now() - webStart;
+    const pages = webResults
+      .filter((page) => !isWikidataPage(page))
+      .map(({ url, title, snippet }) => ({
+        url,
+        title: title.slice(0, 300),
+        snippet: snippet.slice(0, 500),
+      }));
 
     const orderedResults = await this.maybeRerankWebResults(
       searchTermNormalised,
-      distinctPages(webResults, (page) => toWebSource(page) !== undefined),
+      distinctPages(pages, (page) => toWebSource(page) !== undefined),
     );
 
-    const usedResults = orderedResults.slice(0, MAX_WEB_FACTS);
+    const usedResults = rankPages(orderedResults).slice(0, MAX_WEB_FACTS);
     const webFacts = usedResults.map((r) => `${r.title}: ${r.snippet}`);
     const webSources = usedResults.flatMap((r) => toWebSource(r) ?? []);
 
-    return { webFacts, webSources, webResultCount: webResults.length, latencyWeb };
+    return { webFacts, webSources, webResultCount: pages.length, latencyWeb };
   }
 
   private async maybeRerankWebResults(

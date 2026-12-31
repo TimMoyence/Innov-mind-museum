@@ -51,7 +51,12 @@ const shownSources = async (cited: CitationSource[], unreachable: string[] = [])
     'session-1',
     makeSession({ id: 'session-1' }),
     makeArtOutput({ metadata: { sources: cited } }),
-    { requestedLocale: 'en', ownerId: 1, routerFacts: cited.map(({ quote }) => quote) },
+    {
+      requestedLocale: 'en',
+      ownerId: 1,
+      routerFacts: cited.map(({ quote }) => quote),
+      routerSources: cited,
+    },
   );
   return metadata.sources;
 };
@@ -65,23 +70,30 @@ describe('CHAT-SRC-2 · une page citée par l’IA sous deux adresses', () => {
     await expect(shownSources([FIRST, SECOND], [FIRST.url])).resolves.toEqual([SECOND]);
   });
 
-  it('CHAT-SRC-2 · deux fiches Wikidata au même titre restent deux sources', async () => {
-    const kisses = ['Q203533', 'Q1137165'].map((qid) =>
-      makeCitationSource({ url: `https://www.wikidata.org/wiki/${qid}`, title: 'The Kiss' }),
+  it('CHAT-SRC-2 · deux fiches de musée au même titre restent deux sources', async () => {
+    const kisses = ['klimt', 'rodin'].map((id) =>
+      makeCitationSource({
+        type: 'museum-catalog',
+        url: `https://catalogue.example/${id}`,
+        title: 'The Kiss',
+      }),
     );
 
     await expect(shownSources([...kisses, FIRST, SECOND])).resolves.toEqual([...kisses, FIRST]);
   });
 
   it('CHAT-SRC-2 · l’ordre des sources ne bouge pas', async () => {
-    const wikidata = makeCitationSource();
+    const catalogue = makeCitationSource({
+      type: 'museum-catalog',
+      url: 'https://catalogue.example/mona-lisa',
+    });
     const commons = makeCitationSource({
       type: 'commons',
       url: 'https://commons.wikimedia.org/wiki/File:Wanderer.jpg',
     });
 
-    await expect(shownSources([wikidata, FIRST, SECOND, commons])).resolves.toEqual([
-      wikidata,
+    await expect(shownSources([catalogue, FIRST, SECOND, commons])).resolves.toEqual([
+      catalogue,
       FIRST,
       commons,
     ]);

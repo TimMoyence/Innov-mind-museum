@@ -1,6 +1,6 @@
-import { validateSources } from '@modules/chat/useCase/orchestration/sources-validator';
 import { computeSessionUpdates } from '@modules/chat/useCase/session/visit-context';
 import { distinctPages } from '@modules/chat/useCase/web-search/distinct-pages';
+import { shownPages, withoutWikidata } from '@modules/chat/useCase/web-search/shown-pages';
 import { conflict } from '@shared/errors/app.error';
 import { resolveLocale } from '@shared/i18n/locale';
 import { sanitizePromptInput } from '@shared/validation/input';
@@ -50,20 +50,16 @@ async function applyAntiHallucinationFilters(
   },
   urlHeadProbe: UrlHeadProbe | undefined,
 ): Promise<void> {
-  const { allowed, routerFacts, routerSources } = grounding;
-  if (metadata.sources && metadata.sources.length > 0 && routerFacts && routerFacts.length > 0) {
-    const { valid } = validateSources(metadata.sources, [...routerFacts]);
-    metadata.sources = valid.length > 0 ? valid : undefined;
-  }
+  const { allowed, routerFacts = [], routerSources = [] } = grounding;
+  const cited = metadata.sources ?? [];
+  delete metadata.sources;
+  if (!allowed) return;
 
-  if (allowed && !metadata.sources?.length && routerSources?.length) {
-    metadata.sources = [...routerSources];
-  }
+  const pages = routerFacts.length > 0 ? shownPages(cited, routerSources) : withoutWikidata(cited);
+  if (pages.length === 0) return;
 
-  if (metadata.sources && metadata.sources.length > 0) {
-    const reachable = await reachableSources(metadata.sources, urlHeadProbe);
-    metadata.sources = reachable.length > 0 ? withoutRepeatedPages(reachable) : undefined;
-  }
+  const reachable = await reachableSources(pages, urlHeadProbe);
+  if (reachable.length > 0) metadata.sources = withoutRepeatedPages(reachable);
 }
 
 async function findAnswerImages(

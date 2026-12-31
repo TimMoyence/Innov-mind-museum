@@ -24,7 +24,7 @@ export function buildLlmCacheInput(
   return {
     model: env.llm.model,
     userId: prep.ownerId ?? 'anon',
-    systemSection: 'chat-default',
+    systemSection: prep.session.intent === 'walk' ? 'chat-walk' : 'chat-default',
     locale: prep.requestedLocale ?? 'en',
     museumContext: {
       museumId: prep.session.museumId ?? null,
@@ -36,6 +36,9 @@ export function buildLlmCacheInput(
     voiceMode: input.context?.voiceMode,
     audioDescriptionMode: input.context?.audioDescriptionMode,
     lowDataMode: input.context?.lowDataMode,
+    museumMode: input.context?.museumMode ?? prep.session.museumMode,
+    guideLevel: input.context?.guideLevel,
+    contentPreferences: input.context?.contentPreferences,
     currentArtworkKey: currentArtworkKey(prep),
   };
 }

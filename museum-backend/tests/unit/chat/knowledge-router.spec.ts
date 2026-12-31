@@ -93,9 +93,10 @@ describe('KnowledgeRouterService — web pages become citable sources', () => {
     ]);
   });
 
-  it('has no source when the knowledge base answered', async () => {
-    const { kb, service } = makeService();
+  it('has no source when the knowledge base answered and the web found nothing', async () => {
+    const { kb, ws, service } = makeService();
     kb.lookup.mockResolvedValueOnce(makeFacts());
+    ws.search.mockResolvedValueOnce([]);
 
     const result = await service.resolve('Mona Lisa');
 
@@ -116,6 +117,7 @@ describe('KnowledgeRouterService — cascade KB → judge → WebSearch', () => 
         genre: 'portrait',
       }),
     );
+    ws.search.mockResolvedValueOnce([]);
 
     const result = await service.resolve('Mona Lisa');
 
@@ -125,16 +127,17 @@ describe('KnowledgeRouterService — cascade KB → judge → WebSearch', () => 
     expect(result.facts.some((f) => f.includes('Mona Lisa'))).toBe(true);
     expect(result.facts.some((f) => f.includes('Leonardo'))).toBe(true);
     expect(judge.evaluate).not.toHaveBeenCalled();
-    expect(ws.search).not.toHaveBeenCalled();
+    expect(ws.search).toHaveBeenCalledTimes(1);
     expect(result.metadata?.latencyMs.kb).toBeGreaterThanOrEqual(0);
     expect(result.metadata?.latencyMs.judge).toBeUndefined();
-    expect(result.metadata?.latencyMs.web).toBeUndefined();
+    expect(result.metadata?.latencyMs.web).toBeGreaterThanOrEqual(0);
     expect(result.metadata?.searchTerm).toBe('Mona Lisa');
   });
 
   it('formats minimal KB facts with no optional fields', async () => {
-    const { kb, service } = makeService();
+    const { kb, ws, service } = makeService();
     kb.lookup.mockResolvedValueOnce({ qid: 'Q12418', title: 'Mona Lisa' });
+    ws.search.mockResolvedValueOnce([]);
 
     const result = await service.resolve('Mona Lisa');
 

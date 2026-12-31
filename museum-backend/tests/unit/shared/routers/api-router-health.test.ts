@@ -60,6 +60,9 @@ jest.mock('@modules/admin/adapters/primary/http/routes/admin.route', () => ({
     return r;
   })(),
 }));
+jest.mock('@modules/chat/adapters/primary/http/routes/site-question.route', () => ({
+  createSiteQuestionRouter: jest.fn(() => makeProbeRouter('site-question')),
+}));
 jest.mock('@modules/admin/adapters/primary/http/routes/cache-purge.route', () => ({
   createCachePurgeRouter: jest.fn(() => makeProbeRouter('cache-purge')),
 }));
@@ -141,8 +144,7 @@ jest.mock('@modules/chat/chat-module', () => {
       getBuilt: () => built,
       getLlmCircuitBreakerState: () => getLlmCircuitBreakerStateMock(),
     }),
-    setActiveChatModule: () => {},
-    resetActiveChatModule: () => {},
+    setActiveChatModule: jest.fn(),
     getImageStorage: () => ({}) as unknown,
     getChatRepository: () => ({}) as unknown,
     getUserMemoryService: () => undefined,
@@ -343,7 +345,7 @@ describe('createApiRouter — /health route', () => {
       let body: Record<string, unknown> = {};
       const res = {
         set: (k: string, v: string) => {
-          headers[k] = v;
+          Object.assign(headers, { [k]: v });
           return res;
         },
         status: (s: number) => {
@@ -632,13 +634,10 @@ describe('resolveEnrichMuseumUseCase — caching + worker-enabled paths', () => 
     getLlmCircuitBreakerStateMock.mockReturnValue({ state: 'CLOSED' });
   });
 
-  const loadIsolatedRouter = (): typeof createApiRouter => {
+  const loadIsolatedRouter = async (): Promise<typeof createApiRouter> => {
     let factory: typeof createApiRouter | undefined;
-    jest.isolateModules(() => {
-      const mod = require('@shared/routers/api.router') as {
-        createApiRouter: typeof createApiRouter;
-      };
-      factory = mod.createApiRouter;
+    await jest.isolateModulesAsync(async () => {
+      factory = (await import('@shared/routers/api.router')).createApiRouter;
     });
     if (!factory) {
       throw new Error('test setup: failed to reload api.router');
@@ -658,9 +657,9 @@ describe('resolveEnrichMuseumUseCase — caching + worker-enabled paths', () => 
     return app;
   };
 
-  it('instantiates BullmqMuseumEnrichmentQueueAdapter only on the FIRST call (cache hit on L205)', () => {
+  it('instantiates BullmqMuseumEnrichmentQueueAdapter only on the FIRST call (cache hit on L205)', async () => {
     envMock.extractionWorkerEnabled = true;
-    const factory = loadIsolatedRouter();
+    const factory = await loadIsolatedRouter();
 
     buildIsolated(factory);
     buildIsolated(factory);
@@ -670,12 +669,12 @@ describe('resolveEnrichMuseumUseCase — caching + worker-enabled paths', () => 
     expect(buildEnrichMuseumUseCase).toHaveBeenCalledTimes(1);
   });
 
-  it('passes redis host/port/password to the BullMQ adapter', () => {
+  it('passes redis host/port/password to the BullMQ adapter', async () => {
     envMock.extractionWorkerEnabled = true;
     envMock.redis.host = 'redis.example';
     envMock.redis.port = 16379;
     envMock.redis.password = 'shh';
-    const factory = loadIsolatedRouter();
+    const factory = await loadIsolatedRouter();
 
     buildIsolated(factory);
 
@@ -694,14 +693,14 @@ describe('resolveEnrichMuseumUseCase — caching + worker-enabled paths', () => 
     envMock.redis.password = undefined;
   });
 
-  it('catches BullMQ adapter construction errors and falls back to undefined', () => {
+  it('catches BullMQ adapter construction errors and falls back to undefined', async () => {
     envMock.extractionWorkerEnabled = true;
 
     (BullmqMuseumEnrichmentQueueAdapter as jest.Mock).mockImplementationOnce(() => {
       throw new Error('connect ECONNREFUSED');
     });
 
-    const factory = loadIsolatedRouter();
+    const factory = await loadIsolatedRouter();
     buildIsolated(factory);
     buildIsolated(factory);
 

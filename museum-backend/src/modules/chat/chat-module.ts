@@ -9,7 +9,10 @@ import {
   TesseractOcrService,
   type DisabledOcrService,
 } from '@modules/chat/adapters/secondary/image/ocr-service';
-import { toModel } from '@modules/chat/adapters/secondary/llm/langchain-orchestrator-support';
+import {
+  toJudgeModel,
+  toModel,
+} from '@modules/chat/adapters/secondary/llm/langchain-orchestrator-support';
 import { LangChainChatOrchestrator } from '@modules/chat/adapters/secondary/llm/langchain.orchestrator';
 import { LlmCostCircuitBreaker } from '@modules/chat/adapters/secondary/llm/llm-cost-circuit-breaker';
 import { TypeOrmArtKeywordRepository } from '@modules/chat/adapters/secondary/persistence/artKeyword.repository.typeorm';
@@ -474,6 +477,7 @@ export class ChatModule {
     this.buildArtKeywordRefresh(artKeywordRepo);
 
     const llmModel = toModel();
+    const judgeModel = toJudgeModel();
     const orchestrator = new LangChainChatOrchestrator({
       model: llmModel,
       costBreaker: this._llmCostCircuitBreaker,
@@ -491,7 +495,7 @@ export class ChatModule {
       reset: resetFriction,
     };
 
-    const knowledgeRouter = buildKnowledgeRouter(kbProvider, wsProvider, llmModel);
+    const knowledgeRouter = buildKnowledgeRouter(kbProvider, wsProvider, judgeModel);
     const locationResolver = museumRepository
       ? new LocationResolver(museumRepository, cache)
       : undefined;
@@ -510,7 +514,7 @@ export class ChatModule {
     const chatService = this.buildChatService({
       repository,
       effectiveOrchestrator,
-      judgeModel: llmModel,
+      judgeModel,
       imageStorage,
       audioStorage,
       tts,
@@ -563,6 +567,7 @@ export class ChatModule {
       siteQuestionService: buildSiteQuestionService({
         repository,
         model: llmModel,
+        judgeModel,
         knowledgeBase: kbProvider,
         webSearch,
         cache,
@@ -648,10 +653,6 @@ export const getActiveChatModule = (): ChatModule => active;
 
 export const setActiveChatModule = (next: ChatModule): void => {
   active = next;
-};
-
-export const resetActiveChatModule = (): void => {
-  active = new ChatModule();
 };
 
 export const getImageStorage = (): ImageStorage => getActiveChatModule().getBuilt().imageStorage;

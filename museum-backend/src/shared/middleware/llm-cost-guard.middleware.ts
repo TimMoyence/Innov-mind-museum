@@ -8,11 +8,11 @@ import { env } from '@src/config/env';
 import type { LlmCostCounter } from '@shared/llm-cost-guard/llm-cost-counter.port';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-const FLAT_COST_PER_CALL_USD = 0.002;
+const FLAT_COST_PER_CALL_USD = 0.006;
 
 const FANOUT_COST_USD = {
   text: FLAT_COST_PER_CALL_USD,
-  audio: 0.012,
+  audio: 0.016,
   tts: 0.0015,
 } as const;
 

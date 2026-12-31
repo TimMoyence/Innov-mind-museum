@@ -1,5 +1,4 @@
-import { normalize } from '@modules/chat/useCase/orchestration/sources-validator';
-import { distinctPages } from '@modules/chat/useCase/web-search/distinct-pages';
+import { distinctPages, normalize } from '@modules/chat/useCase/web-search/distinct-pages';
 
 const page = (url: string, title: string) => ({ url, title });
 

@@ -100,6 +100,7 @@ export const makeSiteBench = (options: SiteBenchOptions = {}) => {
   const service = buildSiteQuestionService({
     repository,
     model,
+    judgeModel: model,
     knowledgeBase: { lookup },
     webSearch: new WebSearchService(
       { search },

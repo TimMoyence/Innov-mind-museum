@@ -21,7 +21,7 @@ const citationSourceEmissionSchema = z.object({
   quote: z
     .string()
     .describe(
-      'Verbatim NFKC-normalised substring of a fact block (10-500 chars). Post-validated by sources-validator.',
+      'Verbatim NFKC-normalised substring of a fact block (10-500 chars). Checked against the pages received.',
     ),
   confidence: z
     .number()
@@ -94,7 +94,7 @@ export const mainAssistantOutputSchema = z.object({
     .array(citationSourceEmissionSchema)
     .nullable()
     .describe(
-      'Citations v2 — verbatim {url,type,title,quote,confidence} grounded in the data blocks provided in context. Quote MUST be a verbatim substring of one of those blocks (post-validated by sources-validator). Null when no fact-grounded source applies.',
+      'Citations v2 — verbatim {url,type,title,quote,confidence} grounded in the data blocks provided in context. Quote MUST be a verbatim substring of one of those blocks (checked against the pages received). Null when no fact-grounded source applies.',
     ),
 });
 

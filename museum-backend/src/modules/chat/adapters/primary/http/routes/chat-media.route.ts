@@ -10,6 +10,7 @@ import {
 import { verifySignedChatImageReadUrl } from '@modules/chat/adapters/primary/http/chat.image-url';
 import {
   audioUpload,
+  extendTimeoutForAudio,
   parseContext,
   getRequestUser,
   resolveRequestBaseUrl,
@@ -237,6 +238,7 @@ export const createMediaRouter = (
     sessionLimiter,
     llmCostGuard,
     ...(uploadAdmission ? [uploadAdmission] : []),
+    extendTimeoutForAudio,
     audioUpload.single('audio'),
     createAudioHandler(chatService, consentChecker),
   );
@@ -262,7 +264,6 @@ export const createMediaRouter = (
     '/messages/:messageId/tts',
     isAuthenticated,
     userLimiter,
-    sessionLimiter,
     llmCostGuard,
     createTtsHandler(chatService, consentChecker),
   );
