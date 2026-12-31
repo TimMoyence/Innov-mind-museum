@@ -1,5 +1,6 @@
 import { validateSources } from '@modules/chat/useCase/orchestration/sources-validator';
 import { computeSessionUpdates } from '@modules/chat/useCase/session/visit-context';
+import { distinctPages } from '@modules/chat/useCase/web-search/distinct-pages';
 import { conflict } from '@shared/errors/app.error';
 import { resolveLocale } from '@shared/i18n/locale';
 import { sanitizePromptInput } from '@shared/validation/input';
@@ -26,6 +27,20 @@ interface CommitDeps {
   imageEnrichment?: ImageEnrichmentService;
 }
 
+async function reachableSources(
+  sources: CitationSource[],
+  urlHeadProbe: UrlHeadProbe | undefined,
+): Promise<CitationSource[]> {
+  if (!urlHeadProbe) return sources;
+  const probeMap = await urlHeadProbe.probeBatch(sources.map((s) => s.url));
+  return sources.filter((s) => probeMap.get(s.url)?.reachable === true);
+}
+
+function withoutRepeatedPages(sources: CitationSource[]): CitationSource[] {
+  const webPages = new Set(distinctPages(sources.filter(({ type }) => type === 'web')));
+  return sources.filter((source) => source.type !== 'web' || webPages.has(source));
+}
+
 async function applyAntiHallucinationFilters(
   metadata: ReturnType<typeof buildCommitPayload>['assistantMetadata'],
   grounding: {
@@ -45,10 +60,9 @@ async function applyAntiHallucinationFilters(
     metadata.sources = [...routerSources];
   }
 
-  if (metadata.sources && metadata.sources.length > 0 && urlHeadProbe) {
-    const probeMap = await urlHeadProbe.probeBatch(metadata.sources.map((s) => s.url));
-    const reachable = metadata.sources.filter((s) => probeMap.get(s.url)?.reachable === true);
-    metadata.sources = reachable.length > 0 ? reachable : undefined;
+  if (metadata.sources && metadata.sources.length > 0) {
+    const reachable = await reachableSources(metadata.sources, urlHeadProbe);
+    metadata.sources = reachable.length > 0 ? withoutRepeatedPages(reachable) : undefined;
   }
 }
 

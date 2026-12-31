@@ -6,7 +6,7 @@ export type SourceRejectionReason = 'quote-not-found' | 'quote-too-short';
 
 const MIN_NORMALIZED_QUOTE_LENGTH = 10;
 
-function normalize(s: string): string {
+export function normalize(s: string): string {
   return s.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 

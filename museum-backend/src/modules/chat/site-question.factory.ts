@@ -39,7 +39,10 @@ export const buildSiteQuestionService = ({
     }),
     knowledgeRouter: buildKnowledgeRouter(
       knowledgeBase,
-      { search: async ({ query }) => await webSearch.searchRaw(query, DAY_SECONDS) },
+      {
+        search: async ({ query, maxResults }) =>
+          await webSearch.searchRaw(query, DAY_SECONDS, maxResults),
+      },
       null,
     ),
     llmCache: cache ? new LlmCacheServiceImpl(cache) : undefined,

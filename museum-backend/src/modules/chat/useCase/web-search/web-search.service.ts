@@ -24,11 +24,12 @@ export class WebSearchService {
   async searchRaw(
     searchQuery: string,
     foundTtlSeconds = this.config.cacheTtlSeconds,
+    maxResults = this.config.maxResults,
   ): Promise<SearchResult[]> {
     const key = searchQuery.toLowerCase().trim();
     if (!key) return [];
 
-    const cacheKey = `ws:search:${key}`;
+    const cacheKey = `ws:search:${String(maxResults)}:${key}`;
 
     if (this.cacheService) {
       try {
@@ -50,7 +51,7 @@ export class WebSearchService {
         const results = await Promise.race<SearchResult[]>([
           this.provider.search({
             query: searchQuery,
-            maxResults: this.config.maxResults,
+            maxResults,
             signal: controller.signal,
           }),
           new Promise<SearchResult[]>((_, reject) => {

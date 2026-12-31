@@ -1,5 +1,6 @@
 import { CitationSourceSchema } from '@modules/chat/domain/chat.types';
 import { logRerankFallback, runRerankWithSignal } from '@modules/chat/useCase/rerank/rerank-guard';
+import { distinctPages } from '@modules/chat/useCase/web-search/distinct-pages';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
 
@@ -54,6 +55,15 @@ export interface KnowledgeRouterDeps {
 }
 
 const MAX_WEB_FACTS = 5;
+const MAX_WEB_RESULTS = 10;
+
+const toWebSource = ({ url, title, snippet }: SearchResult): CitationSource | undefined =>
+  CitationSourceSchema.safeParse({
+    url,
+    type: 'web',
+    title: title.slice(0, 300),
+    quote: snippet.slice(0, 500),
+  }).data;
 
 const RERANK_CALLER_LABEL = 'knowledge-router';
 
@@ -216,7 +226,7 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
     const webStart = performance.now();
     const webSignal = buildLegSignal(this.deps.config.wsTimeoutMs, parentSignal);
     const webResults = await this.deps.ws
-      .search({ query: searchTermNormalised, signal: webSignal })
+      .search({ query: searchTermNormalised, maxResults: MAX_WEB_RESULTS, signal: webSignal })
       .catch((err: unknown) => {
         logger.warn('knowledge_router_ws_error', {
           error: errorMessage(err),
@@ -225,19 +235,14 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
       });
     const latencyWeb = performance.now() - webStart;
 
-    const orderedResults = await this.maybeRerankWebResults(searchTermNormalised, webResults);
+    const orderedResults = await this.maybeRerankWebResults(
+      searchTermNormalised,
+      distinctPages(webResults, (page) => toWebSource(page) !== undefined),
+    );
 
     const usedResults = orderedResults.slice(0, MAX_WEB_FACTS);
     const webFacts = usedResults.map((r) => `${r.title}: ${r.snippet}`);
-    const webSources = usedResults.flatMap((r) => {
-      const source = CitationSourceSchema.safeParse({
-        url: r.url,
-        type: 'web',
-        title: r.title.slice(0, 300),
-        quote: r.snippet.slice(0, 500),
-      });
-      return source.success ? [source.data] : [];
-    });
+    const webSources = usedResults.flatMap((r) => toWebSource(r) ?? []);
 
     return { webFacts, webSources, webResultCount: webResults.length, latencyWeb };
   }
