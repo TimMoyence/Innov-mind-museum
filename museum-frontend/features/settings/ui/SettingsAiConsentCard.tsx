@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { clearConsentAcceptedFlag } from '@/features/chat/application/useAiConsent';
@@ -13,7 +13,9 @@ import {
   THIRD_PARTY_AI_SCOPES,
   type ThirdPartyAiScope,
 } from '@/features/chat/domain/consentScopes';
+import { getErrorMessage } from '@/shared/lib/errors';
 import { formatAppDate } from '@/shared/lib/formatDate';
+import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { SwitchRow } from '@/shared/ui/SwitchRow';
 import { useTheme } from '@/shared/ui/ThemeContext';
@@ -40,36 +42,43 @@ export const SettingsAiConsentCard = () => {
   const [rows, setRows] = useState<readonly ScopeConsent[]>(() =>
     THIRD_PARTY_AI_SCOPES.map((scope) => scopeConsent(scope)),
   );
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [pendingScope, setPendingScope] = useState<ThirdPartyAiScope | null>(null);
   const { refusal, track } = useLatestSaveOutcome();
 
-  const refresh = useCallback(async () => {
-    try {
-      const remote = await consentApi.list();
-      const latestByScope = new Map<ThirdPartyAiScope, ConsentListItem>();
-      for (const row of remote) {
-        if (isThirdPartyAiScope(row.scope) && !latestByScope.has(row.scope)) {
-          latestByScope.set(row.scope, row);
-        }
-      }
-      setRows(THIRD_PARTY_AI_SCOPES.map((scope) => scopeConsent(scope, latestByScope.get(scope))));
-    } catch {
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const refresh = useCallback(
+    () =>
+      consentApi
+        .list()
+        .then((remote) => {
+          const latestByScope = new Map<ThirdPartyAiScope, ConsentListItem>();
+          for (const row of remote) {
+            if (isThirdPartyAiScope(row.scope) && !latestByScope.has(row.scope)) {
+              latestByScope.set(row.scope, row);
+            }
+          }
+          setRows(
+            THIRD_PARTY_AI_SCOPES.map((scope) => scopeConsent(scope, latestByScope.get(scope))),
+          );
+          setIsLoaded(true);
+        })
+        .catch((error: unknown) => {
+          setLoadError(getErrorMessage(error));
+        }),
+    [],
+  );
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  const grantedOn = (row: ScopeConsent): string | null =>
+  const grantedOn = (row: ScopeConsent): string =>
     row.granted && row.grantedAt
       ? t('settings.ai_consent_granted_on', {
           date: formatAppDate(row.grantedAt, i18n.language, { dateStyle: 'medium' }),
         })
-      : null;
+      : ' ';
 
   const onToggle = useCallback(
     async (scope: ThirdPartyAiScope, next: boolean) => {
@@ -127,20 +136,27 @@ export const SettingsAiConsentCard = () => {
         {t('settings.ai_consent_hint')}
       </Text>
 
-      {isLoading ? (
-        <ActivityIndicator color={theme.primary} />
-      ) : (
-        rows.map((row) => (
-          <SwitchRow
-            key={row.scope}
-            label={t(`settings.ai_consent_scope.${row.scope}`)}
-            hint={grantedOn(row)}
-            value={row.granted}
-            onChange={(granted) => void onToggle(row.scope, granted)}
-            isBusy={pendingScope === row.scope}
-          />
-        ))
-      )}
+      {rows.map((row) => (
+        <SwitchRow
+          key={row.scope}
+          label={t(`settings.ai_consent_scope.${row.scope}`)}
+          hint={grantedOn(row)}
+          value={row.granted}
+          onChange={(granted) => void onToggle(row.scope, granted)}
+          isBusy={pendingScope === row.scope}
+          isDisabled={!isLoaded}
+        />
+      ))}
+      {loadError && !isLoaded ? (
+        <ErrorState
+          title={loadError}
+          onRetry={() => {
+            setLoadError(null);
+            return refresh();
+          }}
+          testID="ai-consent-error"
+        />
+      ) : null}
       <SaveRefusalNotice refusal={refusal} />
     </GlassCard>
   );
