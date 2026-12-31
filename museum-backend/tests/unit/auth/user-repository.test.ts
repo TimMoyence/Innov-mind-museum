@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 
 import bcrypt from 'bcrypt';
-import type { DataSource, Repository, UpdateResult } from 'typeorm';
+import { type DataSource, IsNull, type Repository, type UpdateResult } from 'typeorm';
 
 import { User } from '@modules/auth/domain/user/user.entity';
 
@@ -56,7 +56,9 @@ describe('UserRepositoryPg', () => {
       const result = await sut.getUserByEmail('user@test.com');
 
       expect(result).toBe(user);
-      expect(repo.findOne).toHaveBeenCalledWith({ where: { email: 'user@test.com' } });
+      expect(repo.findOne).toHaveBeenCalledWith({
+        where: { email: 'user@test.com', guestSince: IsNull() },
+      });
     });
 
     it('returns null when not found', async () => {

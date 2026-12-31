@@ -18,7 +18,12 @@ export const deleteUserRows = async (manager: EntityManager, userId: number): Pr
     .from('chat_sessions')
     .where('"userId" = :userId', { userId })
     .execute();
-  await manager.delete(User, userId);
+  await manager
+    .createQueryBuilder()
+    .delete()
+    .from(User)
+    .where('id = :userId', { userId })
+    .execute();
 };
 
 export class UserRepositoryPg implements IUserRepository {
