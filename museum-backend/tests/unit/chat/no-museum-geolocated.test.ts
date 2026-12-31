@@ -6,8 +6,6 @@ import { makeResolvedLocation, makeNearbyMuseum } from '../../helpers/chat/locat
 const makeNullMuseumInput = (overrides: Partial<OrchestratorInput> = {}): OrchestratorInput => ({
   history: [],
   museumMode: false,
-  museumId: null,
-  userId: 42,
   ...overrides,
 });
 
@@ -89,7 +87,6 @@ describe('no-museum geolocated chat path — A-01 raw GPS never reaches the LLM 
     const result = buildOrchestratorMessages(
       makeNullMuseumInput({
         text: 'What is this statue?',
-        userId: null,
         resolvedLocation: undefined,
         context: { location: 'lat:48.8606,lng:2.3376' },
       }),

@@ -592,13 +592,8 @@ export class ChatModule {
       webSearch: deps.webSearch,
       llmJudgeEnabled: env.guardrails.budgetCentsPerDay > 0,
       frictionStore: deps.frictionStore,
-      llmJudge: async (message: string, scope?) =>
-        await judgeWithLlm(message, {
-          model: deps.judgeModel ?? undefined,
-          ...(scope?.museumId !== undefined ? { museumId: scope.museumId } : {}),
-          ...(scope?.tier !== undefined ? { tier: scope.tier } : {}),
-          ...(scope?.requestId !== undefined ? { requestId: scope.requestId } : {}),
-        }),
+      llmJudge: async (message: string) =>
+        await judgeWithLlm(message, { model: deps.judgeModel ?? undefined }),
       museumRepository: deps.museumRepository,
       dbLookup: deps.knowledgeExtraction.dbLookup,
       extractionQueue: deps.knowledgeExtraction.extractionQueue,

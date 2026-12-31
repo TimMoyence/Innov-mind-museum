@@ -5,7 +5,6 @@ import { ensureMessageAccess } from '@modules/chat/useCase/session/session-acces
 import { AppError, badRequest, invalidInput, notFound } from '@shared/errors/app.error';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
-import { deriveTier } from '@shared/observability/derive-tier';
 import { env } from '@src/config/env';
 
 import type { ReportReason } from '@modules/chat/domain/chat.types';
@@ -214,8 +213,6 @@ export class ChatMediaService {
       text: row.message.text,
       voice: targetVoice,
       requestId: messageId,
-      ...(row.session.museumId != null ? { museumId: row.session.museumId } : {}),
-      tier: deriveTier(row.session.user?.id),
     });
 
     if (this.cache) {

@@ -13,7 +13,6 @@ import { env } from '@src/config/env';
 import { estimateTtsCostCents } from './voice-cost-pricing';
 
 import type { TtsResult, TextToSpeechService } from '@modules/chat/domain/ports/tts.port';
-import type { LlmPathTier } from '@shared/observability/derive-tier';
 
 export type { TtsResult, TextToSpeechService } from '@modules/chat/domain/ports/tts.port';
 
@@ -86,8 +85,6 @@ export class OpenAiTextToSpeechService implements TextToSpeechService {
     text: string;
     voice?: string;
     requestId?: string;
-    museumId?: number;
-    tier?: LlmPathTier;
   }): Promise<TtsResult> {
     const text = input.text.slice(0, env.tts.maxTextLength);
     const voice = input.voice ?? env.tts.voice;

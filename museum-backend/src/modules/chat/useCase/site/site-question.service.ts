@@ -41,7 +41,7 @@ export class SiteQuestionService {
 
   async ask(input: SiteQuestion): Promise<SiteAnswer> {
     const { guardrail, llmCache } = this.deps;
-    const { artwork, locale, requestId } = input;
+    const { artwork, locale } = input;
     const text = maskPersonalData(input.question).text;
 
     const keywords = await guardrail.evaluateInput(text);
@@ -59,7 +59,7 @@ export class SiteQuestionService {
     if (kept?.value) return kept.value;
 
     const [verdict, answer] = await Promise.all([
-      guardrail.evaluateInputSemantic(text, { requestId }),
+      guardrail.evaluateInputSemantic(text),
       this.generate(input, text),
     ]);
     if (verdict.verdict !== 'allow') return refusal(locale, verdict.reason);

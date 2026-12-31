@@ -8,7 +8,6 @@ import { resolveLocationForMessage } from '@modules/chat/useCase/location-resolv
 import { checkThirdPartyAiConsent } from '@modules/chat/useCase/orchestration/consent-gate';
 import { ensureSessionAccess } from '@modules/chat/useCase/session/session-access';
 import { invalidInput } from '@shared/errors/app.error';
-import { deriveTier } from '@shared/observability/derive-tier';
 import { maskPersonalData } from '@shared/pii/mask-personal-data';
 import { nonEmpty } from '@shared/utils/defaults';
 import { fireAndForget } from '@shared/utils/fire-and-forget';
@@ -39,7 +38,6 @@ import type { WebSearchService } from '@modules/chat/useCase/web-search/web-sear
 import type { ArtworkKnowledgeRepoPort } from '@modules/knowledge-extraction/domain/ports/artwork-knowledge-repo.port';
 import type { ExtractionQueuePort } from '@modules/knowledge-extraction/domain/ports/extraction-queue.port';
 import type { DbLookupService } from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
-import type { LlmJudgeScope } from '@shared/observability/derive-tier';
 
 export interface PrepareReady {
   kind: 'ready';
@@ -241,7 +239,6 @@ export class PrepareMessagePipeline {
       lookedAt,
       ownerId,
       currentUserId,
-      requestId,
     });
 
     return {
@@ -292,10 +289,7 @@ export class PrepareMessagePipeline {
     }
   }
 
-  private async resolveRouterFacts(
-    sourceQuery: string | null,
-    scope?: LlmJudgeScope,
-  ): Promise<{
+  private async resolveRouterFacts(sourceQuery: string | null): Promise<{
     routerFacts: readonly string[];
     routerSources: readonly CitationSource[];
     routerSource: KnowledgeRouterSource;
@@ -304,7 +298,7 @@ export class PrepareMessagePipeline {
     if (!router || !sourceQuery) {
       return { routerFacts: [], routerSources: [], routerSource: 'none' };
     }
-    const result = await router.resolve(sourceQuery, undefined, scope);
+    const result = await router.resolve(sourceQuery);
     return {
       routerFacts: result.facts,
       routerSources: result.sources,
@@ -319,7 +313,6 @@ export class PrepareMessagePipeline {
     lookedAt: LookedAt;
     ownerId: number | undefined;
     currentUserId: number | undefined;
-    requestId: string | undefined;
   }): Promise<{
     userMemoryBlock: string | undefined;
     knowledgeBaseBlock: string | undefined;
@@ -330,12 +323,7 @@ export class PrepareMessagePipeline {
     routerSources: readonly CitationSource[];
     routerSource: KnowledgeRouterSource;
   }> {
-    const { input, session, requestedLocale, lookedAt, ownerId, currentUserId, requestId } = args;
-    const routerScope: LlmJudgeScope = {
-      ...(session.museumId != null ? { museumId: session.museumId } : {}),
-      tier: deriveTier(ownerId ?? currentUserId),
-      ...(requestId !== undefined ? { requestId } : {}),
-    };
+    const { input, session, requestedLocale, lookedAt, ownerId, currentUserId } = args;
     const searchText = input.text ? maskPersonalData(input.text).text.trim() : undefined;
     const [
       {
@@ -364,7 +352,7 @@ export class PrepareMessagePipeline {
         userId: ownerId ?? currentUserId,
         consentChecker: this.locationConsentChecker,
       }),
-      this.resolveRouterFacts(extractSourceQuery(lookedAt, searchText), routerScope),
+      this.resolveRouterFacts(extractSourceQuery(lookedAt, searchText)),
     ]);
 
     this.enqueueForExtraction(webSearchResults, requestedLocale);
@@ -418,9 +406,6 @@ export class PrepareMessagePipeline {
       lowDataMode: input.context?.lowDataMode ?? false,
       resolvedLocation: prep.resolvedLocation,
       contentPreferences: input.context?.contentPreferences,
-      museumId: prep.session.museumId ?? null,
-      userId: prep.ownerId ?? null,
-      sessionId: prep.session.id,
       intent: prep.session.intent,
       facts: prep.routerFacts,
       factsSource: prep.routerSource,

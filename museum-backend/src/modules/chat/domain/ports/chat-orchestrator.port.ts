@@ -31,9 +31,6 @@ export interface OrchestratorInput {
   audioDescriptionMode?: boolean;
   voiceMode?: boolean;
   lowDataMode?: boolean;
-  museumId?: number | null;
-  userId?: number | null;
-  sessionId?: string;
   resolvedLocation?: ResolvedLocation;
   contentPreferences?: readonly ContentPreference[];
   intent?: ChatSessionIntent;

@@ -10,7 +10,6 @@ import { logger } from '@shared/logger/logger';
 import { env } from '@src/config/env';
 
 import type { ChatModel } from '@modules/chat/domain/llm/chat-model.port';
-import type { LlmJudgeScope, LlmPathTier } from '@shared/observability/derive-tier';
 
 export type LlmJudgeDecision = 'allow' | 'block' | 'review';
 
@@ -21,7 +20,7 @@ export interface LlmJudgeResult {
 }
 
 export interface LlmJudgePort {
-  evaluate(prompt: string, signal?: AbortSignal, scope?: LlmJudgeScope): Promise<LlmJudgeResult>;
+  evaluate(prompt: string, signal?: AbortSignal): Promise<LlmJudgeResult>;
 }
 
 export type JudgeVerdict = 'allow' | 'block:offtopic' | 'block:injection' | 'block:abuse';
@@ -52,9 +51,6 @@ const ESTIMATED_COST_CENTS_PER_CALL = 1;
 export interface JudgeWithLlmOptions {
   timeoutMs?: number;
   model?: ChatModel;
-  museumId?: number;
-  tier?: LlmPathTier;
-  requestId?: string;
   sharedBudget?: boolean;
 }
 
@@ -130,11 +126,7 @@ export class LlmJudgeGuardrail implements LlmJudgePort {
     this.timeoutMs = opts.timeoutMs;
   }
 
-  async evaluate(
-    prompt: string,
-    signal?: AbortSignal,
-    scope?: LlmJudgeScope,
-  ): Promise<LlmJudgeResult> {
+  async evaluate(prompt: string, signal?: AbortSignal): Promise<LlmJudgeResult> {
     if (signal?.aborted) {
       return { confidence: 0, decision: 'review', reason: 'aborted' };
     }
@@ -146,9 +138,6 @@ export class LlmJudgeGuardrail implements LlmJudgePort {
     const decision = await judgeWithLlm(prompt, {
       model: this.model,
       timeoutMs: this.timeoutMs,
-      ...(scope?.museumId !== undefined ? { museumId: scope.museumId } : {}),
-      ...(scope?.tier !== undefined ? { tier: scope.tier } : {}),
-      ...(scope?.requestId !== undefined ? { requestId: scope.requestId } : {}),
     });
 
     if (decision === null) {

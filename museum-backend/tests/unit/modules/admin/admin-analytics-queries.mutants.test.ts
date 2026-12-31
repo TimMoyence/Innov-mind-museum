@@ -492,6 +492,15 @@ describe('admin-analytics-queries — mutation kills', () => {
         expect(queryCall[0]).toContain('sub."createdAt" >= $1');
       });
 
+      it('RETOUR-FIN : une date de fin seule borne la requête par $1', async () => {
+        const harness = buildHarness();
+        await queryEngagementAnalytics(harness.repos as never, { to: '2026-01-31' });
+
+        const queryCall = harness.dataSourceQuery.mock.calls[0];
+        expect(queryCall[1]).toEqual(['2026-01-31']);
+        expect(queryCall[0]).toContain('sub."createdAt" <= $1');
+      });
+
       it('returningParams contains [from, to] in order when both are set (kills L289 if → false + L287 string fragment mutants)', async () => {
         const harness = buildHarness();
         await queryEngagementAnalytics(harness.repos as never, {

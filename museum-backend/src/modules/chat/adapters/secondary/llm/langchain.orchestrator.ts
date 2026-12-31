@@ -275,7 +275,6 @@ export class LangChainChatOrchestrator implements ChatOrchestrator {
         },
       );
       const payloadBytes = estimatePayloadBytes(sectionMessages);
-      const tier = input.userId == null ? 'anonymous' : 'free';
       return {
         name: section.name,
         timeoutMs: section.timeoutMs,
@@ -289,8 +288,6 @@ export class LangChainChatOrchestrator implements ChatOrchestrator {
             timeoutMs: section.timeoutMs,
             payloadBytes,
             outputSchema: section.outputSchema,
-            museumId: input.museumId ?? null,
-            tier,
             requestId: input.requestId,
           }),
       };

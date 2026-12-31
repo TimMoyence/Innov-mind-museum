@@ -6,8 +6,6 @@ import { makeResolvedLocation, makeNearbyMuseum } from '../../helpers/chat/locat
 const makeGeoInput = (overrides: Partial<OrchestratorInput> = {}): OrchestratorInput => ({
   history: [],
   museumMode: false,
-  museumId: null,
-  userId: 42,
   text: 'What is this?',
   ...overrides,
 });
@@ -187,17 +185,9 @@ describe('buildVisitorContextLine — 3-level geo consent granularity (cycle 1.5
     });
   });
 
-  describe('none level + GPS barrier (M1/M12/M14, non-regression of cycle 1)', () => {
+  describe('none level + GPS barrier (M1/M14, non-regression of cycle 1)', () => {
     it('M1: no resolvedLocation (none) + no context.location → nothing emitted', () => {
       const result = buildOrchestratorMessages(makeGeoInput({ resolvedLocation: undefined }));
-      const text = userText(result);
-      expect(text).not.toContain('visitor_context');
-    });
-
-    it('M12: anonymous (userId null) + no resolvedLocation → nothing emitted', () => {
-      const result = buildOrchestratorMessages(
-        makeGeoInput({ userId: null, resolvedLocation: undefined }),
-      );
       const text = userText(result);
       expect(text).not.toContain('visitor_context');
     });

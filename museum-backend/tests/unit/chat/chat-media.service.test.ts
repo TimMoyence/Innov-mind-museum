@@ -145,12 +145,13 @@ describe('ChatMediaService', () => {
 
       expect(result).not.toBeNull();
       expect(result!.contentType).toBe('audio/ogg');
-      expect(tts.synthesize).toHaveBeenCalledWith({
-        text: 'Hello world',
-        voice: 'alloy',
-        requestId: MESSAGE_ID,
-        tier: 'free',
-      });
+      expect(tts.synthesize).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: 'Hello world',
+          voice: 'alloy',
+          requestId: MESSAGE_ID,
+        }),
+      );
     });
 
     it('throws 501 when TTS is not configured', async () => {

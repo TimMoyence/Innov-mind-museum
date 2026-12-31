@@ -1,15 +1,11 @@
 import { AppError } from '@shared/errors/app.error';
 
-import type { LlmPathTier } from '@shared/observability/derive-tier';
-
 export interface AudioTranscriberInput {
   base64: string;
   mimeType: string;
   locale?: string;
   requestId?: string;
   prompt?: string;
-  museumId?: number;
-  tier?: LlmPathTier;
 }
 
 export interface AudioTranscriptionResult {

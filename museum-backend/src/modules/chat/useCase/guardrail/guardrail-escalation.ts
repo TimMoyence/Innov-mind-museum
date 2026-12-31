@@ -74,12 +74,7 @@ export class FrictionEscalationService {
     audit: FrictionAudit,
   ): Promise<FrictionTurnOutcome> {
     const [judgeRes, genRes] = await Promise.allSettled([
-      this.guardrail.evaluateInputSemantic(sanitizedText, {
-        sessionId: audit.sessionId,
-        userId: audit.userId,
-        requestId: audit.requestId,
-        ip: audit.ip,
-      }),
+      this.guardrail.evaluateInputSemantic(sanitizedText),
       generate(),
     ]);
 

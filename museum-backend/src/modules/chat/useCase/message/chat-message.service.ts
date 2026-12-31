@@ -12,7 +12,6 @@ import { forgetSessionPages } from '@modules/chat/useCase/session/session-cache'
 import { AppError, badRequest, countedRefusal, serviceUnavailable } from '@shared/errors/app.error';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
-import { deriveTier } from '@shared/observability/derive-tier';
 import { nonEmpty } from '@shared/utils/defaults';
 import { env } from '@src/config/env';
 
@@ -390,8 +389,6 @@ export class ChatMessageService {
         locale: nonEmpty(input.context?.locale) ?? nonEmpty(session.locale),
         requestId,
         prompt: sttPromptBias,
-        ...(session.museumId != null ? { museumId: session.museumId } : {}),
-        tier: deriveTier(currentUserId),
       });
     } catch (err) {
       if (err instanceof AppError) throw err;

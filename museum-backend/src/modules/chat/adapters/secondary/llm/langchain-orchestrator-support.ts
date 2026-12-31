@@ -81,8 +81,6 @@ export interface InvokeSectionInput {
     schema: z.ZodType;
     name: string;
   };
-  museumId?: number | null;
-  tier?: string;
   requestId?: string;
 }
 
