@@ -71,7 +71,7 @@
   },
   "pnpm": {
     "overrides": {
-      "brace-expansion@1": ">=1.1.21 <2",
+      "brace-expansion@1": "<6",
       "brace-expansion@2": ">=5.0.12 <6",
       "brace-expansion@5": ">=5.0.12 <6",
       "protocol-buffers-schema": ">=3.6.1",
