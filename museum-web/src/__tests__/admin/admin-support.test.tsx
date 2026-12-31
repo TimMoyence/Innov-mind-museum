@@ -7,6 +7,8 @@ import type { TicketDetail } from '@/lib/admin-types';
 import { mockAdminDict } from '../helpers/admin-dict.fixture';
 import type * as ApiModule from '@/lib/api';
 
+const TICKET = '7b1f6a52-3c0d-4e8f-9a61-2d5c8e7f9b10';
+
 const mockSearchParamsGet = vi.fn();
 
 vi.mock('next/navigation', () => ({
@@ -52,7 +54,7 @@ function Providers({ children }: { children: React.ReactNode }) {
 }
 
 const mockTicketDetail: TicketDetail = {
-  id: 'ticket-1',
+  id: TICKET,
   userId: 42,
   subject: 'Cannot upload photo',
   description: 'The photo upload fails with a 500 error.',
@@ -65,7 +67,7 @@ const mockTicketDetail: TicketDetail = {
   messages: [
     {
       id: 'msg-1',
-      ticketId: 'ticket-1',
+      ticketId: TICKET,
       senderId: 42,
       senderRole: 'visitor',
       fromStaff: false,
@@ -74,7 +76,7 @@ const mockTicketDetail: TicketDetail = {
     },
     {
       id: 'msg-2',
-      ticketId: 'ticket-1',
+      ticketId: TICKET,
       senderId: 1,
       senderRole: 'admin',
       fromStaff: true,
@@ -129,9 +131,7 @@ describe('AdminSupportPage', () => {
 
   describe('when ticket is loading', () => {
     beforeEach(() => {
-      mockSearchParamsGet.mockImplementation((key: string) =>
-        key === 'ticket' ? 'ticket-1' : null,
-      );
+      mockSearchParamsGet.mockImplementation((key: string) => (key === 'ticket' ? TICKET : null));
     });
 
     it('shows loading spinner while fetching ticket', () => {
@@ -150,9 +150,7 @@ describe('AdminSupportPage', () => {
 
   describe('when ticket is loaded', () => {
     beforeEach(() => {
-      mockSearchParamsGet.mockImplementation((key: string) =>
-        key === 'ticket' ? 'ticket-1' : null,
-      );
+      mockSearchParamsGet.mockImplementation((key: string) => (key === 'ticket' ? TICKET : null));
     });
 
     it('renders ticket subject and metadata', async () => {
@@ -330,7 +328,7 @@ describe('AdminSupportPage', () => {
       fireEvent.click(screen.getByText('Send'));
 
       await waitFor(() => {
-        expect(mockApiPost).toHaveBeenCalledWith('/api/support/tickets/ticket-1/messages', {
+        expect(mockApiPost).toHaveBeenCalledWith(`/api/support/tickets/${TICKET}/messages`, {
           text: 'We have fixed the issue.',
         });
       });
@@ -393,16 +391,14 @@ describe('AdminSupportPage', () => {
 
       await waitFor(() => {
         expect(mockApiGet).toHaveBeenCalled();
-        expect(mockApiGet.mock.calls[0]?.[0]).toBe('/api/support/tickets/ticket-1');
+        expect(mockApiGet.mock.calls[0]?.[0]).toBe(`/api/support/tickets/${TICKET}`);
       });
     });
   });
 
   describe('error handling', () => {
     beforeEach(() => {
-      mockSearchParamsGet.mockImplementation((key: string) =>
-        key === 'ticket' ? 'ticket-1' : null,
-      );
+      mockSearchParamsGet.mockImplementation((key: string) => (key === 'ticket' ? TICKET : null));
     });
 
     it('shows error message when ticket fetch fails', async () => {

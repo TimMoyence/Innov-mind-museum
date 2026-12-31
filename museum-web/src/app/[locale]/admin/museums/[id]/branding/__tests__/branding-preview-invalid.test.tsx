@@ -24,20 +24,22 @@ describe('M6 · l’aperçu reste lisible pendant la saisie d’une couleur inva
   beforeEach(() => {
     mockApiGet.mockReset();
     mockApiGet.mockResolvedValueOnce({
-      museum: {
-        id: 7,
-        name: 'Orsay',
-        slug: 'orsay',
-        museumType: 'art',
-        address: null,
-        description: null,
-        latitude: null,
-        longitude: null,
-        config: { branding: { primaryColor: '#0a2540' } },
-        isActive: true,
-        createdAt: '2026-05-17T00:00:00Z',
-        updatedAt: '2026-05-17T00:00:00Z',
-      },
+      museums: [
+        {
+          id: 7,
+          name: 'Orsay',
+          slug: 'orsay',
+          museumType: 'art',
+          address: null,
+          description: null,
+          latitude: null,
+          longitude: null,
+          config: { branding: { primaryColor: '#0a2540' } },
+          isActive: true,
+          createdAt: '2026-05-17T00:00:00Z',
+          updatedAt: '2026-05-17T00:00:00Z',
+        },
+      ],
     });
   });
 

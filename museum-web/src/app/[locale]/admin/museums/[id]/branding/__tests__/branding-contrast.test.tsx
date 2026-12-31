@@ -22,20 +22,22 @@ vi.mock('@/lib/api', async (importOriginal) => {
 
 function museumWith(primaryColor: string) {
   return {
-    museum: {
-      id: 7,
-      name: 'Orsay',
-      slug: 'orsay',
-      museumType: 'art' as const,
-      address: null,
-      description: null,
-      latitude: null,
-      longitude: null,
-      config: { branding: { primaryColor } },
-      isActive: true,
-      createdAt: '2026-05-17T00:00:00Z',
-      updatedAt: '2026-05-17T00:00:00Z',
-    },
+    museums: [
+      {
+        id: 7,
+        name: 'Orsay',
+        slug: 'orsay',
+        museumType: 'art' as const,
+        address: null,
+        description: null,
+        latitude: null,
+        longitude: null,
+        config: { branding: { primaryColor } },
+        isActive: true,
+        createdAt: '2026-05-17T00:00:00Z',
+        updatedAt: '2026-05-17T00:00:00Z',
+      },
+    ],
   };
 }
 
