@@ -269,8 +269,8 @@ server {
   #   add_header X-Accel-Buffering no;
   # }
 
-  # --- Consents: one request per scope, general rate limit ---
-  location /api/auth/consent {
+  # --- Signed-in profile and consents: general rate limit ---
+  location ~ ^/api/auth/(consent|content-preferences|me|onboarding-complete|tts-voice)(/|$) {
     limit_req zone=global burst=60 nodelay;
 
     set $museum_upstream http://museum-backend:3000;
@@ -282,8 +282,8 @@ server {
     proxy_set_header X-Forwarded-Proto $scheme;
   }
 
-  # --- Auth endpoints (stricter rate limit) ---
-  location /api/auth/ {
+  # --- Auth endpoints (stricter rate limit), any letter case like Express ---
+  location ~* ^/api/auth/ {
     limit_req zone=auth burst=10 nodelay;
 
     set $museum_upstream http://museum-backend:3000;
