@@ -141,10 +141,6 @@ export const buildSystemPrompt = (
 interface OrchestratorPrepared {
   normalizedText: string;
   recentHistory: ChatMessage[];
-  guideLevel: 'beginner' | 'intermediate' | 'expert';
-  hasImage: boolean;
-  conversationPhase: ConversationPhase;
-  visitContextBlock: string | null;
   systemPrompt: string;
   historyMessages: ChatModelMessage[];
   userMessage: HumanMessage;
@@ -201,13 +197,11 @@ export const buildOrchestratorMessages = (input: OrchestratorInput): Orchestrato
   const normalizedText = (input.text ?? '').trim();
   const recentHistory = applyHistoryWindow(input.history, env.llm.maxHistoryMessages);
   const guideLevel = input.context?.guideLevel ?? 'beginner';
-  const hasImage = !!input.image;
-  const conversationPhase = deriveConversationPhase(recentHistory.length);
-  const visitContextBlock = buildVisitContextPromptBlock(input.visitContext);
+  const visitContextBlock = buildVisitContextPromptBlock(input.visitContext) || undefined;
 
   const systemPrompt = buildSystemPrompt(input.locale, input.museumMode, guideLevel, {
-    visitContextBlock: visitContextBlock || undefined,
-    conversationPhase,
+    visitContextBlock,
+    conversationPhase: deriveConversationPhase(recentHistory.length),
     audioDescriptionMode: input.audioDescriptionMode,
     lowDataMode: input.lowDataMode,
     currentArtwork: input.currentArtwork ?? null,
@@ -234,8 +228,8 @@ export const buildOrchestratorMessages = (input: OrchestratorInput): Orchestrato
     museumMode: input.museumMode,
     guideLevel,
     timeoutSummaryMs: env.llm.timeoutSummaryMs,
-    visitContextBlock: visitContextBlock || undefined,
-    hasImage,
+    visitContextBlock,
+    hasImage: !!input.image,
     audioDescriptionMode: input.audioDescriptionMode,
     voiceMode: input.voiceMode,
     contentPreferences: input.contentPreferences,
@@ -244,10 +238,6 @@ export const buildOrchestratorMessages = (input: OrchestratorInput): Orchestrato
   return {
     normalizedText,
     recentHistory,
-    guideLevel,
-    hasImage,
-    conversationPhase,
-    visitContextBlock,
     systemPrompt,
     historyMessages,
     userMessage,
