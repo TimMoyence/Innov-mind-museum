@@ -1,6 +1,7 @@
 import '@/__tests__/helpers/test-utils';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { useAiConsent, clearConsentAcceptedFlag } from '@/features/chat/application/useAiConsent';
+import { forgetAcceptedPreferences } from '@/features/settings/infrastructure/accountPreference';
 
 const mockReadAccepted = jest.fn<Promise<string | null>, []>();
 const mockSetAccepted = jest.fn<Promise<void>, []>();
@@ -15,12 +16,14 @@ jest.mock('@/features/chat/infrastructure/consentStorageService', () => ({
   clearConsentAcceptedFlag: () => mockClearAccepted(),
 }));
 
+const mockListConsents = jest.fn<Promise<{ scope: string; revokedAt: string | null }[]>, []>();
 const mockGrantConsentScope = jest.fn<Promise<void>, [string]>();
+const mockRevokeConsentScope = jest.fn<Promise<void>, [string]>();
 jest.mock('@/features/chat/infrastructure/consentApi', () => ({
   consentApi: {
-    list: jest.fn(),
+    list: () => mockListConsents(),
     grant: (scope: string) => mockGrantConsentScope(scope),
-    revoke: jest.fn(),
+    revoke: (scope: string) => mockRevokeConsentScope(scope),
   },
 }));
 
@@ -32,7 +35,9 @@ describe('useAiConsent', () => {
     mockReadAccepted.mockResolvedValue(null);
     mockSetAccepted.mockResolvedValue(undefined);
     mockClearAccepted.mockResolvedValue(undefined);
+    mockListConsents.mockResolvedValue([]);
     mockGrantConsentScope.mockResolvedValue(undefined);
+    mockRevokeConsentScope.mockResolvedValue(undefined);
   });
 
   it('shows consent modal when no consent is stored', async () => {
@@ -167,7 +172,7 @@ describe('useAiConsent', () => {
     expect(result.current.showAiConsent).toBe(false);
   });
 
-  it('reports per-scope BE failures to Sentry without aborting the remaining grants', async () => {
+  it('ACCORD-APP-1 · un accord refusé part dans Sentry, laisse passer les suivants et sera redemandé', async () => {
     mockGrantConsentScope
       .mockImplementationOnce(() => Promise.reject(new Error('Network down')))
       .mockResolvedValueOnce(undefined);
@@ -195,8 +200,80 @@ describe('useAiConsent', () => {
         }),
       }),
     );
-    expect(mockSetAccepted).toHaveBeenCalled();
+    expect(mockSetAccepted).not.toHaveBeenCalled();
     expect(result.current.showAiConsent).toBe(false);
+
+    act(() => {
+      result.current.recheckConsent();
+    });
+    await waitFor(() => {
+      expect(result.current.showAiConsent).toBe(true);
+    });
+  });
+
+  describe('ACCORD-APP-2 · le serveur finit avec exactement le choix du visiteur', () => {
+    const CHOICE = ['third_party_ai_text_openai', 'location_coarse_to_llm'] as const;
+    const acceptChoice = async () => {
+      const { result } = renderHook(() => useAiConsent());
+      await waitFor(() => {
+        expect(result.current.consentResolved).toBe(true);
+      });
+      await act(async () => {
+        await result.current.acceptAiConsent(CHOICE);
+      });
+      expect(mockGrantConsentScope.mock.calls).toEqual(CHOICE.map((scope) => [scope]));
+      expect(result.current.showAiConsent).toBe(false);
+    };
+
+    it('ACCORD-APP-2 · retire une seule fois un accord encore actif et non choisi', async () => {
+      mockListConsents.mockResolvedValue([
+        { scope: 'location_to_llm', revokedAt: null },
+        { scope: 'location_to_llm', revokedAt: null },
+        { scope: 'third_party_ai_text_openai', revokedAt: null },
+        { scope: 'third_party_ai_audio_openai', revokedAt: '2026-12-30T10:00:00.000Z' },
+        { scope: 'analytics', revokedAt: null },
+      ]);
+      await acceptChoice();
+      expect(mockRevokeConsentScope.mock.calls).toEqual([['location_to_llm']]);
+      expect(mockSetAccepted).toHaveBeenCalledTimes(1);
+    });
+
+    it('ACCORD-APP-2 · un retrait refusé laisse passer les accords et sera redemandé', async () => {
+      mockListConsents.mockResolvedValue([{ scope: 'location_to_llm', revokedAt: null }]);
+      mockRevokeConsentScope.mockRejectedValue(new Error('Network down'));
+      await acceptChoice();
+      expect(mockSentryCapture).toHaveBeenCalledTimes(1);
+      expect(mockSetAccepted).not.toHaveBeenCalled();
+    });
+
+    it('ACCORD-APP-2 · une liste illisible laisse passer les accords et sera redemandée', async () => {
+      mockListConsents.mockRejectedValue(new Error('Network down'));
+      await acceptChoice();
+      expect(mockSentryCapture).toHaveBeenCalledTimes(1);
+      expect(mockRevokeConsentScope).not.toHaveBeenCalled();
+      expect(mockSetAccepted).not.toHaveBeenCalled();
+    });
+  });
+
+  it('ACCORD-APP-3 · un changement de compte arrête les envois et ne mémorise rien', async () => {
+    mockGrantConsentScope.mockImplementationOnce(() => {
+      forgetAcceptedPreferences();
+      return Promise.resolve();
+    });
+    const { result } = renderHook(() => useAiConsent());
+    await waitFor(() => {
+      expect(result.current.consentResolved).toBe(true);
+    });
+
+    await act(async () => {
+      await result.current.acceptAiConsent([
+        'third_party_ai_text_openai',
+        'third_party_ai_image_openai',
+      ]);
+    });
+
+    expect(mockGrantConsentScope.mock.calls).toEqual([['third_party_ai_text_openai']]);
+    expect(mockSetAccepted).not.toHaveBeenCalled();
   });
 
   it('skips BE round-trips entirely on legacy back-compat acceptAiConsent() call', async () => {
