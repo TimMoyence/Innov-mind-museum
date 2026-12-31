@@ -10,13 +10,12 @@ appId: com.musaium.mobile.preview
       PASSWORD: 'Mx7$kq2Lp9vRt4Wz'
       DOB: '10/08/1994'
 
-- waitForAnimationToEnd:
-    timeout: 10000
-
 - extendedWaitUntil:
     visible:
-      text: '.*(Que regardez-vous|What are you looking at|Skip|Passer|Inscription terminée|Registration complete).*'
+      text: 'Check your email to continue.|Consultez vos e-mails pour continuer.'
     timeout: 40000
 
 - assertNotVisible:
     text: 'Create your account|Créez votre compte'
+- assertNotVisible:
+    text: 'Que regardez-vous.*|What are you looking at.*'

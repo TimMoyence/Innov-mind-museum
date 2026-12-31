@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { authService } from '@/features/auth/infrastructure/authApi';
 import { NewPasswordForm } from '@/features/auth/ui/NewPasswordForm';
-import { getErrorMessage } from '@/shared/lib/errors';
+import { getPasswordCheckMessage } from '@/shared/lib/errors';
 import { FormInput } from '@/shared/ui/FormInput';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 
@@ -30,7 +30,7 @@ export default function ChangePasswordScreen() {
       <NewPasswordForm
         copy="change_password"
         onSave={changePassword}
-        describeError={getErrorMessage}
+        describeError={getPasswordCheckMessage}
         isDisabled={!currentPassword}
       >
         <FormInput

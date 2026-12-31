@@ -41,6 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           domain={PLAUSIBLE_DOMAIN ?? 'musaium.local'}
           enabled={PLAUSIBLE_ENABLED}
           trackOutboundLinks
+          exclude="/*/reset-password, /*/verify-email, /*/confirm-email-change"
         >
           {children}
         </PlausibleProvider>

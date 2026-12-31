@@ -1,4 +1,5 @@
 import { generateRequestId } from '../../../shared/infrastructure/requestId';
+
 export interface QueuedMessage {
   id: string;
   sessionId: string;
@@ -28,6 +29,7 @@ const DEFAULT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 export class OfflineQueue {
   private queue: QueuedMessage[] = [];
   private snapshot: readonly QueuedMessage[] = [];
+  private isCleared = false;
   private listeners = new Set<() => void>();
   private storage: QueueStorage | null;
   private maxQueueSize: number;
@@ -55,24 +57,13 @@ export class OfflineQueue {
       const raw = await this.storage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          const now = Date.now();
-          const all = parsed as QueuedMessage[];
-          const kept: QueuedMessage[] = [];
-          const evicted: QueuedMessage[] = [];
-          for (const m of all) {
-            if (now - m.createdAt < this.maxAgeMs) {
-              kept.push(m);
-            } else {
-              evicted.push(m);
-            }
-          }
-          this.queue = kept;
+        if (this.isCleared) {
+          this.onEvict?.(parsed as QueuedMessage[]);
+        } else if (Array.isArray(parsed)) {
+          this.queue = parsed as QueuedMessage[];
+          this.prune();
           this.notify();
           void this.persist();
-          if (evicted.length > 0) {
-            this.onEvict?.(evicted);
-          }
         }
       }
     } catch {}
@@ -128,6 +119,15 @@ export class OfflineQueue {
     this.queue = this.queue.filter((m) => m.id !== id);
     this.notify();
     void this.persist();
+  }
+
+  clear(): void {
+    this.isCleared = true;
+    const evicted = this.queue;
+    this.queue = [];
+    this.notify();
+    void this.persist();
+    this.onEvict?.(evicted);
   }
 
   prune(): void {

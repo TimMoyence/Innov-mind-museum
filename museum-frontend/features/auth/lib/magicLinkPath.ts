@@ -3,30 +3,15 @@ const MAGIC_LINK_ROUTES = new Set(['verify-email', 'reset-password', 'confirm-em
 const LOCALE_PREFIXES = new Set(['fr', 'en']);
 
 export const mapMagicLinkPath = (input: string): string => {
-  const queryIndex = input.indexOf('?');
-  const beforeQuery = queryIndex === -1 ? input : input.slice(0, queryIndex);
-  const query = queryIndex === -1 ? '' : input.slice(queryIndex);
+  const address = input.replace(/[?#].*$/s, '');
+  const segments = address
+    .replace(/^(https?:\/\/[^/]*|[a-z][a-z0-9+.-]*:\/\/)/i, '')
+    .split('/')
+    .filter((segment) => segment && !segment.startsWith('('));
+  if (LOCALE_PREFIXES.has(segments[0] ?? '')) segments.shift();
 
-  const schemeMatch = /^[a-z][a-z0-9+.-]*:\/\//i.exec(beforeQuery);
-  let pathOnly = beforeQuery;
-  if (schemeMatch) {
-    const afterScheme = beforeQuery.slice(schemeMatch[0].length);
-    const firstSlash = afterScheme.indexOf('/');
-    if (firstSlash === -1) return input;
-    pathOnly = afterScheme.slice(firstSlash);
-  }
-
-  const segments = pathOnly.split('/').filter((segment) => segment.length > 0);
-  if (segments.length === 0) return input;
-
-  const firstSegment = segments[0];
-  const routeSegments =
-    firstSegment !== undefined && LOCALE_PREFIXES.has(firstSegment) ? segments.slice(1) : segments;
-
-  const route = routeSegments[0];
-  if (routeSegments.length !== 1 || route === undefined || !MAGIC_LINK_ROUTES.has(route)) {
-    return input;
-  }
-
-  return `/${route}${query}`;
+  const [route = '', ...others] = segments;
+  return others.length === 0 && MAGIC_LINK_ROUTES.has(route)
+    ? `/${route}${input.slice(address.length)}`
+    : address;
 };

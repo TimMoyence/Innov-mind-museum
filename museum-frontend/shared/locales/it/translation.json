@@ -51,7 +51,7 @@
     "fill_all_fields": "Compila tutti i campi",
     "enter_email_for_reset": "Inserisci il tuo indirizzo email per reimpostare la password",
     "login_failed": "Accesso fallito - risposta di autenticazione non valida",
-    "registration_complete": "Registrazione completata. Effettua l'accesso.",
+    "registration_complete": "Controlla la tua email per continuare.",
     "forgot_password": "Password dimenticata?",
     "password_reset_title": "Reimpostazione password",
     "password_reset_confirm": "Vuoi ricevere un'email per reimpostare la password?",
@@ -227,7 +227,6 @@
     "password": "Password attuale",
     "submit": "Invia verifica",
     "success": "Controlla la tua nuova email per il link di verifica",
-    "error_taken": "Questa email è già in uso",
     "error_password": "Password errata"
   },
   "preferences": {
@@ -485,9 +484,7 @@
     },
     "auth": {
       "password_breached": "Questa password appare in violazioni di dati note. Scegline un'altra.",
-      "email_already_taken": "Esiste già un account con questa email.",
-      "invalid_credentials": "Email o password errati.",
-      "email_not_verified": "Verifica la tua email prima di accedere. Controlla la tua casella di posta.",
+      "invalid_credentials": "Email o password errati, oppure email non ancora confermata.",
       "account_suspended": "Il tuo account è stato sospeso. Contatta l'assistenza.",
       "account_deleted": "Questo account è stato eliminato.",
       "locked_out": "Troppi tentativi falliti. Riprova tra qualche minuto.",

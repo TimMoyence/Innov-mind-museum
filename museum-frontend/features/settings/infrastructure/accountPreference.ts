@@ -22,8 +22,11 @@ export const watchSession = (): (() => boolean) => {
   return () => started === session;
 };
 
-export const onAccountChange = (forget: () => void): void => {
+export const onAccountChange = (forget: () => void): (() => void) => {
   forgetters.add(forget);
+  return () => {
+    forgetters.delete(forget);
+  };
 };
 
 export const forgetAcceptedPreferences = (): void => {

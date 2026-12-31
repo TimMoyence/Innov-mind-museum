@@ -1,3 +1,4 @@
+import { onAccountChange } from '@/features/settings/infrastructure/accountPreference';
 import { storage } from '@/shared/infrastructure/storage';
 import { migrateStorageKey } from '@/shared/infrastructure/migrateStorageKey';
 
@@ -82,3 +83,7 @@ export const mapCameraCache = {
     } catch {}
   },
 };
+
+onAccountChange(() => {
+  void mapCameraCache.clear();
+});

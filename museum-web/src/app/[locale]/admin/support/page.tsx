@@ -13,6 +13,8 @@ import { AlertBanner } from '@/components/ui/AlertBanner';
 import { useDateLocale, formatDate } from '@/lib/i18n-format';
 import type { TicketDetail, TicketMessage, TicketStatus, TicketPriority } from '@/lib/admin-types';
 
+const TICKET_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 const STATUS_COLORS: Record<TicketStatus, string> = {
   open: 'bg-blue-100 text-blue-700',
   in_progress: 'bg-yellow-100 text-yellow-700',
@@ -32,7 +34,7 @@ export default function AdminSupportPage() {
 
   const locale = useAdminLocale();
   const dateLocale = useDateLocale();
-  const ticketId = searchParams.get('ticket');
+  const ticketId = TICKET_ID.exec(searchParams.get('ticket') ?? '')?.[0];
 
   const [replyText, setReplyText] = useState('');
   const [sending, setSending] = useState(false);

@@ -51,7 +51,7 @@
     "fill_all_fields": "Veuillez remplir tous les champs",
     "enter_email_for_reset": "Veuillez entrer votre adresse e-mail pour réinitialiser votre mot de passe",
     "login_failed": "Échec de connexion - réponse d'authentification invalide",
-    "registration_complete": "Inscription terminée. Veuillez vous connecter.",
+    "registration_complete": "Consultez vos e-mails pour continuer.",
     "forgot_password": "Mot de passe oublié ?",
     "password_reset_title": "Réinitialisation du mot de passe",
     "password_reset_confirm": "Souhaitez-vous recevoir un e-mail de réinitialisation du mot de passe ?",
@@ -227,7 +227,6 @@
     "password": "Mot de passe actuel",
     "submit": "Envoyer la vérification",
     "success": "Consultez votre nouvel email pour le lien de vérification",
-    "error_taken": "Cet email est déjà utilisé",
     "error_password": "Mot de passe incorrect"
   },
   "preferences": {
@@ -485,9 +484,7 @@
     },
     "auth": {
       "password_breached": "Ce mot de passe figure dans des fuites de données connues. Choisissez-en un autre.",
-      "email_already_taken": "Un compte existe déjà avec cette adresse email.",
-      "invalid_credentials": "Email ou mot de passe incorrect.",
-      "email_not_verified": "Vérifiez votre email avant de vous connecter. Consultez votre boîte de réception.",
+      "invalid_credentials": "E-mail ou mot de passe incorrect, ou e-mail pas encore confirmé.",
       "account_suspended": "Votre compte a été suspendu. Contactez le support.",
       "account_deleted": "Ce compte a été supprimé.",
       "locked_out": "Trop de tentatives échouées. Réessayez dans quelques minutes.",

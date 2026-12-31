@@ -8,8 +8,6 @@ import type { useAuth } from '@/features/auth/application/AuthContext';
 import { parseDateOfBirth } from '@/shared/lib/dateOfBirth';
 import { getErrorMessage } from '@/shared/lib/errors';
 
-type AuthMutationResult = { sessionEstablished: true } | undefined;
-
 type LoginWithSession = ReturnType<typeof useAuth>['loginWithSession'];
 
 export interface EmailPasswordAuthValues {
@@ -44,13 +42,7 @@ export function useEmailPasswordAuth({
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
-  const invalidateUserOnSession = (result: AuthMutationResult): void => {
-    if (result?.sessionEstablished) {
-      void queryClient.invalidateQueries({ queryKey: ['user'] });
-    }
-  };
-
-  const loginMutation = useMutation<AuthMutationResult>({
+  const loginMutation = useMutation({
     mutationFn: async () => {
       const { email, password } = getValues();
       if (!email || !password) {
@@ -60,14 +52,14 @@ export function useEmailPasswordAuth({
       const response = await authService.login(email, password);
       if (response.accessToken && response.refreshToken) {
         await loginWithSession(response);
-        return { sessionEstablished: true };
+        void queryClient.invalidateQueries({ queryKey: ['user'] });
+        return;
       }
       Alert.alert(t('common.error'), t('auth.login_failed'));
     },
-    onSuccess: invalidateUserOnSession,
   });
 
-  const registerMutation = useMutation<AuthMutationResult>({
+  const registerMutation = useMutation({
     mutationFn: async () => {
       const { email, password, firstname, lastname, dateOfBirth } = getValues();
       if (!email || !password || !firstname || !lastname || !dateOfBirth) {
@@ -86,19 +78,9 @@ export function useEmailPasswordAuth({
         lastname,
         dateOfBirth: normalizedDob,
       });
-
-      try {
-        const response = await authService.login(email, password);
-        if (response.accessToken && response.refreshToken) {
-          await loginWithSession(response);
-          return { sessionEstablished: true };
-        }
-      } catch {}
-
       setInfoMessage(t('auth.registration_complete'));
       onRegistrationComplete();
     },
-    onSuccess: invalidateUserOnSession,
   });
 
   const handleLogin = useCallback(async (): Promise<void> => {

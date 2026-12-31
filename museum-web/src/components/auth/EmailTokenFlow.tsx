@@ -1,9 +1,9 @@
 'use client';
 
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { apiPost, ApiError } from '@/lib/api';
+import { useLinkToken } from '@/lib/hooks/useLinkToken';
 import { AuthTitle } from '@/components/auth/AuthTitle';
 
 type Status = 'loading' | 'success' | 'invalidToken' | 'error';
@@ -34,7 +34,7 @@ function EmailTokenFlowInner({
   dict,
   appScheme = 'musaium://',
 }: EmailTokenFlowProps) {
-  const token = useSearchParams().get('token');
+  const token = useLinkToken(endpoint);
   const [status, setStatus] = useState<Status>(token ? 'loading' : 'invalidToken');
   const headingRef = useRef<HTMLHeadingElement>(null);
 

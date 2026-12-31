@@ -46,6 +46,9 @@ interface ChatSessionServiceDeps {
   museumRepository?: IMuseumRepository;
 }
 
+const onOneLine = (text: string | undefined): string | undefined =>
+  nonEmpty(text?.replace(/[\s\p{Cc}]+/gu, ' ').trim());
+
 export class ChatSessionService {
   private readonly repository: ChatRepository;
   private readonly cache?: CacheService;
@@ -86,25 +89,16 @@ export class ChatSessionService {
     museumName: string | undefined;
     visitContext: VisitContext | undefined;
   }> {
-    let museumName = input.museumName;
-    let museumAddress = input.museumAddress;
-    let museumDescription: string | undefined;
-
-    if (input.museumId && this.museumRepository) {
-      const museum = await this.museumRepository.findById(input.museumId);
-      if (museum) {
-        museumName ??= museum.name;
-        museumAddress ??= museum.address ?? undefined;
-        museumDescription = museum.description ?? undefined;
-      }
-    }
+    const museum = input.museumId ? await this.museumRepository?.findById(input.museumId) : null;
+    const museumName = museum ? museum.name : onOneLine(input.museumName);
+    const museumAddress = museum ? (museum.address ?? undefined) : onOneLine(input.museumAddress);
 
     let visitContext: VisitContext | undefined;
     if (museumName) {
       visitContext = {
         museumName,
         museumAddress,
-        museumDescription,
+        museumDescription: museum?.description ?? undefined,
         museumConfidence: 1,
         artworksDiscussed: [],
         roomsVisited: [],

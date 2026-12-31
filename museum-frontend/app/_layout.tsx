@@ -19,6 +19,8 @@ import { installGlobalErrorHandler } from '@/shared/observability/global-error-h
 import { logInitPhase } from '@/shared/observability/init-phase-breadcrumbs';
 
 import '@/features/museum/infrastructure/mapLibreBootstrap';
+import '@/features/museum/infrastructure/locationCache';
+import '@/features/museum/infrastructure/mapCameraCache';
 
 import { AuthProvider } from '@/features/auth/application/AuthContext';
 import { BiometricGate } from '@/features/auth/ui/BiometricGate';

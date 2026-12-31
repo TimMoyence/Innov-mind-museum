@@ -131,14 +131,10 @@ const authCodeMessage = (code: string | undefined): string | null => {
         'error.auth.password_breached',
         'This password appears in known data breaches. Choose a different one.',
       );
-    case 'CONFLICT':
-      return t('error.auth.email_already_taken', 'An account already exists with this email.');
     case 'INVALID_CREDENTIALS':
-      return t('error.auth.invalid_credentials', 'Wrong email or password.');
-    case 'EMAIL_NOT_VERIFIED':
       return t(
-        'error.auth.email_not_verified',
-        'Verify your email before signing in. Check your inbox.',
+        'error.auth.invalid_credentials',
+        'Wrong email or password, or email not confirmed yet.',
       );
     case 'ACCOUNT_SUSPENDED':
       return t('error.auth.account_suspended', 'Your account has been suspended. Contact support.');
@@ -205,6 +201,11 @@ export const getErrorMessage = (error: unknown): string => {
   const describe = Object.hasOwn(MESSAGES, error.kind) ? MESSAGES[error.kind] : unknownMessage;
   return describe(error.code);
 };
+
+export const getPasswordCheckMessage = (error: unknown): string =>
+  isAppError(error) && error.code === 'INVALID_CREDENTIALS'
+    ? t('change_email.error_password', 'Incorrect password')
+    : getErrorMessage(error);
 
 export const isNotFound = (error: unknown): boolean =>
   isAppError(error) && error.kind === 'NotFound';

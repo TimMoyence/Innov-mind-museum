@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 
 import { authService } from '@/features/auth/infrastructure/authApi';
-import { getErrorMessage } from '@/shared/lib/errors';
+import { getPasswordCheckMessage } from '@/shared/lib/errors';
 import { FormInput } from '@/shared/ui/FormInput';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
@@ -30,7 +30,7 @@ export default function ChangeEmailScreen() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSuccess(true);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getPasswordCheckMessage(err));
     } finally {
       setIsSubmitting(false);
     }

@@ -51,7 +51,7 @@
     "fill_all_fields": "Por favor, completa todos los campos",
     "enter_email_for_reset": "Ingresa tu correo electrónico para restablecer tu contraseña",
     "login_failed": "Error de inicio de sesión: respuesta de autenticación no válida",
-    "registration_complete": "Registro completado. Por favor, inicia sesión.",
+    "registration_complete": "Consulta tu correo para continuar.",
     "forgot_password": "¿Olvidaste tu contraseña?",
     "password_reset_title": "Restablecer contraseña",
     "password_reset_confirm": "¿Deseas recibir un correo para restablecer tu contraseña?",
@@ -227,7 +227,6 @@
     "password": "Contraseña actual",
     "submit": "Enviar verificación",
     "success": "Revisa tu nuevo email para el enlace de verificación",
-    "error_taken": "Este email ya está en uso",
     "error_password": "Contraseña incorrecta"
   },
   "preferences": {
@@ -485,9 +484,7 @@
     },
     "auth": {
       "password_breached": "Esta contraseña aparece en filtraciones de datos conocidas. Elige otra.",
-      "email_already_taken": "Ya existe una cuenta con este correo.",
-      "invalid_credentials": "Correo o contraseña incorrectos.",
-      "email_not_verified": "Verifica tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.",
+      "invalid_credentials": "Correo o contraseña incorrectos, o correo aún sin confirmar.",
       "account_suspended": "Tu cuenta ha sido suspendida. Contacta con soporte.",
       "account_deleted": "Esta cuenta ha sido eliminada.",
       "locked_out": "Demasiados intentos fallidos. Vuelve a intentarlo en unos minutos.",

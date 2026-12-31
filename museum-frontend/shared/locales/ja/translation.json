@@ -51,7 +51,7 @@
     "fill_all_fields": "すべての項目を入力してください",
     "enter_email_for_reset": "パスワードをリセットするにはメールアドレスを入力してください",
     "login_failed": "ログインに失敗しました — 認証レスポンスが無効です",
-    "registration_complete": "登録が完了しました。ログインしてください。",
+    "registration_complete": "続けるにはメールをご確認ください。",
     "forgot_password": "パスワードをお忘れですか？",
     "password_reset_title": "パスワードのリセット",
     "password_reset_confirm": "パスワードリセット用のメールを受け取りますか？",
@@ -227,7 +227,6 @@
     "password": "現在のパスワード",
     "submit": "確認メールを送信",
     "success": "新しいメールアドレスに確認リンクを送信しました",
-    "error_taken": "このメールアドレスはすでに使用されています",
     "error_password": "パスワードが正しくありません"
   },
   "preferences": {
@@ -484,9 +483,7 @@
     },
     "auth": {
       "password_breached": "このパスワードは既知のデータ漏えいに含まれています。別のものを選択してください。",
-      "email_already_taken": "このメールアドレスのアカウントはすでに存在します。",
-      "invalid_credentials": "メールアドレスまたはパスワードが正しくありません。",
-      "email_not_verified": "サインインする前にメールアドレスを確認してください。受信トレイをチェックしてください。",
+      "invalid_credentials": "メールアドレスまたはパスワードが正しくないか、メールアドレスがまだ確認されていません。",
       "account_suspended": "アカウントは停止されました。サポートにご連絡ください。",
       "account_deleted": "このアカウントは削除されました。",
       "locked_out": "失敗回数が多すぎます。数分後に再度お試しください。",

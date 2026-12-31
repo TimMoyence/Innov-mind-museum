@@ -9,6 +9,10 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
+import {
+  onAccountChange,
+  watchSession,
+} from '@/features/settings/infrastructure/accountPreference';
 import i18n from '@/shared/i18n/i18n';
 import type { QueuedMessage } from './offlineQueue';
 import { OfflineQueue } from './offlineQueue';
@@ -36,6 +40,9 @@ export const OfflineQueueProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     void queue.hydrate();
     void purgeViewedPhotos();
+    return onAccountChange(() => {
+      queue.clear();
+    });
   }, [queue]);
 
   return createElement(OfflineQueueContext.Provider, { value: queue }, children);
@@ -55,6 +62,7 @@ export const useOfflineQueue = () => {
 
   const enqueue = useCallback(
     async (msg: Omit<QueuedMessage, 'id' | 'createdAt' | 'retryCount'>) => {
+      const isSameSession = watchSession();
       let imageUri = msg.imageUri;
       if (imageUri) {
         try {
@@ -64,6 +72,10 @@ export const useOfflineQueue = () => {
           imageUri = undefined;
           Alert.alert(i18n.t('common.error'), i18n.t('chat.offlineImageFailed'));
         }
+      }
+      if (!isSameSession()) {
+        if (imageUri) void cleanupOfflineImage(imageUri);
+        return null;
       }
       return queue.enqueue({ ...msg, imageUri });
     },

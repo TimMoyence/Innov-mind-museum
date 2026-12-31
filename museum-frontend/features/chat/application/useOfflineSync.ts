@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { runWithRetry, isRetryableError, DEFAULT_BACKOFF_MS } from '@/shared/lib/retry';
+import { watchSession } from '@/features/settings/infrastructure/accountPreference';
 import type { GuideLevel } from '@/features/settings/runtimeSettings.pure';
+import { createAppError } from '@/shared/types/AppError';
 import { chatApi } from '../infrastructure/chatApi';
 import type { QueuedMessage } from './offlineQueue';
 import { keepUnsent, mapApiMessageToUiMessage, type ChatUiMessage } from './chatSessionLogic.pure';
@@ -10,6 +12,12 @@ export type OfflineSyncRetryRunner = <T>(op: () => Promise<T>) => Promise<T>;
 
 const DEFAULT_RETRY: OfflineSyncRetryRunner = (op) =>
   runWithRetry(op, { backoff: DEFAULT_BACKOFF_MS, shouldRetry: isRetryableError });
+
+const SESSION_ENDED = createAppError({
+  kind: 'Unauthorized',
+  code: 'SESSION_ENDED',
+  message: 'The session ended before the message was sent',
+});
 
 const queueFlush = { last: Promise.resolve(), requested: 0, answered: 0 };
 
@@ -77,6 +85,7 @@ export const useOfflineSync = ({
     queueFlush.requested += 1;
     const turn = queueFlush.requested;
     const answeredBefore = queueFlush.answered;
+    const isSameSession = watchSession();
     const settleHead = (id: string) => {
       queueFlush.answered += 1;
       if (peek()?.id === id) dequeue();
@@ -84,11 +93,12 @@ export const useOfflineSync = ({
 
     const flush = async () => {
       let next = peek();
-      while (next && turn === queueFlush.requested) {
+      while (next && isSameSession() && turn === queueFlush.requested) {
         const currentItem = next;
         try {
-          const answer = await retry(() =>
-            chatApi.postMessage({
+          const answer = await retry(() => {
+            if (!isSameSession()) throw SESSION_ENDED;
+            return chatApi.postMessage({
               sessionId: currentItem.sessionId,
               text: currentItem.text,
               imageUri: currentItem.imageUri,
@@ -97,14 +107,14 @@ export const useOfflineSync = ({
               guideLevel,
               locale,
               idempotencyKey: currentItem.id,
-            }),
-          );
+            });
+          });
           settleHead(currentItem.id);
           if (currentItem.sessionId === sessionId && currentItem.createdAt >= openedAt) {
             setDeliveredId(answer.message.id);
           }
         } catch (err) {
-          if (isRetryable(err)) {
+          if (!isSameSession() || isRetryable(err)) {
             break;
           }
           settleHead(currentItem.id);
@@ -117,7 +127,7 @@ export const useOfflineSync = ({
         next = peek();
       }
 
-      if (queueFlush.answered !== answeredBefore) void refresh();
+      if (isSameSession() && queueFlush.answered !== answeredBefore) void refresh();
     };
 
     queueFlush.last = queueFlush.last.then(flush, flush);

@@ -150,7 +150,7 @@ describe('ChatSessionService', () => {
       );
     });
 
-    it('still looks up museum when museumName is provided (to fetch description)', async () => {
+    it('takes the name and description of a known museum from the database, not from the client', async () => {
       const museum = makeMuseum({
         id: 1,
         name: 'DB Name',
@@ -172,9 +172,9 @@ describe('ChatSessionService', () => {
       expect(museumRepo.findById).toHaveBeenCalledWith(1);
       expect(repo.createSession).toHaveBeenCalledWith(
         expect.objectContaining({
-          museumName: 'Custom Name',
+          museumName: 'DB Name',
           visitContext: expect.objectContaining({
-            museumName: 'Custom Name',
+            museumName: 'DB Name',
             museumDescription: expect.stringContaining('Founded 1850'),
           }),
         }),
