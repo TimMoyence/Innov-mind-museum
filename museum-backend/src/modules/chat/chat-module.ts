@@ -38,6 +38,7 @@ import { S3CompatibleAudioStorage } from '@modules/chat/adapters/secondary/stora
 import { LocalAudioStorage } from '@modules/chat/adapters/secondary/storage/audio-storage.stub';
 import { S3CompatibleImageStorage } from '@modules/chat/adapters/secondary/storage/image-storage.s3';
 import { LocalImageStorage } from '@modules/chat/adapters/secondary/storage/image-storage.stub';
+import { s3ConfigFromEnv } from '@modules/chat/adapters/secondary/storage/s3-config';
 import {
   GetMessageExplanationUseCase,
   TypeOrmAuditCorrelator,
@@ -294,47 +295,21 @@ export class ChatModule {
 
   private buildImageStorage(): LocalImageStorage | S3CompatibleImageStorage {
     if (env.storage.driver === 's3') {
-      const s3 = env.storage.s3;
-      if (!s3?.endpoint || !s3.region || !s3.bucket || !s3.accessKeyId || !s3.secretAccessKey) {
+      const config = s3ConfigFromEnv();
+      if (!config) {
         throw new Error(
           'OBJECT_STORAGE_DRIVER=s3 requires S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY',
         );
       }
-
-      return new S3CompatibleImageStorage({
-        endpoint: s3.endpoint,
-        region: s3.region,
-        bucket: s3.bucket,
-        accessKeyId: s3.accessKeyId,
-        secretAccessKey: s3.secretAccessKey,
-        signedUrlTtlSeconds: env.storage.signedUrlTtlSeconds,
-        publicBaseUrl: s3.publicBaseUrl,
-        sessionToken: s3.sessionToken,
-        objectKeyPrefix: s3.objectKeyPrefix,
-        requestTimeoutMs: env.requestTimeoutMs,
-      });
+      return new S3CompatibleImageStorage(config);
     }
     return new LocalImageStorage(env.storage.localUploadsDir);
   }
 
   private buildAudioStorage(): AudioStorage | undefined {
     if (env.storage.driver === 's3') {
-      const s3 = env.storage.s3;
-      if (!s3?.endpoint || !s3.region || !s3.bucket || !s3.accessKeyId || !s3.secretAccessKey) {
-        return undefined;
-      }
-      return new S3CompatibleAudioStorage({
-        endpoint: s3.endpoint,
-        region: s3.region,
-        bucket: s3.bucket,
-        accessKeyId: s3.accessKeyId,
-        secretAccessKey: s3.secretAccessKey,
-        signedUrlTtlSeconds: env.storage.signedUrlTtlSeconds,
-        publicBaseUrl: s3.publicBaseUrl,
-        sessionToken: s3.sessionToken,
-        objectKeyPrefix: s3.objectKeyPrefix,
-        requestTimeoutMs: env.requestTimeoutMs,
-      });
+      const config = s3ConfigFromEnv();
+      return config ? new S3CompatibleAudioStorage(config) : undefined;
     }
     return new LocalAudioStorage();
   }

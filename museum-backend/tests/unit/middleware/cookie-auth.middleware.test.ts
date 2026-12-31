@@ -8,7 +8,6 @@ import {
 
 jest.mock('@modules/auth/useCase', () => ({
   authSessionService: {
-    verifyAccessToken: jest.fn(),
     verifyAccessTokenWithClaims: jest.fn(),
   },
 }));

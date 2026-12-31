@@ -1,5 +1,4 @@
-import { errorMessage } from '@shared/errors/error-message';
-import { logger } from '@shared/logger/logger';
+import { resultLimit, searchWeb } from './search-web';
 
 import type {
   SearchResult,
@@ -8,7 +7,6 @@ import type {
 } from '@modules/chat/domain/ports/web-search.port';
 
 const BRAVE_SEARCH_API_URL = 'https://api.search.brave.com/res/v1/web/search';
-const HARD_RESULT_LIMIT = 10;
 
 interface BraveApiResult {
   url: string;
@@ -28,48 +26,25 @@ export class BraveSearchClient implements WebSearchProvider {
   constructor(private readonly apiKey: string) {}
 
   async search(query: WebSearchQuery): Promise<SearchResult[]> {
-    if (!query.query.trim()) return [];
-
-    const maxResults = Math.min(query.maxResults ?? 5, HARD_RESULT_LIMIT);
-
-    const params = new URLSearchParams({
-      q: query.query,
-      count: String(maxResults),
-    });
-
-    try {
-      const response = await fetch(`${BRAVE_SEARCH_API_URL}?${params.toString()}`, {
+    const params = new URLSearchParams({ q: query.query, count: String(resultLimit(query)) });
+    return await searchWeb<BraveApiResponse>({
+      engine: 'brave',
+      query,
+      url: `${BRAVE_SEARCH_API_URL}?${params.toString()}`,
+      init: {
         method: 'GET',
         headers: {
           Accept: 'application/json',
           'Accept-Encoding': 'gzip',
           'X-Subscription-Token': this.apiKey,
         },
-        signal: query.signal,
-      });
-
-      if (!response.ok) {
-        logger.warn('brave_search_http_error', {
-          status: response.status,
-          query: query.query,
-        });
-        return [];
-      }
-
-      const data = (await response.json()) as BraveApiResponse;
-      const rawResults = data.web?.results ?? [];
-
-      return rawResults.map((r) => ({
-        url: r.url,
-        title: r.title,
-        snippet: r.description,
-      }));
-    } catch (err) {
-      logger.warn('brave_search_exception', {
-        error: errorMessage(err),
-        query: query.query,
-      });
-      return [];
-    }
+      },
+      read: (data) =>
+        (data.web?.results ?? []).map((r) => ({
+          url: r.url,
+          title: r.title,
+          snippet: r.description,
+        })),
+    });
   }
 }

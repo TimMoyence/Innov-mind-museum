@@ -89,5 +89,4 @@ export const makeAuthSessionServiceMock = (
     login: jest.fn().mockResolvedValue(sessionResponse),
     refresh: jest.fn().mockResolvedValue(sessionResponse),
     logout: jest.fn().mockResolvedValue(undefined),
-    verifyAccessToken: jest.fn().mockResolvedValue(null),
   }) as unknown as jest.Mocked<AuthSessionService>;

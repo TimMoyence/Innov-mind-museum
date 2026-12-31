@@ -44,7 +44,7 @@ const makeRefreshTokenRepo = () =>
   }) as unknown as ConstructorParameters<typeof AuthSessionService>[1];
 
 describe('S2-22: JWT PII strip', () => {
-  it('verifyAccessToken returns { id, role } only — no email, firstname, lastname', () => {
+  it('verifyAccessTokenWithClaims returns { id, role } only — no email, firstname, lastname', () => {
     const service = new AuthSessionService(
       makeUserRepo(makeUser(USER_DEFAULTS)),
       makeRefreshTokenRepo(),
@@ -56,7 +56,7 @@ describe('S2-22: JWT PII strip', () => {
       { expiresIn: '15m', issuer: 'musaium-access', audience: 'musaium-access' },
     );
 
-    const result = service.verifyAccessToken(token);
+    const result = service.verifyAccessTokenWithClaims(token);
     expect(result).toEqual({ id: 42, role: 'visitor', museumId: null });
     expect(result).not.toHaveProperty('email');
     expect(result).not.toHaveProperty('firstname');

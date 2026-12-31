@@ -1,9 +1,9 @@
 import { unlink } from 'node:fs/promises';
 
-import { parseS3AudioRef } from '@modules/chat/adapters/secondary/storage/audio-storage.s3';
 import { resolveLocalAudioFilePath } from '@modules/chat/adapters/secondary/storage/audio-storage.stub';
-import { parseS3ImageRef } from '@modules/chat/adapters/secondary/storage/image-storage.s3';
 import { resolveLocalImageFilePath } from '@modules/chat/adapters/secondary/storage/image-storage.stub';
+import { s3ConfigFromEnv } from '@modules/chat/adapters/secondary/storage/s3-config';
+import { parseS3Ref } from '@modules/chat/adapters/secondary/storage/s3-object';
 import { deleteObjectsBatch } from '@modules/chat/adapters/secondary/storage/s3-operations';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
@@ -45,14 +45,9 @@ function classifyRefs(refs: string[]): ClassifiedRefs {
   for (const ref of refs) {
     if (!ref || ref.length === 0) continue;
 
-    const s3Image = parseS3ImageRef(ref);
-    if (s3Image) {
-      s3Keys.push(s3Image.key);
-      continue;
-    }
-    const s3Audio = parseS3AudioRef(ref);
-    if (s3Audio) {
-      s3Keys.push(s3Audio.key);
+    const s3Object = parseS3Ref(ref);
+    if (s3Object) {
+      s3Keys.push(s3Object.key);
       continue;
     }
     const localImage = resolveLocalImageFilePath(ref);
@@ -76,25 +71,13 @@ const S3_DELETE_BATCH_SIZE = 1000;
 
 export function buildChatMediaPurgerFromEnv(): ChatMediaPurger {
   if (env.storage.driver === 's3') {
-    const s3 = env.storage.s3;
-    if (!s3?.endpoint || !s3.region || !s3.bucket || !s3.accessKeyId || !s3.secretAccessKey) {
+    const config = s3ConfigFromEnv();
+    if (!config) {
       logger.warn('chat_media_purger_s3_misconfigured', {
         message: 'OBJECT_STORAGE_DRIVER=s3 but S3 settings incomplete — falling back to noop',
       });
       return noopMediaPurger;
     }
-    const config: S3ImageStorageConfig = {
-      endpoint: s3.endpoint,
-      region: s3.region,
-      bucket: s3.bucket,
-      accessKeyId: s3.accessKeyId,
-      secretAccessKey: s3.secretAccessKey,
-      signedUrlTtlSeconds: env.storage.signedUrlTtlSeconds,
-      publicBaseUrl: s3.publicBaseUrl,
-      sessionToken: s3.sessionToken,
-      objectKeyPrefix: s3.objectKeyPrefix,
-      requestTimeoutMs: env.requestTimeoutMs,
-    };
     return new S3ChatMediaPurger(config);
   }
   return new LocalChatMediaPurger();

@@ -1,5 +1,4 @@
-import { errorMessage } from '@shared/errors/error-message';
-import { logger } from '@shared/logger/logger';
+import { resultLimit, searchWeb } from './search-web';
 
 import type {
   SearchResult,
@@ -8,7 +7,6 @@ import type {
 } from '@modules/chat/domain/ports/web-search.port';
 
 const GOOGLE_CSE_API_URL = 'https://www.googleapis.com/customsearch/v1';
-const HARD_RESULT_LIMIT = 10;
 
 export interface GoogleCseConfig {
   apiKey: string;
@@ -31,46 +29,22 @@ export class GoogleCseClient implements WebSearchProvider {
   constructor(private readonly config: GoogleCseConfig) {}
 
   async search(query: WebSearchQuery): Promise<SearchResult[]> {
-    if (!query.query.trim()) return [];
-
-    const maxResults = Math.min(query.maxResults ?? 5, HARD_RESULT_LIMIT);
-
     const params = new URLSearchParams({
       key: this.config.apiKey,
       cx: this.config.cseId,
       q: query.query,
-      num: String(maxResults),
+      num: String(resultLimit(query)),
     });
-
-    try {
-      const response = await fetch(`${GOOGLE_CSE_API_URL}?${params.toString()}`, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        signal: query.signal,
-      });
-
-      if (!response.ok) {
-        logger.warn('google_cse_search_http_error', {
-          status: response.status,
-          query: query.query,
-        });
-        return [];
-      }
-
-      const data = (await response.json()) as GoogleCseApiResponse;
-      const rawResults = Array.isArray(data.items) ? data.items : [];
-
-      return rawResults.map((r) => ({
-        url: r.link,
-        title: r.title,
-        snippet: r.snippet,
-      }));
-    } catch (err) {
-      logger.warn('google_cse_search_exception', {
-        error: errorMessage(err),
-        query: query.query,
-      });
-      return [];
-    }
+    return await searchWeb<GoogleCseApiResponse>({
+      engine: 'google_cse',
+      query,
+      url: `${GOOGLE_CSE_API_URL}?${params.toString()}`,
+      read: ({ items }) =>
+        (Array.isArray(items) ? items : []).map((r) => ({
+          url: r.link,
+          title: r.title,
+          snippet: r.snippet,
+        })),
+    });
   }
 }

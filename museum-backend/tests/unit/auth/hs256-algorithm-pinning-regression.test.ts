@@ -23,7 +23,7 @@ describe('R2 — Already-secured HS256 sites regression guard', () => {
     verifySpy.mockRestore();
   });
 
-  it('R2.2 — TokenJwtService.verifyAccessToken passes algorithms: ["HS256"] to jwt.verify', async () => {
+  it('R2.2 — TokenJwtService.verifyAccessTokenWithClaims passes algorithms: ["HS256"] to jwt.verify', async () => {
     const { TokenJwtService } = await import('@modules/auth/useCase/session/token-jwt.service');
     const service = new TokenJwtService();
 
@@ -38,7 +38,7 @@ describe('R2 — Already-secured HS256 sites regression guard', () => {
       },
     );
 
-    service.verifyAccessToken(validAccessToken);
+    service.verifyAccessTokenWithClaims(validAccessToken);
 
     expect(verifySpy).toHaveBeenCalledTimes(1);
     const callArgs = verifySpy.mock.calls[0];

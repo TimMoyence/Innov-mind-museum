@@ -2,11 +2,9 @@ import http from 'http';
 
 import {
   S3CompatibleImageStorage,
-  buildS3ImageRef,
   buildS3PresignedReadUrl,
   buildS3SignedReadUrlFromRef,
   isS3ImageRef,
-  parseS3ImageRef,
   listObjectsByPrefix,
   deleteObjectsBatch,
 } from '@modules/chat/adapters/secondary/storage/image-storage.s3';
@@ -21,15 +19,9 @@ const config = {
 };
 
 describe('image-storage.s3', () => {
-  it('parses and detects s3 image refs', () => {
-    const imageRef = buildS3ImageRef('chat-images/2026/02/test.png');
-
-    expect(isS3ImageRef(imageRef)).toBe(true);
-    expect(parseS3ImageRef(imageRef)).toEqual({
-      key: 'chat-images/2026/02/test.png',
-    });
+  it('detects s3 image refs', () => {
+    expect(isS3ImageRef('s3://chat-images/2026/02/test.png')).toBe(true);
     expect(isS3ImageRef('local://abc.png')).toBe(false);
-    expect(parseS3ImageRef('local://abc.png')).toBeNull();
   });
 
   it('builds deterministic presigned read urls', () => {
@@ -65,12 +57,9 @@ describe('image-storage.s3', () => {
         expiresAt: '2026-02-23T10:15:00.000Z',
       }),
     );
-    expect(
-      buildS3SignedReadUrlFromRef({
-        imageRef: 'local://abc.jpg',
-        config,
-      }),
-    ).toBeNull();
+    for (const imageRef of ['local://abc.jpg', 'https://cdn.example/abc.jpg', 's3://']) {
+      expect(buildS3SignedReadUrlFromRef({ imageRef, config })).toBeNull();
+    }
   });
 
   it('supports public read base urls and session tokens in presigned read urls', () => {

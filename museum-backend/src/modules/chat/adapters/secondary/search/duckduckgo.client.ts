@@ -1,5 +1,4 @@
-import { errorMessage } from '@shared/errors/error-message';
-import { logger } from '@shared/logger/logger';
+import { resultLimit, searchWeb } from './search-web';
 
 import type {
   SearchResult,
@@ -8,7 +7,6 @@ import type {
 } from '@modules/chat/domain/ports/web-search.port';
 
 const DUCKDUCKGO_API_URL = 'https://api.duckduckgo.com/';
-const HARD_RESULT_LIMIT = 10;
 
 interface DuckDuckGoRelatedTopic {
   FirstURL?: string;
@@ -22,65 +20,32 @@ interface DuckDuckGoApiResponse {
   RelatedTopics?: unknown[];
 }
 
+const readResults = (data: DuckDuckGoApiResponse): SearchResult[] => {
+  const results: SearchResult[] = [];
+  if (data.AbstractText && data.AbstractURL) {
+    results.push({
+      url: data.AbstractURL,
+      title: data.Heading ?? data.AbstractText,
+      snippet: data.AbstractText,
+    });
+  }
+  for (const entry of Array.isArray(data.RelatedTopics) ? data.RelatedTopics : []) {
+    const { FirstURL, Text } = entry as DuckDuckGoRelatedTopic;
+    if (FirstURL && Text) results.push({ url: FirstURL, title: Text, snippet: Text });
+  }
+  return results;
+};
+
 export class DuckDuckGoClient implements WebSearchProvider {
   readonly name = 'duckduckgo';
 
   async search(query: WebSearchQuery): Promise<SearchResult[]> {
-    if (!query.query.trim()) return [];
-
-    const maxResults = Math.min(query.maxResults ?? 5, HARD_RESULT_LIMIT);
-
-    const params = new URLSearchParams({
-      q: query.query,
-      format: 'json',
-      no_html: '1',
+    const params = new URLSearchParams({ q: query.query, format: 'json', no_html: '1' });
+    return await searchWeb<DuckDuckGoApiResponse>({
+      engine: 'duckduckgo',
+      query,
+      url: `${DUCKDUCKGO_API_URL}?${params.toString()}`,
+      read: (data) => readResults(data).slice(0, resultLimit(query)),
     });
-
-    try {
-      const response = await fetch(`${DUCKDUCKGO_API_URL}?${params.toString()}`, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        signal: query.signal,
-      });
-
-      if (!response.ok) {
-        logger.warn('duckduckgo_search_http_error', {
-          status: response.status,
-          query: query.query,
-        });
-        return [];
-      }
-
-      const data = (await response.json()) as DuckDuckGoApiResponse;
-      const results: SearchResult[] = [];
-
-      if (data.AbstractText && data.AbstractURL) {
-        results.push({
-          url: data.AbstractURL,
-          title: data.Heading ?? data.AbstractText,
-          snippet: data.AbstractText,
-        });
-      }
-
-      const topics = Array.isArray(data.RelatedTopics) ? data.RelatedTopics : [];
-      for (const entry of topics) {
-        const topic = entry as DuckDuckGoRelatedTopic;
-        if (topic.FirstURL && topic.Text) {
-          results.push({
-            url: topic.FirstURL,
-            title: topic.Text,
-            snippet: topic.Text,
-          });
-        }
-      }
-
-      return results.slice(0, maxResults);
-    } catch (err) {
-      logger.warn('duckduckgo_search_exception', {
-        error: errorMessage(err),
-        query: query.query,
-      });
-      return [];
-    }
   }
 }

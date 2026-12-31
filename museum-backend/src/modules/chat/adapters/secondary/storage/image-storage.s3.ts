@@ -1,16 +1,8 @@
-import { randomUUID } from 'node:crypto';
-
 import { extensionByMime } from '@shared/media/mime-extensions';
 import { startSpan } from '@shared/observability/sentry';
-import { nonEmpty } from '@shared/utils/defaults';
 
-import {
-  buildS3SignedHeadersForPut,
-  buildS3PresignedReadUrl,
-  httpPut,
-  listObjectsByPrefix,
-  deleteObjectsBatch,
-} from './s3-operations';
+import { parseS3Ref, saveS3Object } from './s3-object';
+import { buildS3PresignedReadUrl, listObjectsByPrefix, deleteObjectsBatch } from './s3-operations';
 import { normalizeObjectKey } from './s3-path-utils';
 
 import type { S3ImageStorageConfig } from './s3-operations';
@@ -20,21 +12,8 @@ import type {
   SaveImageInput,
 } from '@modules/chat/domain/ports/image-storage.port';
 
-export const parseS3ImageRef = (imageRef: string): { key: string } | null => {
-  const match = /^s3:\/\/(.+)$/.exec(imageRef);
-  if (!match?.[1]) {
-    return null;
-  }
-
-  return { key: match[1] };
-};
-
 export const isS3ImageRef = (imageRef: string | null | undefined): boolean => {
   return typeof imageRef === 'string' && imageRef.startsWith('s3://');
-};
-
-export const buildS3ImageRef = (key: string): string => {
-  return `s3://${key}`;
 };
 
 export const buildS3SignedReadUrlFromRef = (params: {
@@ -43,7 +22,7 @@ export const buildS3SignedReadUrlFromRef = (params: {
   ttlSeconds?: number;
   now?: Date;
 }): { url: string; expiresAt: string } | null => {
-  const parsed = parseS3ImageRef(params.imageRef);
+  const parsed = parseS3Ref(params.imageRef);
   if (!parsed) {
     return null;
   }
@@ -62,43 +41,19 @@ export class S3CompatibleImageStorage implements ImageStorage {
   constructor(private readonly config: S3ImageStorageConfig) {}
 
   async save(input: SaveImageInput): Promise<string> {
-    return await startSpan({ name: 'image.upload.s3', op: 'storage.upload' }, async () => {
-      const body = Buffer.from(input.base64, 'base64');
-      const extension = extensionByMime[input.mimeType] || 'img';
-      const now = new Date();
-      const userSegment =
-        typeof input.userId === 'number' && Number.isFinite(input.userId)
-          ? `user-${String(input.userId)}`
-          : 'anonymous';
-      const fallbackKey = [
-        'chat-images',
-        userSegment,
-        String(now.getUTCFullYear()),
-        String(now.getUTCMonth() + 1).padStart(2, '0'),
-        `${randomUUID()}.${extension}`,
-      ].join('/');
-      const key = normalizeObjectKey({
-        key: nonEmpty(input.objectKey) ?? fallbackKey,
-        objectKeyPrefix: this.config.objectKeyPrefix,
-      });
-
-      const signed = buildS3SignedHeadersForPut({
-        config: this.config,
-        key,
-        body,
+    const owner =
+      typeof input.userId === 'number' && Number.isFinite(input.userId)
+        ? `user-${String(input.userId)}`
+        : 'anonymous';
+    return await startSpan({ name: 'image.upload.s3', op: 'storage.upload' }, () =>
+      saveS3Object(this.config, {
+        folders: ['chat-images', owner],
+        extension: extensionByMime[input.mimeType] || 'img',
+        objectKey: input.objectKey,
+        body: Buffer.from(input.base64, 'base64'),
         contentType: input.mimeType,
-        now,
-      });
-
-      await httpPut({
-        url: signed.url,
-        headers: signed.headers,
-        body,
-        timeoutMs: this.config.requestTimeoutMs,
-      });
-
-      return buildS3ImageRef(key);
-    });
+      }),
+    );
   }
 
   async deleteByPrefix(
@@ -131,7 +86,7 @@ export class S3CompatibleImageStorage implements ImageStorage {
     if (legacyFetcher && Number.isFinite(normalizedUserId)) {
       const legacyRefs = await legacyFetcher(normalizedUserId);
       const legacyKeys = legacyRefs
-        .map((ref) => parseS3ImageRef(ref)?.key)
+        .map((ref) => parseS3Ref(ref)?.key)
         .filter((k): k is string => typeof k === 'string' && k.length > 0);
       const uniqueLegacy = Array.from(new Set(legacyKeys)).filter(
         (k) => !k.includes(`/${userSegment}/`),

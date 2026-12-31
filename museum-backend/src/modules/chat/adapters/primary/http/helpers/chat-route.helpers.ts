@@ -5,6 +5,7 @@ import {
   buildS3SignedReadUrlFromRef,
   isS3ImageRef,
 } from '@modules/chat/adapters/secondary/storage/image-storage.s3';
+import { s3ConfigFromEnv } from '@modules/chat/adapters/secondary/storage/s3-config';
 import { CREDIT_TIMEOUT_MS } from '@modules/chat/domain/ports/image-source.port';
 import { invalidInput } from '@shared/errors/app.error';
 import { bodyReader } from '@shared/middleware/body-reader.middleware';
@@ -228,24 +229,8 @@ export const buildImageReadUrl = (params: {
   imageRef: string;
 }): { url: string; expiresAt: string } | null => {
   if (isS3ImageRef(params.imageRef)) {
-    const s3 = env.storage.s3;
-    if (!s3?.endpoint || !s3.region || !s3.bucket || !s3.accessKeyId || !s3.secretAccessKey) {
-      return null;
-    }
-
-    return buildS3SignedReadUrlFromRef({
-      imageRef: params.imageRef,
-      config: {
-        endpoint: s3.endpoint,
-        region: s3.region,
-        bucket: s3.bucket,
-        accessKeyId: s3.accessKeyId,
-        secretAccessKey: s3.secretAccessKey,
-        signedUrlTtlSeconds: env.storage.signedUrlTtlSeconds,
-        publicBaseUrl: s3.publicBaseUrl,
-        sessionToken: s3.sessionToken,
-      },
-    });
+    const config = s3ConfigFromEnv();
+    return config && buildS3SignedReadUrlFromRef({ imageRef: params.imageRef, config });
   }
 
   if (!params.baseUrl) {
