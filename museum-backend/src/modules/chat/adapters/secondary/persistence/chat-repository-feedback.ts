@@ -1,11 +1,11 @@
 import { MessageFeedback } from '@modules/chat/domain/message/messageFeedback.entity';
 
+import type {
+  MessageFeedbackSource,
+  MessageReportSource,
+} from '@modules/auth/domain/exportUserData.types';
 import type { FeedbackValue } from '@modules/chat/domain/message/messageFeedback.entity';
 import type { MessageReport } from '@modules/chat/domain/message/messageReport.entity';
-import type {
-  MessageFeedbackExportRow,
-  MessageReportExportRow,
-} from '@modules/chat/domain/session/chat.repository.interface';
 import type { Repository } from 'typeorm';
 
 export async function upsertMessageFeedback(
@@ -48,7 +48,7 @@ export async function getMessageFeedback(
 export async function listMessageFeedbackForUser(
   feedbackRepo: Repository<MessageFeedback>,
   userId: number,
-): Promise<MessageFeedbackExportRow[]> {
+): Promise<MessageFeedbackSource[]> {
   const rows = await feedbackRepo.find({ where: { userId } });
   return rows.map((row) => ({
     messageId: row.messageId,
@@ -60,7 +60,7 @@ export async function listMessageFeedbackForUser(
 export async function listMessageReportsForUser(
   reportRepo: Repository<MessageReport>,
   userId: number,
-): Promise<MessageReportExportRow[]> {
+): Promise<MessageReportSource[]> {
   const rows = await reportRepo.find({ where: { userId } });
   return rows.map((row) => ({
     messageId: row.messageId,

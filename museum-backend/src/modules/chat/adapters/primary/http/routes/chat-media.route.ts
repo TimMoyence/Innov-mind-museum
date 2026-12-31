@@ -16,6 +16,10 @@ import {
   resolveRequestBaseUrl,
   buildImageReadUrl,
   contentTypeByExtension,
+  requireSessionId,
+  requireMessageId,
+  createSessionLimiter,
+  createUserLimiter,
 } from '@modules/chat/adapters/primary/http/helpers/chat-route.helpers';
 import { idempotencyMiddleware } from '@modules/chat/adapters/primary/http/middleware/idempotency.middleware';
 import { isS3ImageRef } from '@modules/chat/adapters/secondary/storage/image-storage.s3';
@@ -28,12 +32,6 @@ import { isAuthenticatedOrGuest } from '@shared/middleware/authenticated.middlew
 import { dailyChatLimit } from '@shared/middleware/daily-chat-limit.middleware';
 import { guestQuestionLimit } from '@shared/middleware/guest-question-limit.middleware';
 import { llmCostGuard } from '@shared/middleware/llm-cost-guard.middleware';
-import { parseStringParam } from '@shared/middleware/parseStringParam';
-import {
-  bySession,
-  byUserId,
-  createRateLimitMiddleware,
-} from '@shared/middleware/rate-limit.middleware';
 import { refuseCutRequest } from '@shared/middleware/upload-admission.middleware';
 import { nonEmpty } from '@shared/utils/defaults';
 import { env } from '@src/config/env';
@@ -41,8 +39,6 @@ import { env } from '@src/config/env';
 import type { ChatService } from '@modules/chat/useCase/orchestration/chat.service';
 import type { ThirdPartyAiConsentChecker } from '@modules/chat/useCase/third-party-ai-consent-checker';
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
-
-const MESSAGE_ID_REQUIRED = 'messageId param is required';
 
 function createAudioHandler(chatService: ChatService, consentChecker: ThirdPartyAiConsentChecker) {
   return async (req: Request, res: Response) => {
@@ -57,10 +53,7 @@ function createAudioHandler(chatService: ChatService, consentChecker: ThirdParty
       throw invalidInput('audio file is required');
     }
 
-    const sessionId = parseStringParam(req, 'id');
-    if (!sessionId) {
-      throw invalidInput('session id param is required');
-    }
+    const sessionId = requireSessionId(req);
 
     await requireThirdPartyAiConsent(consentChecker, currentUser?.id, 'audio');
     await requireThirdPartyAiConsent(consentChecker, currentUser?.id, 'text');
@@ -95,10 +88,7 @@ function imageContentType(image: { fileName?: string; contentType?: string }): s
 
 function createImageServeHandler(chatService: ChatService) {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const messageId = parseStringParam(req, 'messageId');
-    if (!messageId) {
-      throw invalidInput(MESSAGE_ID_REQUIRED);
-    }
+    const messageId = requireMessageId(req);
     const verification = verifySignedChatImageReadUrl({
       messageId,
       token: typeof req.query.token === 'string' ? req.query.token : undefined,
@@ -149,10 +139,7 @@ function createImageServeHandler(chatService: ChatService) {
 function createReportHandler(chatService: ChatService) {
   return async (req: Request, res: Response) => {
     const user = requireUser(req);
-    const messageId = parseStringParam(req, 'messageId');
-    if (!messageId) {
-      throw invalidInput(MESSAGE_ID_REQUIRED);
-    }
+    const messageId = requireMessageId(req);
     const payload = parseReportMessageRequest(req.body ?? {});
     const result = await chatService.reportMessage(
       messageId,
@@ -167,10 +154,7 @@ function createReportHandler(chatService: ChatService) {
 function createFeedbackHandler(chatService: ChatService) {
   return async (req: Request, res: Response) => {
     const user = requireUser(req);
-    const messageId = parseStringParam(req, 'messageId');
-    if (!messageId) {
-      throw invalidInput(MESSAGE_ID_REQUIRED);
-    }
+    const messageId = requireMessageId(req);
     const payload = parseFeedbackMessageRequest(req.body ?? {});
     const result = await chatService.setMessageFeedback(messageId, user.id, payload.value);
     res.status(200).json(result);
@@ -180,10 +164,7 @@ function createFeedbackHandler(chatService: ChatService) {
 function createImageUrlHandler(chatService: ChatService) {
   return async (req: Request, res: Response) => {
     const currentUser = getRequestUser(req);
-    const messageId = parseStringParam(req, 'messageId');
-    if (!messageId) {
-      throw invalidInput(MESSAGE_ID_REQUIRED);
-    }
+    const messageId = requireMessageId(req);
     const image = await chatService.getMessageImageRef(messageId, currentUser?.id);
     const signed = buildImageReadUrl({
       baseUrl: resolveRequestBaseUrl(req),
@@ -200,10 +181,7 @@ function createImageUrlHandler(chatService: ChatService) {
 function createTtsHandler(chatService: ChatService, consentChecker: ThirdPartyAiConsentChecker) {
   return async (req: Request, res: Response) => {
     const currentUser = getRequestUser(req);
-    const messageId = parseStringParam(req, 'messageId');
-    if (!messageId) {
-      throw invalidInput(MESSAGE_ID_REQUIRED);
-    }
+    const messageId = requireMessageId(req);
 
     await requireThirdPartyAiConsent(consentChecker, currentUser?.id, 'audio');
 
@@ -225,17 +203,9 @@ export const createMediaRouter = (
 ): Router => {
   const router = Router();
 
-  const sessionLimiter = createRateLimitMiddleware({
-    limit: env.rateLimit.sessionLimit,
-    windowMs: env.rateLimit.windowMs,
-    keyGenerator: bySession,
-  });
+  const sessionLimiter = createSessionLimiter();
 
-  const userLimiter = createRateLimitMiddleware({
-    limit: env.rateLimit.userLimit,
-    windowMs: env.rateLimit.windowMs,
-    keyGenerator: byUserId,
-  });
+  const userLimiter = createUserLimiter();
 
   router.post(
     '/sessions/:id/audio',

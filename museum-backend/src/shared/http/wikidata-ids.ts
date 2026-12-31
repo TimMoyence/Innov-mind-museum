@@ -19,11 +19,11 @@ export function assertEntityId(id: unknown): asserts id is string {
   }
 }
 
+export const isLang = (lang: unknown): lang is string =>
+  typeof lang === 'string' && (WIKIDATA_LANG_BASE.test(lang) || WIKIDATA_LANG_TAGGED.test(lang));
+
 export function assertLang(lang: unknown): asserts lang is string {
-  if (
-    typeof lang !== 'string' ||
-    (!WIKIDATA_LANG_BASE.test(lang) && !WIKIDATA_LANG_TAGGED.test(lang))
-  ) {
+  if (!isLang(lang)) {
     throw new ValidationError(`invalid Wikidata language tag: ${describeForError(lang)}`);
   }
 }

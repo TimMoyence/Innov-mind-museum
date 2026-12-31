@@ -9,6 +9,12 @@ import { s3ConfigFromEnv } from '@modules/chat/adapters/secondary/storage/s3-con
 import { CREDIT_TIMEOUT_MS } from '@modules/chat/domain/ports/image-source.port';
 import { invalidInput } from '@shared/errors/app.error';
 import { bodyReader } from '@shared/middleware/body-reader.middleware';
+import { parseStringParam } from '@shared/middleware/parseStringParam';
+import {
+  bySession,
+  byUserId,
+  createRateLimitMiddleware,
+} from '@shared/middleware/rate-limit.middleware';
 import { nonEmpty } from '@shared/utils/defaults';
 import { env } from '@src/config/env';
 
@@ -242,3 +248,28 @@ export const buildImageReadUrl = (params: {
     messageId: params.messageId,
   });
 };
+
+const requirePathParam =
+  (key: string, message: string) =>
+  (req: Request): string => {
+    const value = parseStringParam(req, key);
+    if (!value) throw invalidInput(message);
+    return value;
+  };
+
+export const requireSessionId = requirePathParam('id', 'session id param is required');
+export const requireMessageId = requirePathParam('messageId', 'messageId param is required');
+
+export const createSessionLimiter = (): RequestHandler =>
+  createRateLimitMiddleware({
+    limit: env.rateLimit.sessionLimit,
+    windowMs: env.rateLimit.windowMs,
+    keyGenerator: bySession,
+  });
+
+export const createUserLimiter = (): RequestHandler =>
+  createRateLimitMiddleware({
+    limit: env.rateLimit.userLimit,
+    windowMs: env.rateLimit.windowMs,
+    keyGenerator: byUserId,
+  });

@@ -84,6 +84,23 @@ function buildUserAgent(): string {
   return `Musaium/${env.appVersion} (contact: ${env.nominatim.contactEmail})`;
 }
 
+const requestNominatim = async (url: URL, timeoutMs: number): Promise<Response> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+  await rateLimiter.acquire();
+  try {
+    return await fetch(url.toString(), {
+      method: 'GET',
+      headers: { 'User-Agent': buildUserAgent() },
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 export async function geocodeWithNominatim(
   query: string,
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
@@ -95,23 +112,7 @@ export async function geocodeWithNominatim(
     url.searchParams.set('limit', '1');
     url.searchParams.set('accept-language', 'fr');
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      controller.abort();
-    }, timeoutMs);
-
-    await rateLimiter.acquire();
-
-    let response: Response;
-    try {
-      response = await fetch(url.toString(), {
-        method: 'GET',
-        headers: { 'User-Agent': buildUserAgent() },
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timer);
-    }
+    const response = await requestNominatim(url, timeoutMs);
 
     if (!response.ok) {
       logger.warn('Nominatim API returned non-OK status', {
@@ -182,23 +183,7 @@ async function fetchReverseLive(
 ): Promise<ReverseFetchResult> {
   try {
     const url = buildReverseUrl(lat, lng);
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      controller.abort();
-    }, timeoutMs);
-
-    await rateLimiter.acquire();
-
-    let response: Response;
-    try {
-      response = await fetch(url.toString(), {
-        method: 'GET',
-        headers: { 'User-Agent': buildUserAgent() },
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timer);
-    }
+    const response = await requestNominatim(url, timeoutMs);
 
     if (!response.ok) {
       logger.warn('Nominatim reverse API returned non-OK status', {

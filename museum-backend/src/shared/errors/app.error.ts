@@ -86,22 +86,21 @@ export const consentRequired = (details?: { scope: string }): AppError =>
     details,
   });
 
+const retryAfterHeaders = (seconds: number | undefined): Record<string, string> | undefined =>
+  seconds === undefined ? undefined : { 'Retry-After': String(Math.max(1, Math.ceil(seconds))) };
+
 export const tooManyRequests = (
   message: string,
   options?: { retryAfterSec?: number; code?: string; details?: unknown },
 ): AppError => {
   const retryAfterSec = options?.retryAfterSec;
-  const headers =
-    retryAfterSec !== undefined
-      ? { 'Retry-After': String(Math.max(1, Math.ceil(retryAfterSec))) }
-      : undefined;
   const details = options?.details ?? (retryAfterSec !== undefined ? { retryAfterSec } : undefined);
   return new AppError({
     message,
     statusCode: 429,
     code: options?.code ?? 'TOO_MANY_REQUESTS',
     details,
-    headers,
+    headers: retryAfterHeaders(retryAfterSec),
   });
 };
 
@@ -109,17 +108,12 @@ export const serviceUnavailable = (
   message: string,
   options?: { retryAfterSec?: number; code?: string; details?: unknown },
 ): AppError => {
-  const retryAfterSec = options?.retryAfterSec;
-  const headers =
-    retryAfterSec !== undefined
-      ? { 'Retry-After': String(Math.max(1, Math.ceil(retryAfterSec))) }
-      : undefined;
   return new AppError({
     message,
     statusCode: 503,
     code: options?.code ?? 'SERVICE_UNAVAILABLE',
     details: options?.details,
-    headers,
+    headers: retryAfterHeaders(options?.retryAfterSec),
   });
 };
 

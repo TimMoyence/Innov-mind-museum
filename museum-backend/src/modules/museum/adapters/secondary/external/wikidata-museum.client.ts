@@ -1,12 +1,10 @@
 import { ValidationError } from '@shared/errors/app.error';
 import { errorMessage } from '@shared/errors/error-message';
-import {
-  assertEntityId,
-  assertLang,
-  escapeSparqlLiteral as strictEscapeSparqlLiteral,
-} from '@shared/http/wikidata-ids';
+import { fetchWithTimeout } from '@shared/http/fetch-with-timeout';
+import { assertEntityId, assertLang, escapeSparqlLiteral, isLang } from '@shared/http/wikidata-ids';
 import { logger } from '@shared/logger/logger';
 import { wikimediaHttps } from '@shared/media/wikimedia-https';
+import { haversineDistanceMeters } from '@shared/utils/haversine';
 
 const USER_AGENT = 'Musaium/1.0 (https://musaium.com; contact@musaium.com)';
 const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';
@@ -42,53 +40,20 @@ export interface WikidataMuseumClient {
   fetchFacts(input: { qid: string; locale: string }): Promise<WikidataMuseumFacts | null>;
 }
 
-function isValidLanguageCode(lang: string): boolean {
-  return /^[a-z]{2,3}$/i.test(lang) || /^[a-z]{2,3}-[a-z]{2,4}$/i.test(lang);
-}
+const wikidataLanguage = (locale: string): string => (isLang(locale) ? locale.toLowerCase() : 'en');
 
-function escapeSparqlLiteral(value: string): string {
-  return strictEscapeSparqlLiteral(value);
-}
+const requestWikidata = async (url: string, accept?: string): Promise<Response> =>
+  await fetchWithTimeout(
+    url,
+    { headers: { 'User-Agent': USER_AGENT, ...(accept ? { Accept: accept } : {}) } },
+    DEFAULT_TIMEOUT_MS,
+  );
 
-type HeadersObject = Record<string, string>;
-
-function mergeHeaders(extra: HeadersObject | undefined): HeadersObject {
-  const base: HeadersObject = { 'User-Agent': USER_AGENT };
-  if (!extra) return base;
-  return { ...base, ...extra };
-}
-
-interface FetchWithTimeoutInit extends Omit<RequestInit, 'headers'> {
-  headers?: HeadersObject;
-  timeoutMs?: number;
-}
-
-async function fetchWithTimeout(url: string, init: FetchWithTimeoutInit): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => {
-    controller.abort();
-  }, init.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-  try {
-    return await fetch(url, {
-      ...init,
-      signal: controller.signal,
-      headers: mergeHeaders(init.headers),
-    });
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-function distanceMetres(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const R = 6_371_000;
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const lat1 = toRad(a.lat);
-  const lat2 = toRad(b.lat);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
+const requestSparql = async (sparql: string): Promise<Response> =>
+  await requestWikidata(
+    `${WIKIDATA_SPARQL}?query=${encodeURIComponent(sparql)}&format=json`,
+    'application/sparql-results+json',
+  );
 
 export class HttpWikidataMuseumClient implements WikidataMuseumClient {
   async findMuseumQid(input: {
@@ -97,7 +62,7 @@ export class HttpWikidataMuseumClient implements WikidataMuseumClient {
     lng?: number;
     locale: string;
   }): Promise<WikidataMuseumMatch | null> {
-    const language = isValidLanguageCode(input.locale) ? input.locale.toLowerCase() : 'en';
+    const language = wikidataLanguage(input.locale);
     try {
       const sparqlCandidates = await this.sparqlByLabel(input.name, language);
       if (sparqlCandidates.length > 0) {
@@ -120,7 +85,7 @@ export class HttpWikidataMuseumClient implements WikidataMuseumClient {
       if (err instanceof ValidationError) return null;
       throw err;
     }
-    const language = isValidLanguageCode(input.locale) ? input.locale.toLowerCase() : 'en';
+    const language = wikidataLanguage(input.locale);
     try {
       const [sparqlFacts, sitelinkTitle] = await Promise.all([
         this.sparqlFacts(input.qid, language),
@@ -152,10 +117,7 @@ export class HttpWikidataMuseumClient implements WikidataMuseumClient {
       }
       LIMIT 5`;
 
-    const res = await fetchWithTimeout(
-      `${WIKIDATA_SPARQL}?query=${encodeURIComponent(sparql)}&format=json`,
-      { headers: { Accept: 'application/sparql-results+json' } },
-    );
+    const res = await requestSparql(sparql);
     if (!res.ok) return [];
 
     const data = (await res.json()) as {
@@ -195,7 +157,8 @@ export class HttpWikidataMuseumClient implements WikidataMuseumClient {
       };
     }
     if (input.lat != null && input.lng != null) {
-      const userCoord = { lat: input.lat, lng: input.lng };
+      const lat = input.lat;
+      const lng = input.lng;
       const geo = candidates
         .filter(
           (c): c is { qid: string; label: string; lat: number; lng: number } =>
@@ -203,7 +166,7 @@ export class HttpWikidataMuseumClient implements WikidataMuseumClient {
         )
         .map((c) => ({
           ...c,
-          dist: distanceMetres(userCoord, { lat: c.lat, lng: c.lng }),
+          dist: haversineDistanceMeters(lat, lng, c.lat, c.lng),
         }))
         .filter((c) => c.dist < COORDS_MATCH_RADIUS_M)
         .sort((a, b) => a.dist - b.dist);
@@ -232,7 +195,7 @@ export class HttpWikidataMuseumClient implements WikidataMuseumClient {
       limit: '3',
       format: 'json',
     });
-    const res = await fetchWithTimeout(`${WIKIDATA_API}?${params.toString()}`, {});
+    const res = await requestWikidata(`${WIKIDATA_API}?${params.toString()}`);
     if (!res.ok) return null;
     const data = (await res.json()) as {
       search: { id: string; label: string; description?: string }[];
@@ -258,10 +221,7 @@ export class HttpWikidataMuseumClient implements WikidataMuseumClient {
         SERVICE wikibase:label { bd:serviceParam wikibase:language "${language},en". }
       }
       LIMIT 1`;
-    const res = await fetchWithTimeout(
-      `${WIKIDATA_SPARQL}?query=${encodeURIComponent(sparql)}&format=json`,
-      { headers: { Accept: 'application/sparql-results+json' } },
-    );
+    const res = await requestSparql(sparql);
     if (!res.ok) return null;
     const data = (await res.json()) as {
       results: { bindings: Record<string, { value: string } | undefined>[] };
@@ -290,7 +250,7 @@ export class HttpWikidataMuseumClient implements WikidataMuseumClient {
       sitefilter: site,
       format: 'json',
     });
-    const res = await fetchWithTimeout(`${WIKIDATA_API}?${params.toString()}`, {});
+    const res = await requestWikidata(`${WIKIDATA_API}?${params.toString()}`);
     if (!res.ok) return null;
     const data = (await res.json()) as {
       entities?: Record<string, { sitelinks?: Record<string, { title?: string }> }>;

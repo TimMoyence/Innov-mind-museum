@@ -1,4 +1,5 @@
 import { errorMessage } from '@shared/errors/error-message';
+import { fetchWithTimeout } from '@shared/http/fetch-with-timeout';
 import { logger } from '@shared/logger/logger';
 
 const USER_AGENT = 'Musaium/1.0 (https://musaium.com; contact@musaium.com)';
@@ -17,21 +18,6 @@ export interface WikipediaClient {
 
 function isValidLanguageCode(lang: string): boolean {
   return /^[a-z]{2,3}$/i.test(lang);
-}
-
-async function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => {
-    controller.abort();
-  }, timeoutMs);
-  try {
-    return await fetch(url, {
-      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timeout);
-  }
 }
 
 interface WikipediaPage {
@@ -59,7 +45,11 @@ export class HttpWikipediaClient implements WikipediaClient {
     const language = isValidLanguageCode(input.locale) ? input.locale.toLowerCase() : 'en';
     const url = `https://${language}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(input.title)}`;
     try {
-      const res = await fetchWithTimeout(url, DEFAULT_TIMEOUT_MS);
+      const res = await fetchWithTimeout(
+        url,
+        { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } },
+        DEFAULT_TIMEOUT_MS,
+      );
       if (!res.ok) return null;
       return toSummary((await res.json()) as WikipediaPage, language);
     } catch (err) {

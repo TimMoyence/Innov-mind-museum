@@ -8,6 +8,9 @@ import {
   toImageSource,
   getRequestUser,
   extendTimeoutForUpload,
+  requireSessionId,
+  createSessionLimiter,
+  createUserLimiter,
 } from '@modules/chat/adapters/primary/http/helpers/chat-route.helpers';
 import { idempotencyMiddleware } from '@modules/chat/adapters/primary/http/middleware/idempotency.middleware';
 import { invalidInput } from '@shared/errors/app.error';
@@ -18,16 +21,10 @@ import {
 import { dailyChatLimit } from '@shared/middleware/daily-chat-limit.middleware';
 import { guestQuestionLimit } from '@shared/middleware/guest-question-limit.middleware';
 import { llmCostGuard } from '@shared/middleware/llm-cost-guard.middleware';
-import { parseStringParam } from '@shared/middleware/parseStringParam';
-import {
-  bySession,
-  byUserId,
-  createRateLimitMiddleware,
-} from '@shared/middleware/rate-limit.middleware';
+import { byUserId, createRateLimitMiddleware } from '@shared/middleware/rate-limit.middleware';
 import { requireRole } from '@shared/middleware/require-role.middleware';
 import { refuseCutRequest } from '@shared/middleware/upload-admission.middleware';
 import { nonEmpty } from '@shared/utils/defaults';
-import { env } from '@src/config/env';
 
 import type { PostMessageRequest } from '@modules/chat/adapters/primary/http/chat.contracts';
 import type { ArtKeywordRepository } from '@modules/chat/domain/art-keyword/artKeyword.repository.interface';
@@ -73,10 +70,7 @@ function createPostMessageHandler(chatService: ChatService) {
         }
       : imageFromBody;
 
-    const sessionId = parseStringParam(req, 'id');
-    if (!sessionId) {
-      throw invalidInput('session id param is required');
-    }
+    const sessionId = requireSessionId(req);
 
     const result = await chatService.postMessage(
       sessionId,
@@ -155,17 +149,9 @@ export const createMessageRouter = (
 ): Router => {
   const router = Router();
 
-  const sessionLimiter = createRateLimitMiddleware({
-    limit: env.rateLimit.sessionLimit,
-    windowMs: env.rateLimit.windowMs,
-    keyGenerator: bySession,
-  });
+  const sessionLimiter = createSessionLimiter();
 
-  const userLimiter = createRateLimitMiddleware({
-    limit: env.rateLimit.userLimit,
-    windowMs: env.rateLimit.windowMs,
-    keyGenerator: byUserId,
-  });
+  const userLimiter = createUserLimiter();
 
   const taxonomyWriteLimiter = createRateLimitMiddleware({
     limit: 10,

@@ -3,6 +3,7 @@ import { Router } from 'express';
 import {
   getRequestUser,
   upload,
+  createUserLimiter,
 } from '@modules/chat/adapters/primary/http/helpers/chat-route.helpers';
 import { idempotencyMiddleware } from '@modules/chat/adapters/primary/http/middleware/idempotency.middleware';
 import { compareRequestSchema } from '@modules/chat/adapters/primary/http/schemas/compare.schemas';
@@ -19,10 +20,8 @@ import { extractLangCode } from '@shared/i18n/locale';
 import { isAuthenticatedOrGuest } from '@shared/middleware/authenticated.middleware';
 import { dailyChatLimit } from '@shared/middleware/daily-chat-limit.middleware';
 import { guestQuestionLimit } from '@shared/middleware/guest-question-limit.middleware';
-import { byUserId, createRateLimitMiddleware } from '@shared/middleware/rate-limit.middleware';
 import { refuseCutRequest } from '@shared/middleware/upload-admission.middleware';
 import { formatZodIssues } from '@shared/validation/zod-issue.formatter';
-import { env } from '@src/config/env';
 
 import type { CompareResult } from '@modules/chat/domain/visual-similarity/compare-result.types';
 import type { ThirdPartyAiConsentChecker } from '@modules/chat/useCase/third-party-ai-consent-checker';
@@ -156,11 +155,7 @@ export const createCompareRouter = (deps: CompareRouterDeps): Router => {
 
   const consentChecker = deps.consentChecker ?? buildThirdPartyAiConsentChecker();
 
-  const userLimiter = createRateLimitMiddleware({
-    limit: env.rateLimit.userLimit,
-    windowMs: env.rateLimit.windowMs,
-    keyGenerator: byUserId,
-  });
+  const userLimiter = createUserLimiter();
 
   router.post(
     '/compare',

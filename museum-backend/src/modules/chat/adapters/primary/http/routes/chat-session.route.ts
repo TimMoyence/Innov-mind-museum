@@ -5,6 +5,8 @@ import {
   getRequestUser,
   resolveRequestBaseUrl,
   buildImageReadUrl,
+  requireSessionId,
+  createUserLimiter,
 } from '@modules/chat/adapters/primary/http/helpers/chat-route.helpers';
 import {
   createSessionSchema,
@@ -12,15 +14,12 @@ import {
   type CreateSessionBody,
   type UpdateSessionContextBody,
 } from '@modules/chat/adapters/primary/http/schemas/chat-session.schemas';
-import { invalidInput } from '@shared/errors/app.error';
 import { requireUser } from '@shared/http/requireUser';
 import { isAuthenticatedOrGuest } from '@shared/middleware/authenticated.middleware';
 import { monthlySessionQuota } from '@shared/middleware/monthly-session-quota.middleware';
-import { parseStringParam } from '@shared/middleware/parseStringParam';
 import { byUserId, createRateLimitMiddleware } from '@shared/middleware/rate-limit.middleware';
 import { validateBody } from '@shared/middleware/validate-body.middleware';
 import { nonEmpty } from '@shared/utils/defaults';
-import { env } from '@src/config/env';
 
 import type { ChatService } from '@modules/chat/useCase/orchestration/chat.service';
 import type { UpdateSessionContextUseCase } from '@modules/chat/useCase/session/update-session-context.useCase';
@@ -30,10 +29,7 @@ const buildGetSessionHandler =
   (chatService: ChatService): ((req: Request, res: Response) => Promise<void>) =>
   async (req, res) => {
     const currentUser = getRequestUser(req);
-    const sessionId = parseStringParam(req, 'id');
-    if (!sessionId) {
-      throw invalidInput('session id param is required');
-    }
+    const sessionId = requireSessionId(req);
     const result = await chatService.getSession(
       sessionId,
       {
@@ -61,10 +57,7 @@ const buildUpdateSessionContextHandler =
   ): ((req: Request, res: Response) => Promise<void>) =>
   async (req, res) => {
     const user = requireUser(req);
-    const sessionId = parseStringParam(req, 'id');
-    if (!sessionId) {
-      throw invalidInput('session id param is required');
-    }
+    const sessionId = requireSessionId(req);
     const payload = req.body as UpdateSessionContextBody;
     const result = await updateSessionContextUseCase.execute({
       sessionId,
@@ -84,11 +77,7 @@ export const createSessionRouter = (
   updateSessionContextUseCase?: UpdateSessionContextUseCase,
 ): Router => {
   const router = Router();
-  const userLimiter = createRateLimitMiddleware({
-    limit: env.rateLimit.userLimit,
-    windowMs: env.rateLimit.windowMs,
-    keyGenerator: byUserId,
-  });
+  const userLimiter = createUserLimiter();
 
   router.post(
     '/sessions',
@@ -121,10 +110,7 @@ export const createSessionRouter = (
 
   router.delete('/sessions/:id', isAuthenticatedOrGuest, async (req, res) => {
     const currentUser = getRequestUser(req);
-    const sessionId = parseStringParam(req, 'id');
-    if (!sessionId) {
-      throw invalidInput('session id param is required');
-    }
+    const sessionId = requireSessionId(req);
     const result =
       req.query.archive === 'true'
         ? await chatService.archiveSession(sessionId, currentUser?.id)

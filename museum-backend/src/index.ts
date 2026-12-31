@@ -2,7 +2,6 @@ import './instrumentation';
 import 'reflect-metadata';
 import util from 'node:util';
 
-import { Queue } from 'bullmq';
 import Redis from 'ioredis';
 
 import { AppDataSource, startPoolMonitor } from '@data/db/data-source';
@@ -42,7 +41,7 @@ import {
 import { BullmqMuseumEnrichmentQueueAdapter } from '@modules/museum/adapters/secondary/enrichment/bullmq-museum-enrichment-queue.adapter';
 import { registerReviewRetentionCron } from '@modules/review/jobs/review-retention-cron.registrar';
 import { registerSupportRetentionCron } from '@modules/support/jobs/support-retention-cron.registrar';
-import { registerAuditCron, type AuditCronHandle } from '@shared/audit/audit-cron.registrar';
+import { registerAuditCron } from '@shared/audit/audit-cron.registrar';
 import { NoopCacheService } from '@shared/cache/noop-cache.service';
 import { RedisCacheService } from '@shared/cache/redis-cache.service';
 import { errorMessage } from '@shared/errors/error-message';
@@ -57,7 +56,6 @@ import {
 } from '@shared/middleware/rate-limit.middleware';
 import { RedisRateLimitStore } from '@shared/middleware/redis-rate-limit-store';
 import { shutdownOpenTelemetry } from '@shared/observability/opentelemetry';
-import { reportBullmqErrors } from '@shared/queue/bullmq-errors';
 import { safeClose, type ScheduledJobHandle } from '@shared/queue/scheduled-jobs';
 import { nonEmpty } from '@shared/utils/defaults';
 import { assertDeploymentInvariants } from '@src/config/deployment-invariants';
@@ -176,26 +174,15 @@ function startEnrichmentWorker(): MuseumEnrichmentWorker | undefined {
   }
 }
 
-const AUDIT_CRON_QUEUE_NAME = 'audit-cron';
-
-async function startAuditCron(): Promise<{
-  handle: AuditCronHandle | undefined;
-  queue: Queue | undefined;
-}> {
+async function startAuditCron(): Promise<ScheduledJobHandle | undefined> {
+  if (!env.cache?.enabled) return undefined;
   try {
-    const connection = createRedisConnectionOptions();
-    const queue = new Queue(AUDIT_CRON_QUEUE_NAME, {
-      connection,
-      defaultJobOptions: { removeOnComplete: 50, removeOnFail: 100 },
-    });
-    reportBullmqErrors(queue, 'queue_error');
-    const handle = await registerAuditCron(queue, AppDataSource, { connection });
-    return { handle, queue };
+    const handle = registerAuditCron(AppDataSource, createRedisConnectionOptions());
+    await handle.start();
+    return handle;
   } catch (err) {
-    logger.warn('audit_cron_boot_skipped', {
-      error: errorMessage(err),
-    });
-    return { handle: undefined, queue: undefined };
+    logger.warn('audit_cron_boot_skipped', { error: errorMessage(err) });
+    return undefined;
   }
 }
 
@@ -207,8 +194,7 @@ interface ShutdownResources {
   poolMonitor: NodeJS.Timeout;
   enrichmentScheduler: EnrichmentSchedulerPort | undefined;
   enrichmentWorker: MuseumEnrichmentWorker | undefined;
-  auditCron: AuditCronHandle | undefined;
-  auditCronQueue: Queue | undefined;
+  auditCron: ScheduledJobHandle | undefined;
   chatPurgeCron: ChatPurgeCronHandle | undefined;
   s3OrphanPurgeCron: S3OrphanPurgeCronHandle | undefined;
   retentionCrons: ScheduledJobHandle[];
@@ -229,7 +215,6 @@ async function drainAsyncResources(resources: ShutdownResources): Promise<void> 
     enrichmentScheduler,
     enrichmentWorker,
     auditCron,
-    auditCronQueue,
     chatPurgeCron,
     s3OrphanPurgeCron,
     retentionCrons,
@@ -247,10 +232,7 @@ async function drainAsyncResources(resources: ShutdownResources): Promise<void> 
     await safeClose('enrichment_worker_shutdown_error', () => enrichmentWorker.close());
   }
   if (auditCron) {
-    await safeClose('audit_cron_shutdown_error', () => auditCron.stop());
-  }
-  if (auditCronQueue) {
-    await safeClose('audit_cron_queue_close_failed', () => auditCronQueue.close());
+    await safeClose('audit_cron_shutdown_error', () => auditCron.close());
   }
   if (chatPurgeCron) {
     await safeClose('chat_purge_cron_shutdown_error', () => chatPurgeCron.stop());
@@ -431,9 +413,7 @@ async function bootBackgroundJobs(
   const poolMonitor = startPoolMonitor();
   const enrichmentScheduler = await startEnrichmentScheduler();
   const enrichmentWorker = startEnrichmentWorker();
-  const { handle: auditCron, queue: auditCronQueue } = env.cache?.enabled
-    ? await startAuditCron()
-    : { handle: undefined, queue: undefined };
+  const auditCron = await startAuditCron();
   const chatPurgeCron = await startRedisCron(
     registerChatPurgeCron,
     DEFAULT_CHAT_PURGE_RETENTION_DAYS,
@@ -452,7 +432,6 @@ async function bootBackgroundJobs(
     enrichmentScheduler,
     enrichmentWorker,
     auditCron,
-    auditCronQueue,
     chatPurgeCron,
     s3OrphanPurgeCron,
     retentionCrons,
