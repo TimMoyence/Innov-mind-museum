@@ -39,6 +39,27 @@ export const authService = {
     });
   },
 
+  async openTrial(): Promise<LoginResponse> {
+    return openApiRequest({
+      path: '/api/auth/guest',
+      method: 'post',
+      json: { ageConfirmed: true },
+      requiresAuth: false,
+    });
+  },
+
+  async eraseVisit(): Promise<void> {
+    await openApiRequest({ path: '/api/auth/guest/conversations', method: 'delete' });
+  },
+
+  async claimTrial(refreshToken: string): Promise<void> {
+    await openApiRequest({
+      path: '/api/auth/guest/claim',
+      method: 'post',
+      json: { refreshToken },
+    });
+  },
+
   async refresh(refreshToken: string): Promise<LoginResponse> {
     return openApiRequest({
       path: '/api/auth/refresh',

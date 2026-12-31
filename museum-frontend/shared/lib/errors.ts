@@ -26,6 +26,12 @@ export const isAppError = (error: unknown): error is AppError => {
 export const isDailyLimitError = (error: unknown): boolean =>
   isAppError(error) && error.kind === 'DailyLimitReached';
 
+export const guestRefusalOf = (error: unknown): 'limit' | 'full' | null => {
+  if (!isAppError(error)) return null;
+  if (error.code === 'GUEST_LIMIT_REACHED') return 'limit';
+  return error.code === 'GUEST_TRIAL_FULL' ? 'full' : null;
+};
+
 const DEFAULT_SOCIAL_AUTH = 'Sign-in failed. Please try again.';
 const DEFAULT_CONTRACT = 'Unexpected server response. Please try again.';
 const DEFAULT_STREAMING = 'Live response unavailable, retrying in standard mode.';

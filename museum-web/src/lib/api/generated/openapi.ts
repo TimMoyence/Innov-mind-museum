@@ -313,6 +313,55 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/auth/guest/conversations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Deletes the conversations of a trial, archived ones included, with their photos, cached answers and visitor memory. The trial stays open and keeps the count of its questions. */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Visit erased */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @description Conversations deleted. */
+              conversations: number;
+            };
+          };
+        };
+        /** @description INVALID_GUEST_SESSION: not a trial */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
+        401: components['responses']['Unauthorized'];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/auth/logout': {
     parameters: {
       query?: never;

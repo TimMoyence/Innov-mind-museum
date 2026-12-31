@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import { semantic, space, fontSize, lineHeightPx } from '@/shared/ui/tokens';
 
 export const authStyles = StyleSheet.create({
+  close: { alignItems: 'flex-end' },
   screen: {
     paddingHorizontal: semantic.screen.padding,
     paddingBottom: semantic.card.paddingLarge,

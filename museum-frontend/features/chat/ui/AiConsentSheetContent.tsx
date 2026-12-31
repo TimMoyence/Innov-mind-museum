@@ -9,8 +9,10 @@ import {
   THIRD_PARTY_AI_SCOPES,
   type ThirdPartyAiScope,
 } from '@/features/chat/domain/consentScopes';
+import { Checkbox } from '@/shared/ui/Checkbox';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { RoundButton } from '@/shared/ui/RoundButton';
 import { SwitchRow } from '@/shared/ui/SwitchRow';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { fontSize, semantic, space } from '@/shared/ui/tokens';
@@ -23,6 +25,7 @@ interface AiConsentSheetContentProps {
   close: () => void;
   onAccept?: (grantedScopes?: readonly ThirdPartyAiScope[]) => void;
   onPrivacy?: () => void;
+  visitor?: { onClose: () => void; onSignIn: () => void };
 }
 
 const PROMISES = [
@@ -74,11 +77,14 @@ export const AiConsentSheetContent = ({
   close,
   onAccept,
   onPrivacy,
+  visitor,
 }: AiConsentSheetContentProps) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [isManaging, setIsManaging] = useState(false);
   const [granted, setGranted] = useState<readonly ThirdPartyAiScope[]>([]);
+  const [isOldEnough, setIsOldEnough] = useState(false);
+  const isAgeMissing = visitor !== undefined && !isOldEnough;
   const canSave = granted.includes(REQUIRED_CONSENT_SCOPE);
 
   const accept = (scopes: readonly ThirdPartyAiScope[]) => {
@@ -118,14 +124,39 @@ export const AiConsentSheetContent = ({
       />
     ));
 
+  const ageBox = visitor ? (
+    <Checkbox
+      testID="guest-age"
+      checked={isOldEnough}
+      onToggle={() => {
+        setIsOldEnough((current) => !current);
+      }}
+      label={t('guest.age')}
+    />
+  ) : null;
+
   if (!isManaging) {
     return (
       <SheetPage
         icon="sparkles"
         title={t('consent.title')}
+        top={
+          visitor ? (
+            <View style={styles.close}>
+              <RoundButton
+                testID="guest-door-close"
+                icon="close"
+                label={t('paywall.dismiss')}
+                onPress={visitor.onClose}
+              />
+            </View>
+          ) : null
+        }
         footer={
           <>
+            {ageBox}
             <LiquidButton
+              disabled={isAgeMissing}
               label={t('consent.accept_all')}
               onPress={() => {
                 accept(THIRD_PARTY_AI_SCOPES.filter((scope) => scope !== 'location_coarse_to_llm'));
@@ -140,6 +171,15 @@ export const AiConsentSheetContent = ({
               variant="secondary"
               size="lg"
             />
+            {visitor ? (
+              <LiquidButton
+                testID="guest-sign-in"
+                label={t('guest.have_account')}
+                onPress={visitor.onSignIn}
+                variant="secondary"
+                size="lg"
+              />
+            ) : null}
           </>
         }
       >
@@ -174,6 +214,7 @@ export const AiConsentSheetContent = ({
       }
       footer={
         <>
+          {ageBox}
           {canSave ? null : (
             <Line
               icon="alert-circle-outline"
@@ -187,7 +228,7 @@ export const AiConsentSheetContent = ({
               accept(granted);
             }}
             size="lg"
-            disabled={!canSave}
+            disabled={!canSave || isAgeMissing}
           />
         </>
       }
@@ -212,6 +253,7 @@ const styles = StyleSheet.create({
   },
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: space['2.5'] },
   lineText: { flex: 1, fontSize: fontSize.sm, lineHeight: semantic.modal.padding },
+  close: { alignItems: 'flex-end' },
   privacy: { alignSelf: 'center' },
   privacyText: { fontSize: fontSize.sm, fontWeight: '600', textDecorationLine: 'underline' },
   back: { flexDirection: 'row', alignItems: 'center', gap: space['1'] },

@@ -1,11 +1,26 @@
 import { randomUUID } from 'node:crypto';
 
-import { IsNull, LessThan, MoreThan, Not, type DataSource, type Repository } from 'typeorm';
+import {
+  IsNull,
+  LessThan,
+  MoreThan,
+  Not,
+  type DataSource,
+  type EntityManager,
+  type Repository,
+} from 'typeorm';
 
 import { GUEST_QUESTIONS } from '@modules/auth/domain/guest/guest-trial';
 import { User } from '@modules/auth/domain/user/user.entity';
+import { findStoredRefsByUserId } from '@modules/chat/adapters/secondary/persistence/chat-repository-audio';
+import { UserMemory } from '@modules/chat/domain/memory/userMemory.entity';
+import { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
 
-import type { IGuestRepository } from '@modules/auth/domain/guest/guest.repository.interface';
+import type {
+  ErasedVisit,
+  FileEraser,
+  IGuestRepository,
+} from '@modules/auth/domain/guest/guest.repository.interface';
 
 const MOVE_TO_ACCOUNT = [
   'UPDATE "message_feedback" SET "userId" = $2 WHERE "userId" = $1',
@@ -16,6 +31,39 @@ const MOVE_TO_ACCOUNT = [
   `UPDATE "user_memories" SET "user_id" = $2 WHERE "user_id" = $1
      AND NOT EXISTS (SELECT 1 FROM "user_memories" AS own WHERE own."user_id" = $2)`,
 ];
+
+const isOurFile = (ref: string): boolean => !/^https?:/i.test(ref);
+
+const lockGuest = async (manager: EntityManager, guestId: number): Promise<User | null> =>
+  await manager.findOne(User, {
+    where: { id: guestId, guestSince: Not(IsNull()) },
+    lock: { mode: 'pessimistic_write' },
+  });
+
+const eraseVisitOf = async (
+  manager: EntityManager,
+  guestId: number,
+  files: FileEraser,
+): Promise<ErasedVisit | null> => {
+  if (!(await lockGuest(manager, guestId))) return null;
+  const messages = manager.getRepository(ChatMessage);
+  const refs = [
+    ...(await findStoredRefsByUserId(messages, guestId, 'imageRef')),
+    ...(await findStoredRefsByUserId(messages, guestId, 'audioUrl')),
+  ].filter(isOurFile);
+  const cachedAnswers = await findStoredRefsByUserId(messages, guestId, 'cacheKey');
+  await manager.delete(UserMemory, { userId: guestId });
+  const [conversations] = await manager.query<[{ id: string }[], number]>(
+    'DELETE FROM "chat_sessions" WHERE "userId" = $1 RETURNING "id"',
+    [guestId],
+  );
+  if (refs.length > 0) {
+    const { failed, skipped } = await files.deleteRefs(refs);
+    const left = failed.length + skipped.length;
+    if (left > 0) throw new Error(`${String(left)} files not deleted`);
+  }
+  return { conversations: conversations.map(({ id }) => id), cachedAnswers };
+};
 
 export class GuestRepositoryPg implements IGuestRepository {
   private readonly users: Repository<User>;
@@ -52,11 +100,7 @@ export class GuestRepositoryPg implements IGuestRepository {
 
   async claim(guestId: number, accountId: number): Promise<string[]> {
     return await this.dataSource.transaction(async (manager) => {
-      const guest = await manager.findOne(User, {
-        where: { id: guestId, guestSince: Not(IsNull()) },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!guest) return [];
+      if (!(await lockGuest(manager, guestId))) return [];
       const people = [guestId, accountId];
       const [conversations] = await manager.query<[{ id: string }[], number]>(
         'UPDATE "chat_sessions" SET "userId" = $2 WHERE "userId" = $1 RETURNING "id"',
@@ -65,6 +109,20 @@ export class GuestRepositoryPg implements IGuestRepository {
       for (const move of MOVE_TO_ACCOUNT) await manager.query(move, people);
       await manager.delete(User, guestId);
       return conversations.map(({ id }) => id);
+    });
+  }
+
+  async eraseVisit(guestId: number, files: FileEraser): Promise<ErasedVisit | null> {
+    return await this.dataSource.transaction(
+      async (manager) => await eraseVisitOf(manager, guestId, files),
+    );
+  }
+
+  async erase(guestId: number, files: FileEraser): Promise<ErasedVisit | null> {
+    return await this.dataSource.transaction(async (manager) => {
+      const erased = await eraseVisitOf(manager, guestId, files);
+      if (erased) await manager.delete(User, guestId);
+      return erased;
     });
   }
 }

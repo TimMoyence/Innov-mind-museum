@@ -2848,6 +2848,49 @@
         }
       }
     },
+    "/api/auth/guest/conversations": {
+      "delete": {
+        "tags": ["Auth"],
+        "description": "Deletes the conversations of a trial, archived ones included, with their photos, cached answers and visitor memory. The trial stays open and keeps the count of its questions.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visit erased",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["conversations"],
+                  "properties": {
+                    "conversations": {
+                      "type": "integer",
+                      "description": "Conversations deleted."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_GUEST_SESSION: not a trial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
     "/api/auth/logout": {
       "post": {
         "tags": ["Auth"],

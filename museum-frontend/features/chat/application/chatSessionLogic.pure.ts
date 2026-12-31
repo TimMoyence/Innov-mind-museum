@@ -11,6 +11,7 @@ export interface ChatUiEnrichedImage {
 }
 
 import type { components } from '@/shared/api/generated/openapi';
+import { generateRequestId } from '@/shared/infrastructure/requestId';
 
 export type CitationSourceType = 'wikidata' | 'web' | 'museum-catalog' | 'commons';
 
@@ -58,6 +59,7 @@ export interface ChatUiMessage {
   metadata?: ChatUiMessageMetadata | null;
   transcription?: { text: string } | null;
   sendFailed?: boolean;
+  isComparison?: boolean;
   hasFallbackText?: boolean;
   voice?: VoiceClip;
   cached?: boolean;
@@ -267,7 +269,7 @@ export const buildOptimisticMessage = (params: BuildOptimisticMessageParams): Ch
       ? (params.imageFallbackLabel ?? 'Image sent')
       : '';
   return {
-    id: params.id ?? `${String(Date.now())}-user`,
+    id: params.id ?? `${generateRequestId()}-user`,
     role: 'user',
     text: trimmed || fallback,
     ...(trimmed ? {} : { hasFallbackText: true }),

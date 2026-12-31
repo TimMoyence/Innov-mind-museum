@@ -97,6 +97,7 @@ export class GuestBench {
     });
     this.repository = new TypeOrmChatRepository(this.harness.dataSource);
     this.app = createApp({
+      mediaPurger: this.mediaPurger,
       cacheService: this.cache,
       healthCheck: async () => ({ database: 'up' }),
       chatService: new ChatService({

@@ -1,4 +1,7 @@
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import { storage } from '@/shared/infrastructure/storage';
 
 interface OpeningQuestion {
   draft: string;
@@ -7,42 +10,56 @@ interface OpeningQuestion {
 
 const NOTHING: OpeningQuestion = { draft: '', waiting: null };
 
-const useStore = create<OpeningQuestion>()(() => NOTHING);
+export const useOpeningQuestionStore = create<OpeningQuestion>()(
+  persist(() => NOTHING, {
+    name: 'musaium.homeDraft',
+    storage: createJSONStorage(() => storage),
+    partialize: ({ draft }) => ({ draft }),
+    merge: (kept, current) => ({
+      ...current,
+      draft: current.draft || ((kept as Partial<OpeningQuestion> | undefined)?.draft ?? ''),
+    }),
+  }),
+);
 
-export const useHomeDraft = (): string => useStore(({ draft }) => draft);
+export const useHomeDraft = (): string => useOpeningQuestionStore(({ draft }) => draft);
 
 export const changeHomeDraft = (draft: string): void => {
-  useStore.setState({ draft });
+  useOpeningQuestionStore.setState({ draft });
 };
 
 export const keepInHomeDraft = (question: string): void => {
-  useStore.setState(({ draft }) => ({ draft: draft.trim() ? draft : question }));
+  useOpeningQuestionStore.setState(({ draft }) => ({ draft: draft.trim() ? draft : question }));
 };
 
-export const useWaitingQuestion = (sessionId: string): string =>
-  useStore(({ waiting }) => (waiting?.sessionId === sessionId ? waiting.text : ''));
-
-export const openWithQuestion = (sessionId: string, text: string): void => {
-  useStore.setState(({ draft }) => ({
-    waiting: { sessionId, text },
-    draft: draft.trim() === text ? '' : draft,
+export const dropFromHomeDraft = (question: string): void => {
+  useOpeningQuestionStore.setState(({ draft }) => ({
+    draft: draft.trim() === question ? '' : draft,
   }));
 };
 
+export const useWaitingQuestion = (sessionId: string): string =>
+  useOpeningQuestionStore(({ waiting }) => (waiting?.sessionId === sessionId ? waiting.text : ''));
+
+export const openWithQuestion = (sessionId: string, text: string): void => {
+  dropFromHomeDraft(text);
+  useOpeningQuestionStore.setState({ waiting: { sessionId, text } });
+};
+
 export const takeWaitingQuestion = (sessionId: string): string | null => {
-  const { waiting } = useStore.getState();
+  const { waiting } = useOpeningQuestionStore.getState();
   if (waiting?.sessionId !== sessionId) return null;
-  useStore.setState({ waiting: null });
+  useOpeningQuestionStore.setState({ waiting: null });
   return waiting.text;
 };
 
 export const bringUnsentQuestionHome = (): void => {
-  const { waiting } = useStore.getState();
+  const { waiting } = useOpeningQuestionStore.getState();
   if (!waiting) return;
   keepInHomeDraft(waiting.text);
-  useStore.setState({ waiting: null });
+  useOpeningQuestionStore.setState({ waiting: null });
 };
 
 export const forgetOpeningQuestion = (): void => {
-  useStore.setState(NOTHING);
+  useOpeningQuestionStore.setState(NOTHING);
 };

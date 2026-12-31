@@ -17,12 +17,13 @@ interface PostAudioMessageParams extends MessageContext {
   sessionId: string;
   audioUri?: string;
   audioBlob?: Blob;
+  idempotencyKey?: string;
 }
 
 export const postAudioMessage = async (
   params: PostAudioMessageParams,
 ): Promise<PostMessageResponseDTO> => {
-  const { sessionId, audioUri, audioBlob } = params;
+  const { sessionId, audioUri, audioBlob, idempotencyKey } = params;
 
   if (!audioUri && !audioBlob) {
     throw createAppError({
@@ -52,7 +53,10 @@ export const postAudioMessage = async (
   const data = await httpRequest<unknown>(`${CHAT_BASE}/sessions/${sessionId}/audio`, {
     method: 'POST',
     body: formData,
-    headers: { 'Content-Type': 'multipart/form-data' },
+    headers: {
+      'Content-Type': 'multipart/form-data',
+      ...(idempotencyKey && { 'Idempotency-Key': idempotencyKey }),
+    },
     timeoutMs: MODEL_REPLY_TIMEOUT_MS,
   });
 

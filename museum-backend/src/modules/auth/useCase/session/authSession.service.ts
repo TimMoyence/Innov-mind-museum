@@ -1,8 +1,12 @@
 import bcrypt from 'bcrypt';
 
-import { trialEnd, visibleEmail } from '@modules/auth/domain/guest/guest-trial';
+import {
+  invalidGuestSession,
+  trialEnd,
+  visibleEmail,
+} from '@modules/auth/domain/guest/guest-trial';
 import { assertAccountActive } from '@modules/auth/domain/user/account-state';
-import { AppError, invalidInput, unauthorized } from '@shared/errors/app.error';
+import { invalidInput, unauthorized } from '@shared/errors/app.error';
 import { BCRYPT_ROUNDS } from '@shared/security/bcrypt';
 
 import { checkLoginRateLimit, recordFailedLogin, clearLoginAttempts } from './login-rate-limiter';
@@ -139,11 +143,7 @@ export class AuthSessionService {
   }
 
   async findGuestId(refreshToken: string): Promise<number | null> {
-    const refused = new AppError({
-      message: 'Invalid guest session',
-      statusCode: 400,
-      code: 'INVALID_GUEST_SESSION',
-    });
+    const refused = invalidGuestSession();
     let jti: string;
     try {
       ({ jti } = this.tokenJwt.verifyRefreshToken(refreshToken.trim(), true));

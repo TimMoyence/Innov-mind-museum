@@ -40,8 +40,8 @@ export const OfflineQueueProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     void queue.hydrate();
     void purgeViewedPhotos();
-    return onAccountChange(() => {
-      queue.clear();
+    return onAccountChange((isSameVisitor) => {
+      if (!isSameVisitor) queue.clear();
     });
   }, [queue]);
 
@@ -82,13 +82,16 @@ export const useOfflineQueue = () => {
     [queue],
   );
 
-  const dequeue = useCallback(() => {
-    const item = queue.dequeue();
-    if (item?.imageUri) {
-      void cleanupOfflineImage(item.imageUri);
-    }
-    return item;
-  }, [queue]);
+  const dequeue = useCallback(
+    ({ keepsPhoto = false } = {}) => {
+      const item = queue.dequeue();
+      if (item?.imageUri && !keepsPhoto) {
+        void cleanupOfflineImage(item.imageUri);
+      }
+      return item;
+    },
+    [queue],
+  );
 
   return {
     pendingMessages: snapshot,

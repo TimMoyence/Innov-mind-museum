@@ -37,6 +37,7 @@ import telemetryRouter from '@modules/telemetry/adapters/primary/http/routes/fun
 import { NoopCacheService } from '@shared/cache/noop-cache.service';
 import { env } from '@src/config/env';
 
+import type { ChatMediaPurger } from '@modules/chat/jobs/chat-media-purger';
 import type { ChatService } from '@modules/chat/useCase/orchestration/chat.service';
 import type { EnrichMuseumUseCase } from '@modules/museum/useCase/enrichment/enrichMuseum.useCase';
 import type { CacheService } from '@shared/cache/cache.port';
@@ -45,6 +46,7 @@ interface ApiRouterDeps {
   chatService: ChatService;
   healthCheck: () => Promise<{ database: 'up' | 'down' }>;
   cacheService?: CacheService;
+  mediaPurger?: ChatMediaPurger;
 }
 
 type CircuitBreakerHealthState = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
@@ -119,6 +121,7 @@ export const createApiRouter = ({
   chatService,
   healthCheck,
   cacheService,
+  mediaPurger,
 }: ApiRouterDeps): Router => {
   const router = Router();
 
@@ -168,7 +171,7 @@ export const createApiRouter = ({
     res.status(httpStatus).json(payload);
   });
 
-  mountDomainRouters(router, chatService, cacheService);
+  mountDomainRouters(router, { chatService, cacheService, mediaPurger });
 
   return router;
 };
@@ -201,8 +204,7 @@ function resolveEnrichMuseumUseCase(): EnrichMuseumUseCase | undefined {
 
 function mountDomainRouters(
   router: Router,
-  chatService: ChatService,
-  cacheService?: CacheService,
+  { chatService, cacheService, mediaPurger }: Omit<ApiRouterDeps, 'healthCheck'>,
 ): void {
   router.use(
     '/chat',
@@ -220,7 +222,7 @@ function mountDomainRouters(
     createSiteQuestionRouter(() => getActiveChatModule().getBuilt().siteQuestionService),
   );
   router.use('/auth/consent', consentRouter);
-  router.use('/auth/guest', createGuestRouter(cacheService));
+  router.use('/auth/guest', createGuestRouter(cacheService, mediaPurger));
   router.use('/auth', authRouter);
   router.use('/users', meRouter);
   router.use('/daily-art', createDailyArtRouter(cacheService));

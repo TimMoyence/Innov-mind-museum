@@ -1,6 +1,7 @@
 import axios, { type AxiosRequestConfig } from 'axios';
 import * as Sentry from '@sentry/react-native';
 
+import { openGuestDoor } from '@/features/auth/application/guestDoor';
 import { watchSession } from '@/features/settings/infrastructure/accountPreference';
 import type { components } from '@/shared/api/generated/openapi';
 import type { AppError } from '@/shared/types/AppError';
@@ -9,7 +10,7 @@ import type { QuotaInfo } from '@/shared/types/quota-info';
 import { resolveInitialApiBaseUrl } from './apiConfig';
 import { reportError } from '@/shared/observability/errorReporting';
 import { generateRequestId } from './requestId';
-import { isDailyLimitError } from '@/shared/lib/errors';
+import { guestRefusalOf, isDailyLimitError } from '@/shared/lib/errors';
 import { mapAxiosError, toAxiosLikeError } from './httpErrorMapper';
 import { getCurrentDataMode } from './dataMode/currentDataMode';
 import { recordHttpQualitySample } from './connectivity/qualitySampling';
@@ -258,6 +259,9 @@ httpClient.interceptors.response.use(
       await wait(retryDelayMs(status, retryCount, response));
       return httpClient.request(config as AxiosRequestConfig);
     }
+
+    const guestRefusal = guestRefusalOf(mapped);
+    if (guestRefusal) openGuestDoor(guestRefusal);
 
     emitHttpBreadcrumb(config, status, status && status >= 500 ? 'error' : 'warning');
     reportError(mapped);

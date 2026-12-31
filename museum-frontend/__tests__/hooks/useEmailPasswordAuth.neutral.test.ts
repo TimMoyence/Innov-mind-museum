@@ -36,7 +36,7 @@ const LANGUAGES = {
     'Correo o contraseña incorrectos, o correo aún sin confirmar.',
   ],
   de: [
-    'Prüfe deine E-Mails, um fortzufahren.',
+    'Prüfen Sie Ihre E-Mails, um fortzufahren.',
     'E-Mail oder Passwort falsch, oder E-Mail noch nicht bestätigt.',
   ],
   it: [

@@ -23,9 +23,9 @@ const showLimit = (language: Parameters<typeof speakAppLanguage>[0], limit: numb
 
 describe('VIS-2 · la fenêtre de limite parle de jours de visite', () => {
   it.each([
-    ['fr', 'Tu as utilisé tes 3 jours de visite gratuits ce mois-ci.'],
+    ['fr', 'Vous avez utilisé vos 3 jours de visite gratuits ce mois-ci.'],
     ['en', "You've used your 3 free visit days this month."],
-    ['de', 'Du hast deine 3 kostenlosen Besuchstage in diesem Monat genutzt.'],
+    ['de', 'Sie haben Ihre 3 kostenlosen Besuchstage in diesem Monat genutzt.'],
     ['es', 'Has usado tus 3 días de visita gratuitos de este mes.'],
     ['it', 'Hai usato i tuoi 3 giorni di visita gratuiti di questo mese.'],
     ['ja', '今月の無料見学日3日分をすべて使い切りました。'],
@@ -40,13 +40,13 @@ describe('VIS-2 · la fenêtre de limite parle de jours de visite', () => {
   it('VIS-2 · le nombre vient du refus du serveur', () => {
     showLimit('fr', 5);
 
-    expect(screen.getByText(/tes 5 jours de visite gratuits/)).toBeTruthy();
+    expect(screen.getByText(/vos 5 jours de visite gratuits/)).toBeTruthy();
   });
 
   it('VIS-2 · une limite d’un jour s’écrit au singulier', () => {
     showLimit('fr', 1);
 
-    expect(screen.getByText(/ton jour de visite gratuit ce mois-ci/)).toBeTruthy();
+    expect(screen.getByText(/votre jour de visite gratuit ce mois-ci/)).toBeTruthy();
   });
 
   it('VIS-2 · la date du prochain jour se lit en toutes lettres, jamais au format ISO', () => {

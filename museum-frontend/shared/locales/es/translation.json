@@ -896,5 +896,15 @@
       "optIn": "Acepto",
       "optOut": "Rechazar"
     }
+  },
+  "guest": {
+    "age": "Tengo 15 años o más",
+    "have_account": "Ya tengo una cuenta",
+    "create_account": "Crear una cuenta",
+    "limit_title": "Crea tu cuenta para continuar.",
+    "limit_body": "Tu visita te espera allí.",
+    "full_title": "La prueba está completa por hoy.",
+    "erase_visit": "Borrar mi visita",
+    "erase_visit_body": "Se eliminarán tus conversaciones y tus fotos. Las preguntas ya hechas siguen contando."
   }
 }

@@ -5,6 +5,8 @@ import {
   isRenderableAssistantContent,
   type ChatUiMessage,
 } from '../chatSessionLogic.pure';
+import { dropFromHomeDraft } from '../openingQuestion';
+import { keepUnanswered } from './keepUnanswered';
 import { logPhaseTelemetry } from './phase-telemetry';
 import {
   countSuccessfulSend,
@@ -16,6 +18,7 @@ import {
 import type { SendMessageContext, SendResult } from './sendStrategy.types';
 
 interface StreamingAttempt {
+  id?: string;
   text?: string;
   imageUri?: string;
   isFirstTurn: boolean;
@@ -43,8 +46,10 @@ export const sendMessageStreaming = async (
   attempt: StreamingAttempt,
   context: SendMessageContext,
 ): Promise<SendResult> => {
-  const { text, imageUri } = attempt;
+  const { id, text, imageUri } = attempt;
+  const readVisit = context.watchTrial();
   const question = buildOptimisticMessage({
+    id,
     text,
     imageUri,
     imageFallbackLabel: context.imageFallbackLabel,
@@ -84,10 +89,12 @@ export const sendMessageStreaming = async (
       context.setMessages((prev) => prev.filter(({ id }) => id !== placeholder.id));
     }
 
+    if (text) dropFromHomeDraft(text);
     countSuccessfulSend(context);
     return true;
   } catch (error) {
-    handleSendError(error, question.id, context);
+    keepUnanswered(error, context.sessionId, question, readVisit());
+    handleSendError(error, question, context);
     return false;
   }
 };

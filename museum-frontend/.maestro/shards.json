@@ -3,6 +3,7 @@
     {
       "name": "auth",
       "flows": [
+        "guest-trial.yaml",
         "auth-flow.yaml",
         "auth-persistence.yaml",
         "auth-login-happy.yaml",

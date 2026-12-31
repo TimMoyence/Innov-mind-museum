@@ -51,7 +51,7 @@
     "fill_all_fields": "Bitte füllen Sie alle Felder aus",
     "enter_email_for_reset": "Bitte geben Sie Ihre E-Mail-Adresse ein, um Ihr Passwort zurückzusetzen",
     "login_failed": "Anmeldung fehlgeschlagen – ungültige Authentifizierungsantwort",
-    "registration_complete": "Prüfe deine E-Mails, um fortzufahren.",
+    "registration_complete": "Prüfen Sie Ihre E-Mails, um fortzufahren.",
     "forgot_password": "Passwort vergessen?",
     "password_reset_title": "Passwort zurücksetzen",
     "password_reset_confirm": "Möchten Sie eine E-Mail zum Zurücksetzen Ihres Passworts erhalten?",
@@ -132,7 +132,7 @@
     "export_data": "Meine Daten exportieren",
     "rate_musaium": "Musaium bewerten",
     "inviteFriend": "Freund einladen",
-    "inviteMessage": "Entdecke Musaium, deinen KI-Kulturbegleiter für Museen und Denkmäler. Mach mit: https://musaium.com",
+    "inviteMessage": "Entdecken Sie Musaium, Ihren KI-Kulturbegleiter für Museen und Denkmäler. Machen Sie mit: https://musaium.com",
     "ai_memory": "KI-Personalisierung",
     "ai_memory_hint": "Verwendet Ihre Kunstpräferenzen und Besuchshistorie, um KI-Antworten zu personalisieren",
     "ai_consent_title": "Drittanbieter-KI",
@@ -249,7 +249,7 @@
     "v2": {
       "greeting": {
         "title": "Willkommen bei Musaium",
-        "description": "Dein KI-Museumsbegleiter. Fotografieren, fragen, durch Kunst spazieren."
+        "description": "Ihr KI-Museumsbegleiter. Fotografieren, fragen, durch Kunst spazieren."
       },
       "museumMode": {
         "title": "Museumsmodus",
@@ -261,7 +261,7 @@
       },
       "walkIntent": {
         "title": "Geführte Rundgänge",
-        "description": "Starte einen Spaziergang. Erhalte eine Führung mit Vorschlägen zum nächsten Werk."
+        "description": "Starten Sie einen Spaziergang. Erhalten Sie eine Führung mit Vorschlägen zum nächsten Werk."
       }
     }
   },
@@ -358,14 +358,14 @@
     },
     "proactive": {
       "confirm_sheet": {
-        "title": "Du scheinst in der Nähe von {{museumName}} zu sein",
-        "body": "Möchtest du den Rundgang starten?",
+        "title": "Sie scheinen in der Nähe von {{museumName}} zu sein",
+        "body": "Möchten Sie den Rundgang starten?",
         "choose_another": "Anderes Museum wählen"
       }
     },
     "compare": {
       "title": "Ähnliche Werke",
-      "empty": "Kein ähnliches Werk gefunden – versuche ein schärferes Foto",
+      "empty": "Kein ähnliches Werk gefunden – versuchen Sie ein schärferes Foto",
       "viewArtist": "Künstler ansehen",
       "attribution": "Quelle: Wikimedia Commons",
       "card_a11y": "Ähnliches Werk: {{credit}}, {{rationale}}",
@@ -373,7 +373,7 @@
         "fallback": "Ähnliches Werk"
       },
       "error": {
-        "unavailable": "Visuelle Ähnlichkeit ist vorübergehend nicht verfügbar. Bitte versuche es gleich erneut."
+        "unavailable": "Visuelle Ähnlichkeit ist vorübergehend nicht verfügbar. Bitte versuchen Sie es gleich erneut."
       }
     },
     "listen": "Anhören",
@@ -483,14 +483,14 @@
       "ios_unavailable": "Google-Anmeldung ist in dieser Version nicht verfügbar. Verwenden Sie Apple oder E-Mail."
     },
     "auth": {
-      "password_breached": "Dieses Passwort kommt in bekannten Datenlecks vor. Wähle ein anderes.",
+      "password_breached": "Dieses Passwort kommt in bekannten Datenlecks vor. Wählen Sie ein anderes.",
       "invalid_credentials": "E-Mail oder Passwort falsch, oder E-Mail noch nicht bestätigt.",
-      "account_suspended": "Dein Konto wurde gesperrt. Wende dich an den Support.",
+      "account_suspended": "Ihr Konto wurde gesperrt. Wenden Sie sich an den Support.",
       "account_deleted": "Dieses Konto wurde gelöscht.",
       "locked_out": "Zu viele fehlgeschlagene Versuche. Bitte in einigen Minuten erneut versuchen.",
       "minor_parental_consent_required": "Die Registrierung ist für Nutzer ab 15 Jahren vorgesehen (französische digitale Volljährigkeit).",
-      "last_admin_delete": "Du bist der letzte Administrator. Ernenne einen anderen Administrator, bevor du dein Konto löschst.",
-      "last_super_admin_delete": "Du bist der letzte Super-Administrator. Ernenne einen anderen Super-Administrator, bevor du dein Konto löschst."
+      "last_admin_delete": "Sie sind der letzte Administrator. Ernennen Sie einen anderen Administrator, bevor Sie Ihr Konto löschen.",
+      "last_super_admin_delete": "Sie sind der letzte Super-Administrator. Ernennen Sie einen anderen Super-Administrator, bevor Sie Ihr Konto löschen."
     },
     "chat": {
       "contract_invalid": "Unerwartete Serverantwort. Bitte erneut versuchen.",
@@ -588,7 +588,7 @@
     "exhibitions": "Aktuelle Ausstellungen",
     "accessibility": "Barrierefreiheit",
     "offlinePack": {
-      "title": "Du bist in der Nähe von {{cityName}}",
+      "title": "Sie sind in der Nähe von {{cityName}}",
       "description": "Lade die Offline-Inhalte, um auch ohne Verbindung zu erkunden.",
       "accept": "Herunterladen",
       "decline": "Später",
@@ -685,8 +685,8 @@
       "sign_out_hint": "Meldet ab und kehrt zur Anmeldung zurück"
     },
     "reviews": {
-      "name_input": "Dein Anzeigename",
-      "comment_input": "Dein Bewertungskommentar",
+      "name_input": "Ihr Anzeigename",
+      "comment_input": "Ihr Bewertungskommentar",
       "nps_value": "Empfehlungswert {{value}} von 10"
     },
     "preferences": {
@@ -832,12 +832,12 @@
   "reviews": {
     "title": "Bewertungen",
     "writeReview": "Bewertung schreiben",
-    "npsLabel": "Wie wahrscheinlich ist es, dass du Musaium weiterempfiehlst?",
+    "npsLabel": "Wie wahrscheinlich ist es, dass Sie Musaium weiterempfehlen?",
     "averageOutOf10": "/ 10",
     "ratingOutOf10": "/10",
-    "commentPlaceholder": "Teile deine Erfahrung...",
+    "commentPlaceholder": "Teilen Sie Ihre Erfahrung...",
     "submit": "Bewertung abschicken",
-    "success": "Vielen Dank für deine Bewertung!",
+    "success": "Vielen Dank für Ihre Bewertung!",
     "reviewCount": "{{count}} Bewertungen",
     "age": {
       "today": "Heute",
@@ -849,7 +849,7 @@
   },
   "empty": {
     "chat": {
-      "title": "Was siehst du gerade?",
+      "title": "Was sehen Sie gerade?",
       "actionLabel": "Foto machen",
       "ask_nearby": "Was gibt es in meiner Nähe zu sehen?",
       "ask_artwork": "Welches Kunstwerk soll ich heute entdecken?",
@@ -857,11 +857,11 @@
     },
     "museums": {
       "title": "Keine Museen gefunden",
-      "description": "Erweitere den Suchradius oder bewege dich in eine andere Gegend."
+      "description": "Erweitern Sie den Suchradius oder bewegen Sie sich in eine andere Gegend."
     },
     "reviews": {
       "title": "Noch keine Bewertungen",
-      "description": "Sei der Erste, der seine Erfahrung teilt."
+      "description": "Teilen Sie als Erste Ihre Erfahrung."
     },
     "conversations": {
       "title": "Noch keine Gespräche",
@@ -875,26 +875,36 @@
     "minutesShort_zero": "< 1 Min.",
     "empty": {
       "title": "Noch keine Besuche",
-      "description": "Starte ein Gespräch und dein Besuch erscheint hier."
+      "description": "Starten Sie ein Gespräch und Ihr Besuch erscheint hier."
     }
   },
   "paywall": {
     "modalTitle": "Kostenloses Monatslimit erreicht",
-    "modalBody_one": "Du hast deinen kostenlosen Besuchstag in diesem Monat genutzt. Hinterlasse deine E-Mail-Adresse und wir benachrichtigen dich, sobald Premium verfügbar ist.",
-    "modalBody_other": "Du hast deine {{count}} kostenlosen Besuchstage in diesem Monat genutzt. Hinterlasse deine E-Mail-Adresse und wir benachrichtigen dich, sobald Premium verfügbar ist.",
+    "modalBody_one": "Sie haben Ihren kostenlosen Besuchstag in diesem Monat genutzt. Hinterlassen Sie Ihre E-Mail-Adresse und wir benachrichtigen Sie, sobald Premium verfügbar ist.",
+    "modalBody_other": "Sie haben Ihre {{count}} kostenlosen Besuchstage in diesem Monat genutzt. Hinterlassen Sie Ihre E-Mail-Adresse und wir benachrichtigen Sie, sobald Premium verfügbar ist.",
     "fieldEmail": "E-Mail-Adresse",
     "submit": "Premium-Warteliste beitreten",
     "sending": "Wird gesendet…",
-    "success": "Danke — wir melden uns bei dir.",
-    "error": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "success": "Danke — wir melden uns bei Ihnen.",
+    "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "dismiss": "Schließen",
     "consent": "Ich stimme zu, eine E-Mail beim Premium-Start zu erhalten.",
     "resetsOn": "Setzt zurück am {{date}}",
     "analyticsConsent": {
       "title": "Hilf uns, Musaium zu verbessern",
-      "description": "Mit deiner Zustimmung messen wir anonym, wie die App genutzt wird (aufgerufene Seiten, verwendete Funktionen). Keine personenbezogenen Daten, keine Werbetracker — nur aggregierte Zähler, die uns helfen zu verstehen, was funktioniert.",
+      "description": "Mit Ihrer Zustimmung messen wir anonym, wie die App genutzt wird (aufgerufene Seiten, verwendete Funktionen). Keine personenbezogenen Daten, keine Werbetracker — nur aggregierte Zähler, die uns helfen zu verstehen, was funktioniert.",
       "optIn": "Ich stimme zu",
       "optOut": "Ablehnen"
     }
+  },
+  "guest": {
+    "age": "Ich bin 15 Jahre oder älter",
+    "have_account": "Ich habe schon ein Konto",
+    "create_account": "Konto erstellen",
+    "limit_title": "Erstellen Sie Ihr Konto, um fortzufahren.",
+    "limit_body": "Ihr Besuch wartet dort auf Sie.",
+    "full_title": "Die Testplätze sind für heute vergeben.",
+    "erase_visit": "Meinen Besuch löschen",
+    "erase_visit_body": "Ihre Unterhaltungen und Fotos werden gelöscht. Bereits gestellte Fragen zählen weiterhin."
   }
 }

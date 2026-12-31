@@ -896,5 +896,15 @@
       "optIn": "I accept",
       "optOut": "Decline"
     }
+  },
+  "guest": {
+    "age": "I am 15 or older",
+    "have_account": "I already have an account",
+    "create_account": "Create an account",
+    "limit_title": "Create your account to continue.",
+    "limit_body": "Your visit will be waiting for you.",
+    "full_title": "The trial is full for today.",
+    "erase_visit": "Erase my visit",
+    "erase_visit_body": "Your conversations and photos will be deleted. Questions already asked still count."
   }
 }

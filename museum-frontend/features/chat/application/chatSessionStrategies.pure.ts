@@ -1,6 +1,7 @@
 import type { VoiceClip } from './chatSessionLogic.pure';
 
 export interface SendAttempt extends VoiceClip {
+  id?: string;
   text?: string;
   imageUri?: string;
 }

@@ -29,6 +29,7 @@ const makeContext = (overrides: Partial<SendMessageContext> = {}) =>
 describe('sending a message', () => {
   it('leaves out the settings that are off', () => {
     expect(requestOf(makeContext())).toEqual({
+      idempotencyKey: expect.any(String),
       sessionId: 's1',
       museumMode: true,
       guideLevel: 'expert',

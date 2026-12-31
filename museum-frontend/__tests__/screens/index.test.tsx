@@ -39,11 +39,11 @@ describe('IndexScreen', () => {
     );
   });
 
-  it('redirects to auth when not authenticated', () => {
+  it('opens on home without an account', () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
     render(<IndexScreen />);
     expect(mockRedirect).toHaveBeenCalledWith(
-      expect.objectContaining({ href: '/auth' }),
+      expect.objectContaining({ href: '/(tabs)/home' }),
       undefined,
     );
   });

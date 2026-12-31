@@ -132,7 +132,7 @@
     "export_data": "Exporter mes données",
     "rate_musaium": "Noter Musaium",
     "inviteFriend": "Inviter un ami",
-    "inviteMessage": "Découvre Musaium, ton compagnon culturel IA pour les musées et monuments. Rejoins-moi : https://musaium.com",
+    "inviteMessage": "Découvrez Musaium, votre compagnon culturel IA pour les musées et monuments. Rejoignez-moi : https://musaium.com",
     "ai_memory": "Personnalisation IA",
     "ai_memory_hint": "Utilise vos préférences artistiques et historique de visites pour personnaliser les réponses de l'IA",
     "ai_consent_title": "Fournisseurs d'IA tiers",
@@ -249,15 +249,15 @@
     "v2": {
       "greeting": {
         "title": "Bienvenue sur Musaium",
-        "description": "Ton compagnon IA au musée. Photo, question, balade dans l'art."
+        "description": "Votre compagnon IA au musée. Photo, question, balade dans l'art."
       },
       "museumMode": {
         "title": "Mode musée",
-        "description": "Géolocalisé. Des réponses ancrées dans le musée que tu visites."
+        "description": "Géolocalisé. Des réponses ancrées dans le musée que vous visitez."
       },
       "cameraIntent": {
         "title": "Photographier des œuvres",
-        "description": "Prends une photo. Musaium identifie, explique et contextualise."
+        "description": "Prenez une photo. Musaium identifie, explique et contextualise."
       },
       "walkIntent": {
         "title": "Visites guidées",
@@ -358,14 +358,14 @@
     },
     "proactive": {
       "confirm_sheet": {
-        "title": "Tu sembles proche du {{museumName}}",
+        "title": "Vous semblez proche du {{museumName}}",
         "body": "On démarre la balade ?",
         "choose_another": "Choisir un autre musée"
       }
     },
     "compare": {
       "title": "Œuvres similaires",
-      "empty": "Aucune œuvre similaire trouvée — essaie une photo plus nette",
+      "empty": "Aucune œuvre similaire trouvée — essayez une photo plus nette",
       "viewArtist": "Voir l'artiste",
       "attribution": "Source : Wikimedia Commons",
       "card_a11y": "Œuvre similaire : {{credit}}, {{rationale}}",
@@ -383,7 +383,7 @@
     "offlineImageFailed": "L'image n'a pas pu être sauvegardée pour l'envoi hors ligne. Votre message a été mis en file d'attente sans l'image.",
     "lowDataBadge": {
       "label": "Mode éco de données",
-      "a11yLabel": "Mode éco de données actif. Réponses vocales en pause. Ouvre les réglages de données."
+      "a11yLabel": "Mode éco de données actif. Réponses vocales en pause. Ouvrez les réglages de données."
     },
     "cachedResponse": "Réponse depuis le cache local",
     "optimistic": {
@@ -396,7 +396,7 @@
     "walk": {
       "headerLabel": "Visite guidée",
       "suggestionsLabel": "Suggestions de visite",
-      "suggestionHint": "Envoie cette suggestion comme votre prochaine demande"
+      "suggestionHint": "Envoyez cette suggestion comme votre prochaine demande"
     },
     "resumption": {
       "title_with_artwork": "Reprendre {{title}}",
@@ -477,7 +477,7 @@
       "google_cancelled": "Connexion Google annulée.",
       "google_no_id_token": "Impossible de finaliser la connexion Google. Veuillez réessayer.",
       "google_in_progress": "Une connexion Google est déjà en cours.",
-      "google_play_services_unavailable": "Google Play Services indisponible. Mets à jour Play Services puis réessaie.",
+      "google_play_services_unavailable": "Google Play Services indisponible. Mettez à jour Play Services puis réessayez.",
       "google_developer_error": "Connexion Google indisponible sur cette version. Utilise l'email ou Apple en attendant.",
       "apple_no_identity_token": "Connexion Apple interrompue. Veuillez réessayer.",
       "ios_unavailable": "La connexion Google n'est pas disponible sur cette version. Utilisez Apple ou email."
@@ -588,7 +588,7 @@
     "exhibitions": "Expositions en cours",
     "accessibility": "Accessibilité",
     "offlinePack": {
-      "title": "Tu es près de {{cityName}}",
+      "title": "Vous êtes près de {{cityName}}",
       "description": "Télécharge le contenu hors-ligne pour explorer sans connexion.",
       "accept": "Télécharger",
       "decline": "Plus tard",
@@ -771,20 +771,20 @@
     "scope_audio_hint": "L'audio est transcrit localement puis le texte est envoyé ; l'audio n'est jamais conservé par l'IA.",
     "scope_profile": "Préférences et historique",
     "scope_profile_hint": "Vos préférences artistiques et conversations antérieures sont partagées pour personnaliser les réponses.",
-    "summary_only_content": "Seuls les textes, images et audio que tu envoies sont partagés — rien de plus.",
+    "summary_only_content": "Seuls les textes, images et audio que vous envoyez sont partagés — rien de plus.",
     "summary_no_personal_data": "Aucune donnée personnelle (nom, email, localisation précise) n'est transmise aux fournisseurs IA.",
     "summary_processing": "Le traitement est limité à la génération de réponses par les fournisseurs déclarés (OpenAI, Google).",
-    "summary_revoke_anytime": "Tu peux gérer ou révoquer ton consentement à tout moment depuis les Paramètres.",
+    "summary_revoke_anytime": "Vous pouvez gérer ou révoquer votre consentement à tout moment depuis les Paramètres.",
     "accept_all": "Accepter tout",
     "manage_choices": "Gérer mes choix",
     "back_to_summary": "Retour",
     "manage_title": "Gérer mes choix",
     "manage_subtitle": "Décoche chaque catégorie librement. Le scope « Textes OpenAI » est requis pour pouvoir discuter avec l'IA.",
-    "save_required_hint": "Active « Textes OpenAI » pour pouvoir enregistrer.",
+    "save_required_hint": "Activez « Textes OpenAI » pour pouvoir enregistrer.",
     "scope_location": "Localisation",
-    "scope_location_hint": "Ton quartier approximatif (quartier + ville) est partagé avec l'IA pour reconnaître les musées et monuments à proximité. Ta rue, ton adresse et ta localisation précise ne sont jamais partagés.",
+    "scope_location_hint": "Votre quartier approximatif (quartier + ville) est partagé avec l'IA pour reconnaître les musées et monuments à proximité. Votre rue, votre adresse et votre localisation précise ne sont jamais partagés.",
     "scope_location_coarse": "Ville uniquement",
-    "scope_location_coarse_hint": "Seuls ta ville et ton pays sont partagés avec l'IA — une option moins précise que le niveau quartier. Ta rue et ta localisation précise ne sont jamais partagées."
+    "scope_location_coarse_hint": "Seuls votre ville et votre pays sont partagés avec l'IA — une option moins précise que le niveau quartier. Votre rue et votre localisation précise ne sont jamais partagées."
   },
   "dailyArt": {
     "title": "Œuvre du jour",
@@ -858,11 +858,11 @@
     },
     "museums": {
       "title": "Aucun musée trouvé",
-      "description": "Élargis le rayon de recherche ou déplace-toi dans une autre zone."
+      "description": "Élargissez le rayon de recherche ou déplacez-vous dans une autre zone."
     },
     "reviews": {
       "title": "Pas encore d'avis",
-      "description": "Sois le premier à partager ton expérience."
+      "description": "Soyez le premier à partager votre expérience."
     },
     "conversations": {
       "title": "Aucune conversation",
@@ -876,26 +876,36 @@
     "minutesShort_zero": "< 1 min",
     "empty": {
       "title": "Aucune visite",
-      "description": "Démarre une conversation et ta visite apparaîtra ici."
+      "description": "Démarrez une conversation et votre visite apparaîtra ici."
     }
   },
   "paywall": {
     "modalTitle": "Limite mensuelle atteinte",
-    "modalBody_one": "Tu as utilisé ton jour de visite gratuit ce mois-ci. Laisse-nous ton email, on te préviendra dès l'ouverture du premium.",
-    "modalBody_other": "Tu as utilisé tes {{count}} jours de visite gratuits ce mois-ci. Laisse-nous ton email, on te préviendra dès l'ouverture du premium.",
+    "modalBody_one": "Vous avez utilisé votre jour de visite gratuit ce mois-ci. Laissez-nous votre email, on vous préviendra dès l'ouverture du premium.",
+    "modalBody_other": "Vous avez utilisé vos {{count}} jours de visite gratuits ce mois-ci. Laissez-nous votre email, on vous préviendra dès l'ouverture du premium.",
     "fieldEmail": "Adresse email",
     "submit": "Rejoindre la liste premium",
     "sending": "Envoi…",
-    "success": "Merci — on revient vers toi.",
+    "success": "Merci — on revient vers vous.",
     "error": "Une erreur est survenue. Réessaye plus tard.",
     "dismiss": "Fermer",
     "consent": "J'accepte de recevoir un email à l'ouverture du premium.",
     "resetsOn": "Réinitialisation le {{date}}",
     "analyticsConsent": {
       "title": "Aide-nous à améliorer Musaium",
-      "description": "Avec ton accord, nous mesurons de manière anonyme l'usage de l'application (pages vues, fonctionnalités utilisées). Aucune donnée personnelle, aucun traceur publicitaire — uniquement des compteurs agrégés pour comprendre ce qui fonctionne.",
+      "description": "Avec votre accord, nous mesurons de manière anonyme l'usage de l'application (pages vues, fonctionnalités utilisées). Aucune donnée personnelle, aucun traceur publicitaire — uniquement des compteurs agrégés pour comprendre ce qui fonctionne.",
       "optIn": "J'accepte",
       "optOut": "Refuser"
     }
+  },
+  "guest": {
+    "age": "J'ai 15 ans ou plus",
+    "have_account": "J'ai déjà un compte",
+    "create_account": "Créer un compte",
+    "limit_title": "Créez votre compte pour continuer.",
+    "limit_body": "Votre visite vous y attend.",
+    "full_title": "L'essai est complet pour aujourd'hui.",
+    "erase_visit": "Effacer ma visite",
+    "erase_visit_body": "Vos conversations et vos photos seront supprimées. Les questions déjà posées restent comptées."
   }
 }

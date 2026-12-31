@@ -1,0 +1,80 @@
+appId: com.musaium.mobile.preview
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      text: 'Que regardez-vous.*|What are you looking at.*'
+    timeout: 40000
+- extendedWaitUntil:
+    visible:
+      id: 'analytics-consent-banner'
+    timeout: 15000
+- tapOn:
+    id: 'analytics-consent-decline'
+- tapOn:
+    text: 'Comment regarder un tableau.*|How do I look at a painting.*'
+- extendedWaitUntil:
+    visible:
+      id: 'guest-age'
+    timeout: 10000
+- assertVisible:
+    id: 'guest-sign-in'
+- tapOn:
+    id: 'guest-age'
+- tapOn:
+    text: 'Accepter tout|Accept all'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-header-title'
+    timeout: 40000
+- runFlow:
+    file: helpers/question-answered.yaml
+- tapOn:
+    id: 'chat-input'
+- inputText: 'Tell me about the painter Claude Monet.'
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
+- tapOn:
+    id: 'send-button'
+- runFlow:
+    file: helpers/question-answered.yaml
+- tapOn:
+    id: 'chat-input'
+- inputText: 'Which art movement did he help to found?'
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
+- tapOn:
+    id: 'send-button'
+- runFlow:
+    file: helpers/question-answered.yaml
+- tapOn:
+    id: 'chat-input'
+- inputText: 'Name one of his most famous paintings.'
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
+- tapOn:
+    id: 'send-button'
+- extendedWaitUntil:
+    visible:
+      text: "Créez votre compte pour continuer.|Create your account to continue."
+    timeout: 40000
+- tapOn:
+    text: 'Créer un compte|Create an account'
+- extendedWaitUntil:
+    visible:
+      text: 'Create your account|Créez votre compte'
+    timeout: 15000
+- tapOn:
+    id: 'auth-close'
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: 'musaium:///(stack)/settings'
+- scrollUntilVisible:
+    element:
+      id: 'settings-erase-visit'
+    direction: DOWN
+    timeout: 60000
+- assertNotVisible:
+    text: 'Sign out|Se déconnecter'

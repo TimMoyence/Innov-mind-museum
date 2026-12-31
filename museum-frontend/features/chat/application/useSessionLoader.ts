@@ -11,6 +11,7 @@ import {
   sortByTime,
   type ChatUiMessage,
 } from './chatSessionLogic.pure';
+import { withRefusedQuestions } from './refusedQuestions';
 
 interface CancellationTick {
   cancelled: boolean;
@@ -90,7 +91,10 @@ export const useSessionLoader = ({
       setMessages((prev) =>
         keepUnsent(
           sorted,
-          prev.filter(({ id }) => !failedBefore.has(id)),
+          withRefusedQuestions(
+            sessionId,
+            prev.filter(({ id }) => !failedBefore.has(id)),
+          ),
           isQueued,
         ),
       );
@@ -106,7 +110,7 @@ export const useSessionLoader = ({
         setSessionTitle(null);
         setMuseumName(null);
       } else if (cached) {
-        setMessages(cached.messages);
+        setMessages(withRefusedQuestions(sessionId, cached.messages));
         setSessionTitle(cached.title);
         setMuseumName(cached.museumName);
         setIsWalkMode(cached.isWalkMode ?? false);

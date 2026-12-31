@@ -35,6 +35,7 @@ import { env } from '@src/config/env';
 import { shouldMountNetFault } from '@src/config/net-fault.config';
 
 import type { ChatModule } from '@modules/chat/chat-module';
+import type { ChatMediaPurger } from '@modules/chat/jobs/chat-media-purger';
 import type { CacheService } from '@shared/cache/cache.port';
 
 interface CreateAppOptions {
@@ -42,6 +43,7 @@ interface CreateAppOptions {
   chatModule?: ChatModule;
   healthCheck?: () => Promise<{ database: 'up' | 'down' }>;
   cacheService?: CacheService;
+  mediaPurger?: ChatMediaPurger;
   sessionReader?: SessionReader;
 }
 
@@ -238,7 +240,9 @@ export const createApp = (options: CreateAppOptions = {}): Express => {
     options.chatService ?? buildChatService(AppDataSource, cacheService, museumRepository);
   const healthCheck = options.healthCheck ?? createHealthCheck;
 
-  app.use('/api', createApiRouter({ chatService, healthCheck, cacheService }));
+  const { mediaPurger } = options;
+
+  app.use('/api', createApiRouter({ chatService, healthCheck, cacheService, mediaPurger }));
 
   setupSentryExpressErrorHandler(app);
   app.use(errorHandler);

@@ -11,6 +11,7 @@ import {
 } from '@/features/chat/application/chatSessionLogic.pure';
 import { useImagePicker } from '@/features/chat/application/useImagePicker';
 import { useCompareImagePicker } from '@/features/chat/application/useCompareImagePicker';
+import { useMessageRetry } from '@/features/chat/application/useMessageRetry';
 import { useCompareTrigger } from '@/features/chat/application/useCompareTrigger';
 import { useAiConsent } from '@/features/chat/application/useAiConsent';
 import { useVoiceMessage } from '@/features/chat/application/useVoiceMessage';
@@ -66,6 +67,7 @@ export default function ChatSessionScreen() {
     clearDailyLimit,
     sendMessage,
     retryMessage,
+    dropRefusedMessage,
     refreshMessageImageUrl,
     locale,
     sessionTitle,
@@ -84,18 +86,16 @@ export default function ChatSessionScreen() {
 
   const { pickForCompare } = useCompareImagePicker();
   const compareLocale = locale === 'fr' ? 'fr' : 'en';
-  const {
-    trigger: triggerCompare,
-    isPending: isComparing,
-    error: compareError,
-  } = useCompareTrigger({ sessionId, locale: compareLocale, reload });
+  const compare = useCompareTrigger({ sessionId, locale: compareLocale, reload });
 
   const onCompareImage = useCallback(() => {
     void (async () => {
       const image = await pickForCompare();
-      if (image) triggerCompare(image);
+      if (image) compare.trigger(image);
     })();
-  }, [pickForCompare, triggerCompare]);
+  }, [pickForCompare, compare]);
+
+  const onRetry = useMessageRetry({ dropRefusedMessage, retryMessage, compare });
 
   const lastAssistantMessage = useMemo(() => findLastAssistantMessage(messages), [messages]);
 
@@ -217,7 +217,7 @@ export default function ChatSessionScreen() {
           </Text>
         ) : null}
 
-        {isComparing ? (
+        {compare.isPending ? (
           <Text
             testID="compare-status"
             style={[styles.recordingStatus, { color: theme.primary }]}
@@ -230,7 +230,7 @@ export default function ChatSessionScreen() {
 
         {error ? <ErrorState title={error} onDismiss={clearError} testID="error-notice" /> : null}
 
-        {compareError ? <ErrorState title={compareError} testID="compare-error-notice" /> : null}
+        {compare.error ? <ErrorState title={compare.error} testID="compare-error-notice" /> : null}
 
         <ChatSessionSurface
           isLoading={isLoading}
@@ -248,7 +248,7 @@ export default function ChatSessionScreen() {
           onImageError={sessionActions.onMessageImageError}
           onReport={sessionActions.onReportMessage}
           onLinkPress={sessionActions.onMessageLinkPress}
-          onRetry={retryMessage}
+          onRetry={onRetry}
           isAssistantPending={lastAssistantPending}
         />
 

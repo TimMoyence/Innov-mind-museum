@@ -8,6 +8,8 @@ import type { Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { useAuth } from '@/features/auth/application/AuthContext';
+import { useGuestDoor } from '@/features/auth/application/guestDoor';
+import { useSession } from '@/features/auth/application/session';
 import { useBiometricAuth } from '@/features/auth/application/useBiometricAuth';
 import { useEmailPasswordAuth } from '@/features/auth/application/useEmailPasswordAuth';
 import { useFaceIdSessionRestore } from '@/features/auth/application/useFaceIdSessionRestore';
@@ -28,11 +30,13 @@ import {
   type AuthFormValues,
 } from '@/features/auth/ui/authFormSchema';
 import { authStyles as styles } from '@/features/auth/ui/authStyles';
+import { goBack } from '@/shared/lib/goBack';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { KeyboardPage } from '@/shared/ui/KeyboardPage';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
+import { RoundButton } from '@/shared/ui/RoundButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
 const openPage = (page: Extract<Parameters<typeof router.push>[0], string>) => () => {
@@ -44,7 +48,8 @@ export default function AuthScreen() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(() => !useGuestDoor.getState().isRegistering);
+  const isExpired = useSession(({ kind }) => kind === 'expired');
   const [showBiometricSheet, setShowBiometricSheet] = useState(false);
 
   const { control, handleSubmit, getValues, reset } = useForm<AuthFormValues>({
@@ -164,6 +169,16 @@ export default function AuthScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          {isExpired ? null : (
+            <View style={styles.close}>
+              <RoundButton
+                testID="auth-close"
+                icon="close"
+                label={t('paywall.dismiss')}
+                onPress={goBack}
+              />
+            </View>
+          )}
           <GlassCard style={styles.panel}>
             <AuthHeader isLogin={isLogin} />
 

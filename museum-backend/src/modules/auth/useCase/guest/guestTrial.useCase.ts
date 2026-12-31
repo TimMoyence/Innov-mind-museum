@@ -1,7 +1,12 @@
+import { invalidGuestSession } from '@modules/auth/domain/guest/guest-trial';
 import { AppError } from '@shared/errors/app.error';
 import { countNetworkToday } from '@shared/rate-limit/daily-count';
 
-import type { IGuestRepository } from '@modules/auth/domain/guest/guest.repository.interface';
+import type {
+  ErasedVisit,
+  FileEraser,
+  IGuestRepository,
+} from '@modules/auth/domain/guest/guest.repository.interface';
 import type {
   AuthSessionResponse,
   AuthSessionService,
@@ -32,5 +37,11 @@ export class GuestTrialUseCase {
   async claim(accountId: number, refreshToken: string): Promise<string[]> {
     const guestId = await this.sessions.findGuestId(refreshToken);
     return guestId === null ? [] : await this.guests.claim(guestId, accountId);
+  }
+
+  async eraseVisit(userId: number, files: FileEraser): Promise<ErasedVisit> {
+    const erased = await this.guests.eraseVisit(userId, files);
+    if (!erased) throw invalidGuestSession();
+    return erased;
   }
 }

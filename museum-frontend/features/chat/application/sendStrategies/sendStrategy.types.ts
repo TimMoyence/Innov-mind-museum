@@ -1,5 +1,6 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 
+import type { watchTrial } from '@/features/auth/application/session';
 import type { chatApi } from '@/features/chat/infrastructure/chatApi';
 import type { GuideLevel } from '@/features/settings/runtimeSettings';
 import type { ContentPreference } from '@/shared/types/content-preference';
@@ -34,6 +35,7 @@ export interface SendMessageContext {
   setDailyLimitReached: Dispatch<SetStateAction<boolean>>;
 
   successfulSendsRef: RefObject<number>;
+  watchTrial: typeof watchTrial;
 }
 
 export type SendResult = boolean;
