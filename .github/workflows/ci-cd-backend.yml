@@ -831,6 +831,10 @@ jobs:
             sudo /srv/museum/vps/set-env.sh IMAGE_TAG "${IMAGE_TAG}" >/dev/null
             echo "[deploy] persisted IMAGE_TAG=${IMAGE_TAG} to /srv/museum/.env"
 
+            for SETTING in LLM_MODEL=gpt-6.1-terra LLM_TIMEOUT_MS=20000 LLM_TIMEOUT_SUMMARY_MS=20000 LLM_GUARDRAIL_JUDGE_TIMEOUT_MS=1500; do
+              sudo /srv/museum/vps/set-env.sh "${SETTING%%=*}" "${SETTING#*=}" >/dev/null
+            done
+
             STATE_DIR="${HOME}/.museum-rollback/backend"
             mkdir -p "${STATE_DIR}"
 

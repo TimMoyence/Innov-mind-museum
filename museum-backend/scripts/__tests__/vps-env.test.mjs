@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, it, expect, beforeEach } from '@jest/globals';
+import { vps } from './helpers/vps-deploy.mjs';
 
 const REPO_ROOT = resolve(process.cwd(), '..');
 const SET_ENV = resolve(process.cwd(), 'deploy/vps/set-env.sh');
@@ -75,6 +76,20 @@ describe('VPS-ENV', () => {
     expect(result.status).toBe(0);
     expect(readFileSync(envFile(), 'utf8')).toContain('REDIS_PASSWORD=S3cretValue\n');
     expect(`${result.stdout}${result.stderr}`).not.toContain('S3cretValue');
+  });
+
+  it('VPS-ENV · le déploiement impose le modèle du guide et ses délais', () => {
+    const server = vps({ migrations: 1, pending: 0 });
+    server.capture();
+
+    expect(server.deploy().status).toBe(0);
+    expect(server.settings()).toEqual([
+      'IMAGE_TAG=next',
+      'LLM_MODEL=gpt-6.1-terra',
+      'LLM_TIMEOUT_MS=20000',
+      'LLM_TIMEOUT_SUMMARY_MS=20000',
+      'LLM_GUARDRAIL_JUDGE_TIMEOUT_MS=1500',
+    ]);
   });
 
   it.each([
