@@ -16,7 +16,7 @@ const userText = (result: ReturnType<typeof buildOrchestratorMessages>): string 
   return textPart?.text ?? '';
 };
 
-describe('no-museum geolocated chat path (museumId === null)', () => {
+describe('no-museum geolocated chat path', () => {
   it('emits a coarse <visitor_context> for an outdoor monument when location is resolved (R8/AC-NM-1)', () => {
     const resolvedLocation = makeResolvedLocation({
       consentGranularity: 'coarse',
@@ -56,7 +56,7 @@ describe('no-museum geolocated chat path (museumId === null)', () => {
     expect(userText(result!)).not.toContain('visitor_context');
   });
 
-  it('regression guard: visitor_context keys off resolvedLocation, never museumId (R3/AC-NM-3)', () => {
+  it('regression guard: visitor_context keys off resolvedLocation (R3/AC-NM-3)', () => {
     const withLocation = buildOrchestratorMessages(
       makeNullMuseumInput({
         text: 'Hello',

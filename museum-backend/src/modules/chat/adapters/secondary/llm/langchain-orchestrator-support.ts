@@ -152,25 +152,27 @@ export const toModel = (): ChatModel | null => toModelNamed(env.llm.model);
 
 export const toJudgeModel = (): ChatModel | null => toModelNamed(JUDGE_MODEL);
 
+const RETRYABLE_SIGNS = [
+  'timeout',
+  'timed out',
+  'rate limit',
+  '429',
+  '503',
+  '502',
+  '504',
+  'temporar',
+  'econnreset',
+  'etimedout',
+  'abort',
+];
+
 export const isRetryableError = (error: unknown): boolean => {
   if (!(error instanceof Error)) {
     return false;
   }
 
   const text = `${error.name} ${error.message}`.toLowerCase();
-  return (
-    text.includes('timeout') ||
-    text.includes('timed out') ||
-    text.includes('rate limit') ||
-    text.includes('429') ||
-    text.includes('503') ||
-    text.includes('502') ||
-    text.includes('504') ||
-    text.includes('temporar') ||
-    text.includes('econnreset') ||
-    text.includes('etimedout') ||
-    text.includes('abort')
-  );
+  return RETRYABLE_SIGNS.some((sign) => text.includes(sign));
 };
 
 interface SectionLogEvent {

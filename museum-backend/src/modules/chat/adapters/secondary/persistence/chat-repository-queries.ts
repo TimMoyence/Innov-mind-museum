@@ -65,6 +65,44 @@ export async function fetchMessagePreviews(
   return previewBySessionId;
 }
 
+type ExportedSession = UserChatExportData['sessions'][number];
+
+const toExportedMessage = (message: ChatMessage): ExportedSession['messages'][number] => ({
+  id: message.id,
+  role: message.role,
+  text: message.text,
+  imageRef: message.imageRef,
+  audioUrl: message.audioUrl ?? null,
+  createdAt: message.createdAt.toISOString(),
+  metadata: message.metadata,
+  artworkMatches: message.artworkMatches.map((match) => ({
+    artworkId: match.artworkId ?? null,
+    title: match.title ?? null,
+    artist: match.artist ?? null,
+    confidence: match.confidence,
+    source: match.source ?? null,
+    room: match.room ?? null,
+    createdAt: match.createdAt.toISOString(),
+  })),
+});
+
+const toExportedSession = (session: ChatSession, messages: ChatMessage[]): ExportedSession => ({
+  id: session.id,
+  locale: session.locale,
+  museumMode: session.museumMode,
+  intent: session.intent,
+  museumId: session.museumId ?? null,
+  coordinates: session.coordinates ?? null,
+  visitContext: session.visitContext ?? null,
+  currentRoom: session.currentRoom ?? null,
+  currentArtworkId: session.currentArtworkId ?? null,
+  title: session.title ?? null,
+  museumName: session.museumName ?? null,
+  createdAt: session.createdAt.toISOString(),
+  updatedAt: session.updatedAt.toISOString(),
+  messages: messages.map(toExportedMessage),
+});
+
 export async function exportUserChatData(
   sessionRepo: Repository<ChatSession>,
   userId: number,
@@ -102,40 +140,7 @@ export async function exportUserChatData(
       }
 
       for (const session of sessionBatch) {
-        const sessionMessages = messagesBySessionId.get(session.id) ?? [];
-        allSessions.push({
-          id: session.id,
-          locale: session.locale,
-          museumMode: session.museumMode,
-          intent: session.intent,
-          museumId: session.museumId ?? null,
-          coordinates: session.coordinates ?? null,
-          visitContext: session.visitContext ?? null,
-          currentRoom: session.currentRoom ?? null,
-          currentArtworkId: session.currentArtworkId ?? null,
-          title: session.title ?? null,
-          museumName: session.museumName ?? null,
-          createdAt: session.createdAt.toISOString(),
-          updatedAt: session.updatedAt.toISOString(),
-          messages: sessionMessages.map((msg) => ({
-            id: msg.id,
-            role: msg.role,
-            text: msg.text,
-            imageRef: msg.imageRef,
-            audioUrl: msg.audioUrl ?? null,
-            createdAt: msg.createdAt.toISOString(),
-            metadata: msg.metadata,
-            artworkMatches: msg.artworkMatches.map((m) => ({
-              artworkId: m.artworkId ?? null,
-              title: m.title ?? null,
-              artist: m.artist ?? null,
-              confidence: m.confidence,
-              source: m.source ?? null,
-              room: m.room ?? null,
-              createdAt: m.createdAt.toISOString(),
-            })),
-          })),
-        });
+        allSessions.push(toExportedSession(session, messagesBySessionId.get(session.id) ?? []));
       }
 
       if (sessionBatch.length < MAX_PAGE_SIZE) break;

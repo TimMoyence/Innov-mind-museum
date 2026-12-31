@@ -32,6 +32,20 @@ interface ImageProcessingServiceDeps {
   imageProcessor?: ImageProcessorPort;
 }
 
+const readUpload = ({
+  value,
+  mimeType,
+  sizeBytes,
+}: NonNullable<PostMessageInput['image']>): { base64: string; mimeType: string } => {
+  if (!mimeType || typeof mimeType !== 'string') {
+    throw invalidInput('Uploaded image mime type is required');
+  }
+  if (!Number.isFinite(sizeBytes)) {
+    throw invalidInput('Uploaded image size is required');
+  }
+  return { base64: value.replace(/\s/g, ''), mimeType };
+};
+
 export class ImageProcessingService {
   private readonly imageStorage: ImageStorage;
   private readonly ocr?: OcrService;
@@ -56,76 +70,28 @@ export class ImageProcessingService {
       return { imageRef: image.value, orchestratorImage: image };
     }
 
-    if (image.source === 'upload') {
-      const normalizedBase64 = image.value.replace(/\s/g, '');
-      const mimeType = image.mimeType;
-      const sizeBytes = image.sizeBytes;
+    const received = image.source === 'upload' ? readUpload(image) : decodeBase64Image(image.value);
+    assertMimeType(received.mimeType, env.upload.allowedMimeTypes);
+    assertMagicBytes(received.base64);
 
-      if (!mimeType || typeof mimeType !== 'string') {
-        throw invalidInput('Uploaded image mime type is required');
-      }
-      if (!Number.isFinite(sizeBytes)) {
-        throw invalidInput('Uploaded image size is required');
-      }
-
-      assertMimeType(mimeType, env.upload.allowedMimeTypes);
-      assertMagicBytes(normalizedBase64);
-
-      const stripped = await this.stripExif(normalizedBase64, mimeType);
-      assertImageSize(stripped.sizeBytes, env.llm.maxImageBytes);
-
-      const imageRef = options?.skipStorage
-        ? ''
-        : await this.imageStorage.save({
-            base64: stripped.base64,
-            mimeType: stripped.mimeType,
-            objectKey: buildChatImageObjectKey({
-              mimeType: stripped.mimeType,
-              sessionId,
-              userId: ownerId,
-            }),
-          });
-
-      return {
-        imageRef,
-        orchestratorImage: {
-          source: 'upload',
-          value: stripped.base64,
-          mimeType: stripped.mimeType,
-          sizeBytes: stripped.sizeBytes,
-        },
-        imageContentHash: hashImageBuffer(stripped.buffer),
-      };
-    }
-
-    const decoded = decodeBase64Image(image.value);
-    assertMimeType(decoded.mimeType, env.upload.allowedMimeTypes);
-    assertMagicBytes(decoded.base64);
-
-    const strippedLegacy = await this.stripExif(decoded.base64, decoded.mimeType);
-    assertImageSize(strippedLegacy.sizeBytes, env.llm.maxImageBytes);
+    const { base64, mimeType, sizeBytes, buffer } = await this.stripExif(
+      received.base64,
+      received.mimeType,
+    );
+    assertImageSize(sizeBytes, env.llm.maxImageBytes);
 
     const imageRef = options?.skipStorage
       ? ''
       : await this.imageStorage.save({
-          base64: strippedLegacy.base64,
-          mimeType: strippedLegacy.mimeType,
-          objectKey: buildChatImageObjectKey({
-            mimeType: strippedLegacy.mimeType,
-            sessionId,
-            userId: ownerId,
-          }),
+          base64,
+          mimeType,
+          objectKey: buildChatImageObjectKey({ mimeType, sessionId, userId: ownerId }),
         });
 
     return {
       imageRef,
-      orchestratorImage: {
-        source: image.source,
-        value: strippedLegacy.base64,
-        mimeType: strippedLegacy.mimeType,
-        sizeBytes: strippedLegacy.sizeBytes,
-      },
-      imageContentHash: hashImageBuffer(strippedLegacy.buffer),
+      orchestratorImage: { source: image.source, value: base64, mimeType, sizeBytes },
+      imageContentHash: hashImageBuffer(buffer),
     };
   }
 

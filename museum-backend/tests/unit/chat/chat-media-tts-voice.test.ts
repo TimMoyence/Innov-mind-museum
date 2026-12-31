@@ -51,13 +51,11 @@ describe('chat-media TTS voice resolution (Spec C T2.5)', () => {
 
     await svc.synthesizeSpeech(MESSAGE_ID, 42);
 
-    expect(tts.synthesize).toHaveBeenCalledWith(
-      expect.objectContaining({
-        text: 'Hello world',
-        voice: 'echo',
-        requestId: MESSAGE_ID,
-      }),
-    );
+    expect(tts.synthesize).toHaveBeenCalledWith({
+      text: 'Hello world',
+      voice: 'echo',
+      requestId: MESSAGE_ID,
+    });
   });
 
   it('falls back to env.tts.voice when user.ttsVoice is null', async () => {
@@ -68,13 +66,11 @@ describe('chat-media TTS voice resolution (Spec C T2.5)', () => {
 
     await svc.synthesizeSpeech(MESSAGE_ID, 42);
 
-    expect(tts.synthesize).toHaveBeenCalledWith(
-      expect.objectContaining({
-        text: 'Hello world',
-        voice: 'alloy',
-        requestId: MESSAGE_ID,
-      }),
-    );
+    expect(tts.synthesize).toHaveBeenCalledWith({
+      text: 'Hello world',
+      voice: 'alloy',
+      requestId: MESSAGE_ID,
+    });
   });
 
   it('falls back to env.tts.voice when session.user is missing entirely', async () => {
@@ -85,12 +81,10 @@ describe('chat-media TTS voice resolution (Spec C T2.5)', () => {
 
     await svc.synthesizeSpeech(MESSAGE_ID, 42);
 
-    expect(tts.synthesize).toHaveBeenCalledWith(
-      expect.objectContaining({
-        text: 'Hello world',
-        voice: 'alloy',
-        requestId: MESSAGE_ID,
-      }),
-    );
+    expect(tts.synthesize).toHaveBeenCalledWith({
+      text: 'Hello world',
+      voice: 'alloy',
+      requestId: MESSAGE_ID,
+    });
   });
 });

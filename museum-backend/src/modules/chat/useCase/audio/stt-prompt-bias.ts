@@ -27,22 +27,17 @@ export interface SttPromptBiasInput {
   extraVocabulary?: string[];
 }
 
-export const buildSttPromptBias = (input: SttPromptBiasInput): string | undefined => {
-  const titles: string[] = [];
-  const artists: string[] = [];
-
-  for (const artwork of input.artworks ?? []) {
-    if (artwork.title) titles.push(artwork.title);
-    if (artwork.artist) artists.push(artwork.artist);
-  }
-
-  const tokens: string[] = [];
-  if (input.museumName) tokens.push(input.museumName);
-  tokens.push(...dedupePreserveOrder(artists));
-  tokens.push(...dedupePreserveOrder(titles));
-  if (input.extraVocabulary) tokens.push(...dedupePreserveOrder(input.extraVocabulary));
-
-  const cleaned = dedupePreserveOrder(tokens);
+export const buildSttPromptBias = ({
+  museumName,
+  artworks = [],
+  extraVocabulary = [],
+}: SttPromptBiasInput): string | undefined => {
+  const cleaned = dedupePreserveOrder([
+    museumName ?? '',
+    ...artworks.map(({ artist }) => artist ?? ''),
+    ...artworks.map(({ title }) => title),
+    ...extraVocabulary,
+  ]);
   if (cleaned.length === 0) return undefined;
 
   const out: string[] = [];

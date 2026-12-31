@@ -4,48 +4,29 @@ import type { UserMemory } from '@modules/chat/domain/memory/userMemory.entity';
 
 const MAX_PROMPT_BLOCK_LENGTH = 600;
 
+const listLine = (label: string, values: string[]): string[] =>
+  values.length === 0
+    ? []
+    : [
+        `${label}: ${values
+          .slice(0, 5)
+          .map((value) => sanitizePromptInput(value, 50))
+          .join(', ')}.`,
+      ];
+
 export const buildUserMemoryPromptBlock = (memory: UserMemory | null | undefined): string => {
   if (!memory || memory.sessionCount === 0) {
     return '';
   }
 
-  const lines: string[] = ['[USER MEMORY]'];
-
-  lines.push(
+  const lines: string[] = [
+    '[USER MEMORY]',
     `Returning visitor (${String(memory.sessionCount)} session${memory.sessionCount === 1 ? '' : 's'}). Expertise: ${sanitizePromptInput(memory.preferredExpertise, 16)}.`,
-  );
-
-  if (memory.favoritePeriods.length > 0) {
-    const periods = memory.favoritePeriods
-      .slice(0, 5)
-      .map((p) => sanitizePromptInput(p, 50))
-      .join(', ');
-    lines.push(`Favorite periods: ${periods}.`);
-  }
-
-  if (memory.favoriteArtists.length > 0) {
-    const artists = memory.favoriteArtists
-      .slice(0, 5)
-      .map((a) => sanitizePromptInput(a, 50))
-      .join(', ');
-    lines.push(`Favorite artists: ${artists}.`);
-  }
-
-  if (memory.museumsVisited.length > 0) {
-    const museums = memory.museumsVisited
-      .slice(0, 5)
-      .map((m) => sanitizePromptInput(m, 50))
-      .join(', ');
-    lines.push(`Museums visited: ${museums}.`);
-  }
-
-  if (memory.interests.length > 0) {
-    const interests = memory.interests
-      .slice(0, 5)
-      .map((i) => sanitizePromptInput(i, 50))
-      .join(', ');
-    lines.push(`Interests: ${interests}.`);
-  }
+    ...listLine('Favorite periods', memory.favoritePeriods),
+    ...listLine('Favorite artists', memory.favoriteArtists),
+    ...listLine('Museums visited', memory.museumsVisited),
+    ...listLine('Interests', memory.interests),
+  ];
 
   if (memory.totalArtworksDiscussed > 0) {
     lines.push(`Artworks discussed so far: ${String(memory.totalArtworksDiscussed)}.`);

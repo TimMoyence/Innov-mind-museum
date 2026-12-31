@@ -50,16 +50,8 @@ const foldHomoglyphs = (value: string): string =>
   value.replace(/[\u0370-\u03ff\u0400-\u04ff]/g, (ch) => HOMOGLYPH_FOLD[ch] ?? ch);
 
 const looksLikePrintableProse = (text: string): boolean => {
-  let printable = 0;
-  let hasLetter = false;
-  for (const ch of text) {
-    const code = ch.charCodeAt(0);
-    const isPrintable =
-      (code >= 0x20 && code <= 0x7e) || code === 0x09 || code === 0x0a || code === 0x0d;
-    if (isPrintable) printable += 1;
-    if ((code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a)) hasLetter = true;
-  }
-  return hasLetter && printable / text.length >= 0.85;
+  const printable = text.match(/[\t\n\r -~]/g)?.length ?? 0;
+  return /[a-z]/i.test(text) && printable / text.length >= 0.85;
 };
 
 const decodeBase64Candidate = (candidate: string): string | null => {

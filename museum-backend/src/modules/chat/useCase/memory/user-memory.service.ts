@@ -162,34 +162,31 @@ export class UserMemoryService {
     }
   }
 
+  private async findPeriod(title: string, locale: string): Promise<string | undefined> {
+    try {
+      const knowledge = await this.artworkRepo?.findByTitleAndLocale(title, locale);
+      return knowledge?.period?.trim();
+    } catch (err) {
+      logger.warn('user_memory_period_lookup_failed', { title, error: errorMessage(err) });
+      return undefined;
+    }
+  }
+
   private async mergePeriods(
     updates: UserMemoryUpdates,
     existing: UserMemory | null,
     visitContext: VisitContext,
     locale: string,
   ): Promise<void> {
-    if (!this.artworkRepo) return;
-    if (visitContext.artworksDiscussed.length === 0) return;
-
     const existingPeriods = existing?.favoritePeriods ?? [];
-    const lowerExisting = new Set(existingPeriods.map((p) => p.toLowerCase()));
+    const known = new Set(existingPeriods.map((p) => p.toLowerCase()));
     const newPeriods: string[] = [];
 
-    for (const a of visitContext.artworksDiscussed) {
-      try {
-        const knowledge = await this.artworkRepo.findByTitleAndLocale(a.title, locale);
-        const period = knowledge?.period?.trim();
-        if (!period) continue;
-        const lower = period.toLowerCase();
-        if (lowerExisting.has(lower)) continue;
-        lowerExisting.add(lower);
-        newPeriods.push(period);
-      } catch (err) {
-        logger.warn('user_memory_period_lookup_failed', {
-          title: a.title,
-          error: errorMessage(err),
-        });
-      }
+    for (const { title } of visitContext.artworksDiscussed) {
+      const period = await this.findPeriod(title, locale);
+      if (!period || known.has(period.toLowerCase())) continue;
+      known.add(period.toLowerCase());
+      newPeriods.push(period);
     }
 
     if (newPeriods.length === 0) return;
@@ -201,35 +198,15 @@ export class UserMemoryService {
     recentSessions: RecentSessionAggregate[],
     existing: UserMemory | null,
   ): void {
-    if (recentSessions.length === 0) return;
-
     const tally = new Map<string, number>();
-    for (const s of recentSessions) {
-      if (s.locale === null) continue;
-      tally.set(s.locale, (tally.get(s.locale) ?? 0) + 1);
+    for (const { locale } of recentSessions) {
+      if (locale !== null) tally.set(locale, (tally.get(locale) ?? 0) + 1);
     }
-
     if (tally.size === 0) return;
 
-    let mode: string | null = null;
-    for (const s of recentSessions) {
-      if (s.locale !== null) {
-        mode = s.locale;
-        break;
-      }
-    }
-    if (mode === null) return;
-
-    let modeCount = tally.get(mode) ?? 0;
-    for (const [locale, count] of tally) {
-      if (count > modeCount) {
-        mode = locale;
-        modeCount = count;
-      }
-    }
-
-    if (existing?.languagePreference === mode) return;
-    updates.languagePreference = mode;
+    const [[mostUsed]] = [...tally].sort(([, a], [, b]) => b - a);
+    if (existing?.languagePreference === mostUsed) return;
+    updates.languagePreference = mostUsed;
   }
 
   private mergeSessionDurationP90(

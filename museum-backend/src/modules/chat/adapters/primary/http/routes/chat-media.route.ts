@@ -84,6 +84,15 @@ function createAudioHandler(chatService: ChatService, consentChecker: ThirdParty
   };
 }
 
+function imageContentType(image: { fileName?: string; contentType?: string }): string {
+  const ext = image.fileName?.split('.').pop()?.toLowerCase() ?? '';
+  return (
+    nonEmpty(image.contentType) ??
+    nonEmpty(contentTypeByExtension[ext]) ??
+    'application/octet-stream'
+  );
+}
+
 function createImageServeHandler(chatService: ChatService) {
   return async (req: Request, res: Response, next: NextFunction) => {
     const messageId = parseStringParam(req, 'messageId');
@@ -127,13 +136,7 @@ function createImageServeHandler(chatService: ChatService) {
     }
 
     const fileStat = await stat(imagePath);
-    const ext = image.fileName?.split('.').pop()?.toLowerCase() ?? '';
-    const contentType =
-      nonEmpty(image.contentType) ??
-      nonEmpty(contentTypeByExtension[ext]) ??
-      'application/octet-stream';
-
-    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Type', imageContentType(image));
     res.setHeader('Content-Length', String(fileStat.size));
     res.setHeader('Cache-Control', 'private, max-age=60');
 

@@ -91,6 +91,19 @@ function mapUseCaseError(error: unknown): unknown {
   return compareInvalidImage(error.message, error.details, error.inputRejected);
 }
 
+function parseCompareBody(body: unknown): z.output<typeof compareRequestSchema> {
+  const parsed = compareRequestSchema.safeParse(
+    normaliseMuseumQids((body ?? {}) as Record<string, unknown>),
+  );
+  if (parsed.success) return parsed.data;
+
+  const { issues } = parsed.error;
+  const formatted = formatZodIssues(issues);
+  throw isTopKOnlyZodFailure(issues)
+    ? compareInvalidTopK(formatted, issues)
+    : invalidInput(formatted);
+}
+
 function createCompareHandler(deps: CompareRouterDeps, consentChecker: ThirdPartyAiConsentChecker) {
   return async (req: Request, res: Response): Promise<void> => {
     await requireThirdPartyAiConsent(consentChecker, getRequestUser(req)?.id, 'image');
@@ -99,18 +112,7 @@ function createCompareHandler(deps: CompareRouterDeps, consentChecker: ThirdPart
       throw compareInvalidImage('image file is required', undefined, true);
     }
 
-    const normalisedBody = normaliseMuseumQids((req.body ?? {}) as Record<string, unknown>);
-    const parsed = compareRequestSchema.safeParse(normalisedBody);
-    if (!parsed.success) {
-      const issues = parsed.error.issues;
-      const formatted = formatZodIssues(issues);
-      if (isTopKOnlyZodFailure(issues)) {
-        throw compareInvalidTopK(formatted, issues);
-      }
-      throw invalidInput(formatted);
-    }
-
-    const body = parsed.data;
+    const body = parseCompareBody(req.body);
     const locale = resolveLocale(body.locale, req);
     const ownerId = req.user?.id;
 

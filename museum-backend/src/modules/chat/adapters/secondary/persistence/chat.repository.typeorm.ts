@@ -150,6 +150,25 @@ export class TypeOrmChatRepository implements ChatRepository {
     );
   }
 
+  private async saveArtworkMatch(
+    transactionManager: EntityManager,
+    messageId: string,
+    match: NonNullable<PersistMessageInput['artworkMatch']>,
+  ): Promise<void> {
+    const repository = transactionManager.getRepository(ArtworkMatch);
+    await repository.save(
+      repository.create({
+        artworkId: match.artworkId ?? null,
+        title: match.title ?? null,
+        artist: match.artist ?? null,
+        confidence: match.confidence ?? 0,
+        source: match.source ?? null,
+        room: match.room ?? null,
+        message: { id: messageId },
+      }),
+    );
+  }
+
   private async persistMessageWithinTx(
     transactionManager: EntityManager,
     input: PersistMessageInput,
@@ -169,17 +188,7 @@ export class TypeOrmChatRepository implements ChatRepository {
     const saved = await messageRepository.save(entity);
 
     if (input.artworkMatch) {
-      const artworkMatchRepo = transactionManager.getRepository(ArtworkMatch);
-      const match = artworkMatchRepo.create({
-        artworkId: input.artworkMatch.artworkId ?? null,
-        title: input.artworkMatch.title ?? null,
-        artist: input.artworkMatch.artist ?? null,
-        confidence: input.artworkMatch.confidence ?? 0,
-        source: input.artworkMatch.source ?? null,
-        room: input.artworkMatch.room ?? null,
-        message: { id: saved.id },
-      });
-      await artworkMatchRepo.save(match);
+      await this.saveArtworkMatch(transactionManager, saved.id, input.artworkMatch);
     }
 
     const session = await sessionRepository.findOne({
