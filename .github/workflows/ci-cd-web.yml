@@ -382,6 +382,8 @@ jobs:
           tag: museum-web:ci
           build-args: |
             NEXT_PUBLIC_PLAUSIBLE_DOMAIN=${{ vars.PLAUSIBLE_DOMAIN || 'musaium.com' }}
+      - name: Optimized images come from the cache
+        run: bash museum-web/deploy/smoke-image-cache.sh museum-web:ci
 
   deploy:
     needs: quality
