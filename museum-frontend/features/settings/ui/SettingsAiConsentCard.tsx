@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { clearConsentAcceptedFlag } from '@/features/chat/application/useAiConsent';
@@ -64,12 +64,12 @@ export const SettingsAiConsentCard = () => {
     void refresh();
   }, [refresh]);
 
-  const grantedOn = (row: ScopeConsent): string | null =>
+  const grantedOn = (row: ScopeConsent): string =>
     row.granted && row.grantedAt
       ? t('settings.ai_consent_granted_on', {
           date: formatAppDate(row.grantedAt, i18n.language, { dateStyle: 'medium' }),
         })
-      : null;
+      : ' ';
 
   const onToggle = useCallback(
     async (scope: ThirdPartyAiScope, next: boolean) => {
@@ -127,20 +127,17 @@ export const SettingsAiConsentCard = () => {
         {t('settings.ai_consent_hint')}
       </Text>
 
-      {isLoading ? (
-        <ActivityIndicator color={theme.primary} />
-      ) : (
-        rows.map((row) => (
-          <SwitchRow
-            key={row.scope}
-            label={t(`settings.ai_consent_scope.${row.scope}`)}
-            hint={grantedOn(row)}
-            value={row.granted}
-            onChange={(granted) => void onToggle(row.scope, granted)}
-            isBusy={pendingScope === row.scope}
-          />
-        ))
-      )}
+      {rows.map((row) => (
+        <SwitchRow
+          key={row.scope}
+          label={t(`settings.ai_consent_scope.${row.scope}`)}
+          hint={grantedOn(row)}
+          value={row.granted}
+          onChange={(granted) => void onToggle(row.scope, granted)}
+          isBusy={pendingScope === row.scope}
+          isDisabled={isLoading}
+        />
+      ))}
       <SaveRefusalNotice refusal={refusal} />
     </GlassCard>
   );
