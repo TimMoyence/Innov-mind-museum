@@ -1,6 +1,6 @@
 import '@/__tests__/helpers/test-utils';
 import { Text } from 'react-native';
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { THIRD_PARTY_AI_SCOPES } from '@/features/chat/domain/consentScopes';
 import { SettingsAiConsentCard } from '@/features/settings/ui/SettingsAiConsentCard';
@@ -43,5 +43,26 @@ describe('REGLAGES-STABLES-1', () => {
 
     for (const row of screen.getAllByRole('switch')) expect(row).toBeEnabled();
     expect(lineCount()).toBe(linesBefore);
+  });
+});
+
+describe('ACCORDS-ILLISIBLES-1', () => {
+  it('ACCORDS-ILLISIBLES-1 · une liste illisible se dit et se redemande, sans montrer de faux refus modifiable', async () => {
+    mockList.mockRejectedValueOnce(new Error('Network down')).mockResolvedValue([]);
+    render(<SettingsAiConsentCard />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    for (const row of screen.getAllByRole('switch')) expect(row).toBeDisabled();
+    expect(screen.queryAllByTestId('ai-consent-error')).toHaveLength(1);
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('ai-consent-error-retry'));
+      await Promise.resolve();
+    });
+
+    for (const row of screen.getAllByRole('switch')) expect(row).toBeEnabled();
+    expect(screen.queryByTestId('ai-consent-error')).toBeNull();
   });
 });
