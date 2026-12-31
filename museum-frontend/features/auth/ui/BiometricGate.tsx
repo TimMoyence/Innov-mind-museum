@@ -20,7 +20,7 @@ const breadcrumb = (message: string, data?: Record<string, unknown>): void => {
 };
 
 export function BiometricGate({ children }: { children: ReactNode }) {
-  const { isBiometricLocked, unlockBiometric } = useAuth();
+  const { isBiometricLocked, isLoading, unlockBiometric } = useAuth();
   const { authenticate, biometricLabel } = useBiometricAuth();
   const [failed, setFailed] = useState(false);
   const autoPromptedRef = useRef(false);
@@ -65,6 +65,8 @@ export function BiometricGate({ children }: { children: ReactNode }) {
     setFailed(false);
     void tryUnlock();
   }, [tryUnlock]);
+
+  if (isLoading) return null;
 
   if (!isBiometricLocked) {
     return <>{children}</>;

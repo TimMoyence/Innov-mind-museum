@@ -15,11 +15,11 @@ export const useProtectedRoute = (): void => {
   const router = useRouter();
 
   useEffect(() => {
-    if (isLoading) {
+    const currentRoot = segments.at(0);
+    if (isLoading || !currentRoot) {
       return;
     }
 
-    const currentRoot = segments[0];
     const isAuthRoute = currentRoot === 'auth';
     const segmentParts = segments as string[];
     const stackScreen = currentRoot === '(stack)' ? (segmentParts[1] ?? '') : '';

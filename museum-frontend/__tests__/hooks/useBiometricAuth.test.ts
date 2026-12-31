@@ -5,13 +5,13 @@ import { useBiometricAuth } from '@/features/auth/application/useBiometricAuth';
 const mockHasHardwareAsync = jest.fn<Promise<boolean>, []>();
 const mockIsEnrolledAsync = jest.fn<Promise<boolean>, []>();
 const mockSupportedAuthenticationTypesAsync = jest.fn<Promise<number[]>, []>();
-const mockAuthenticateAsync = jest.fn<Promise<{ success: boolean }>, []>();
+const mockAuthenticateAsync = jest.fn<Promise<{ success: boolean }>, [unknown]>();
 
 jest.mock('expo-local-authentication', () => ({
   hasHardwareAsync: () => mockHasHardwareAsync(),
   isEnrolledAsync: () => mockIsEnrolledAsync(),
   supportedAuthenticationTypesAsync: () => mockSupportedAuthenticationTypesAsync(),
-  authenticateAsync: (opts: unknown) => mockAuthenticateAsync(),
+  authenticateAsync: (opts: unknown) => mockAuthenticateAsync(opts),
   AuthenticationType: {
     FINGERPRINT: 1,
     FACIAL_RECOGNITION: 2,
@@ -125,6 +125,19 @@ describe('useBiometricAuth', () => {
 
     expect(success).toBe(true);
     expect(mockAuthenticateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('FACE-ID-ANNULER-1 · « Annuler » annule, il ne nomme plus le bouton qui ouvre le code de l’iPhone', async () => {
+    const { result } = renderHook(() => useBiometricAuth());
+
+    await act(async () => {
+      await result.current.authenticate();
+    });
+
+    expect(mockAuthenticateAsync).toHaveBeenCalledWith({
+      promptMessage: 'biometric.prompt',
+      cancelLabel: 'common.cancel',
+    });
   });
 
   it('returns false when authentication fails', async () => {

@@ -7,7 +7,6 @@ export interface StoredRefreshTokenRow {
   issuedAt: Date;
   expiresAt: Date;
   rotatedAt: Date | null;
-  lastRotatedAt: Date | null;
   revokedAt: Date | null;
   reuseDetectedAt: Date | null;
   replacedByTokenId: string | null;
@@ -21,7 +20,6 @@ export interface InsertRefreshTokenInput {
   tokenHash: string;
   issuedAt: Date;
   expiresAt: Date;
-  lastRotatedAt?: Date;
 }
 
 export interface IRefreshTokenRepository {

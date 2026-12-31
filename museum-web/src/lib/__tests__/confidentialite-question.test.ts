@@ -59,6 +59,17 @@ describe('SITE-LEGAL-1 · la question libre et la mesure d’audience sont décl
     expect(text).toMatch(neverSent);
   });
 
+  it.each([
+    ['fr', /renouvellement 14 jours/, /\(HttpOnly\)\.14 jours/],
+    ['en', /refresh tokens valid for 14 days/, /\(HttpOnly\)\.14 days/],
+  ])(
+    'SESSION-14J-3 · la durée de session annoncée en %s est de 14 jours',
+    async (locale, policy, cookie) => {
+      expect(privacyText(locale)).toMatch(policy);
+      expect(await pageText(CookiesPage, locale)).toMatch(cookie);
+    },
+  );
+
   it('SITE-LEGAL-1 · l’aide ne promet pas que les photos ne partent jamais', async () => {
     expect(await pageText(SupportPage, 'fr')).not.toMatch(/jamais partagées/);
     expect(await pageText(SupportPage, 'en')).not.toMatch(/never shared/);

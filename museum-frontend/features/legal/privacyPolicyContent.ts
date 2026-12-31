@@ -165,7 +165,7 @@ export const PRIVACY_SUBPROCESSORS: readonly PrivacySubprocessor[] = [
 export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
   title: 'Privacy Policy (GDPR / RGPD)',
   version: '1.0.0',
-  lastUpdated: '2026-12-30',
+  lastUpdated: '2026-12-31',
   controllerName: 'InnovMind (Tim Moyence, Entrepreneur Individuel)',
   controllerAddress: 'France',
   contactEmail: 'contact@musaium.com',
@@ -270,7 +270,7 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
         'Account data: kept for the duration of service use and deleted on request.',
         'Conversations: messages and photos are erased 180 days after the last exchange. A conversation deleted from your notebook disappears from the app at once; its messages and photos are erased after the same period. The title, date, museum, artworks discussed and location sent remain stored until you delete your account. To request complete erasure sooner, write to contact@musaium.com. After any erasure, encrypted backup copies may still contain this data.',
         'Audio recordings (voice questions): not stored — transmitted for transcription then immediately deleted.',
-        'Authentication tokens: access tokens valid for 15 minutes; refresh tokens valid for 30 days.',
+        'Authentication tokens: access tokens valid for 15 minutes; refresh tokens valid for 14 days.',
       ],
     },
     {

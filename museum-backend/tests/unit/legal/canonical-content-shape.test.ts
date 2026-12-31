@@ -14,8 +14,8 @@ describe('T2.3 / R14 — privacy-content.canonical.json shape', () => {
     expect(privacy.version).toBe('1.0.0');
   });
 
-  it('has lastUpdated "2026-12-30"', () => {
-    expect(privacy.lastUpdated).toBe('2026-12-30');
+  it('has lastUpdated "2026-12-31"', () => {
+    expect(privacy.lastUpdated).toBe('2026-12-31');
   });
 
   it.each(LANGUAGES)('locale %s has exactly 14 sections', (_language, { sections }) => {

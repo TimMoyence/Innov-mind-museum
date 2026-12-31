@@ -9,8 +9,6 @@ import type { StoredRefreshTokenRow } from '@modules/auth/domain/refresh-token/r
 import { makeUser } from '../../helpers/auth/user.fixtures';
 import { makeRefreshTokenRepo } from '../../helpers/auth/user-repo.mock';
 
-const REFRESH_IDLE_WINDOW_SECONDS = 60 * 60 * 24 * 7;
-
 const toSafeUser = (overrides: Parameters<typeof makeUser>[0] = {}) => {
   const u = makeUser(overrides);
   return {
@@ -35,7 +33,6 @@ const makeStoredToken = (
   issuedAt: new Date(),
   expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
   rotatedAt: null,
-  lastRotatedAt: new Date(),
   revokedAt: null,
   reuseDetectedAt: null,
   replacedByTokenId: null,
@@ -46,7 +43,7 @@ const makeStoredToken = (
 const makeIssuer = () => {
   const repo = makeRefreshTokenRepo();
   const tokenJwt = new TokenJwtService();
-  const service = new SessionIssuerService(repo, tokenJwt, REFRESH_IDLE_WINDOW_SECONDS);
+  const service = new SessionIssuerService(repo, tokenJwt);
   return { service, repo, tokenJwt };
 };
 
@@ -96,8 +93,6 @@ describe('SessionIssuerService — issueSession (fresh issue / insert path)', ()
     expect(persisted.tokenHash).toBe(tokenJwt.sha256(result.refreshToken));
     expect(persisted.issuedAt).toBeInstanceOf(Date);
     expect(persisted.expiresAt).toBeInstanceOf(Date);
-    expect(persisted.lastRotatedAt).toBeInstanceOf(Date);
-    expect(persisted.lastRotatedAt!.getTime()).toBe(persisted.issuedAt.getTime());
   });
 
   it('issues a refresh JWT whose exp is strictly later than the access JWT exp', async () => {
@@ -303,60 +298,6 @@ describe('SessionIssuerService — assertRefreshTokenUsable (rotation contract e
     expect(err.code).toBe('REFRESH_TOKEN_EXPIRED');
     expect(repo.revokeByJti).toHaveBeenCalledWith('jti-exp');
     expect(repo.revokeFamily).not.toHaveBeenCalled();
-  });
-
-  it('revokes the family (reuse=false) and throws SESSION_IDLE_TIMEOUT when lastRotatedAt is older than the window', async () => {
-    const { service, tokenJwt, repo } = makeIssuer();
-    const token = tokenJwt.signRefreshToken({ userId: 1, jti: 'j', familyId: 'fam-idle' });
-    const past = new Date(Date.now() - (REFRESH_IDLE_WINDOW_SECONDS + 60) * 1000);
-    const stored = makeStoredToken({
-      familyId: 'fam-idle',
-      tokenHash: tokenJwt.sha256(token),
-      lastRotatedAt: past,
-    });
-
-    const err = await expectAppErrorAsync(() => service.assertRefreshTokenUsable(stored, token));
-    expect(err.statusCode).toBe(401);
-    expect(err.code).toBe('SESSION_IDLE_TIMEOUT');
-    expect(repo.revokeFamily).toHaveBeenCalledWith('fam-idle');
-    expect(repo.revokeFamily).not.toHaveBeenCalledWith('fam-idle', true);
-  });
-
-  it('falls back to createdAt when lastRotatedAt is null (legacy row) and triggers idle timeout if too old', async () => {
-    const { service, tokenJwt, repo } = makeIssuer();
-    const token = tokenJwt.signRefreshToken({ userId: 1, jti: 'j', familyId: 'fam-legacy' });
-    const past = new Date(Date.now() - (REFRESH_IDLE_WINDOW_SECONDS + 60) * 1000);
-    const stored = makeStoredToken({
-      familyId: 'fam-legacy',
-      tokenHash: tokenJwt.sha256(token),
-      lastRotatedAt: null,
-      createdAt: past,
-    });
-
-    const err = await expectAppErrorAsync(() => service.assertRefreshTokenUsable(stored, token));
-    expect(err.code).toBe('SESSION_IDLE_TIMEOUT');
-    expect(repo.revokeFamily).toHaveBeenCalledWith('fam-legacy');
-  });
-
-  it('passes when lastRotatedAt is exactly at the boundary (idleMs === window → not greater than)', async () => {
-    const { service, tokenJwt, repo } = makeIssuer();
-    jest.useFakeTimers();
-    try {
-      const now = new Date('2026-01-01T00:00:00Z');
-      jest.setSystemTime(now);
-
-      const token = tokenJwt.signRefreshToken({ userId: 1, jti: 'j', familyId: 'fam-edge' });
-      const stored = makeStoredToken({
-        familyId: 'fam-edge',
-        tokenHash: tokenJwt.sha256(token),
-        lastRotatedAt: new Date(now.getTime() - REFRESH_IDLE_WINDOW_SECONDS * 1000),
-      });
-
-      await expect(service.assertRefreshTokenUsable(stored, token)).resolves.toBeUndefined();
-      expect(repo.revokeFamily).not.toHaveBeenCalled();
-    } finally {
-      jest.useRealTimers();
-    }
   });
 
   it('checks hash mismatch BEFORE flag-based reuse (mismatch wins when both apply)', async () => {
