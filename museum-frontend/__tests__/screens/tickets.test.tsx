@@ -221,6 +221,16 @@ describe('TicketsScreen', () => {
     ).toBeTruthy();
   });
 
+  it('TICKETS-INCONNUS · une première lecture en échec ne prétend jamais que la liste est vide', async () => {
+    mockListTickets.mockRejectedValue(makeAppError({ kind: 'Network' }));
+    render(<TicketsScreen />);
+    fireEvent.press(await screen.findByTestId('error-notice-dismiss'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('error-notice')).toBeNull();
+    });
+    expect(screen.queryByText('tickets.noTickets')).toBeNull();
+  });
+
   it('clearing the error via dismiss removes the error notice', async () => {
     mockListTickets.mockRejectedValue(new Error('Network down'));
     render(<TicketsScreen />);

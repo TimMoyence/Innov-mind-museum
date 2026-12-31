@@ -108,6 +108,41 @@ describe('useReviews', () => {
     expect(mockGetStats).toHaveBeenCalledTimes(2);
   });
 
+  it('AVIS-PENDANT-LECTURE · un avis envoyé pendant la première lecture reste en tête', async () => {
+    const receive: ((page: ReviewListResponse) => void)[] = [];
+    mockGetReviews.mockReturnValue(
+      new Promise((resolve) => {
+        receive.push(resolve);
+      }),
+    );
+    mockSubmitReview.mockResolvedValue({ review: makeReview({ id: 'mien' }) });
+    const { result } = renderHook(() => useReviews());
+
+    await act(async () => {
+      await result.current.submitReview(9, 'Superbe', 'visite');
+    });
+    act(() => {
+      receive[0]?.(makeListResponse([makeReview({ id: 'r1' })]));
+    });
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    expect(result.current.reviews.map(({ id }) => id)).toEqual(['mien', 'r1']);
+  });
+
+  it('AVIS-LISTE-STABLE · un nouveau rendu sans donnée neuve rend la même liste', async () => {
+    const { result, rerender } = renderHook(() => useReviews());
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+    const { reviews } = result.current;
+
+    rerender({});
+
+    expect(result.current.reviews).toBe(reviews);
+  });
+
   it('sets error on load failure', async () => {
     mockGetStats.mockRejectedValue(new Error('Network error'));
     mockGetReviews.mockRejectedValue(new Error('Network error'));
