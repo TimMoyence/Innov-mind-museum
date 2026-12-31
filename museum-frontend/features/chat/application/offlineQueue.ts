@@ -6,7 +6,6 @@ export interface QueuedMessage {
   text?: string;
   imageUri?: string;
   createdAt: number;
-  retryCount: number;
 }
 
 export interface QueueStorage {
@@ -17,10 +16,10 @@ export interface QueueStorage {
 const STORAGE_KEY = 'musaium.offline.queue';
 
 interface OfflineQueueOptions {
-  storage?: QueueStorage;
+  storage?: QueueStorage | null;
   maxQueueSize?: number;
   maxAgeMs?: number;
-  onEvict?: (messages: QueuedMessage[]) => void;
+  onEvict?: ((messages: QueuedMessage[]) => void) | null;
 }
 
 const DEFAULT_MAX_QUEUE_SIZE = 50;
@@ -36,19 +35,16 @@ export class OfflineQueue {
   private maxAgeMs: number;
   private onEvict: ((messages: QueuedMessage[]) => void) | null;
 
-  constructor(options?: QueueStorage | OfflineQueueOptions) {
-    if (options && typeof options === 'object' && 'getItem' in options) {
-      this.storage = options;
-      this.maxQueueSize = DEFAULT_MAX_QUEUE_SIZE;
-      this.maxAgeMs = DEFAULT_MAX_AGE_MS;
-      this.onEvict = null;
-    } else {
-      const opts = options ?? {};
-      this.storage = opts.storage ?? null;
-      this.maxQueueSize = opts.maxQueueSize ?? DEFAULT_MAX_QUEUE_SIZE;
-      this.maxAgeMs = opts.maxAgeMs ?? DEFAULT_MAX_AGE_MS;
-      this.onEvict = opts.onEvict ?? null;
-    }
+  constructor({
+    storage = null,
+    maxQueueSize = DEFAULT_MAX_QUEUE_SIZE,
+    maxAgeMs = DEFAULT_MAX_AGE_MS,
+    onEvict = null,
+  }: OfflineQueueOptions = {}) {
+    this.storage = storage;
+    this.maxQueueSize = maxQueueSize;
+    this.maxAgeMs = maxAgeMs;
+    this.onEvict = onEvict;
   }
 
   async hydrate(): Promise<void> {
@@ -69,7 +65,7 @@ export class OfflineQueue {
     } catch {}
   }
 
-  enqueue(message: Omit<QueuedMessage, 'id' | 'createdAt' | 'retryCount'>): QueuedMessage | null {
+  enqueue(message: Omit<QueuedMessage, 'id' | 'createdAt'>): QueuedMessage | null {
     if (this.queue.length >= this.maxQueueSize) {
       return null;
     }
@@ -78,7 +74,6 @@ export class OfflineQueue {
       ...message,
       id: `offline-${generateRequestId()}`,
       createdAt: Date.now(),
-      retryCount: 0,
     };
     this.queue.push(entry);
     this.notify();
@@ -97,22 +92,6 @@ export class OfflineQueue {
 
   peek(): QueuedMessage | undefined {
     return this.queue[0];
-  }
-
-  size(): number {
-    return this.queue.length;
-  }
-
-  isEmpty(): boolean {
-    return this.queue.length === 0;
-  }
-
-  incrementRetry(id: string): void {
-    const item = this.queue.find((m) => m.id === id);
-    if (item) {
-      item.retryCount++;
-      void this.persist();
-    }
   }
 
   remove(id: string): void {

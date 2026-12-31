@@ -107,6 +107,6 @@ describe('DECONNEXION-1 · un travail lancé avant la fin de session', () => {
     await reading;
 
     expect(onEvict).toHaveBeenLastCalledWith([ofA]);
-    expect(queue.size()).toBe(0);
+    expect(queue.getAll().length).toBe(0);
   });
 });

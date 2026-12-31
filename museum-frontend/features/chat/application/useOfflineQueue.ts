@@ -61,7 +61,7 @@ export const useOfflineQueue = () => {
   );
 
   const enqueue = useCallback(
-    async (msg: Omit<QueuedMessage, 'id' | 'createdAt' | 'retryCount'>) => {
+    async (msg: Omit<QueuedMessage, 'id' | 'createdAt'>) => {
       const isSameSession = watchSession();
       let imageUri = msg.imageUri;
       if (imageUri) {

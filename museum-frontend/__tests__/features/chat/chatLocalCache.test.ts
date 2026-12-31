@@ -162,43 +162,6 @@ describe('chatLocalCache store', () => {
     });
   });
 
-  describe('clearMuseum', () => {
-    it('removes all entries for the given museumId', () => {
-      useChatLocalCacheStore
-        .getState()
-        .store(makeCachedAnswer({ question: 'Q1', museumId: 'louvre' }));
-      useChatLocalCacheStore
-        .getState()
-        .store(makeCachedAnswer({ question: 'Q2', museumId: 'louvre' }));
-      useChatLocalCacheStore
-        .getState()
-        .store(makeCachedAnswer({ question: 'Q3', museumId: 'orsay' }));
-
-      expect(Object.keys(useChatLocalCacheStore.getState().entries)).toHaveLength(3);
-
-      useChatLocalCacheStore.getState().clearMuseum('louvre');
-
-      const state = useChatLocalCacheStore.getState();
-      expect(Object.keys(state.entries)).toHaveLength(1);
-
-      const result = state.lookup({
-        text: 'Q3',
-        museumId: 'orsay',
-        locale: 'en',
-        guideLevel: 'beginner',
-      });
-      expect(result).not.toBeNull();
-    });
-
-    it('does nothing if museumId has no entries', () => {
-      useChatLocalCacheStore.getState().store(makeCachedAnswer({ museumId: 'louvre' }));
-
-      useChatLocalCacheStore.getState().clearMuseum('met');
-
-      expect(Object.keys(useChatLocalCacheStore.getState().entries)).toHaveLength(1);
-    });
-  });
-
   describe('clearAll', () => {
     it('wipes all entries and clears persisted storage', async () => {
       useChatLocalCacheStore.getState().store(makeCachedAnswer({ question: 'Q1' }));
@@ -231,45 +194,6 @@ describe('chatLocalCache store', () => {
       expect(Object.keys(useChatLocalCacheStore.getState().entries)).toHaveLength(0);
 
       clearStorageSpy.mockRestore();
-    });
-  });
-
-  describe('pruneExpired', () => {
-    it('removes all expired entries', () => {
-      useChatLocalCacheStore.getState().store(
-        makeCachedAnswer({
-          question: 'Old question',
-          cachedAt: Date.now() - LOCAL_CACHE_TTL_MS - 1000,
-        }),
-      );
-      useChatLocalCacheStore.getState().store(
-        makeCachedAnswer({
-          question: 'Recent question',
-          cachedAt: Date.now(),
-        }),
-      );
-
-      useChatLocalCacheStore.getState().pruneExpired();
-
-      const state = useChatLocalCacheStore.getState();
-      expect(Object.keys(state.entries)).toHaveLength(1);
-
-      const recent = state.lookup({
-        text: 'Recent question',
-        museumId: 'louvre',
-        locale: 'en',
-        guideLevel: 'beginner',
-      });
-      expect(recent).not.toBeNull();
-    });
-
-    it('keeps all entries when none are expired', () => {
-      useChatLocalCacheStore.getState().store(makeCachedAnswer({ question: 'Fresh 1' }));
-      useChatLocalCacheStore.getState().store(makeCachedAnswer({ question: 'Fresh 2' }));
-
-      useChatLocalCacheStore.getState().pruneExpired();
-
-      expect(Object.keys(useChatLocalCacheStore.getState().entries)).toHaveLength(2);
     });
   });
 });

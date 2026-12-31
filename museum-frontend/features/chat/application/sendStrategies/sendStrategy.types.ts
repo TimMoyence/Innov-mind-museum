@@ -25,9 +25,7 @@ export interface SendMessageContext {
   chatApi: typeof chatApi;
   cacheLookup: (params: LookupInput) => CachedAnswer | null;
   cacheStore: (entry: CachedAnswer) => void;
-  enqueue: (
-    message: Omit<QueuedMessage, 'id' | 'createdAt' | 'retryCount'>,
-  ) => Promise<QueuedMessage | null>;
+  enqueue: (message: Omit<QueuedMessage, 'id' | 'createdAt'>) => Promise<QueuedMessage | null>;
   classifyText: (text: string, locale: string) => 'art' | 'unknown';
 
   setMessages: Dispatch<SetStateAction<ChatUiMessage[]>>;

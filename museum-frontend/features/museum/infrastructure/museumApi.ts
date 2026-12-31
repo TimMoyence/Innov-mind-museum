@@ -10,8 +10,6 @@ type GetMuseumResponse = OpenApiResponseFor<'/api/museums/{idOrSlug}', 'get'>;
 type SearchResponse = OpenApiResponseFor<'/api/museums/search', 'get'>;
 type DetectMuseumResponse = OpenApiResponseFor<'/api/museums/detect-museum', 'get'>;
 
-export type MuseumDetectionResult = DetectMuseumResponse;
-
 export type MuseumDirectoryEntry = DirectoryResponse['museums'][number];
 
 export type MuseumSearchEntry = SearchResponse['museums'][number];
@@ -99,7 +97,7 @@ export const museumApi = {
     return { museums: data.museums, count: data.count };
   },
 
-  async detectMuseum(params: { lat: number; lng: number }): Promise<MuseumDetectionResult> {
+  async detectMuseum(params: { lat: number; lng: number }): Promise<DetectMuseumResponse> {
     return openApiRequest({
       path: '/api/museums/detect-museum',
       method: 'get',

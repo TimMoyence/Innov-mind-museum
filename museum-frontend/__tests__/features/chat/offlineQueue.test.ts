@@ -22,7 +22,7 @@ describe('M3 — OfflineQueue', () => {
     expect(queue.enqueue({ sessionId: 's', text: 'one' })).not.toBeNull();
     expect(queue.enqueue({ sessionId: 's', text: 'two' })).not.toBeNull();
     expect(queue.enqueue({ sessionId: 's', text: 'three' })).toBeNull();
-    expect(queue.size()).toBe(2);
+    expect(queue.getAll().length).toBe(2);
   });
 
   it('dequeues in FIFO order', () => {
@@ -51,7 +51,7 @@ describe('M3 — OfflineQueue', () => {
     });
     await queue.hydrate();
 
-    expect(queue.size()).toBe(1);
+    expect(queue.getAll().length).toBe(1);
     expect(queue.peek()?.id).toBe('fresh');
     expect(onEvict).toHaveBeenCalledTimes(1);
     expect(nonNull(onEvict.mock.calls[0])[0].map((m) => m.id)).toEqual(['stale']);
@@ -73,7 +73,7 @@ describe('M3 — OfflineQueue', () => {
 
       queue.prune();
 
-      expect(queue.size()).toBe(1);
+      expect(queue.getAll().length).toBe(1);
       expect(queue.peek()?.text).toBe('recent');
       expect(onEvict).toHaveBeenCalledTimes(1);
       expect(nonNull(onEvict.mock.calls[0])[0].map((m) => m.id)).toEqual([aged?.id]);
@@ -89,7 +89,7 @@ describe('M3 — OfflineQueue', () => {
     const queue = new OfflineQueue({ storage });
     await expect(queue.hydrate()).resolves.toBeUndefined();
 
-    expect(queue.size()).toBe(0);
+    expect(queue.getAll().length).toBe(0);
     expect(queue.getAll()).toEqual([]);
   });
 
@@ -110,18 +110,6 @@ describe('M3 — OfflineQueue', () => {
 
     expect(entry).not.toBeNull();
     expect(queue.getAll().map((m) => m.id)).toEqual([entry?.id]);
-  });
-
-  it('supports the legacy constructor(storage) form', async () => {
-    const storage = new FakeQueueStorage();
-    const fresh = makeQueuedMessage({ id: 'legacy', createdAt: Date.now() });
-    storage.seed(JSON.stringify([fresh]));
-
-    const queue = new OfflineQueue(storage);
-    await queue.hydrate();
-
-    expect(queue.size()).toBe(1);
-    expect(queue.peek()?.id).toBe('legacy');
   });
 
   it('supports the options-object constructor form', () => {
