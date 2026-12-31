@@ -1,5 +1,5 @@
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
+import type { TextInputProps } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 
@@ -10,15 +10,7 @@ type IoniconsName = ComponentProps<typeof Ionicons>['name'];
 
 export type FormInputVariant = 'text' | 'email' | 'password' | 'password-new';
 
-interface VariantDefaults {
-  secureTextEntry: boolean;
-  autoCapitalize: TextInputProps['autoCapitalize'];
-  keyboardType: KeyboardTypeOptions;
-  autoComplete: TextInputProps['autoComplete'];
-  textContentType: TextInputProps['textContentType'];
-}
-
-const VARIANT_DEFAULTS: Record<FormInputVariant, VariantDefaults> = {
+const KEYBOARDS: Record<FormInputVariant, TextInputProps> = {
   text: {
     secureTextEntry: false,
     autoCapitalize: 'sentences',
@@ -29,6 +21,7 @@ const VARIANT_DEFAULTS: Record<FormInputVariant, VariantDefaults> = {
   email: {
     secureTextEntry: false,
     autoCapitalize: 'none',
+    autoCorrect: false,
     keyboardType: 'email-address',
     autoComplete: 'email',
     textContentType: 'emailAddress',
@@ -36,6 +29,7 @@ const VARIANT_DEFAULTS: Record<FormInputVariant, VariantDefaults> = {
   password: {
     secureTextEntry: true,
     autoCapitalize: 'none',
+    autoCorrect: false,
     keyboardType: 'default',
     autoComplete: 'current-password',
     textContentType: 'password',
@@ -43,6 +37,7 @@ const VARIANT_DEFAULTS: Record<FormInputVariant, VariantDefaults> = {
   'password-new': {
     secureTextEntry: true,
     autoCapitalize: 'none',
+    autoCorrect: false,
     keyboardType: 'default',
     autoComplete: 'new-password',
     textContentType: 'newPassword',
@@ -58,11 +53,6 @@ interface FormInputProps {
   value: string;
   onChangeText: (text: string) => void;
   variant?: FormInputVariant;
-  secureTextEntry?: boolean;
-  autoCapitalize?: TextInputProps['autoCapitalize'];
-  keyboardType?: KeyboardTypeOptions;
-  autoComplete?: TextInputProps['autoComplete'];
-  textContentType?: TextInputProps['textContentType'];
   testID?: string;
   accessibilityLabel?: string;
   onBlur?: TextInputProps['onBlur'];
@@ -79,11 +69,6 @@ export function FormInput({
   value,
   onChangeText,
   variant = 'text',
-  secureTextEntry,
-  autoCapitalize,
-  keyboardType,
-  autoComplete,
-  textContentType,
   testID,
   accessibilityLabel,
   onBlur,
@@ -91,7 +76,6 @@ export function FormInput({
   errorTestID,
 }: FormInputProps) {
   const { theme } = useTheme();
-  const defaults = VARIANT_DEFAULTS[variant];
 
   const shellBorderColor = error ? theme.danger : theme.cardBorder;
   const resolvedErrorTestID = errorTestID ?? (testID ? `${testID}-error` : undefined);
@@ -115,12 +99,7 @@ export function FormInput({
           value={value}
           onChangeText={onChangeText}
           onBlur={onBlur}
-          secureTextEntry={secureTextEntry ?? defaults.secureTextEntry}
-          autoCapitalize={autoCapitalize ?? defaults.autoCapitalize}
-          autoCorrect={variant === 'text' ? undefined : false}
-          keyboardType={keyboardType ?? defaults.keyboardType}
-          autoComplete={autoComplete ?? defaults.autoComplete}
-          textContentType={textContentType ?? defaults.textContentType}
+          {...KEYBOARDS[variant]}
           testID={testID}
           accessibilityLabel={accessibilityLabel ?? label ?? placeholder}
         />

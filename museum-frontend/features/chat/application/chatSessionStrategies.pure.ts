@@ -24,31 +24,18 @@ export const hasContent = (attempt: SendAttempt): boolean => {
   return false;
 };
 
+const isAnswerableFromCache = (
+  { text, imageUri }: SendAttempt,
+  { isLowData, museumName, isFirstTurn }: StrategyContext,
+): boolean => isLowData && isFirstTurn && Boolean(museumName) && Boolean(text?.trim()) && !imageUri;
+
 export const pickSendStrategy = (
   attempt: SendAttempt,
   context: StrategyContext,
 ): StrategyKind | null => {
   if (!hasContent(attempt)) return null;
 
-  if (attempt.audioUri || attempt.audioBlob) {
-    return 'audio';
-  }
-
-  const trimmedText = attempt.text?.trim();
-
-  if (
-    context.isLowData &&
-    context.museumName &&
-    trimmedText &&
-    !attempt.imageUri &&
-    context.isFirstTurn
-  ) {
-    return 'cache';
-  }
-
-  if (context.isOffline) {
-    return 'offline';
-  }
-
-  return 'streaming';
+  if (attempt.audioUri || attempt.audioBlob) return 'audio';
+  if (isAnswerableFromCache(attempt, context)) return 'cache';
+  return context.isOffline ? 'offline' : 'streaming';
 };

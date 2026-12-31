@@ -21,6 +21,16 @@ const GPS_TIMEOUT_MS = 8_000;
 
 const TIMEOUT_SENTINEL = Symbol('gps-timeout');
 
+const locationMessage = (code: 'timeout' | 'generic', message: string, details?: unknown): string =>
+  getErrorMessage(createAppError({ kind: 'Location', code, message, details }));
+
+const failureMessage = (error: unknown): string =>
+  locationMessage(
+    'generic',
+    error instanceof Error ? error.message : 'Failed to get location',
+    error,
+  );
+
 const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T | typeof TIMEOUT_SENTINEL> => {
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<typeof TIMEOUT_SENTINEL>((resolve) => {
@@ -77,11 +87,7 @@ export const useLocation = (): UseLocationResult => {
         if (isCancelled()) return;
 
         if (result === TIMEOUT_SENTINEL) {
-          setError(
-            getErrorMessage(
-              createAppError({ kind: 'Location', code: 'timeout', message: 'timeout' }),
-            ),
-          );
+          setError(locationMessage('timeout', 'timeout'));
           return;
         }
 
@@ -91,16 +97,7 @@ export const useLocation = (): UseLocationResult => {
         if (isSameSession()) void locationCache.save(result.coords);
       } catch (err) {
         if (isCancelled()) return;
-        setError(
-          getErrorMessage(
-            createAppError({
-              kind: 'Location',
-              code: 'generic',
-              message: err instanceof Error ? err.message : 'Failed to get location',
-              details: err,
-            }),
-          ),
-        );
+        setError(failureMessage(err));
       }
     };
 

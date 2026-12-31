@@ -53,7 +53,7 @@ export default function CreateTicketScreen() {
   };
 
   return (
-    <LiquidScreen title={t('tickets.createTicket')} scroll>
+    <LiquidScreen title={t('tickets.create')} scroll>
       <GlassCard>
         <FormInput
           testID="ticket-subject-input"

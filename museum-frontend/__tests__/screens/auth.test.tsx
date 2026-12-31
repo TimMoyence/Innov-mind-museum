@@ -55,7 +55,7 @@ describe('AuthScreen', () => {
   it('renders without crashing', () => {
     render(<AuthScreen />);
     expect(screen.getByLabelText('a11y.auth.email_input')).toBeTruthy();
-    expect(screen.getByLabelText('a11y.auth.password_input')).toBeTruthy();
+    expect(screen.getByLabelText('auth.password')).toBeTruthy();
   });
 
   it('displays login mode title', () => {
@@ -90,12 +90,12 @@ describe('AuthScreen', () => {
 
   it('shows firstname and lastname fields only in register mode', async () => {
     render(<AuthScreen />);
-    expect(screen.queryByLabelText('a11y.auth.firstname_input')).toBeNull();
+    expect(screen.queryByLabelText('auth.first_name')).toBeNull();
     expect(screen.queryByLabelText('a11y.auth.lastname_input')).toBeNull();
 
     fireEvent.press(screen.getByLabelText('a11y.auth.toggle_register'));
     await waitFor(() => {
-      expect(screen.getByLabelText('a11y.auth.firstname_input')).toBeTruthy();
+      expect(screen.getByLabelText('auth.first_name')).toBeTruthy();
       expect(screen.getByLabelText('a11y.auth.lastname_input')).toBeTruthy();
     });
   });
@@ -137,7 +137,7 @@ describe('AuthScreen', () => {
   it('login submit with empty fields surfaces inline Zod errors (TD-RHF-02)', async () => {
     const alertSpy = jest.spyOn(Alert, 'alert');
     render(<AuthScreen />);
-    fireEvent.press(screen.getByLabelText('a11y.auth.login_button'));
+    fireEvent.press(screen.getByLabelText('auth.log_in'));
     await waitFor(() => {
       expect(screen.getByTestId('auth-email-error')).toBeTruthy();
     });
@@ -194,7 +194,7 @@ describe('AuthScreen', () => {
     render(<AuthScreen />);
     fireEvent.press(screen.getByLabelText('a11y.auth.toggle_register'));
     await waitFor(() => {
-      expect(screen.getByLabelText('a11y.auth.firstname_input')).toBeTruthy();
+      expect(screen.getByLabelText('auth.first_name')).toBeTruthy();
     });
     expect(screen.queryByText('auth.legal_notice')).toBeNull();
   });
@@ -223,7 +223,7 @@ describe('AuthScreen', () => {
       expect(screen.getByTestId('password-input').props.value).toBe('secret1234');
     });
 
-    fireEvent.press(screen.getByLabelText('a11y.auth.login_button'));
+    fireEvent.press(screen.getByLabelText('auth.log_in'));
 
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith('user@example.com', 'secret1234');
@@ -234,7 +234,7 @@ describe('AuthScreen', () => {
     const alertSpy = jest.spyOn(Alert, 'alert');
     render(<AuthScreen />);
 
-    fireEvent.press(screen.getByLabelText('a11y.auth.login_button'));
+    fireEvent.press(screen.getByLabelText('auth.log_in'));
 
     await waitFor(() => {
       expect(screen.getByTestId('auth-email-error')).toBeTruthy();
@@ -260,7 +260,7 @@ describe('L2 · la connexion applique la règle e-mail partagée', () => {
 
     fireEvent.changeText(screen.getByTestId('email-input'), emailOfLength(254));
     fireEvent.changeText(screen.getByTestId('password-input'), 'secret1234');
-    fireEvent.press(screen.getByLabelText('a11y.auth.login_button'));
+    fireEvent.press(screen.getByLabelText('auth.log_in'));
 
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith(emailOfLength(254), 'secret1234');
@@ -273,7 +273,7 @@ describe('L2 · la connexion applique la règle e-mail partagée', () => {
 
     fireEvent.changeText(screen.getByTestId('email-input'), emailOfLength(255));
     fireEvent.changeText(screen.getByTestId('password-input'), 'secret1234');
-    fireEvent.press(screen.getByLabelText('a11y.auth.login_button'));
+    fireEvent.press(screen.getByLabelText('auth.log_in'));
 
     await waitFor(() => {
       expect(screen.getByTestId('auth-email-error')).toBeTruthy();

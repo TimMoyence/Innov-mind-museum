@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 
 import { isAppError } from '@/shared/lib/errors';
+import type { AppError } from '@/shared/types/AppError';
 
 const REPORTABLE_KINDS: ReadonlySet<string> = new Set([
   'Network',
@@ -12,6 +13,12 @@ const REPORTABLE_KINDS: ReadonlySet<string> = new Set([
   'Location',
   'SocialAuth',
 ]);
+
+const detailsOf = ({ kind, status, requestId }: AppError) => ({
+  errorKind: kind,
+  errorStatus: String(status ?? ''),
+  requestId: requestId ?? '',
+});
 
 export const reportError = (error: unknown, context?: Record<string, string>): void => {
   try {
@@ -28,13 +35,7 @@ export const reportError = (error: unknown, context?: Record<string, string>): v
     Sentry.captureException(error, {
       extra: {
         ...context,
-        ...(appError
-          ? {
-              errorKind: appError.kind,
-              errorStatus: String(appError.status ?? ''),
-              requestId: appError.requestId ?? '',
-            }
-          : {}),
+        ...(appError && detailsOf(appError)),
       },
     });
   } catch {}

@@ -87,7 +87,7 @@ describe('AiConsentSheetContent — manage view', () => {
     const api = render(<AiConsentSheetContent {...defaultProps} />);
     fireEvent.press(api.getByText('consent.manage_choices'));
     await waitFor(() => {
-      expect(api.getByText('consent.manage_title')).toBeTruthy();
+      expect(api.getByText('consent.manage_choices')).toBeTruthy();
     });
     return api;
   };
@@ -103,7 +103,7 @@ describe('AiConsentSheetContent — manage view', () => {
 
   it('Manage view shows the subtitle explaining the required scope', async () => {
     const { getByText } = await renderManage();
-    expect(getByText('consent.manage_title')).toBeTruthy();
+    expect(getByText('consent.manage_choices')).toBeTruthy();
     expect(getByText('consent.manage_subtitle')).toBeTruthy();
   });
 
@@ -156,7 +156,7 @@ describe('AiConsentSheetContent — manage view', () => {
 
   it('Back returns to summary, surfacing the Accept all + Manage CTAs again', async () => {
     const api = await renderManage();
-    fireEvent.press(api.getByText('consent.back_to_summary'));
+    fireEvent.press(api.getByText('common.back'));
     await waitFor(() => {
       expect(api.getByText('consent.accept_all')).toBeTruthy();
     });
@@ -171,13 +171,13 @@ describe('AiConsentSheetContent — manage view', () => {
     if (!requiredSwitch) throw new Error('expected required switch');
     fireEvent(requiredSwitch, 'valueChange', true);
 
-    fireEvent.press(api.getByText('consent.back_to_summary'));
+    fireEvent.press(api.getByText('common.back'));
     await waitFor(() => {
       expect(api.getByText('consent.accept_all')).toBeTruthy();
     });
     fireEvent.press(api.getByText('consent.manage_choices'));
     await waitFor(() => {
-      expect(api.getByText('consent.manage_title')).toBeTruthy();
+      expect(api.getByText('consent.manage_choices')).toBeTruthy();
     });
 
     const switchesAfter = api.getAllByRole('switch');
@@ -204,7 +204,7 @@ describe('AiConsentSheetContent — Location group (location_to_llm, B9)', () =>
     const api = render(<AiConsentSheetContent {...defaultProps} />);
     fireEvent.press(api.getByText('consent.manage_choices'));
     await waitFor(() => {
-      expect(api.getByText('consent.manage_title')).toBeTruthy();
+      expect(api.getByText('consent.manage_choices')).toBeTruthy();
     });
     return api;
   };
@@ -285,7 +285,7 @@ describe('AiConsentSheetContent — Location coarse group (location_coarse_to_ll
     const api = render(<AiConsentSheetContent {...defaultProps} />);
     fireEvent.press(api.getByText('consent.manage_choices'));
     await waitFor(() => {
-      expect(api.getByText('consent.manage_title')).toBeTruthy();
+      expect(api.getByText('consent.manage_choices')).toBeTruthy();
     });
     return api;
   };
@@ -364,7 +364,7 @@ describe('AiConsentSheetContent — geo exclusivity (D1 Option C, Cycle 1.5-FE)'
     const api = render(<AiConsentSheetContent {...defaultProps} />);
     fireEvent.press(api.getByText('consent.manage_choices'));
     await waitFor(() => {
-      expect(api.getByText('consent.manage_title')).toBeTruthy();
+      expect(api.getByText('consent.manage_choices')).toBeTruthy();
     });
     return api;
   };

@@ -27,7 +27,7 @@ const PAGES: [ComponentType, string][] = [
   [SupportScreen, 'support.title'],
   [TicketsScreen, 'tickets.title'],
   [TicketDetailScreen, 'Lost badge'],
-  [CreateTicketScreen, 'tickets.createTicket'],
+  [CreateTicketScreen, 'tickets.create'],
   [ReviewsScreen, 'reviews.title'],
   [OfflineMapsScreen, 'offlineMaps.title'],
   [MuseumDetailScreen, 'Louvre'],

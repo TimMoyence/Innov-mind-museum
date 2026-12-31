@@ -32,10 +32,29 @@ const tick = async () => {
 const colorsOf = (variant: ButtonVariant, tint: LiquidButtonProps['tint'], primary: string) => {
   const { bg, text } = buttonTokens.variants[variant];
   const accent = tint?.primary ?? primary;
-  if (variant === 'secondary') return { accent, text: accent, fill: bg };
-  if (tint) return { accent, text: tint.primaryContrast, fill: accent };
-  return { accent, text, fill: bg };
+  if (variant === 'secondary') return { accent, text: accent, fill: bg, borderWidth: 1 };
+  if (tint) return { accent, text: tint.primaryContrast, fill: accent, borderWidth: 0 };
+  return { accent, text, fill: bg, borderWidth: 0 };
 };
+
+const ButtonContent = ({
+  label,
+  iconName,
+  loading,
+  color,
+  fontSize,
+}: Pick<LiquidButtonProps, 'label' | 'iconName' | 'loading'> & {
+  color: string;
+  fontSize: number;
+}) =>
+  loading ? (
+    <ActivityIndicator color={color} size="small" />
+  ) : (
+    <>
+      {iconName ? <Ionicons name={iconName} size={fontSize + 2} color={color} /> : null}
+      <Text style={[styles.label, { color, fontSize }]}>{label}</Text>
+    </>
+  );
 
 export function LiquidButton({
   label,
@@ -56,7 +75,7 @@ export function LiquidButton({
   const sizeTokens = buttonTokens.sizes[size];
   const isDisabled = disabled || loading;
 
-  const { accent, text: textColor, fill } = colorsOf(variant, tint, theme.primary);
+  const { accent, text: textColor, fill, borderWidth } = colorsOf(variant, tint, theme.primary);
 
   const handlePress = () => {
     if (isDisabled) return;
@@ -69,7 +88,7 @@ export function LiquidButton({
     {
       backgroundColor: fill,
       borderColor: accent,
-      borderWidth: variant === 'secondary' ? 1 : 0,
+      borderWidth,
       paddingVertical: sizeTokens.paddingV,
       paddingHorizontal: sizeTokens.paddingH,
       borderRadius: sizeTokens.radius,
@@ -89,16 +108,13 @@ export function LiquidButton({
       style={containerStyle}
     >
       <View style={styles.content}>
-        {iconName && !loading ? (
-          <Ionicons name={iconName} size={sizeTokens.fontSize + 2} color={textColor} />
-        ) : null}
-        {loading ? (
-          <ActivityIndicator color={textColor} size="small" />
-        ) : (
-          <Text style={[styles.label, { color: textColor, fontSize: sizeTokens.fontSize }]}>
-            {label}
-          </Text>
-        )}
+        <ButtonContent
+          label={label}
+          iconName={iconName}
+          loading={loading}
+          color={textColor}
+          fontSize={sizeTokens.fontSize}
+        />
       </View>
     </Pressable>
   );

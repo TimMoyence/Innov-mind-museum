@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { runWithRetry, isRetryableError, DEFAULT_BACKOFF_MS } from '@/shared/lib/retry';
+import { runWithRetry, isRetryableError } from '@/shared/lib/retry';
 import { useSession } from '@/features/auth/application/session';
 import { watchSession } from '@/features/settings/infrastructure/accountPreference';
 import type { GuideLevel } from '@/features/settings/runtimeSettings.pure';
@@ -17,9 +17,6 @@ import {
 import { keepRefusedQuestion } from './refusedQuestions';
 
 export type OfflineSyncRetryRunner = <T>(op: () => Promise<T>) => Promise<T>;
-
-const DEFAULT_RETRY: OfflineSyncRetryRunner = (op) =>
-  runWithRetry(op, { backoff: DEFAULT_BACKOFF_MS, shouldRetry: isRetryableError });
 
 const SESSION_ENDED = createAppError({
   kind: 'Unauthorized',
@@ -71,7 +68,7 @@ export const useOfflineSync = ({
   isQueued,
   dequeue,
   setMessages,
-  retry = DEFAULT_RETRY,
+  retry = runWithRetry,
   isRetryable = isRetryableError,
   imageFallbackLabel,
 }: UseOfflineSyncParams) => {
@@ -110,14 +107,28 @@ export const useOfflineSync = ({
     const turn = queueFlush.requested;
     const answeredBefore = queueFlush.answered;
     const isSameSession = watchSession();
+    const isMyTurn = () => isSameSession() && turn === queueFlush.requested;
     const settleHead = (id: string, keepsPhoto = false) => {
       queueFlush.answered += 1;
       if (peek()?.id === id) dequeue({ keepsPhoto });
     };
 
+    const giveUpOn = (item: QueuedMessage, error: unknown) => {
+      const isRefusedByTrial = guestRefusalOf(error) !== null;
+      settleHead(item.id, isRefusedByTrial);
+      if (isRefusedByTrial) {
+        keepRefusedQuestion(item.sessionId, toRefusedMessage(item, imageFallbackLabel));
+      }
+      setMessages((prev) =>
+        prev.map((message) =>
+          message.id === item.id ? { ...message, sendFailed: true } : message,
+        ),
+      );
+    };
+
     const flush = async () => {
       let next = peek();
-      while (next && isSameSession() && turn === queueFlush.requested) {
+      while (next && isMyTurn()) {
         const currentItem = next;
         try {
           const answer = await retry(() => {
@@ -141,19 +152,7 @@ export const useOfflineSync = ({
           if (!isSameSession() || isRetryable(err)) {
             break;
           }
-          const isRefusedByTrial = guestRefusalOf(err) !== null;
-          settleHead(currentItem.id, isRefusedByTrial);
-          if (isRefusedByTrial) {
-            keepRefusedQuestion(
-              currentItem.sessionId,
-              toRefusedMessage(currentItem, imageFallbackLabel),
-            );
-          }
-          setMessages((prev) =>
-            prev.map((message) =>
-              message.id === currentItem.id ? { ...message, sendFailed: true } : message,
-            ),
-          );
+          giveUpOn(currentItem, err);
         }
         next = peek();
       }

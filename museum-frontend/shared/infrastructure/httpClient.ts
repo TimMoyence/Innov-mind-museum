@@ -174,7 +174,11 @@ const emitHttpBreadcrumb = (
   } catch {}
 };
 
-const notifyPaywall = (data: unknown): void => {
+const failureLevel = (status: number | undefined): 'warning' | 'error' =>
+  status !== undefined && status >= 500 ? 'error' : 'warning';
+
+const notifyPaywall = (status: number | undefined, data: unknown): void => {
+  if (status !== 402) return;
   const body = data as Partial<QuotaExceededError> | undefined;
   if (body?.code !== 'QUOTA_EXCEEDED') return;
   paywallHandler?.({
@@ -209,13 +213,29 @@ const isRetryDue = (status: number | undefined, retryCount: number, mapped: AppE
   return (!status || status >= 500) && retryCount < 2;
 };
 
-const refreshAuthOf = async (request: HttpRequestConfig): Promise<boolean> => {
-  if (!canRefreshAuth(request)) return false;
+const refreshAuthOf = async (
+  request: HttpRequestConfig,
+  status: number | undefined,
+): Promise<boolean> => {
+  if (status !== 401 || !canRefreshAuth(request)) return false;
   const refreshed = await runAuthRefresh();
   if (refreshed.kind !== 'success' || !request._isSameSession?.()) return false;
   request._retriedAfterAuthRefresh = true;
   const headers = request.headers as Record<string, unknown> | undefined;
   request.headers = { ...headers, Authorization: `Bearer ${refreshed.accessToken}` };
+  return true;
+};
+
+const waitBeforeRetry = async (
+  request: HttpRequestConfig,
+  response: { status?: number } | undefined,
+  mapped: AppError,
+): Promise<boolean> => {
+  const status = response?.status;
+  const retryCount = request._retryCount ?? 0;
+  if (!isRetryDue(status, retryCount, mapped)) return false;
+  request._retryCount = retryCount + 1;
+  await wait(retryDelayMs(status, retryCount, response));
   return true;
 };
 
@@ -240,30 +260,25 @@ httpClient.interceptors.response.use(
     const config = (request ?? {}) as HttpRequestConfig;
     const status = response?.status;
 
-    recordHttpQualitySample(
-      config,
-      response ? { ok: true, timedOut: false } : { ok: false, timedOut: code === 'ECONNABORTED' },
-    );
+    recordHttpQualitySample(config, {
+      ok: Boolean(response),
+      timedOut: !response && code === 'ECONNABORTED',
+    });
 
-    if (status === 402) notifyPaywall(response?.data);
-
-    if (request && status === 401 && (await refreshAuthOf(config))) {
-      return await httpClient.request(config as AxiosRequestConfig);
-    }
+    notifyPaywall(status, response?.data);
 
     const mapped = mapAxiosError(error);
-    const retryCount = config._retryCount ?? 0;
-
-    if (request && isRetryDue(status, retryCount, mapped)) {
-      config._retryCount = retryCount + 1;
-      await wait(retryDelayMs(status, retryCount, response));
-      return httpClient.request(config as AxiosRequestConfig);
+    if (
+      request &&
+      ((await refreshAuthOf(config, status)) || (await waitBeforeRetry(config, response, mapped)))
+    ) {
+      return await httpClient.request(config as AxiosRequestConfig);
     }
 
     const guestRefusal = guestRefusalOf(mapped);
     if (guestRefusal) openGuestDoor(guestRefusal);
 
-    emitHttpBreadcrumb(config, status, status && status >= 500 ? 'error' : 'warning');
+    emitHttpBreadcrumb(config, status, failureLevel(status));
     reportError(mapped);
     return Promise.reject(mapped);
   },

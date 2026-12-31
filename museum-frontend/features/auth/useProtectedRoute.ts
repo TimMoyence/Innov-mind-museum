@@ -26,6 +26,17 @@ const wayOutWithoutAccount = (
   return kind === 'none' && stackScreen === 'chat' ? HOME_ROUTE : null;
 };
 
+const wayInWithAccount = (
+  isAuthRoute: boolean,
+  stackScreen: string,
+  needsOnboarding: boolean,
+): typeof HOME_ROUTE | typeof ONBOARDING_ROUTE | null => {
+  if (needsOnboarding && stackScreen !== 'onboarding') return ONBOARDING_ROUTE;
+  return isAuthRoute ? HOME_ROUTE : null;
+};
+
+const stackScreenOf = ([root, screen = '']: string[]): string => (root === '(stack)' ? screen : '');
+
 export const useProtectedRoute = (): void => {
   const { isAuthenticated, isLoading, isFirstLaunch } = useAuth();
   const sessionKind = useSession(({ kind }) => kind);
@@ -40,13 +51,8 @@ export const useProtectedRoute = (): void => {
     }
 
     const isAuthRoute = currentRoot === 'auth';
-    const segmentParts = segments as string[];
-    const stackScreen = currentRoot === '(stack)' ? (segmentParts[1] ?? '') : '';
-    const isOnboardingRoute = stackScreen === 'onboarding';
-
-    if (MAGIC_LINK_SCREENS.has(stackScreen)) {
-      return;
-    }
+    const stackScreen = stackScreenOf(segments);
+    if (MAGIC_LINK_SCREENS.has(stackScreen)) return;
 
     if (!isAuthenticated) {
       const wayOut = isAuthRoute ? null : wayOutWithoutAccount(sessionKind, stackScreen);
@@ -54,21 +60,8 @@ export const useProtectedRoute = (): void => {
       return;
     }
 
-    if (isFirstLaunch === null) {
-      return;
-    }
-
-    if (isAuthRoute) {
-      if (isFirstLaunch && !hasSeenOnboarding) {
-        router.replace(ONBOARDING_ROUTE);
-      } else {
-        router.replace(HOME_ROUTE);
-      }
-      return;
-    }
-
-    if (isFirstLaunch && !hasSeenOnboarding && !isOnboardingRoute) {
-      router.replace(ONBOARDING_ROUTE);
-    }
+    if (isFirstLaunch === null) return;
+    const wayIn = wayInWithAccount(isAuthRoute, stackScreen, isFirstLaunch && !hasSeenOnboarding);
+    if (wayIn) router.replace(wayIn);
   }, [isAuthenticated, isLoading, isFirstLaunch, sessionKind, hasSeenOnboarding, router, segments]);
 };

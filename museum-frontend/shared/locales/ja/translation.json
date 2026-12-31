@@ -11,7 +11,6 @@
       "audioGreeting": "こんにちは、MusaiumのAIアシスタントとお話しいただいています。間違えることもあります。始めましょう。",
       "modalTitle": "AIについて",
       "modalLearnMore": "詳細を見る",
-      "modalClose": "閉じる",
       "audioPreparing": "音声案内を準備しています",
       "audioFallback": "この端末では音声案内をご利用いただけません"
     }
@@ -349,7 +348,6 @@
       "permission_title": "カメラへのアクセスが必要です",
       "permission_body": "作品解説をスキャンするにはカメラへのアクセスが必要です。設定を開いて許可してください。",
       "permission_open_settings": "設定を開く",
-      "cancel": "キャンセル",
       "lookup_template": "解説コード「{{code}}」の作品について教えてください",
       "detected_artwork": {
         "title": "作品を検出しました"
@@ -511,10 +509,6 @@
       "submit_failed": "レビューの送信に失敗しました。もう一度お試しください。"
     }
   },
-  "errorNotice": {
-    "retry": "再試行",
-    "dismiss": "閉じる"
-  },
   "offline": {
     "title": "オフラインです",
     "pending": "{{count}}件保留中"
@@ -594,9 +588,7 @@
       "transparency": "エリアの地図 · 約30 MB · Wi-Fiで約1分",
       "downloading": "ダウンロード中…",
       "completed": "地図をダウンロードしました",
-      "completed_size": "{{size}} · オフラインで利用可能",
-      "retry": "再試行",
-      "close": "閉じる"
+      "completed_size": "{{size}} · オフラインで利用可能"
     }
   },
   "days": {
@@ -624,7 +616,6 @@
     "downloading": "ダウンロード中…",
     "ready_size": "準備完了 · {{size}}",
     "download": "ダウンロード",
-    "delete": "削除",
     "download_a11y": "{{city}} の地図をダウンロード",
     "delete_a11y": "{{city}} の地図を削除",
     "auto_precache": "自動プリキャッシュ",
@@ -640,13 +631,10 @@
     },
     "auth": {
       "email_input": "メールアドレス",
-      "password_input": "パスワード",
-      "firstname_input": "名",
       "lastname_input": "姓",
       "forgot_password": "パスワードを忘れた場合",
       "forgot_password_hint": "パスワードリセットメールを送信します",
       "gdpr_checkbox": "利用規約とプライバシーポリシーに同意する",
-      "login_button": "ログイン",
       "register_button": "登録",
       "toggle_login": "ログインに切り替え",
       "toggle_register": "登録に切り替え",
@@ -667,7 +655,6 @@
       "attached_image": "メッセージに添付された画像",
       "loading": "応答を読み込んでいます",
       "user_message": "あなたのメッセージ",
-      "fullscreen_close": "閉じる",
       "previous_image": "前の画像",
       "next_image": "次の画像",
       "messages_list": "チャットメッセージ"
@@ -709,8 +696,7 @@
       "skeleton_loading": "ミュージアムを読み込み中",
       "list_view": "リスト表示",
       "map_view": "マップ表示",
-      "results_count": "{{count}}件のミュージアムが見つかりました",
-      "map_empty": "このエリアにミュージアムはありません"
+      "results_count": "{{count}}件のミュージアムが見つかりました"
     },
     "notFound": {
       "home": "ホーム画面に移動"
@@ -776,8 +762,6 @@
     "summary_revoke_anytime": "同意はいつでも設定から管理または撤回できます。",
     "accept_all": "すべて同意",
     "manage_choices": "選択を管理",
-    "back_to_summary": "戻る",
-    "manage_title": "選択を管理",
     "manage_subtitle": "任意のカテゴリーのチェックを自由に外せます。AIとチャットするには「OpenAI テキスト」のスコープが必須です。",
     "save_required_hint": "選択を保存するには「OpenAI テキスト」を有効にしてください。",
     "scope_location": "位置情報",
@@ -802,7 +786,6 @@
     "noTicketsDesc": "チケットを作成して、サポートチームからの支援を受けましょう。",
     "createFirst": "最初のチケットを作成",
     "replyPlaceholder": "メッセージを入力...",
-    "send": "送信",
     "sending": "送信中...",
     "createdOn": "作成日：{{date}}",
     "noMessages": "メッセージはまだありません",
@@ -816,8 +799,6 @@
     "statusInProgress": "対応中",
     "statusResolved": "解決済み",
     "statusClosed": "クローズ",
-    "myTickets": "マイチケット",
-    "createTicket": "チケットを作成",
     "ticketCreated": "チケットが正常に作成されました"
   },
   "visitSummary": {
@@ -883,7 +864,6 @@
     "sending": "送信中…",
     "success": "ありがとうございます — 後ほどご連絡します。",
     "error": "エラーが発生しました。後でもう一度お試しください。",
-    "dismiss": "閉じる",
     "consent": "プレミアム提供開始時のメール受信に同意します。",
     "resetsOn": "リセット日：{{date}}",
     "analyticsConsent": {

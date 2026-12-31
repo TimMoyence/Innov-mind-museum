@@ -68,7 +68,7 @@ export const GuestDoorHost = () => {
     <Sheet visible onClose={close} testID="guest-door">
       <SheetHeader
         title={t(`guest.${reason}_title`)}
-        closeLabel={t('paywall.dismiss')}
+        closeLabel={t('common.close')}
         onClose={close}
         closeTestID="guest-door-close"
       />

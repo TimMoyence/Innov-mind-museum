@@ -161,8 +161,7 @@ export const useChatSession = (sessionId: string) => {
 
       if (strategy === 'cache' && trimmedText) {
         const outcome = await sendMessageCache({ text: trimmedText }, context);
-        if (outcome.kind === 'hit' || outcome.kind === 'queued') return true;
-        if (outcome.kind === 'failed') return false;
+        if (outcome.kind !== 'miss') return outcome.kind !== 'failed';
       }
 
       if (strategy === 'offline') {

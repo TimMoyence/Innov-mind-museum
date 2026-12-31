@@ -56,8 +56,10 @@ const fromSearch = (
   phone: entry.phone,
 });
 
+type SearchParams = Parameters<typeof museumApi.searchMuseums>[0];
+
 const searchMuseums = async (
-  params: Parameters<typeof museumApi.searchMuseums>[0],
+  params: SearchParams,
   signal: AbortSignal,
 ): Promise<MuseumWithDistance[]> => {
   const { museums } = await museumApi.searchMuseums(params, { signal });
@@ -77,6 +79,19 @@ const byDistanceThenName = (a: MuseumWithDistance, b: MuseumWithDistance): numbe
   a.distanceMeters === b.distanceMeters
     ? a.name.localeCompare(b.name)
     : (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity);
+
+const toRequest = (
+  bbox: MapBoundingBox | null,
+  words: string,
+  around: { lat: number; lng: number; radius: number } | null,
+): { queryKey: (string | number)[]; asked: SearchParams | null } => {
+  const place = around ? [roundCoord(around.lat), roundCoord(around.lng)] : [];
+  if (bbox) return { queryKey: ['museums', 'area', ...bbox], asked: { bbox } };
+  if (words) {
+    return { queryKey: ['museums', 'search', words, ...place], asked: { q: words, ...around } };
+  }
+  return { queryKey: ['museums', around ? 'near' : 'directory', ...place], asked: null };
+};
 
 export const useMuseumDirectory = (
   userLatitude: number | null,
@@ -103,15 +118,10 @@ export const useMuseumDirectory = (
     userLatitude !== null && userLongitude !== null
       ? { lat: userLatitude, lng: userLongitude, radius: RADIUS_METERS }
       : null;
-  const place = around ? [roundCoord(around.lat), roundCoord(around.lng)] : [];
-  const asked = bbox ? { bbox } : words ? { q: words, ...around } : null;
+  const { queryKey, asked } = toRequest(bbox, words, around);
 
   const query = useAppQuery<MuseumWithDistance[]>({
-    queryKey: bbox
-      ? ['museums', 'area', ...bbox]
-      : words
-        ? ['museums', 'search', words, ...place]
-        : ['museums', around ? 'near' : 'directory', ...place],
+    queryKey,
     queryFn: ({ signal }) => {
       if (asked) return searchMuseums(asked, signal);
       if (around) return searchMuseums(around, signal).catch(() => listDirectory(signal));

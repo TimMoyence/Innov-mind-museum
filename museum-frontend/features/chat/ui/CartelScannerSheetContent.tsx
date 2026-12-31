@@ -100,7 +100,7 @@ export function CartelScannerSheetContent({ onScanned, close }: CartelScannerShe
         <LiquidButton
           variant="secondary"
           testID="cartel-scanner-cancel"
-          label={t('chat.cartelScanner.cancel')}
+          label={t('common.cancel')}
           accessibilityHint={t('a11y.cartelScanner.cancel_hint')}
           onPress={close}
         />
@@ -128,7 +128,7 @@ export function CartelScannerSheetContent({ onScanned, close }: CartelScannerShe
         <RoundButton
           testID="cartel-scanner-cancel"
           icon="close"
-          label={t('chat.cartelScanner.cancel')}
+          label={t('common.cancel')}
           hint={t('a11y.cartelScanner.cancel_hint')}
           onPress={close}
         />

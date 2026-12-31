@@ -33,24 +33,32 @@ const routeOf = ({ route, params, blocking }: PendingRoute): PendingRoute => ({
   blocking,
 });
 
+const openRoute = (state: BottomSheetState, asked: PendingRoute): BottomSheetState => {
+  if (state.kind === 'idle') return { kind: 'opening', ...routeOf(asked) };
+  if (state.blocking && !asked.blocking) return state;
+  return { kind: 'closing', ...routeOf(state), nextQueued: routeOf(asked) };
+};
+
+const closeRoute = (state: BottomSheetState, isFromButton: boolean): BottomSheetState => {
+  if (state.kind !== 'opening' && state.kind !== 'open') return state;
+  if (state.blocking && !isFromButton) return state;
+  return { kind: 'closing', ...routeOf(state), nextQueued: null };
+};
+
 export function bottomSheetReducer(
   state: BottomSheetState,
   event: BottomSheetEvent,
 ): BottomSheetState {
   switch (event.type) {
     case 'OPEN':
-      if (state.kind === 'idle') return { kind: 'opening', ...routeOf(event) };
-      if (state.blocking && !event.blocking) return state;
-      return { kind: 'closing', ...routeOf(state), nextQueued: routeOf(event) };
+      return openRoute(state, event);
 
     case 'OPEN_DONE':
       return state.kind === 'opening' ? { kind: 'open', ...routeOf(state) } : state;
 
     case 'CLOSE':
     case 'CTA_CLOSE':
-      if (state.kind !== 'opening' && state.kind !== 'open') return state;
-      if (state.blocking && event.type === 'CLOSE') return state;
-      return { kind: 'closing', ...routeOf(state), nextQueued: null };
+      return closeRoute(state, event.type === 'CTA_CLOSE');
 
     case 'CLOSE_DONE':
       if (state.kind !== 'closing') return state;

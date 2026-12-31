@@ -11,7 +11,6 @@
       "audioGreeting": "Hallo, Sie interagieren mit dem KI-Assistenten Musaium. Ich kann Fehler machen. Lassen Sie uns beginnen.",
       "modalTitle": "Über die KI",
       "modalLearnMore": "Mehr erfahren",
-      "modalClose": "Schließen",
       "audioPreparing": "Audio-Begrüßung wird vorbereitet",
       "audioFallback": "Audio-Begrüßung auf diesem Gerät nicht verfügbar"
     }
@@ -350,7 +349,6 @@
       "permission_title": "Kamerazugriff erforderlich",
       "permission_body": "Musaium benötigt Kamerazugriff zum Scannen von Werkschildern. Öffnen Sie die Einstellungen, um ihn zu erlauben.",
       "permission_open_settings": "Einstellungen öffnen",
-      "cancel": "Abbrechen",
       "lookup_template": "Erzähl mir mehr über das Werk mit dem Schild-Code: {{code}}",
       "detected_artwork": {
         "title": "Kunstwerk erkannt"
@@ -512,10 +510,6 @@
       "submit_failed": "Bewertung konnte nicht gesendet werden. Bitte erneut versuchen."
     }
   },
-  "errorNotice": {
-    "retry": "Erneut versuchen",
-    "dismiss": "Verwerfen"
-  },
   "offline": {
     "title": "Offline",
     "pending": "{{count}} ausstehend"
@@ -595,9 +589,7 @@
       "transparency": "Karte des Gebiets · ca. 30 MB · etwa 1 Min im WLAN",
       "downloading": "Wird heruntergeladen…",
       "completed": "Karte heruntergeladen",
-      "completed_size": "{{size}} · offline verfügbar",
-      "retry": "Erneut versuchen",
-      "close": "Schließen"
+      "completed_size": "{{size}} · offline verfügbar"
     }
   },
   "days": {
@@ -625,7 +617,6 @@
     "downloading": "Wird geladen…",
     "ready_size": "Bereit · {{size}}",
     "download": "Herunterladen",
-    "delete": "Löschen",
     "download_a11y": "Karte von {{city}} herunterladen",
     "delete_a11y": "Karte von {{city}} löschen",
     "auto_precache": "Automatisches Vorladen",
@@ -641,13 +632,10 @@
     },
     "auth": {
       "email_input": "E-Mail-Adresse",
-      "password_input": "Passwort",
-      "firstname_input": "Vorname",
       "lastname_input": "Nachname",
       "forgot_password": "Passwort vergessen",
       "forgot_password_hint": "Sendet eine E-Mail zum Zurücksetzen des Passworts",
       "gdpr_checkbox": "Nutzungsbedingungen und Datenschutzrichtlinie akzeptieren",
-      "login_button": "Anmelden",
       "register_button": "Registrieren",
       "toggle_login": "Zur Anmeldung wechseln",
       "toggle_register": "Zur Registrierung wechseln",
@@ -668,7 +656,6 @@
       "attached_image": "An die Nachricht angehängtes Bild",
       "loading": "Antwort wird geladen",
       "user_message": "Ihre Nachricht",
-      "fullscreen_close": "Schließen",
       "previous_image": "Vorheriges Bild",
       "next_image": "Nächstes Bild",
       "messages_list": "Chat-Nachrichten"
@@ -710,8 +697,7 @@
       "skeleton_loading": "Museen werden geladen",
       "list_view": "Listenansicht",
       "map_view": "Kartenansicht",
-      "results_count": "{{count}} Museen gefunden",
-      "map_empty": "Keine Museen in diesem Gebiet"
+      "results_count": "{{count}} Museen gefunden"
     },
     "notFound": {
       "home": "Zum Startbildschirm gehen"
@@ -777,8 +763,6 @@
     "summary_revoke_anytime": "Sie können Ihre Einwilligung jederzeit in den Einstellungen verwalten oder widerrufen.",
     "accept_all": "Alle akzeptieren",
     "manage_choices": "Meine Auswahl verwalten",
-    "back_to_summary": "Zurück",
-    "manage_title": "Meine Auswahl verwalten",
     "manage_subtitle": "Sie können jede Kategorie frei abwählen. Der Bereich \"OpenAI Text\" ist erforderlich, um mit der KI zu chatten.",
     "save_required_hint": "Aktivieren Sie \"OpenAI Text\", um Ihre Auswahl zu speichern.",
     "scope_location": "Standort",
@@ -804,7 +788,6 @@
     "noTicketsDesc": "Erstellen Sie ein Ticket, um Hilfe von unserem Support-Team zu erhalten.",
     "createFirst": "Erstellen Sie Ihr erstes Ticket",
     "replyPlaceholder": "Geben Sie Ihre Nachricht ein...",
-    "send": "Senden",
     "sending": "Wird gesendet...",
     "createdOn": "Erstellt am {{date}}",
     "noMessages": "Noch keine Nachrichten",
@@ -818,8 +801,6 @@
     "statusInProgress": "In Bearbeitung",
     "statusResolved": "Gelöst",
     "statusClosed": "Geschlossen",
-    "myTickets": "Meine Tickets",
-    "createTicket": "Ticket erstellen",
     "ticketCreated": "Ticket erfolgreich erstellt"
   },
   "visitSummary": {
@@ -887,7 +868,6 @@
     "sending": "Wird gesendet…",
     "success": "Danke — wir melden uns bei Ihnen.",
     "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
-    "dismiss": "Schließen",
     "consent": "Ich stimme zu, eine E-Mail beim Premium-Start zu erhalten.",
     "resetsOn": "Setzt zurück am {{date}}",
     "analyticsConsent": {

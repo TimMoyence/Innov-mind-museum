@@ -33,15 +33,15 @@ describe('QuotaUpsellModal (R1 §1 R26-R29 + N6 + Q7)', () => {
     expect(screen.getByText('paywall.submit')).toBeTruthy();
   });
 
-  it('Q7: dismissible close button has accessibilityLabel from t(paywall.dismiss)', () => {
+  it('Q7: dismissible close button has accessibilityLabel from t(common.close)', () => {
     render(<QuotaUpsellModal visible reason={fixtureReason()} onClose={jest.fn()} />);
-    expect(screen.getByLabelText('paywall.dismiss')).toBeTruthy();
+    expect(screen.getByLabelText('common.close')).toBeTruthy();
   });
 
   it('Q7: pressing the close button invokes onClose', () => {
     const onClose = jest.fn();
     render(<QuotaUpsellModal visible reason={fixtureReason()} onClose={onClose} />);
-    fireEvent.press(screen.getByLabelText('paywall.dismiss'));
+    fireEvent.press(screen.getByLabelText('common.close'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -113,7 +113,6 @@ describe('QuotaUpsellModal (R1 §1 R26-R29 + N6 + Q7)', () => {
       'sending',
       'success',
       'error',
-      'dismiss',
       'consent',
       'resetsOn',
     ];

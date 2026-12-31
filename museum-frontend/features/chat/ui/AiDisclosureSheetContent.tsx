@@ -24,7 +24,7 @@ export const AiDisclosureSheetContent = ({ close, onLearnMore }: AiDisclosureShe
         <RoundButton
           testID="ai-disclosure-close"
           icon="close"
-          label={t('voice.disclosure.modalClose')}
+          label={t('common.close')}
           onPress={close}
         />
       </View>

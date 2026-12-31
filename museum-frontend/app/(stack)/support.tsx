@@ -69,14 +69,14 @@ export default function SupportScreen() {
       <GlassCard>
         <Text style={body}>{t('tickets.noTicketsDesc')}</Text>
         <LiquidButton
-          label={t('tickets.myTickets')}
+          label={t('tickets.title')}
           onPress={() => {
             router.push('/(stack)/tickets');
           }}
         />
         <LiquidButton
           variant="secondary"
-          label={t('tickets.createTicket')}
+          label={t('tickets.create')}
           onPress={() => {
             router.push('/(stack)/create-ticket');
           }}

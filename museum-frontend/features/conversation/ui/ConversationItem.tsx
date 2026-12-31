@@ -19,6 +19,17 @@ interface ConversationItemProps {
   confirmDelete: (ids: string[]) => void;
 }
 
+const SelectionMark = ({ isSelected }: { isSelected: boolean }) => {
+  const { theme } = useTheme();
+  return (
+    <Ionicons
+      name={isSelected ? 'checkbox' : 'square-outline'}
+      size={semantic.chat.iconSize}
+      color={isSelected ? theme.primary : theme.textSecondary}
+    />
+  );
+};
+
 export const ConversationItem = memo(function ConversationItem({
   item,
   editMode,
@@ -68,13 +79,7 @@ export const ConversationItem = memo(function ConversationItem({
           ...(isSaved ? [t('conversations.saved_mark')] : []),
         ].join(', ')}
       >
-        {editMode ? (
-          <Ionicons
-            name={isSelected ? 'checkbox' : 'square-outline'}
-            size={semantic.chat.iconSize}
-            color={isSelected ? theme.primary : theme.textSecondary}
-          />
-        ) : null}
+        {editMode ? <SelectionMark isSelected={isSelected} /> : null}
         <View style={styles.texts}>
           <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={2}>
             {title}

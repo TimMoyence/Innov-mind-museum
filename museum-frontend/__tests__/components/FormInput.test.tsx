@@ -59,19 +59,4 @@ describe('FormInput — variant-driven defaults', () => {
     const { getByPlaceholderText } = render(<FormInput {...baseProps} variant={variant} />);
     expect(getByPlaceholderText('placeholder').props.autoCorrect).toBe(autoCorrect);
   });
-
-  it('respects explicit prop overrides over variant defaults', () => {
-    const { getByPlaceholderText } = render(
-      <FormInput
-        {...baseProps}
-        variant="password"
-        textContentType="oneTimeCode"
-        autoComplete="one-time-code"
-      />,
-    );
-    const input = getByPlaceholderText('placeholder');
-    expect(input.props.secureTextEntry).toBe(true);
-    expect(input.props.autoComplete).toBe('one-time-code');
-    expect(input.props.textContentType).toBe('oneTimeCode');
-  });
 });

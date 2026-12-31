@@ -41,6 +41,32 @@ const CAPTION_COLOR = semantic.fullscreenModal.background;
 const ATTRIBUTION_COLOR = semantic.fullscreenModal.captionColor;
 const COUNTER_COLOR = semantic.fullscreenModal.counterColor;
 
+const PhotoCredit = ({
+  photo,
+  onClose,
+  onLinkPress,
+}: { photo: FullscreenImage } & Pick<ImageFullscreenModalProps, 'onClose' | 'onLinkPress'>) => {
+  const credit = photoCredit(photo);
+  const { pageUrl } = photo;
+  if (!credit) return null;
+  if (!onLinkPress || !pageUrl || decideMarkdownLinkAction(pageUrl) !== 'in-app') {
+    return <Text style={styles.attribution}>{credit}</Text>;
+  }
+  return (
+    <Pressable
+      onPress={() => {
+        onClose();
+        onLinkPress(pageUrl);
+      }}
+      accessibilityRole="link"
+      accessibilityLabel={credit}
+      hitSlop={12}
+    >
+      <Text style={[styles.attribution, styles.attributionLink]}>{credit}</Text>
+    </Pressable>
+  );
+};
+
 export const ImageFullscreenModal = React.memo(
   ({ images, initialIndex, visible, onClose, onLinkPress }: ImageFullscreenModalProps) => {
     const { t } = useTranslation();
@@ -132,8 +158,6 @@ export const ImageFullscreenModal = React.memo(
 
     const current = images[currentIndex];
     if (!current) return null;
-    const credit = photoCredit(current);
-    const { pageUrl } = current;
 
     return (
       <Modal
@@ -148,7 +172,7 @@ export const ImageFullscreenModal = React.memo(
             style={[styles.closeButton, { top: insets.top + space['4'] }]}
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel={t('a11y.chat.fullscreen_close')}
+            accessibilityLabel={t('common.close')}
             hitSlop={12}
             testID="image-fullscreen-modal-close"
           >
@@ -197,21 +221,7 @@ export const ImageFullscreenModal = React.memo(
             <Text style={styles.caption} numberOfLines={2}>
               {current.caption}
             </Text>
-            {credit && onLinkPress && pageUrl && decideMarkdownLinkAction(pageUrl) === 'in-app' ? (
-              <Pressable
-                onPress={() => {
-                  onClose();
-                  onLinkPress(pageUrl);
-                }}
-                accessibilityRole="link"
-                accessibilityLabel={credit}
-                hitSlop={12}
-              >
-                <Text style={[styles.attribution, styles.attributionLink]}>{credit}</Text>
-              </Pressable>
-            ) : credit ? (
-              <Text style={styles.attribution}>{credit}</Text>
-            ) : null}
+            <PhotoCredit photo={current} onClose={onClose} onLinkPress={onLinkPress} />
             {images.length > 1 ? (
               <Text style={styles.counter}>
                 {`${String(currentIndex + 1)} / ${String(images.length)}`}

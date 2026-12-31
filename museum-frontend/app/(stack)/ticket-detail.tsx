@@ -173,8 +173,8 @@ export default function TicketDetailScreen() {
             />
             <LiquidButton
               size="sm"
-              label={isSending ? t('tickets.sending') : t('tickets.send')}
-              accessibilityLabel={t('tickets.send')}
+              label={isSending ? t('tickets.sending') : t('common.send')}
+              accessibilityLabel={t('common.send')}
               disabled={!replyText.trim() || isSending}
               onPress={handleSend}
             />

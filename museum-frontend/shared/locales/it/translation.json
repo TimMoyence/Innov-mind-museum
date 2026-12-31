@@ -11,7 +11,6 @@
       "audioGreeting": "Ciao, stai interagendo con l'assistente AI Musaium. Posso commettere errori. Iniziamo.",
       "modalTitle": "Informazioni sull'IA",
       "modalLearnMore": "Scopri di più",
-      "modalClose": "Chiudi",
       "audioPreparing": "Preparazione del saluto audio",
       "audioFallback": "Saluto audio non disponibile su questo dispositivo"
     }
@@ -350,7 +349,6 @@
       "permission_title": "Accesso alla fotocamera richiesto",
       "permission_body": "Musaium ha bisogno della fotocamera per scansionare i cartelli. Apri Impostazioni per autorizzarlo.",
       "permission_open_settings": "Apri Impostazioni",
-      "cancel": "Annulla",
       "lookup_template": "Parlami dell'opera con il codice cartello: {{code}}",
       "detected_artwork": {
         "title": "Opera rilevata"
@@ -512,10 +510,6 @@
       "submit_failed": "Invio della recensione non riuscito. Riprova."
     }
   },
-  "errorNotice": {
-    "retry": "Riprova",
-    "dismiss": "Ignora"
-  },
   "offline": {
     "title": "Sei offline",
     "pending": "{{count}} in sospeso"
@@ -595,9 +589,7 @@
       "transparency": "Mappa della zona · ~30 MB · circa 1 min su Wi-Fi",
       "downloading": "Download in corso…",
       "completed": "Mappa scaricata",
-      "completed_size": "{{size}} · disponibile offline",
-      "retry": "Riprova",
-      "close": "Chiudi"
+      "completed_size": "{{size}} · disponibile offline"
     }
   },
   "days": {
@@ -625,7 +617,6 @@
     "downloading": "Download in corso…",
     "ready_size": "Pronta · {{size}}",
     "download": "Scarica",
-    "delete": "Elimina",
     "download_a11y": "Scarica la mappa di {{city}}",
     "delete_a11y": "Elimina la mappa di {{city}}",
     "auto_precache": "Pre-cache automatico",
@@ -641,13 +632,10 @@
     },
     "auth": {
       "email_input": "Indirizzo e-mail",
-      "password_input": "Password",
-      "firstname_input": "Nome",
       "lastname_input": "Cognome",
       "forgot_password": "Password dimenticata",
       "forgot_password_hint": "Invia un'e-mail per reimpostare la password",
       "gdpr_checkbox": "Accetta i termini e l'informativa sulla privacy",
-      "login_button": "Accedi",
       "register_button": "Registrati",
       "toggle_login": "Passa all'accesso",
       "toggle_register": "Passa alla registrazione",
@@ -668,7 +656,6 @@
       "attached_image": "Immagine allegata al messaggio",
       "loading": "Caricamento della risposta",
       "user_message": "Il tuo messaggio",
-      "fullscreen_close": "Chiudi",
       "previous_image": "Immagine precedente",
       "next_image": "Immagine successiva",
       "messages_list": "Messaggi chat"
@@ -710,8 +697,7 @@
       "skeleton_loading": "Caricamento musei",
       "list_view": "Vista elenco",
       "map_view": "Vista mappa",
-      "results_count": "{{count}} musei trovati",
-      "map_empty": "Nessun museo in questa zona"
+      "results_count": "{{count}} musei trovati"
     },
     "notFound": {
       "home": "Vai alla schermata iniziale"
@@ -777,8 +763,6 @@
     "summary_revoke_anytime": "Puoi gestire o revocare il tuo consenso in qualsiasi momento dalle Impostazioni.",
     "accept_all": "Accetta tutto",
     "manage_choices": "Gestisci le mie scelte",
-    "back_to_summary": "Indietro",
-    "manage_title": "Gestisci le mie scelte",
     "manage_subtitle": "Puoi deselezionare liberamente qualsiasi categoria. L'ambito \"OpenAI Testo\" è obbligatorio per chattare con l'IA.",
     "save_required_hint": "Attiva \"OpenAI Testo\" per salvare le tue scelte.",
     "scope_location": "Posizione",
@@ -804,7 +788,6 @@
     "noTicketsDesc": "Crea un ticket per ricevere assistenza dal nostro team di supporto.",
     "createFirst": "Crea il tuo primo ticket",
     "replyPlaceholder": "Scrivi il tuo messaggio...",
-    "send": "Invia",
     "sending": "Invio...",
     "createdOn": "Creato il {{date}}",
     "noMessages": "Nessun messaggio",
@@ -818,8 +801,6 @@
     "statusInProgress": "In corso",
     "statusResolved": "Risolto",
     "statusClosed": "Chiuso",
-    "myTickets": "I miei ticket",
-    "createTicket": "Crea ticket",
     "ticketCreated": "Ticket creato con successo"
   },
   "visitSummary": {
@@ -887,7 +868,6 @@
     "sending": "Invio in corso…",
     "success": "Grazie — ti contatteremo.",
     "error": "Qualcosa è andato storto. Riprova più tardi.",
-    "dismiss": "Chiudi",
     "consent": "Accetto di ricevere un'email al lancio di premium.",
     "resetsOn": "Si reimposta il {{date}}",
     "analyticsConsent": {

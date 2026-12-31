@@ -4,6 +4,11 @@ import type { ChatUiMessage } from '../chatSessionLogic.pure';
 import { keepInHomeDraft, useOpeningQuestionStore } from '../openingQuestion';
 import { isRefusedQuestion, keepRefusedQuestion } from '../refusedQuestions';
 
+const isInHomeDraft = (text: string): boolean =>
+  text !== '' && useOpeningQuestionStore.getState().draft.trim() === text;
+
+const isTextAlone = ({ image, voice }: ChatUiMessage): boolean => !image && !voice;
+
 export const keepUnanswered = (
   error: unknown,
   sessionId: string,
@@ -18,6 +23,6 @@ export const keepUnanswered = (
   if (text) keepInHomeDraft(text);
   if (isTrialEnded) return;
 
-  const isInDraft = text !== '' && useOpeningQuestionStore.getState().draft.trim() === text;
-  if (question.image || question.voice || !isInDraft) keepRefusedQuestion(sessionId, question);
+  if (isTextAlone(question) && isInHomeDraft(text)) return;
+  keepRefusedQuestion(sessionId, question);
 };

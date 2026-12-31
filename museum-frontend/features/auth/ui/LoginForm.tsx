@@ -50,7 +50,6 @@ export function LoginForm({
         onPress={onSubmit}
         loading={isLoading}
         disabled={disabled}
-        accessibilityLabel={t('a11y.auth.login_button')}
         testID="auth-submit"
       />
     </>

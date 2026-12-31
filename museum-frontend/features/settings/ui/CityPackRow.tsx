@@ -36,7 +36,7 @@ export const CityPackRow = ({ city, state, onDownload, onDelete }: CityPackRowPr
         <LiquidButton
           variant="secondary"
           size="sm"
-          label={t('offlineMaps.delete')}
+          label={t('common.delete')}
           accessibilityLabel={t('offlineMaps.delete_a11y', { city: city.name })}
           onPress={() => {
             onDelete(city);

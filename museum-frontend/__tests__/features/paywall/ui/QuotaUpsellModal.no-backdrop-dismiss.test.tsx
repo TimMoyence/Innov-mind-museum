@@ -86,7 +86,7 @@ describe('QuotaUpsellModal — backdrop is NOT a Pressable (audit #14, R11)', ()
   it('the × close button calls onClose', () => {
     const onClose = jest.fn();
     const view = render(<QuotaUpsellModal visible reason={reasonFixture} onClose={onClose} />);
-    fireEvent.press(view.getByLabelText('paywall.dismiss'));
+    fireEvent.press(view.getByLabelText('common.close'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

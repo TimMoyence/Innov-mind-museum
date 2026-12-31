@@ -20,6 +20,13 @@ interface PostAudioMessageParams extends MessageContext {
   idempotencyKey?: string;
 }
 
+const describeVoice = (audioUri?: string, audioBlob?: Blob): { name: string; type: string } => {
+  const fallbackExt = audioBlob?.type.includes('webm') ? 'webm' : 'm4a';
+  const name = (audioUri?.split('/').pop() ?? `voice-${String(Date.now())}.${fallbackExt}`).trim();
+  const extension = /\.([^.]*)$/.exec(name)?.[1]?.toLowerCase() ?? fallbackExt;
+  return { name, type: audioMimeByExtension[extension] ?? 'audio/mp4' };
+};
+
 export const postAudioMessage = async (
   params: PostAudioMessageParams,
 ): Promise<PostMessageResponseDTO> => {
@@ -33,21 +40,14 @@ export const postAudioMessage = async (
     });
   }
 
-  const fallbackExt = audioBlob?.type.includes('webm') ? 'webm' : 'm4a';
-  const fileName = (
-    audioUri?.split('/').pop() ?? `voice-${String(Date.now())}.${fallbackExt}`
-  ).trim();
-  const extension = fileName.includes('.')
-    ? (fileName.split('.').pop()?.toLowerCase() ?? fallbackExt)
-    : fallbackExt;
-  const mimeType = audioBlob?.type ?? audioMimeByExtension[extension] ?? 'audio/mp4';
+  const { name, type } = describeVoice(audioUri, audioBlob);
 
   const formData = new FormData();
   formData.append('context', JSON.stringify(messageContextOf(params)));
   if (audioBlob) {
-    formData.append('audio', audioBlob, fileName);
+    formData.append('audio', audioBlob, name);
   } else if (audioUri) {
-    appendRnFile(formData, 'audio', { uri: audioUri, name: fileName, type: mimeType });
+    appendRnFile(formData, 'audio', { uri: audioUri, name, type });
   }
 
   const data = await httpRequest<unknown>(`${CHAT_BASE}/sessions/${sessionId}/audio`, {

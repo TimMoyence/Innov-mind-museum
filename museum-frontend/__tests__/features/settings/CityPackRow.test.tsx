@@ -91,7 +91,7 @@ describe('CityPackRow', () => {
         <CityPackRow city={makeCity()} state={state} onDownload={onDownload} onDelete={onDelete} />,
       );
       expect(queryByText('offlineMaps.download')).toBeNull();
-      expect(queryByText('offlineMaps.delete')).toBeNull();
+      expect(queryByText('common.delete')).toBeNull();
     });
 
     it('does not render the absent or ready details', () => {
@@ -109,7 +109,7 @@ describe('CityPackRow', () => {
       const { getByText } = render(
         <CityPackRow city={makeCity()} state={state} onDownload={onDownload} onDelete={onDelete} />,
       );
-      expect(getByText('offlineMaps.delete')).toBeTruthy();
+      expect(getByText('common.delete')).toBeTruthy();
     });
 
     it('exposes a delete a11y label', () => {
@@ -147,7 +147,7 @@ describe('CityPackRow', () => {
       const { getByText } = render(
         <CityPackRow city={city} state={state} onDownload={onDownload} onDelete={onDelete} />,
       );
-      fireEvent.press(getByText('offlineMaps.delete'));
+      fireEvent.press(getByText('common.delete'));
       expect(onDelete).toHaveBeenCalledTimes(1);
       expect(onDelete).toHaveBeenCalledWith(city);
       expect(onDownload).not.toHaveBeenCalled();

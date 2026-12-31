@@ -8,7 +8,7 @@ const CARTEL_SCANNER_KEYS = [
   'chat.cartelScanner.permission_title',
   'chat.cartelScanner.permission_body',
   'chat.cartelScanner.permission_open_settings',
-  'chat.cartelScanner.cancel',
+  'common.cancel',
   'chat.cartelScanner.lookup_template',
   'chat.attachmentPicker.scan_cartel',
   'a11y.cartelScanner.opened',

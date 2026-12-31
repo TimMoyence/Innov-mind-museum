@@ -25,6 +25,26 @@ import { fontSize, radius, semantic, space } from '@/shared/ui/tokens';
 const toNumber = (param = ''): number | undefined =>
   param.trim() !== '' && Number.isFinite(Number(param)) ? Number(param) : undefined;
 
+const toPlace = (params: { id?: string; latitude?: string; longitude?: string }) => {
+  const id = toNumber(params.id) ?? 0;
+  const lat = toNumber(params.latitude);
+  const lng = toNumber(params.longitude);
+  return {
+    museumId: id > 0 ? id : null,
+    coordinates: lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
+  };
+};
+
+const usePhoto = (url: string) => {
+  const [brokenUrl, setBrokenUrl] = useState<string>();
+  return {
+    hasPhoto: isHttpsUrl(url) && url !== brokenUrl,
+    onPhotoError: () => {
+      setBrokenUrl(url);
+    },
+  };
+};
+
 interface BadgeProps {
   icon: ComponentProps<typeof Ionicons>['name'];
   color: string;
@@ -85,13 +105,8 @@ export default function MuseumDetailScreen() {
     website?: string;
     phone?: string;
   }>();
-  const { name = '' } = params;
-
-  const id = toNumber(params.id) ?? 0;
-  const museumId = id > 0 ? id : null;
-  const lat = toNumber(params.latitude);
-  const lng = toNumber(params.longitude);
-  const coordinates = lat !== undefined && lng !== undefined ? { lat, lng } : undefined;
+  const { name = '', imageUrl = '' } = params;
+  const { museumId, coordinates } = toPlace(params);
 
   const { isCreating, error, setError, startConversation } = useStartConversation();
   const enrichment = useMuseumEnrichment(museumId, i18n.language);
@@ -99,9 +114,8 @@ export default function MuseumDetailScreen() {
   const theme = useBrandedTheme(appTheme, branding);
   const tint = branding.primaryColor ? theme : undefined;
 
-  const photo = enrichment.data?.imageUrl ?? params.imageUrl ?? '';
-  const [brokenPhoto, setBrokenPhoto] = useState<string>();
-  const hasPhoto = isHttpsUrl(photo) && photo !== brokenPhoto;
+  const photo = enrichment.data?.imageUrl ?? imageUrl;
+  const { hasPhoto, onPhotoError } = usePhoto(photo);
 
   return (
     <LiquidScreen title={name || t('museumDirectory.detail_title')} scroll>
@@ -148,9 +162,7 @@ export default function MuseumDetailScreen() {
           source={{ uri: photo }}
           style={[styles.photo, { backgroundColor: theme.surface }]}
           contentPosition="top"
-          onError={() => {
-            setBrokenPhoto(photo);
-          }}
+          onError={onPhotoError}
           accessible
           accessibilityRole="image"
           accessibilityLabel={name}

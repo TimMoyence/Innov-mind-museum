@@ -132,8 +132,10 @@ export default function AuthScreen() {
 
   const attempts = [emailPasswordAuth, forgot, social];
   const isLoading = attempts.some(({ isPending }) => isPending);
-  const errorMessage = attempts.find((attempt) => attempt.errorMessage !== null)?.errorMessage;
-  const infoMessage = attempts.find((attempt) => attempt.infoMessage !== null)?.infoMessage;
+  const firstOf = (key: 'errorMessage' | 'infoMessage') =>
+    attempts.find((attempt) => attempt[key] !== null)?.[key];
+  const errorMessage = firstOf('errorMessage');
+  const infoMessage = firstOf('infoMessage');
 
   const { handleAppleSignIn, handleGoogleSignIn, isSocialLoading, appleAuthAvailable } = social;
   const { handleForgotPassword } = forgot;
@@ -174,7 +176,7 @@ export default function AuthScreen() {
               <RoundButton
                 testID="auth-close"
                 icon="close"
-                label={t('paywall.dismiss')}
+                label={t('common.close')}
                 onPress={goBack}
               />
             </View>

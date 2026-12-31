@@ -8,6 +8,8 @@ import { RoundButton } from './RoundButton';
 import { useTheme } from './ThemeContext';
 import { fontSize, semantic } from './tokens';
 
+const backIcon = () => (I18nManager.isRTL ? 'chevron-forward' : 'chevron-back');
+
 interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
@@ -37,7 +39,7 @@ export const ScreenHeader = ({
       {isTab ? null : (
         <RoundButton
           testID={`${testID}-back-button`}
-          icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
+          icon={backIcon()}
           label={backLabel ?? t('common.back')}
           isDisabled={isBackDisabled}
           onPress={onBack}

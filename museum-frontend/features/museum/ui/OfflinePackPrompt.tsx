@@ -35,10 +35,12 @@ export function OfflinePackPrompt({
   const { t } = useTranslation();
   const { theme } = useTheme();
 
+  const idOf = (part: string) => (testID ? `${testID}-${part}` : undefined);
+
   const renderActions = (): ReactElement => {
     if (errorVisible) {
       return (
-        <View style={styles.errorBlock} testID={testID ? `${testID}-error` : undefined}>
+        <View style={styles.errorBlock} testID={idOf('error')}>
           <Text style={[styles.errorText, { color: theme.textPrimary }]}>
             {t('error.offlinePack.download_failed')}
           </Text>
@@ -46,17 +48,17 @@ export function OfflinePackPrompt({
             <LiquidButton
               variant="secondary"
               size="md"
-              label={t('museum.offlinePack.close')}
+              label={t('common.close')}
               onPress={onDismiss}
-              testID={testID ? `${testID}-error-close` : undefined}
+              testID={idOf('error-close')}
             />
             <LiquidButton
               variant="primary"
               size="md"
-              label={t('museum.offlinePack.retry')}
+              label={t('common.retry')}
               onPress={onRetry}
               iconName="refresh-outline"
-              testID={testID ? `${testID}-retry` : undefined}
+              testID={idOf('retry')}
             />
           </View>
         </View>
@@ -70,7 +72,7 @@ export function OfflinePackPrompt({
           style={styles.progressBlock}
           accessibilityRole="progressbar"
           accessibilityValue={{ now: percent, min: 0, max: 100, text: `${percent.toString()}%` }}
-          testID={testID ? `${testID}-progress` : undefined}
+          testID={idOf('progress')}
         >
           <ActivityIndicator color={theme.primary} />
           <Text style={[styles.percentage, { color: theme.textPrimary }]}>
@@ -83,7 +85,7 @@ export function OfflinePackPrompt({
 
     if (packState.status === 'complete') {
       return (
-        <View style={styles.completeBlock} testID={testID ? `${testID}-complete` : undefined}>
+        <View style={styles.completeBlock} testID={idOf('complete')}>
           <Ionicons name="checkmark-circle-outline" size={28} color={theme.primary} />
           <Text style={[styles.completedTitle, { color: theme.textPrimary }]}>
             {t('museum.offlinePack.completed')}
@@ -95,9 +97,9 @@ export function OfflinePackPrompt({
             <LiquidButton
               variant="primary"
               size="md"
-              label={t('museum.offlinePack.close')}
+              label={t('common.close')}
               onPress={onDismiss}
-              testID={testID ? `${testID}-complete-close` : undefined}
+              testID={idOf('complete-close')}
             />
           </View>
         </View>
@@ -111,7 +113,7 @@ export function OfflinePackPrompt({
           size="md"
           label={t('museum.offlinePack.decline')}
           onPress={onDecline}
-          testID={testID ? `${testID}-decline` : undefined}
+          testID={idOf('decline')}
         />
         <LiquidButton
           variant="primary"
@@ -119,7 +121,7 @@ export function OfflinePackPrompt({
           label={t('museum.offlinePack.accept')}
           onPress={onAccept}
           iconName="cloud-download-outline"
-          testID={testID ? `${testID}-accept` : undefined}
+          testID={idOf('accept')}
         />
       </View>
     );

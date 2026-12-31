@@ -6,7 +6,7 @@ import {
   type ViewStateChangeEvent,
 } from '@maplibre/maplibre-react-native';
 import type { GeoJSONSourceRef } from '@maplibre/maplibre-react-native';
-import type { FeatureCollection, Point } from 'geojson';
+import type { FeatureCollection, Geometry, Point } from 'geojson';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { NativeSyntheticEvent } from 'react-native';
 import { ActivityIndicator, View } from 'react-native';
@@ -69,6 +69,9 @@ const userPositionToCollection = (lat: number, lng: number): FeatureCollection<P
     },
   ],
 });
+
+const centerOf = (geometry: Geometry): [number, number] | undefined =>
+  geometry.type === 'Point' ? (geometry.coordinates as [number, number]) : undefined;
 
 export const MuseumMapView = ({
   museums,
@@ -166,8 +169,7 @@ export const MuseumMapView = ({
       if (isClusterProperties(properties)) {
         userPannedRef.current = true;
         const source = museumsSourceRef.current;
-        const point = feature.geometry.type === 'Point' ? feature.geometry : null;
-        const center = point?.coordinates as [number, number] | undefined;
+        const center = centerOf(feature.geometry);
         if (!source || !center) return;
         const duration = reduceMotion ? 0 : CLUSTER_EXPAND_DURATION_MS;
         source

@@ -91,7 +91,8 @@ const AnswerBody = ({
   onLinkPress,
   onOpenImage,
 }: ChatMessageBubbleProps & { onOpenImage: (image: FullscreenImage) => void }) => {
-  const image = metadata?.images?.[0];
+  const { images, deeperContext, sources } = metadata ?? {};
+  const image = images?.[0];
   return (
     <>
       {image ? (
@@ -113,35 +114,53 @@ const AnswerBody = ({
           onLinkPress={onLinkPress}
         />
       ) : null}
-      {metadata?.deeperContext ? (
+      {deeperContext ? (
         <DeeperContext
-          text={metadata.deeperContext}
+          text={deeperContext}
           isUnfolded={isUnfolded}
           onUnfold={() => onUnfold?.(id)}
           onLinkPress={onLinkPress}
         />
       ) : null}
-      {metadata?.sources ? (
-        <SourceCitation sources={metadata.sources} onLinkPress={onLinkPress} />
-      ) : null}
+      {sources ? <SourceCitation sources={sources} onLinkPress={onLinkPress} /> : null}
     </>
   );
 };
 
+const withMessage = (message: ChatUiMessage, action?: (message: ChatUiMessage) => unknown) =>
+  action &&
+  (() => {
+    void action(message);
+  });
+
+const AnswerActions = ({
+  message,
+  speech = 'idle',
+  onToggleSpeech,
+  onCopy,
+  onShare,
+  openMenu,
+}: ChatMessageBubbleProps & { openMenu?: () => void }) => {
+  const hasText = message.text.trim() !== '';
+  const isSpeakable = !message.cached && (hasText || Boolean(message.metadata?.imageDescription));
+  return (
+    <AssistantMetaActions
+      speech={speech}
+      onToggleSpeech={isSpeakable ? withMessage(message, onToggleSpeech) : undefined}
+      onCopy={hasText ? withMessage(message, onCopy) : undefined}
+      onShare={hasText ? withMessage(message, onShare) : undefined}
+      onOpenMenu={openMenu}
+    />
+  );
+};
+
 const AssistantAnswer = (props: ChatMessageBubbleProps) => {
-  const { message, speech = 'idle', onOpenMenu, onLinkPress } = props;
+  const { message, onOpenMenu, onLinkPress } = props;
   const [fullscreen, setFullscreen] = useState<FullscreenView | null>(null);
 
-  const { id, text, metadata, cached } = message;
-  const { detectedArtwork: artwork, compareResults, imageDescription } = metadata ?? {};
+  const { id, metadata, cached } = message;
+  const { detectedArtwork: artwork, compareResults } = metadata ?? {};
   const matches = compareResults?.matches;
-  const hasText = text.trim() !== '';
-  const isSpeakable = !cached && (hasText || Boolean(imageDescription));
-  const withMessage = (action?: (message: ChatUiMessage) => unknown) =>
-    action &&
-    (() => {
-      void action(message);
-    });
   const openMenu =
     onOpenMenu && !cached
       ? () => {
@@ -180,7 +199,7 @@ const AssistantAnswer = (props: ChatMessageBubbleProps) => {
           room={artwork.room}
           confidence={artwork.confidence}
           artworkId={artwork.artworkId}
-          onPress={withMessage(props.onArtworkPress)}
+          onPress={withMessage(message, props.onArtworkPress)}
         />
       ) : null}
 
@@ -194,13 +213,7 @@ const AssistantAnswer = (props: ChatMessageBubbleProps) => {
         />
       ) : null}
 
-      <AssistantMetaActions
-        speech={speech}
-        onToggleSpeech={isSpeakable ? withMessage(props.onToggleSpeech) : undefined}
-        onCopy={hasText ? withMessage(props.onCopy) : undefined}
-        onShare={hasText ? withMessage(props.onShare) : undefined}
-        onOpenMenu={openMenu}
-      />
+      <AnswerActions {...props} openMenu={openMenu} />
       <FeedbackSection message={message} />
 
       {fullscreen ? (

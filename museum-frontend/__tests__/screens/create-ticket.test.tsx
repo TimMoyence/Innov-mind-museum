@@ -19,7 +19,7 @@ describe('CreateTicketScreen', () => {
 
   it('renders without crashing', () => {
     render(<CreateTicketScreen />);
-    expect(screen.getByText('tickets.createTicket')).toBeTruthy();
+    expect(screen.getByText('tickets.create')).toBeTruthy();
   });
 
   it('renders subject and description fields', () => {

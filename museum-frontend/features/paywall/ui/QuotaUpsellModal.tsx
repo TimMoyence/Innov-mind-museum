@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Sentry from '@sentry/react-native';
 import { useTranslation } from 'react-i18next';
@@ -41,11 +41,8 @@ export function QuotaUpsellModal({ visible, reason, onClose }: QuotaUpsellModalP
     }
   }
 
-  const resetAtIso = reason?.resetAt ?? '';
-  const formattedReset = useMemo(
-    () => formatAppDate(resetAtIso, i18n.language, { dateStyle: 'long' }),
-    [resetAtIso, i18n.language],
-  );
+  const { resetAt = '', limit = 0 } = reason ?? {};
+  const formattedReset = formatAppDate(resetAt, i18n.language, { dateStyle: 'long' });
 
   const onSubmit = async (): Promise<void> => {
     setState('sending');
@@ -82,11 +79,11 @@ export function QuotaUpsellModal({ visible, reason, onClose }: QuotaUpsellModalP
       <View style={styles.form} accessibilityRole="alert" testID="quota-upsell-modal">
         <SheetHeader
           title={t('paywall.modalTitle')}
-          closeLabel={t('paywall.dismiss')}
+          closeLabel={t('common.close')}
           onClose={onClose}
           closeTestID="quota-upsell-dismiss"
         />
-        <SheetText>{t('paywall.modalBody', { count: reason?.limit ?? 0 })}</SheetText>
+        <SheetText>{t('paywall.modalBody', { count: limit })}</SheetText>
         {formattedReset ? (
           <SheetText>{t('paywall.resetsOn', { date: formattedReset })}</SheetText>
         ) : null}

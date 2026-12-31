@@ -4,6 +4,6 @@
   "ignore": ["**/locales/**", "**/generated/**", "**/*.generated.ts", "**/*.d.ts"],
   "minTokens": 50,
   "minLines": 5,
-  "threshold": 0.04,
+  "threshold": 0,
   "reporters": ["console", "threshold"]
 }

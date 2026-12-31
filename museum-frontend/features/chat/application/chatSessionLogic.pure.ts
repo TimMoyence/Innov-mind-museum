@@ -195,6 +195,17 @@ const foundPhoto = (metadata: ChatUiMessageMetadata): string | undefined => {
   return photo?.thumbnailUrl ?? photo?.url;
 };
 
+const nextArtwork = (
+  known: Partial<VisitSummary['artworks'][number]> = {},
+  { title, artist, room }: { title: string; artist?: string; room?: string },
+  photo: string | undefined,
+): VisitSummary['artworks'][number] => ({
+  title,
+  artist: known.artist ?? artist,
+  room: known.room ?? room,
+  imageUrl: known.imageUrl ?? photo,
+});
+
 const collectArtworks = (messages: readonly ChatUiMessage[]): VisitSummary['artworks'] => {
   const artworks = new Map<string, VisitSummary['artworks'][number]>();
   let askedPhoto: string | undefined;
@@ -204,13 +215,8 @@ const collectArtworks = (messages: readonly ChatUiMessage[]): VisitSummary['artw
     if (role !== 'assistant' || !metadata?.detectedArtwork?.title) continue;
 
     const { title, artist, room } = metadata.detectedArtwork;
-    const known = artworks.get(title);
-    artworks.set(title, {
-      title,
-      artist: known?.artist ?? artist,
-      room: known?.room ?? room,
-      imageUrl: known?.imageUrl ?? foundPhoto(metadata) ?? askedPhoto,
-    });
+    const photo = foundPhoto(metadata) ?? askedPhoto;
+    artworks.set(title, nextArtwork(artworks.get(title), { title, artist, room }, photo));
   }
   return [...artworks.values()];
 };
@@ -250,17 +256,22 @@ export interface BuildOptimisticMessageParams {
   audioFallbackLabel?: string;
 }
 
+const fallbackTextOf = ({
+  hasAudio,
+  imageUri,
+  audioFallbackLabel = 'Voice message',
+  imageFallbackLabel = 'Image sent',
+}: BuildOptimisticMessageParams): string => {
+  if (hasAudio) return audioFallbackLabel;
+  return imageUri ? imageFallbackLabel : '';
+};
+
 export const buildOptimisticMessage = (params: BuildOptimisticMessageParams): ChatUiMessage => {
   const trimmed = params.text?.trim() ?? '';
-  const fallback = params.hasAudio
-    ? (params.audioFallbackLabel ?? 'Voice message')
-    : params.imageUri
-      ? (params.imageFallbackLabel ?? 'Image sent')
-      : '';
   return {
     id: params.id ?? `${generateRequestId()}-user`,
     role: 'user',
-    text: trimmed || fallback,
+    text: trimmed || fallbackTextOf(params),
     ...(trimmed ? {} : { hasFallbackText: true }),
     createdAt: new Date().toISOString(),
     image: params.imageUri ? { url: params.imageUri, expiresAt: '' } : null,
@@ -270,13 +281,13 @@ export const buildOptimisticMessage = (params: BuildOptimisticMessageParams): Ch
 export const isRenderableAssistantContent = (
   text: string | null | undefined,
   metadata?: ChatUiMessageMetadata | null,
-): boolean => {
-  if ((text ?? '').trim() !== '') return true;
-  if ((metadata?.images?.length ?? 0) > 0) return true;
-  if (metadata?.compareResults) return true;
-  if ((metadata?.imageDescription ?? '').trim() !== '') return true;
-  return false;
-};
+): boolean =>
+  [
+    text?.trim(),
+    metadata?.images?.length,
+    metadata?.compareResults,
+    metadata?.imageDescription?.trim(),
+  ].some(Boolean);
 
 export const bumpSuccessfulSend = (ref: { current: number }, threshold = 3): boolean => {
   ref.current += 1;

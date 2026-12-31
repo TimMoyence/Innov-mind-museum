@@ -94,7 +94,7 @@ export const ChatMessageList = ({
   const lastAssistantId = useMemo(() => findLastAssistantMessage(messages)?.id, [messages]);
   const lastIndex = messages.length - 1;
   const lastId = messages[lastIndex]?.id;
-  const isAnswerArrival = lastId !== undefined && lastId === arrivedId;
+  const isAnswerArrival = lastId === arrivedId;
 
   useEffect(() => {
     if (lastIndex < 0) return;

@@ -19,7 +19,7 @@ interface MuseumDetailEnrichmentProps {
   enrichment: UseMuseumEnrichmentResult;
   hasPhoto: boolean;
   description?: string;
-  website?: string;
+  website?: string | null;
   phone?: string;
 }
 
@@ -149,11 +149,14 @@ const LoadState = ({ status, isKnown, onRetry }: LoadStateProps) => {
   );
 };
 
+const hostOf = (website: string | null | undefined): string | undefined =>
+  /^https?:\/\/(?:www\.)?([^/?#]+)/i.exec(website ?? '')?.[1];
+
 export const MuseumDetailEnrichment = ({
   enrichment: { data, status, refresh },
   hasPhoto,
   description,
-  website = data?.website ?? '',
+  website = data?.website,
   phone = data?.phone ?? '',
 }: MuseumDetailEnrichmentProps) => {
   const { t } = useTranslation();
@@ -161,8 +164,8 @@ export const MuseumDetailEnrichment = ({
   const about = [description, data?.summary].filter((line): line is string => Boolean(line));
   const hours = data ? formatOpeningHours(data.openingHours, t) : null;
   const records = RECORDS.map(({ field, title }) => ({ title, lines: toLines(data?.[field]) }));
-  const host = /^https?:\/\/(?:www\.)?([^/?#]+)/i.exec(website)?.[1];
-  const hasContact = Boolean(host ?? phone);
+  const host = hostOf(website);
+  const hasContact = [host, phone].some(Boolean);
   const isKnown = [
     hasPhoto,
     hours,
@@ -180,7 +183,12 @@ export const MuseumDetailEnrichment = ({
       ))}
       {hasContact ? (
         <View style={styles.row}>
-          <Contact name={t('museum.website')} label={host} url={website} icon="globe-outline" />
+          <Contact
+            name={t('museum.website')}
+            label={host}
+            url={String(website)}
+            icon="globe-outline"
+          />
           <Contact
             name={t('museum.phone')}
             label={phone}

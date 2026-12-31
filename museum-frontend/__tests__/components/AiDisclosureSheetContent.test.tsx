@@ -11,14 +11,14 @@ describe('AiDisclosureSheetContent', () => {
 
     expect(getByText('voice.disclosure.modalTitle')).toBeTruthy();
     expect(getByText('voice.disclosure.aiNotice')).toBeTruthy();
-    expect(getByLabelText('voice.disclosure.modalClose')).toBeTruthy();
+    expect(getByLabelText('common.close')).toBeTruthy();
   });
 
   it('invokes close when the close button is pressed', () => {
     const close = jest.fn();
     const { getByLabelText } = render(<AiDisclosureSheetContent close={close} />);
 
-    fireEvent.press(getByLabelText('voice.disclosure.modalClose'));
+    fireEvent.press(getByLabelText('common.close'));
     expect(close).toHaveBeenCalledTimes(1);
   });
 

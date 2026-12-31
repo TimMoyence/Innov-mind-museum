@@ -28,6 +28,8 @@ const isFormData = (body: unknown): body is FormData => {
   return body instanceof FormData;
 };
 
+const isJsonBody = (body: unknown): boolean => Boolean(body) && !isFormData(body);
+
 const toJsonString = (body: unknown): string =>
   typeof body === 'string' ? body : JSON.stringify(body);
 
@@ -63,36 +65,30 @@ export const httpRequest = async <T>(
     requiresAuth = true,
     headers,
     body,
-    method,
+    method = 'GET',
     responseType,
     signal,
     timeoutMs,
   }: RequestOptions = {},
 ): Promise<T> => {
-  const finalHeaders: HeadersRecord = {
-    ...(headers ?? {}),
-  };
+  const finalHeaders: HeadersRecord = { ...headers };
 
-  if (body && !isFormData(body) && finalHeaders['Content-Type'] === undefined) {
+  if (isJsonBody(body) && finalHeaders['Content-Type'] === undefined) {
     finalHeaders['Content-Type'] = 'application/json';
   }
 
-  const gzip = maybeGzipBody(body);
-  if (gzip) {
-    finalHeaders['Content-Type'] = gzip.headers['Content-Type'];
-    finalHeaders['Content-Encoding'] = gzip.headers['Content-Encoding'];
-  }
-  const data = gzip ? gzip.data : body;
+  const { data, headers: gzipHeaders } = maybeGzipBody(body) ?? { data: body };
+  Object.assign(finalHeaders, gzipHeaders);
 
   try {
     const requestConfig: AxiosRequestConfig & { requiresAuth: boolean } = {
       url,
-      method: method ?? 'GET',
+      method,
       data,
       headers: finalHeaders,
       requiresAuth,
-      ...(responseType ? { responseType } : {}),
-      ...(signal ? { signal } : {}),
+      responseType,
+      signal,
       ...(timeoutMs ? { timeout: timeoutMs } : {}),
     };
 

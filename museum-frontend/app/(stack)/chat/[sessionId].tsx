@@ -36,9 +36,45 @@ import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic } from '@/shared/ui/tokens';
 import { styles } from './_styles/chatSession';
 
-export default function ChatSessionScreen() {
+interface ChatNoticesProps {
+  isWalkMode: boolean;
+  compare: Pick<ReturnType<typeof useCompareTrigger>, 'isPending' | 'error'>;
+  error: string | null;
+  onDismissError: () => void;
+}
+
+const ChatNotices = ({ isWalkMode, compare, error, onDismissError }: ChatNoticesProps) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  return (
+    <>
+      {isWalkMode ? (
+        <Text
+          testID="walk-mode-banner"
+          style={[styles.walkBanner, { color: theme.primary }]}
+          accessibilityRole="header"
+        >
+          {t('chat.walk.headerLabel')}
+        </Text>
+      ) : null}
+      {compare.isPending ? (
+        <Text
+          testID="compare-status"
+          style={[styles.recordingStatus, { color: theme.primary }]}
+          accessibilityRole="text"
+          accessibilityLiveRegion="polite"
+        >
+          {t('chat.compare.title')}
+        </Text>
+      ) : null}
+      {error ? <ErrorState title={error} onDismiss={onDismissError} testID="error-notice" /> : null}
+      {compare.error ? <ErrorState title={compare.error} testID="compare-error-notice" /> : null}
+    </>
+  );
+};
+
+export default function ChatSessionScreen() {
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{
     sessionId: string;
     intent?: string;
@@ -207,30 +243,12 @@ export default function ChatSessionScreen() {
 
         <LowDataBadge />
 
-        {isWalkMode ? (
-          <Text
-            testID="walk-mode-banner"
-            style={[styles.walkBanner, { color: theme.primary }]}
-            accessibilityRole="header"
-          >
-            {t('chat.walk.headerLabel')}
-          </Text>
-        ) : null}
-
-        {compare.isPending ? (
-          <Text
-            testID="compare-status"
-            style={[styles.recordingStatus, { color: theme.primary }]}
-            accessibilityRole="text"
-            accessibilityLiveRegion="polite"
-          >
-            {t('chat.compare.title')}
-          </Text>
-        ) : null}
-
-        {error ? <ErrorState title={error} onDismiss={clearError} testID="error-notice" /> : null}
-
-        {compare.error ? <ErrorState title={compare.error} testID="compare-error-notice" /> : null}
+        <ChatNotices
+          isWalkMode={isWalkMode}
+          compare={compare}
+          error={error}
+          onDismissError={clearError}
+        />
 
         <ChatSessionSurface
           isLoading={isLoading}
