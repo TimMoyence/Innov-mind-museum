@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: /.*/,
   images: {
     formats: ['image/avif', 'image/webp'],
+    maximumDiskCacheSize: 500_000_000,
   },
 
   async headers() {

@@ -43,7 +43,8 @@ COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 
-RUN adduser --system --uid 1001 nodeuser
+RUN adduser --system --uid 1001 nodeuser \
+    && install -d -o nodeuser .next/cache
 USER nodeuser
 
 EXPOSE 3001
