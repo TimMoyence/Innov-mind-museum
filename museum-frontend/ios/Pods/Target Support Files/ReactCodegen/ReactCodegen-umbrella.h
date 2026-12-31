@@ -76,6 +76,8 @@
 #import "RNSslPublicKeyPinningSpecJSI.h"
 #import "rnsvg/rnsvg.h"
 #import "rnsvgJSI.h"
+#import "rnviewshot/rnviewshot.h"
+#import "rnviewshotJSI.h"
 #import "rnworklets/rnworklets.h"
 #import "rnworkletsJSI.h"
 #import "safeareacontext/safeareacontext.h"

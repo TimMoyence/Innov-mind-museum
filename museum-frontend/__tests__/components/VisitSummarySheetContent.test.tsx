@@ -7,6 +7,7 @@ import { VisitSummarySheetContent } from '@/features/chat/ui/VisitSummarySheetCo
 const makeSummary = (overrides?: Partial<VisitSummary>): VisitSummary => ({
   museumName: 'Louvre Museum',
   artworks: [],
+  posters: [],
   roomsVisited: [],
   duration: { startedAt: '2026-01-01T10:00:00Z', endedAt: '2026-01-01T10:30:00Z', minutes: 30 },
   messageCount: 12,

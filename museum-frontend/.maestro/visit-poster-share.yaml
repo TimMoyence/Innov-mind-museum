@@ -1,0 +1,48 @@
+appId: com.musaium.mobile.preview
+---
+- runFlow:
+    file: helpers/chat-entry.yaml
+- tapOn:
+    id: 'chat-input'
+- inputText: 'Who painted the Mona Lisa?'
+- runFlow:
+    file: helpers/close-chat-keyboard.yaml
+- tapOn:
+    id: 'send-button'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-bubble-assistant'
+    timeout: 60000
+- runFlow:
+    file: helpers/question-answered.yaml
+- tapOn:
+    id: 'chat-menu-button'
+- extendedWaitUntil:
+    visible:
+      text: 'Résumé de visite|Visit Summary'
+    timeout: 15000
+- tapOn:
+    text: 'Résumé de visite|Visit Summary'
+- extendedWaitUntil:
+    visible:
+      id: 'visit-summary-share'
+    timeout: 15000
+- tapOn:
+    id: 'visit-summary-share'
+- extendedWaitUntil:
+    visible:
+      id: 'visit-poster-headline'
+    timeout: 15000
+- assertVisible:
+    text: 'Who painted the Mona Lisa.*'
+- extendedWaitUntil:
+    visible:
+      id: 'visit-poster-share'
+      enabled: true
+    timeout: 60000
+- tapOn:
+    id: 'visit-poster-share'
+- waitForAnimationToEnd:
+    timeout: 15000
+- assertNotVisible:
+    text: 'Une erreur est survenue.*|Something went wrong.*'

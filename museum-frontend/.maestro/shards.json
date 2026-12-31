@@ -27,6 +27,7 @@
       "name": "chat",
       "flows": [
         "chat-compare.yaml",
+        "visit-poster-share.yaml",
         "audio-recording-flow.yaml",
         "connectivity-offline-banner.yaml",
         "chat-guardrail-insult.yaml",

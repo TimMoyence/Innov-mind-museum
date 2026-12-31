@@ -16,9 +16,9 @@ import { useTranslation } from 'react-i18next';
 
 import {
   decideMarkdownLinkAction,
-  photoCredit,
   type ChatUiEnrichedImage,
 } from '@/features/chat/application/chatSessionLogic.pure';
+import { photoCredit } from '@/features/chat/application/photoCredit';
 import { useReducedMotion } from '@/shared/ui/hooks/useReducedMotion';
 import { semantic, space, fontSize } from '@/shared/ui/tokens';
 

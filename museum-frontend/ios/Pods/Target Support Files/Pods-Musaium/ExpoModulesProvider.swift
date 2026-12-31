@@ -29,6 +29,7 @@ internal import ExpoLocalization
 internal import ExpoLocation
 internal import ExpoRouter
 internal import ExpoSecureStore
+internal import ExpoSharing
 internal import ExpoSpeech
 internal import ExpoSplashScreen
 internal import ExpoStoreReview
@@ -73,6 +74,7 @@ internal class ExpoModulesProvider: ModulesProvider {
       (module: LinkPreviewNativeModule.self, name: nil),
       (module: RouterToolbarModule.self, name: nil),
       (module: SecureStoreModule.self, name: nil),
+      (module: SharingModule.self, name: nil),
       (module: SpeechModule.self, name: nil),
       (module: SplashScreenModule.self, name: nil),
       (module: StoreReviewModule.self, name: nil),
@@ -114,6 +116,7 @@ internal class ExpoModulesProvider: ModulesProvider {
       (module: LinkPreviewNativeModule.self, name: nil),
       (module: RouterToolbarModule.self, name: nil),
       (module: SecureStoreModule.self, name: nil),
+      (module: SharingModule.self, name: nil),
       (module: SpeechModule.self, name: nil),
       (module: SplashScreenModule.self, name: nil),
       (module: StoreReviewModule.self, name: nil),

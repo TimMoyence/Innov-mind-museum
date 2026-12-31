@@ -32,6 +32,7 @@ const PICTURES: [string, ReactElement][] = [
       summary={{
         museumName: 'Louvre',
         artworks: [{ title: 'Mona Lisa', imageUrl: PORTRAIT }],
+        posters: [],
         roomsVisited: [],
         duration: { startedAt: '', endedAt: '', minutes: 0 },
         messageCount: 2,
