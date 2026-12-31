@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
     maximumDiskCacheSize: 500_000_000,
+    minimumCacheTTL: 2_592_000,
   },
 
   async headers() {
@@ -25,7 +26,7 @@ const nextConfig: NextConfig = {
         headers: [{ key: 'Content-Type', value: 'application/json' }],
       },
       {
-        source: '/images/:dossier(3d|fins|visite)/:path*',
+        source: '/images/:dossier(3d|fins|visite|oeuvres)/:path*',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=2592000' },
         ],

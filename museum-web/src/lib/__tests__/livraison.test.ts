@@ -18,7 +18,7 @@ describe('SITE-PERF-1 · livraison des pages et du décor', () => {
     },
   );
 
-  it.each(['3d', 'fins', 'visite'])(
+  it.each(['3d', 'fins', 'visite', 'oeuvres'])(
     'SITE-PERF-1 · images/%s : une seconde visite ne redemande pas le décor',
     async (folder) => {
       const rules = await (await load()).headers();

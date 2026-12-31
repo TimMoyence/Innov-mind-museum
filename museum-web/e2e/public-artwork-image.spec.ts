@@ -7,7 +7,7 @@ const SCREENS = [
   { name: 'ordinateur', width: 1280, height: 800 },
 ];
 const ARTWORKS = [
-  { slug: 'night-watch', ratio: 1280 / 1072 },
+  { slug: 'night-watch', ratio: 1224 / 1024 },
   { slug: 'venus-de-milo', ratio: 1280 / 2407 },
 ];
 

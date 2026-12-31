@@ -1,5 +1,4 @@
 import { readdirSync, statSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 import { type ComponentProps, createElement } from 'react';
@@ -9,17 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import Visite from '@/components/visite/Visite';
 import type { MuseumId } from '@/content/artworks';
 
-interface Picture {
-  metadata: () => Promise<{ width: number; height: number }>;
-  resize: (size: { width: number; height: number }) => Picture;
-  greyscale: () => Picture;
-  raw: () => Picture;
-  png: () => Picture;
-  toBuffer: () => Promise<Buffer>;
-}
-
-const load = createRequire(createRequire(import.meta.url).resolve('next/package.json'));
-const sharp = load('sharp') as (source: string | Buffer) => Picture;
+import { differenceBetween, sharp } from './sharp.fixtures';
 
 const FOLDER = join(process.cwd(), 'public/images/visite');
 const FORMER = { width: 960, height: 1200 };
@@ -41,9 +30,7 @@ const detailBeyondFormerSize = async (file: string) => {
     sharp(file).greyscale().raw().toBuffer(),
     sharp(reduced).resize({ width, height }).greyscale().raw().toBuffer(),
   ]);
-  return (
-    fine.reduce((sum, value, at) => sum + Math.abs(value - (coarse[at] ?? 0)), 0) / fine.length
-  );
+  return differenceBetween(fine, coarse);
 };
 
 describe('SITE-IMAGES-3 · la façade du téléphone est fine et légère', () => {
