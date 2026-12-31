@@ -270,6 +270,10 @@ textarea.champ {
 }
 
 @media (max-width: 1023px) {
+  .visite-porte {
+    background: var(--apercu) 50% 50% / cover;
+  }
+
   .visite-porte img {
     object-position: 50% 50%;
   }

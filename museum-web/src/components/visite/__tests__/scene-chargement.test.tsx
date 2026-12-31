@@ -5,36 +5,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createScene } from '@/components/visite/scene';
 
+import { compile, readBack, release, useStillScreen } from './rendu.fixtures';
 import {
   installIntersections,
   renderVisite,
   stubStream,
+  useBareWalls,
   useReducedMotion,
 } from './visite.fixtures';
 
-const { compile, readBack, release } = vi.hoisted(() => ({
-  compile: vi.fn<(canvas: HTMLCanvasElement) => Promise<void>>(),
-  readBack: vi.fn<() => Promise<void>>(),
-  release: vi.fn(),
-}));
-
 vi.mock(import('three'), async (original) => ({
   ...(await original()),
-  WebGLRenderer: class {
-    domElement = document.createElement('canvas');
-    shadowMap = {};
-    setClearColor = vi.fn();
-    setPixelRatio = vi.fn();
-    setSize = vi.fn();
-    render = vi.fn();
-    initTexture = vi.fn();
-    setRenderTarget = vi.fn();
-    debug = { checkShaderErrors: true };
-    properties = { get: () => ({}) };
-    readRenderTargetPixelsAsync = readBack;
-    compileAsync = () => compile(this.domElement);
-    dispose = release;
-  } as never,
+  WebGLRenderer: (await import('./rendu.fixtures')).StillRenderer as never,
 }));
 
 vi.mock(import('@/components/visite/lumieres'), async (original) => ({
@@ -82,25 +64,15 @@ const load = () => {
 
 describe('SITE-VISITE-7 · la 3D échoue pendant son chargement', () => {
   beforeEach(() => {
-    vi.stubGlobal('innerWidth', 375);
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe = vi.fn();
-        disconnect = vi.fn();
-      },
-    );
+    useStillScreen();
     installIntersections();
     useReducedMotion(true);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
       () => blankPen() as unknown as RenderingContext,
     );
-    vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
     stubStream();
+    useBareWalls();
     vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockRejectedValue(new Error('modèle absent'));
-    release.mockClear();
-    readBack.mockResolvedValue(undefined);
-    compile.mockResolvedValue(undefined);
     penBroken = false;
     written.length = 0;
     renderVisite();

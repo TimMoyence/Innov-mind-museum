@@ -60,7 +60,7 @@ const IN_THE_STREET: readonly ModelName[] = [
   'marc',
 ];
 const SCULPTURES = ['venus-de-milo'];
-const GRADES = ['apercu', 'visite', 'detail'] as const;
+type Grade = 'visite' | 'detail';
 
 export interface Scene {
   focus: (artworkId: string, focus: Focus | undefined) => void;
@@ -83,7 +83,7 @@ interface Hanging {
   side: number;
   middle: number;
   canvas: Texture;
-  grade: number;
+  grade?: Grade;
 }
 
 const painting = (canvas: Texture, size: [number, number]) => {
@@ -221,7 +221,7 @@ const assemble = async (
     built.furniture.add(hung, label);
     rooms.push(built);
     world.add(built.room);
-    return [{ id: section.id, section, stage, image, size, side, middle, canvas, grade: -1 }];
+    return [{ id: section.id, section, stage, image, size, side, middle, canvas }];
   };
   const hangings: Hanging[] = [];
   for (const [index, section] of rest.entries()) {
@@ -306,21 +306,17 @@ const assemble = async (
     else renderer.render(world, camera);
   };
 
-  const show = async (hanging: Hanging, grade: number) => {
+  const show = async (hanging: Hanging, grade: Grade) => {
     if (hanging.grade === grade) return;
     hanging.grade = grade;
-    await stream.paint(
-      hanging.canvas,
-      `/images/oeuvres/${hanging.id}-${GRADES[grade] ?? 'apercu'}.webp`,
-      true,
-    );
+    await stream.paint(hanging.canvas, `/images/oeuvres/${hanging.id}-${grade}.webp`, true);
   };
   const sharpen = () => {
     hangings.forEach((hanging, index) => {
       const away = Math.abs(index + 1 - here);
-      const wanted = away === 0 && resting && !small ? 2 : 1;
+      const wanted = away === 0 && resting && !small ? 'detail' : 'visite';
       if (away <= 1) show(hanging, wanted).catch(() => undefined);
-      else if (hanging.grade === 2) show(hanging, 1).catch(() => undefined);
+      else if (hanging.grade === 'detail') show(hanging, 'visite').catch(() => undefined);
     });
   };
 
@@ -497,7 +493,7 @@ const assemble = async (
     renderer.shadowMap.needsUpdate = true;
     await stream.refine(renderer);
     for (const { canvas: surface, source } of neighbours)
-      await stream.paint(surface, source, true).catch(() => undefined);
+      await stream.hang(surface, source).catch(() => undefined);
     await stream.polish();
   };
   const mirrorRooms = async () => {
@@ -524,7 +520,7 @@ const assemble = async (
     reflectionsOf(renderer, 'rue'),
     reflectionsOf(renderer, 'musee'),
     stream.sketched(),
-    ...hangings.map((hanging) => show(hanging, 0)),
+    ...hangings.map(({ canvas, image }) => stream.reuse(canvas, image)),
   ]);
   stream.check();
   measure();

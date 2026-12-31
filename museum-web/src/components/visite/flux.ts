@@ -8,14 +8,37 @@ import {
   type WebGLRenderer,
 } from 'three';
 
+const AS_STORED: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+const FLIPPED: ImageBitmapOptions = { ...AS_STORED, imageOrientation: 'flipY' };
 const loader = new ImageBitmapLoader();
-loader.setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+loader.setOptions(AS_STORED);
 const flipping = new ImageBitmapLoader();
-flipping.setOptions({
-  premultiplyAlpha: 'none',
-  colorSpaceConversion: 'none',
-  imageOrientation: 'flipY',
-});
+flipping.setOptions(FLIPPED);
+
+const arrivalOf = (image: HTMLImageElement, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    signal?.throwIfAborted();
+    const settle = () => {
+      if (image.naturalWidth > 0) resolve();
+      else reject(new Error(`image absente : ${image.currentSrc}`));
+    };
+    if (image.complete) {
+      settle();
+      return;
+    }
+    image.addEventListener('load', settle, { signal });
+    image.addEventListener('error', settle, { signal });
+    signal?.addEventListener('abort', () => {
+      reject(new Error('visite quittée'));
+    });
+  });
+
+const pictureAt = async (source: string) => {
+  const picture = new Image();
+  picture.src = source;
+  await picture.decode();
+  return createImageBitmap(picture, FLIPPED);
+};
 
 interface PhotoOptions {
   colour?: boolean;
@@ -86,9 +109,9 @@ export const createStream = ({ fine: finest = false, signal }: StreamOptions = {
   const finishes: (() => Promise<void>)[] = [];
   let renderer: WebGLRenderer | undefined;
 
-  const paint = async (texture: Texture, source: string, flipped: boolean) => {
+  const fill = async (texture: Texture, load: () => Promise<ImageBitmap>) => {
     if (signal?.aborted) return;
-    const image = await (flipped ? flipping : loader).loadAsync(source);
+    const image = await load();
     if (signal?.aborted) return;
     if (renderer) await nextFrame();
     if (renderer && image.width * image.height > HEAVY_PIXELS) {
@@ -101,6 +124,11 @@ export const createStream = ({ fine: finest = false, signal }: StreamOptions = {
     texture.needsUpdate = true;
     renderer?.initTexture(texture);
   };
+
+  const paint = (texture: Texture, source: string, flipped: boolean) =>
+    fill(texture, () => (flipped ? flipping : loader).loadAsync(source));
+
+  const hang = (texture: Texture, source: string) => fill(texture, () => pictureAt(source));
 
   const photo = (
     path: string,
@@ -129,6 +157,11 @@ export const createStream = ({ fine: finest = false, signal }: StreamOptions = {
   return {
     photo,
     paint,
+    hang,
+    reuse: async (texture: Texture, image: HTMLImageElement) => {
+      await arrivalOf(image, signal);
+      await hang(texture, image.currentSrc);
+    },
     sketched: () => Promise.all(sketches),
     refine: async (target: WebGLRenderer) => {
       renderer = target;
