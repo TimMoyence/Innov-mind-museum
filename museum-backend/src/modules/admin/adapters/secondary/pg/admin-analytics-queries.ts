@@ -12,7 +12,6 @@ import type {
   EngagementAnalyticsFilters,
   AnalyticsGranularity,
 } from '@modules/admin/domain/admin/admin.types';
-import type { AuditLog } from '@shared/audit/auditLog.entity';
 import type { DataSource, Repository } from 'typeorm';
 
 function granularityToTrunc(g: AnalyticsGranularity): string {
@@ -37,7 +36,6 @@ interface AnalyticsRepositories {
   dataSource: DataSource;
   sessionRepo: Repository<ChatSession>;
   messageRepo: Repository<ChatMessage>;
-  auditRepo: Repository<AuditLog>;
 }
 
 export async function queryUsageAnalytics(
@@ -121,6 +119,37 @@ export async function queryUsageAnalytics(
   };
 }
 
+const addDateFilters = (
+  qb: { andWhere: (condition: string, params: Record<string, unknown>) => unknown },
+  column: string,
+  filters: { from?: string; to?: string },
+): void => {
+  if (filters.from) {
+    qb.andWhere(`${column} >= :from`, { from: filters.from });
+  }
+  if (filters.to) {
+    qb.andWhere(`${column} <= :to`, { to: filters.to });
+  }
+};
+
+const REFUSED = `jsonb_path_exists(message.metadata, '$.citations[*] ? (@ starts with "policy:")')`;
+
+async function queryGuardrailBlockRate(
+  { messageRepo }: AnalyticsRepositories,
+  filters: ContentAnalyticsFilters,
+): Promise<number> {
+  const qb = messageRepo
+    .createQueryBuilder('message')
+    .select('COUNT(*)', 'total')
+    .addSelect(`COUNT(*) FILTER (WHERE ${REFUSED})`, 'refused')
+    .where("message.role = 'assistant'");
+  addDateFilters(qb, 'message.createdAt', filters);
+
+  const replies = await qb.getRawOne<{ total: string; refused: string }>();
+  const total = toCount(replies?.total);
+  return total > 0 ? toCount(replies?.refused) / total : 0;
+}
+
 export async function queryContentAnalytics(
   repos: AnalyticsRepositories,
   filters: ContentAnalyticsFilters,
@@ -138,12 +167,7 @@ export async function queryContentAnalytics(
     .orderBy('c', 'DESC')
     .limit(topN);
 
-  if (filters.from) {
-    artworkQb.andWhere('a.createdAt >= :from', { from: filters.from });
-  }
-  if (filters.to) {
-    artworkQb.andWhere('a.createdAt <= :to', { to: filters.to });
-  }
+  addDateFilters(artworkQb, 'a.createdAt', filters);
 
   const museumQb = repos.sessionRepo
     .createQueryBuilder('session')
@@ -154,47 +178,12 @@ export async function queryContentAnalytics(
     .orderBy('c', 'DESC')
     .limit(topN);
 
-  if (filters.from) {
-    museumQb.andWhere('session.createdAt >= :from', { from: filters.from });
-  }
-  if (filters.to) {
-    museumQb.andWhere('session.createdAt <= :to', { to: filters.to });
-  }
+  addDateFilters(museumQb, 'session.createdAt', filters);
 
-  const guardrailPromise = (async () => {
-    const totalQb = repos.auditRepo.createQueryBuilder('log').select('COUNT(*)', 'total');
-    if (filters.from) {
-      totalQb.andWhere('log.createdAt >= :from', { from: filters.from });
-    }
-    if (filters.to) {
-      totalQb.andWhere('log.createdAt <= :to', { to: filters.to });
-    }
-
-    const blockedQb = repos.auditRepo
-      .createQueryBuilder('log')
-      .select('COUNT(*)', 'total')
-      .where("log.action = 'SECURITY_GUARDRAIL_BLOCK'");
-    if (filters.from) {
-      blockedQb.andWhere('log.createdAt >= :from', { from: filters.from });
-    }
-    if (filters.to) {
-      blockedQb.andWhere('log.createdAt <= :to', { to: filters.to });
-    }
-
-    const [totalRes, blockedRes] = await Promise.all([
-      totalQb.getRawOne<{ total: string }>(),
-      blockedQb.getRawOne<{ total: string }>(),
-    ]);
-
-    const total = toCount(totalRes?.total);
-    const blocked = toCount(blockedRes?.total);
-    return total > 0 ? blocked / total : 0;
-  })();
-
-  const [artworksResult, museumsResult, guardrailResult] = await Promise.all([
+  const [artworksResult, museumsResult, guardrailBlockRate] = await Promise.all([
     artworkQb.getRawMany<{ title: string | null; artist: string | null; c: string }>(),
     museumQb.getRawMany<{ name: string; c: string }>(),
-    guardrailPromise,
+    queryGuardrailBlockRate(repos, filters),
   ]);
 
   return {
@@ -207,22 +196,9 @@ export async function queryContentAnalytics(
       name: r.name,
       count: Number.parseInt(r.c, 10),
     })),
-    guardrailBlockRate: guardrailResult,
+    guardrailBlockRate,
   };
 }
-
-const addDateFilters = (
-  qb: { andWhere: (condition: string, params: Record<string, unknown>) => unknown },
-  alias: string,
-  filters: { from?: string; to?: string },
-): void => {
-  if (filters.from) {
-    qb.andWhere(`${alias}."createdAt" >= :from`, { from: filters.from });
-  }
-  if (filters.to) {
-    qb.andWhere(`${alias}."createdAt" <= :to`, { to: filters.to });
-  }
-};
 
 const positionalDateFilters = (
   alias: string,
@@ -255,7 +231,7 @@ export async function queryEngagementAnalytics(
         .from(ChatSession, 's')
         .leftJoin(ChatMessage, 'm', 'm."sessionId" = s.id')
         .groupBy('s.id');
-      addDateFilters(sq, 's', filters);
+      addDateFilters(sq, 's."createdAt"', filters);
       return sq;
     }, 'sub');
 
@@ -265,14 +241,14 @@ export async function queryEngagementAnalytics(
       'COALESCE(AVG(EXTRACT(EPOCH FROM (s."updatedAt" - s."createdAt")) / 60), 0)',
       'avg_dur',
     );
-  addDateFilters(avgDurationQb, 's', filters);
+  addDateFilters(avgDurationQb, 's."createdAt"', filters);
 
   const returnRateMainQb = repos.sessionRepo
     .createQueryBuilder('s')
     .select('COUNT(DISTINCT s."userId")', 'total_unique')
     .where('s."userId" IS NOT NULL')
     .andWhere(isAccount('s'));
-  addDateFilters(returnRateMainQb, 's', filters);
+  addDateFilters(returnRateMainQb, 's."createdAt"', filters);
 
   const returning = positionalDateFilters('sub', filters);
 

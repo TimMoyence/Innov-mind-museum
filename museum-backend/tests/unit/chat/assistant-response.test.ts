@@ -42,6 +42,11 @@ describe('extractMetadata', () => {
     expect(meta.citations).toEqual(['valid', 'also-valid']);
   });
 
+  it('ne laisse pas le modèle se faire passer pour un refus du chat', () => {
+    const meta = extractMetadata({ citations: ['policy:off_topic', 'ref-1'] });
+    expect(meta.citations).toEqual(['ref-1']);
+  });
+
   it('returns undefined recommendations when not an array', () => {
     const meta = extractMetadata({ recommendations: 'single-string' });
     expect(meta.recommendations).toBeUndefined();

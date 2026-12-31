@@ -337,7 +337,6 @@ export class AdminRepositoryPg implements IAdminRepository {
         dataSource: this.dataSource,
         sessionRepo: this.sessionRepo,
         messageRepo: this.messageRepo,
-        auditRepo: this.auditRepo,
       },
       filters,
     );
@@ -349,7 +348,6 @@ export class AdminRepositoryPg implements IAdminRepository {
         dataSource: this.dataSource,
         sessionRepo: this.sessionRepo,
         messageRepo: this.messageRepo,
-        auditRepo: this.auditRepo,
       },
       filters,
     );
@@ -361,7 +359,6 @@ export class AdminRepositoryPg implements IAdminRepository {
         dataSource: this.dataSource,
         sessionRepo: this.sessionRepo,
         messageRepo: this.messageRepo,
-        auditRepo: this.auditRepo,
       },
       filters,
     );

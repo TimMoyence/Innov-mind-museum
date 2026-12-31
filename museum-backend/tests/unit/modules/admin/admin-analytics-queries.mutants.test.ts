@@ -9,14 +9,12 @@ import {
 } from '@modules/admin/adapters/secondary/pg/admin-analytics-queries';
 import { makeMockQb } from 'tests/helpers/shared/mock-query-builder';
 
-import type { AuditLog } from '@shared/audit/auditLog.entity';
 import type { DataSource, Repository } from 'typeorm';
 
 interface AnalyticsRepositoriesShape {
   dataSource: DataSource;
   sessionRepo: Repository<ChatSession>;
   messageRepo: Repository<ChatMessage>;
-  auditRepo: Repository<AuditLog>;
 }
 
 interface TestHarness {
@@ -24,7 +22,6 @@ interface TestHarness {
   qb: ReturnType<typeof makeMockQb>;
   sessionCreate: jest.Mock;
   messageCreate: jest.Mock;
-  auditCreate: jest.Mock;
   artworkCreate: jest.Mock;
   dataSourceQuery: jest.Mock;
 }
@@ -40,12 +37,10 @@ function buildHarness(): TestHarness {
 
   const sessionCreate = jest.fn(() => qb);
   const messageCreate = jest.fn(() => qb);
-  const auditCreate = jest.fn(() => qb);
   const artworkCreate = jest.fn(() => qb);
 
   const sessionRepo = { createQueryBuilder: sessionCreate } as unknown as Repository<ChatSession>;
   const messageRepo = { createQueryBuilder: messageCreate } as unknown as Repository<ChatMessage>;
-  const auditRepo = { createQueryBuilder: auditCreate } as unknown as Repository<AuditLog>;
   const artworkRepo = { createQueryBuilder: artworkCreate };
 
   const dataSourceQuery = jest.fn().mockResolvedValue([{ returning_users: '0' }]);
@@ -63,10 +58,9 @@ function buildHarness(): TestHarness {
     dataSource,
     sessionRepo,
     messageRepo,
-    auditRepo,
   };
 
-  return { repos, qb, sessionCreate, messageCreate, auditCreate, artworkCreate, dataSourceQuery };
+  return { repos, qb, sessionCreate, messageCreate, artworkCreate, dataSourceQuery };
 }
 
 describe('admin-analytics-queries — mutation kills', () => {
@@ -271,13 +265,12 @@ describe('admin-analytics-queries — mutation kills', () => {
         expect(harness.sessionCreate).toHaveBeenCalledWith('session');
       });
 
-      it('audit chains use alias "log" twice (kills createQueryBuilder("") on L179/L188)', async () => {
+      it('the refusal rate reads the messages once', async () => {
         const harness = buildHarness();
         await queryContentAnalytics(harness.repos as never, {});
 
-        expect(harness.auditCreate).toHaveBeenCalledWith('log');
-        expect(harness.auditCreate.mock.calls.every((c) => c[0] === 'log')).toBe(true);
-        expect(harness.auditCreate).toHaveBeenCalledTimes(2);
+        expect(harness.messageCreate).toHaveBeenCalledWith('message');
+        expect(harness.messageCreate).toHaveBeenCalledTimes(1);
       });
     });
 
@@ -314,13 +307,6 @@ describe('admin-analytics-queries — mutation kills', () => {
         expect(qb.where).toHaveBeenCalledWith('session.museumName IS NOT NULL');
       });
 
-      it('guardrail blocked-query WHERE pins exact action literal (kills L190 StringLiteral mutant)', async () => {
-        const { repos, qb } = buildHarness();
-        await queryContentAnalytics(repos as never, {});
-
-        expect(qb.where).toHaveBeenCalledWith("log.action = 'SECURITY_GUARDRAIL_BLOCK'");
-      });
-
       it('guardrail counts both total and blocked with COUNT(*) and alias "total" (kills L179/L189 StringLiteral mutants)', async () => {
         const { repos, qb } = buildHarness();
         await queryContentAnalytics(repos as never, {});
@@ -351,12 +337,12 @@ describe('admin-analytics-queries — mutation kills', () => {
         expect(fromCall).toBeUndefined();
       });
 
-      it('audit chains apply filters.to when provided (kills if(false) on L194)', async () => {
+      it('the refusal rate applies filters.to when provided', async () => {
         const { repos, qb } = buildHarness();
         await queryContentAnalytics(repos as never, { to: '2026-12-31' });
 
         const toCall = qb.andWhere.mock.calls.find(
-          (c) => typeof c[0] === 'string' && c[0] === 'log.createdAt <= :to',
+          (c) => typeof c[0] === 'string' && c[0] === 'message.createdAt <= :to',
         );
         expect(toCall).toBeDefined();
         expect(toCall![1]).toEqual({ to: '2026-12-31' });
@@ -375,7 +361,7 @@ describe('admin-analytics-queries — mutation kills', () => {
 
       it('returns blocked/total ratio when total > 0', async () => {
         const { repos, qb } = buildHarness();
-        qb.getRawOne.mockResolvedValueOnce({ total: '100' }).mockResolvedValueOnce({ total: '5' });
+        qb.getRawOne.mockResolvedValue({ total: '100', refused: '5' });
         qb.getRawMany.mockResolvedValue([]);
 
         const result = await queryContentAnalytics(repos as never, {});
@@ -438,11 +424,7 @@ describe('admin-analytics-queries — mutation kills', () => {
         const { repos, qb } = buildHarness();
         await queryEngagementAnalytics(repos as never, { from: '2026-02-01' });
 
-        const fromCall = qb.andWhere.mock.calls.find(
-          (c) =>
-            typeof c[0] === 'string' &&
-            (c[0] === 's."createdAt" >= :from' || c[0] === 's."createdAt" >= :from'),
-        );
+        const fromCall = qb.andWhere.mock.calls.find((c) => c[0] === 's."createdAt" >= :from');
         expect(fromCall).toBeDefined();
         expect(fromCall![1]).toEqual({ from: '2026-02-01' });
       });
