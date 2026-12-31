@@ -1,7 +1,7 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
-import { registerUser, loginUser, authHeaders, BASE_URL } from './helpers/auth.js';
+import { authHeaders, ownSession, requireSessions, BASE_URL } from './helpers/auth.js';
 
 const authDuration = new Trend('auth_req_duration');
 const chatDuration = new Trend('chat_req_duration');
@@ -14,35 +14,19 @@ export const options = {
     { duration: '1m', target: 0 },
   ],
   thresholds: {
+    checks: ['rate>=0.99'],
     auth_req_duration: ['p(95)<500'],
     chat_req_duration: ['p(95)<2000'],
     http_req_failed: ['rate<0.05'],
   },
 };
 
-function setupUser() {
-  const email = `concurrent_vu${__VU}_iter${__ITER}_${Date.now()}@loadtest.com`;
-  const password = 'LoadTest123!';
+requireSessions(50);
 
-  const regRes = registerUser(email, password);
-  authDuration.add(regRes.timings.duration);
+let tokens = ownSession();
 
-  if (regRes.status !== 201) {
-    errorCount.add(1);
-    return null;
-  }
-
-  const loginData = loginUser(email, password);
-  if (!loginData) {
-    errorCount.add(1);
-    return null;
-  }
-
-  return { email, ...loginData };
-}
-
-function runAuthOperations(token, refreshToken) {
-  const meRes = http.get(`${BASE_URL}/api/auth/me`, authHeaders(token));
+function runAuthOperations({ accessToken, refreshToken }) {
+  const meRes = http.get(`${BASE_URL}/api/auth/me`, authHeaders(accessToken));
   authDuration.add(meRes.timings.duration);
   check(meRes, { 'me 200': (r) => r.status === 200 });
   if (meRes.status !== 200) errorCount.add(1);
@@ -55,10 +39,7 @@ function runAuthOperations(token, refreshToken) {
   authDuration.add(refreshRes.timings.duration);
   check(refreshRes, { 'refresh 200': (r) => r.status === 200 });
 
-  if (refreshRes.status === 200) {
-    return JSON.parse(refreshRes.body).accessToken;
-  }
-  return token;
+  return refreshRes.status === 200 ? JSON.parse(refreshRes.body) : { accessToken, refreshToken };
 }
 
 function runChatOperations(token) {
@@ -77,8 +58,7 @@ function runChatOperations(token) {
     return;
   }
 
-  const session = JSON.parse(createRes.body);
-  const sessionId = session.id || session.sessionId;
+  const sessionId = JSON.parse(createRes.body).session.id;
 
   sleep(0.5);
 
@@ -107,27 +87,11 @@ function runChatOperations(token) {
 }
 
 export default function () {
-  const user = setupUser();
-  if (!user) {
-    sleep(1);
-    return;
-  }
+  tokens = runAuthOperations(tokens);
 
   sleep(0.5);
 
-  const freshToken = runAuthOperations(user.accessToken, user.refreshToken);
-
-  sleep(0.5);
-
-  runChatOperations(freshToken);
-
-  const logoutRes = http.post(
-    `${BASE_URL}/api/auth/logout`,
-    JSON.stringify({ refreshToken: user.refreshToken }),
-    authHeaders(freshToken),
-  );
-  authDuration.add(logoutRes.timings.duration);
-  check(logoutRes, { 'logout 2xx': (r) => r.status >= 200 && r.status < 300 });
+  runChatOperations(tokens.accessToken);
 
   sleep(1);
 }

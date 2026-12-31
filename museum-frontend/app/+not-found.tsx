@@ -1,10 +1,10 @@
-import { Link, Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, space } from '@/shared/ui/tokens';
 
@@ -15,20 +15,17 @@ export default function NotFoundScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t('notFound.screen_title') }} />
-      <LiquidScreen background={pickMuseumBackground(2)} contentStyle={styles.screen}>
-        <GlassCard style={styles.card} intensity={60}>
+      <LiquidScreen contentStyle={styles.screen}>
+        <GlassCard style={styles.card}>
           <Text style={[styles.title, { color: theme.textPrimary }]}>{t('notFound.title')}</Text>
-          <Link href="/" asChild>
-            <Pressable
-              style={[styles.button, { backgroundColor: theme.primary }]}
-              accessibilityRole="link"
-              accessibilityLabel={t('a11y.notFound.home')}
-            >
-              <Text style={[styles.buttonText, { color: theme.primaryContrast }]}>
-                {t('notFound.button')}
-              </Text>
-            </Pressable>
-          </Link>
+          <LiquidButton
+            label={t('notFound.button')}
+            accessibilityRole="link"
+            accessibilityLabel={t('a11y.notFound.home')}
+            onPress={() => {
+              router.replace('/');
+            }}
+          />
         </GlassCard>
       </LiquidScreen>
     </>
@@ -52,15 +49,5 @@ const styles = StyleSheet.create({
     fontSize: space['5.5'],
     fontWeight: '700',
     textAlign: 'center',
-  },
-  button: {
-    marginTop: semantic.card.gapTiny,
-    borderRadius: semantic.card.radiusCompact,
-    paddingVertical: semantic.button.paddingY,
-    alignItems: 'center',
-  },
-  buttonText: {
-    fontSize: semantic.button.fontSize,
-    fontWeight: '700',
   },
 });

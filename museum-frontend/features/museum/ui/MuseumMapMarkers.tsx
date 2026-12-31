@@ -8,6 +8,7 @@ import type { FeatureCollection, Point } from 'geojson';
 import type { Ref } from 'react';
 import type { NativeSyntheticEvent } from 'react-native';
 
+import type { ThemePalette } from '@/shared/ui/themes';
 import { semantic } from '@/shared/ui/tokens';
 
 import type { MuseumFeatureProperties } from '../application/buildMuseumFeatureCollection';
@@ -27,7 +28,7 @@ interface MuseumMapMarkersProps {
   museumCollection: FeatureCollection<Point, MuseumFeatureProperties>;
   userCollection: FeatureCollection<Point> | null;
   museumsSourceRef: Ref<GeoJSONSourceRef>;
-  primaryColor: string;
+  theme: ThemePalette;
   onMuseumPress: (event: NativeSyntheticEvent<PressEventWithFeatures>) => void;
 }
 
@@ -35,7 +36,7 @@ export const MuseumMapMarkers = ({
   museumCollection,
   userCollection,
   museumsSourceRef,
-  primaryColor,
+  theme,
   onMuseumPress,
 }: MuseumMapMarkersProps) => (
   <>
@@ -53,7 +54,7 @@ export const MuseumMapMarkers = ({
         type="circle"
         filter={['has', 'point_count']}
         paint={{
-          'circle-color': primaryColor,
+          'circle-color': theme.primary,
           'circle-stroke-color': semantic.mapMarker.markerBorder,
           'circle-stroke-width': 2,
           'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 50, 26, 200, 32],
@@ -71,7 +72,7 @@ export const MuseumMapMarkers = ({
           'text-allow-overlap': true,
         }}
         paint={{
-          'text-color': semantic.mapMarker.markerBorder,
+          'text-color': theme.primaryContrast,
         }}
       />
       <Layer

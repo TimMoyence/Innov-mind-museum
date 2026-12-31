@@ -33,7 +33,7 @@ const suggestedImageSchema = z.object({
   query: z
     .string()
     .describe(
-      'Short search query that would surface an illustrative photo of the subject (e.g. "Mona Lisa Louvre", "Monet Water Lilies series").',
+      'Proper name of the subject followed by its author or its place, no generic word (e.g. "Mona Lisa Leonardo da Vinci", "Pont de pierre Bordeaux"). Artworks under their English title, places under their local name in the Latin alphabet.',
     ),
   description: z
     .string()
@@ -43,7 +43,7 @@ const suggestedImageSchema = z.object({
     .describe(
       'One short sentence explaining why this image illustrates the answer (e.g. "Shows the brushwork discussed above"). MUST NOT include any visitor PII (name, email, location).',
     ),
-  caption: z.string().describe('≤8-word title used as the carousel thumbnail caption.'),
+  caption: z.string().describe('≤8-word title shown with the image, in the language of the reply.'),
 });
 
 export const mainAssistantOutputSchema = z.object({
@@ -59,12 +59,6 @@ export const mainAssistantOutputSchema = z.object({
     .describe(
       '2-3 sentence add-on with technical, historical or interpretive context. Set to null when the answer already covers it.',
     ),
-  openQuestion: z
-    .string()
-    .nullable()
-    .describe(
-      'Open question encouraging the visitor to look more closely at the artwork. Set to null when not relevant.',
-    ),
   imageDescription: z
     .string()
     .nullable()
@@ -75,7 +69,7 @@ export const mainAssistantOutputSchema = z.object({
     .array(suggestedImageSchema)
     .nullable()
     .describe(
-      'When the topic is visual (a painting, sculpture, place, person, monument), 1-4 entries fanning out to image sources. Use 2-4 entries when the answer compares or covers multiple subjects (e.g. Monet vs Manet → one entry per artist). Set to null for non-visual topics (philosophy, abstract concepts).',
+      'When the topic is visual (a painting, sculpture, place, person, monument), exactly 1 entry: the main subject of the answer. Set to null for non-visual topics (philosophy, abstract concepts).',
     ),
   detectedArtwork: detectedArtworkSchema.describe(
     'Identified artwork from the user image or text, with an attribution-confidence score. Set to null when nothing is identified — never fabricate.',
@@ -84,7 +78,7 @@ export const mainAssistantOutputSchema = z.object({
     .array(z.string())
     .nullable()
     .describe(
-      'In museum mode, 1-3 nearby artworks or rooms the visitor could explore next. Outside museum mode, 1-2 related artworks or topics. Set to null when nothing relevant.',
+      'At most 2 different short questions the visitor could ask next, in their own voice and in the language of the reply, at most 40 characters each. Set to null when nothing relevant.',
     ),
   expertiseSignal: z
     .enum(['beginner', 'intermediate', 'expert'])

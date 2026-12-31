@@ -66,7 +66,7 @@ export class ChatMediaService {
     }
 
     const row = await this.repository.getMessageById(messageId);
-    if (!row) {
+    if (!row || row.session.archivedAt) {
       throw notFound('Chat message not found');
     }
 

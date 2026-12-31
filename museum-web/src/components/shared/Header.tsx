@@ -1,168 +1,73 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { usePathname } from 'next/navigation';
-import { motion, useMotionValueEvent, useScroll, useTransform } from 'motion/react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+
 import type { Dictionary, Locale } from '@/lib/i18n';
-import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 
 interface HeaderProps {
-  dict: Dictionary;
+  dict: Dictionary['nav'];
   locale: Locale;
 }
 
 export default function Header({ dict, locale }: HeaderProps) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const { scrollY } = useScroll();
-  const headerBg = useTransform(
-    scrollY,
-    [0, 100],
-    ['rgba(15,23,42,0.9)', 'var(--fn-web-glass-heavy)'],
-  );
-  const headerBorder = useTransform(
-    scrollY,
-    [0, 100],
-    ['rgba(255,255,255,0)', 'var(--fn-web-liquid-glass-border)'],
-  );
-  const headerBlur = useTransform(scrollY, [0, 100], ['blur(0px)', 'blur(16px)']);
+  const search = useSearchParams().toString();
+  const [open, setOpen] = useState(false);
+  const other: Locale = locale === 'fr' ? 'en' : 'fr';
+  const twin = `/${other}${pathname.slice(3)}${search ? `?${search}` : ''}`;
 
-  const [isDarkHeader, setIsDarkHeader] = useState(true);
-  useMotionValueEvent(scrollY, 'change', (latest) => {
-    setIsDarkHeader(latest < 80);
-  });
-
-  const navLinks = [
-    { href: `/${locale}`, label: dict.nav.home },
-    { href: `/${locale}/support`, label: dict.nav.support },
-    { href: `/${locale}/privacy`, label: dict.nav.privacy },
+  const links = [
+    { href: `/${locale}`, label: dict.visit },
+    { href: `/${locale}/oeuvres`, label: dict.artworks },
+    { href: `/${locale}/b2b`, label: dict.museums },
+    { href: twin, label: other.toUpperCase(), hrefLang: other, 'aria-label': dict.switchTo },
+    {
+      href: `/${locale}#telecharger`,
+      label: dict.download,
+      className: 'justify-center rounded-full bg-text-primary px-5 font-semibold text-surface',
+    },
   ];
 
-  if (/\/[a-z]{2}\/admin(\/|$)/.test(pathname)) return null;
-
   return (
-    <motion.header
-      className="sticky top-0 z-50"
-      style={{
-        backgroundColor: headerBg,
-        borderBottom: headerBorder,
-        backdropFilter: headerBlur,
-        WebkitBackdropFilter: headerBlur,
-      }}
-    >
-      <div className="relative mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 bg-gradient-to-b from-surface from-70% to-transparent">
+      <div className="mx-auto flex min-h-18 max-w-[96rem] items-center justify-between px-5 lg:px-16">
         <Link
           href={`/${locale}`}
-          className="flex items-center gap-2.5 transition-opacity hover:opacity-80"
+          className="flex min-h-11 items-center text-xl font-semibold tracking-tight"
         >
-          <Image
-            src="/images/logo.png"
-            alt="Musaium"
-            width={36}
-            height={36}
-            className="rounded-lg"
-          />
-          <span
-            className={`text-lg font-semibold tracking-tight transition-colors duration-300 ${isDarkHeader ? 'text-white' : 'text-text-primary'}`}
-          >
-            Musaium
-          </span>
+          Musaium
         </Link>
-
-        <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`text-sm font-medium transition-colors duration-300 ${isDarkHeader ? 'text-white/65 hover:text-white' : 'text-text-secondary hover:text-primary-600'}`}
-            >
-              {link.label}
-            </Link>
-          ))}
-          <LanguageSwitcher locale={locale} label={dict.nav.language} onDark={isDarkHeader} />
-          <Link
-            href={`/${locale}#download`}
-            className="rounded-xl bg-primary-500 px-5 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-primary-600 hover:shadow-md active:scale-[0.98]"
-          >
-            {dict.nav.download}
-          </Link>
-        </nav>
-
         <button
           type="button"
-          className={`inline-flex items-center justify-center rounded-lg p-2 transition-colors duration-300 md:hidden ${isDarkHeader ? 'text-white/70 hover:bg-white/10' : 'text-text-secondary hover:bg-white/50'}`}
-          aria-label="Toggle menu"
-          aria-expanded={menuOpen}
+          className="min-h-11 px-2 font-medium md:hidden"
+          aria-expanded={open}
+          aria-controls="menu"
           onClick={() => {
-            setMenuOpen((prev) => !prev);
+            setOpen(!open);
           }}
         >
-          {menuOpen ? (
-            <svg
-              className="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          ) : (
-            <svg
-              className="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5"
-              />
-            </svg>
-          )}
+          {open ? dict.close : dict.menu}
         </button>
-      </div>
-
-      {menuOpen && (
         <nav
-          className="border-t border-white/15 bg-white/60 px-4 pb-4 pt-2 backdrop-blur-xl md:hidden"
-          aria-label="Mobile"
+          id="menu"
+          aria-label={dict.label}
+          className={`${open ? 'flex' : 'hidden'} absolute inset-x-0 top-full flex-col gap-1 border-y border-primary-200 bg-surface p-5 md:static md:flex md:flex-row md:items-center md:gap-7 md:border-0 md:bg-transparent md:p-0 [&>a]:flex [&>a]:min-h-11 [&>a]:items-center`}
         >
-          <ul className="flex flex-col gap-2">
-            {navLinks.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className={`block rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-300 ${isDarkHeader ? 'text-white/65 hover:bg-white/10 hover:text-white' : 'text-text-secondary hover:bg-white/50 hover:text-primary-600'}`}
-                  onClick={() => {
-                    setMenuOpen(false);
-                  }}
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-            <li className="flex items-center gap-3 px-3 py-2">
-              <LanguageSwitcher locale={locale} label={dict.nav.language} onDark={isDarkHeader} />
-            </li>
-            <li>
-              <Link
-                href={`/${locale}#download`}
-                className="block rounded-xl bg-primary-500 px-4 py-2 text-center text-sm font-medium text-white shadow-sm transition-all hover:bg-primary-600"
-                onClick={() => {
-                  setMenuOpen(false);
-                }}
-              >
-                {dict.nav.download}
-              </Link>
-            </li>
-          </ul>
+          {links.map(({ label, ...link }) => (
+            <Link
+              key={link.href}
+              {...link}
+              onClick={() => {
+                setOpen(false);
+              }}
+            >
+              {label}
+            </Link>
+          ))}
         </nav>
-      )}
-    </motion.header>
+      </div>
+    </header>
   );
 }

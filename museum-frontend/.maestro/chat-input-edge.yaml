@@ -3,10 +3,10 @@ appId: com.musaium.mobile.preview
 - runFlow:
     file: helpers/chat-entry.yaml
 
-- tapOn:
-    id: 'send-button'
+- assertVisible:
+    id: 'composer-mic-button'
 - assertNotVisible:
-    id: 'chat-bubble-assistant'
+    id: 'send-button'
 - assertVisible:
     id: 'chat-input'
 

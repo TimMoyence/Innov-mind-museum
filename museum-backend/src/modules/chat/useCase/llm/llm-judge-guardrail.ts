@@ -55,6 +55,7 @@ export interface JudgeWithLlmOptions {
   museumId?: number;
   tier?: LlmPathTier;
   requestId?: string;
+  sharedBudget?: boolean;
 }
 
 const isTimeoutError = (error: unknown): boolean =>
@@ -66,7 +67,8 @@ export const judgeWithLlm = async (
   message: string,
   opts: JudgeWithLlmOptions = {},
 ): Promise<JudgeDecision | null> => {
-  if (await getBudgetExhausted()) {
+  const sharedBudget = opts.sharedBudget ?? true;
+  if (sharedBudget && (await getBudgetExhausted())) {
     logger.warn('guardrail_judge_budget_exceeded', {
       cap_cents: env.guardrails.budgetCentsPerDay,
     });
@@ -87,7 +89,7 @@ export const judgeWithLlm = async (
 
   logger.info('guardrail_judge_invoked', { messageLength: message.length, timeoutMs });
 
-  await recordJudgeCost(ESTIMATED_COST_CENTS_PER_CALL);
+  if (sharedBudget) await recordJudgeCost(ESTIMATED_COST_CENTS_PER_CALL);
 
   const startedAt = Date.now();
   try {

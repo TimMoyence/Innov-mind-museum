@@ -1,4 +1,6 @@
+import type { GuideLevel } from '@/features/settings/runtimeSettings';
 import { createAppError } from '@/shared/types/AppError';
+import type { ContentPreference } from '@/shared/types/content-preference';
 
 export const CHAT_BASE = '/api/chat';
 
@@ -14,22 +16,41 @@ export const audioMimeByExtension: Record<string, string> = {
   aac: 'audio/aac',
 };
 
-export const normalizeImageMimeTypeFromExtension = (extensionRaw: string | undefined): string => {
-  const extension = (extensionRaw ?? 'jpg').toLowerCase();
-  if (extension === 'jpg') {
-    return 'image/jpeg';
-  }
-  if (extension === 'jpeg') {
-    return 'image/jpeg';
-  }
-  if (extension === 'png') {
-    return 'image/png';
-  }
-  if (extension === 'webp') {
-    return 'image/webp';
-  }
-  return `image/${extension}`;
+export const normalizeImageMimeTypeFromExtension = (extensionRaw = 'jpg'): string => {
+  const extension = extensionRaw.toLowerCase();
+  return `image/${extension === 'jpg' ? 'jpeg' : extension}`;
 };
+
+export interface MessageContext {
+  museumMode?: boolean;
+  location?: string;
+  guideLevel?: GuideLevel;
+  locale?: string;
+  preClassified?: 'art';
+  audioDescriptionMode?: boolean;
+  voiceMode?: boolean;
+  contentPreferences?: ContentPreference[];
+}
+
+export const messageContextOf = ({
+  museumMode,
+  location,
+  guideLevel,
+  locale,
+  preClassified,
+  audioDescriptionMode,
+  voiceMode,
+  contentPreferences,
+}: MessageContext): MessageContext => ({
+  museumMode,
+  location,
+  guideLevel,
+  locale,
+  preClassified,
+  audioDescriptionMode,
+  voiceMode,
+  contentPreferences,
+});
 
 export const ensureContract = <T>(
   payload: unknown,

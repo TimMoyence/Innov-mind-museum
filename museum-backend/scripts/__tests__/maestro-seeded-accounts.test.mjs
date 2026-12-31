@@ -17,11 +17,11 @@ const flows = flowNames().map((file) => ({
     .join('\n'),
 }));
 
-const typedEmails = new Set(
-  flows.flatMap(({ body }) =>
-    [...body.matchAll(/inputText: (["'])([^"'$]+@[^"']+)\1/g)].map((match) => match[2]),
-  ),
-);
+const emailsTypedIn = (body = '') =>
+  [...body.matchAll(/(?:inputText|LOGIN_EMAIL): .*?(["'])([^"'$\s]+@[^"'\s]+)\1/g)].map(
+    (match) => match[2],
+  );
+const typedEmails = new Set(flows.flatMap(({ body }) => emailsTypedIn(body)));
 const seededEmails = [...seedScript.matchAll(/^seed ([^\s]+@[^\s]+)/gm)].map((match) => match[1]);
 
 describe('Maestro accounts are recreated before every shard attempt', () => {
@@ -53,7 +53,7 @@ describe('Maestro accounts are recreated before every shard attempt', () => {
 
   it('gives account deletion its own account, used by no other flow', () => {
     const deleteFlow = flows.find(({ file }) => file === 'auth-account-delete.yaml');
-    const deleteEmail = deleteFlow?.body.match(/inputText: (["'])([^"']+@[^"']+)\1/)?.[2];
+    const [deleteEmail] = emailsTypedIn(deleteFlow?.body);
     expect(deleteEmail).toBeDefined();
     const others = flows.filter(
       ({ file, body }) => file !== 'auth-account-delete.yaml' && body.includes(deleteEmail),

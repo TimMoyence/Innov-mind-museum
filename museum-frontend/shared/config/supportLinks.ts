@@ -1,7 +1,6 @@
 export interface SupportChannel {
   label: string;
   url: string;
-  handle: string;
   ready: boolean;
 }
 
@@ -11,13 +10,11 @@ export const SUPPORT_LINKS: Record<SupportChannelKey, SupportChannel> = {
   instagram: {
     label: 'Instagram',
     url: 'https://instagram.com/musaium_support',
-    handle: '@musaium_support',
     ready: false,
   },
   telegram: {
     label: 'Telegram',
     url: 'https://t.me/musaium_support',
-    handle: '@musaium_support',
     ready: true,
   },
 };

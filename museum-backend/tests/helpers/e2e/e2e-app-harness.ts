@@ -77,6 +77,7 @@ export interface E2EHarnessOptions {
   chatOrchestratorOverride?: ChatOrchestrator;
   auditServiceOverride?: AuditService;
   startKnowledgeExtractionWorker?: boolean;
+  env?: Record<string, string>;
 }
 
 export interface E2EHarness {
@@ -120,6 +121,7 @@ export async function createE2EHarness(options?: E2EHarnessOptions): Promise<E2E
   process.env.OIDC_NONCE_ENFORCE ??= 'false';
   process.env.APPLE_CLIENT_ID ??= 'com.musaium.mobile.test';
   process.env.GOOGLE_OAUTH_CLIENT_ID ??= 'phase5-test-audience.apps.googleusercontent.com';
+  Object.assign(process.env, options?.env);
 
   const [
     { createApp },

@@ -19,28 +19,23 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { clearDailyArtStorage } from '@/features/daily-art/application/logoutCleanup';
-import { DISMISSED_KEY, SAVED_ARTWORKS_KEY } from '@/features/daily-art/application/useDailyArt';
+import { DISMISSED_KEY } from '@/features/daily-art/application/useDailyArt';
 
 describe('clearDailyArtStorage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('removes both saved_artworks and daily_art_dismissed keys', async () => {
-    await AsyncStorage.setItem(SAVED_ARTWORKS_KEY, JSON.stringify([{ title: 'x' }]));
+  it('forgets the dismissed day', async () => {
     await AsyncStorage.setItem(DISMISSED_KEY, '2026-04-24');
 
     await clearDailyArtStorage();
 
-    expect(AsyncStorage.removeItem).toHaveBeenCalledWith(SAVED_ARTWORKS_KEY);
-    expect(AsyncStorage.removeItem).toHaveBeenCalledWith(DISMISSED_KEY);
-    expect(await AsyncStorage.getItem(SAVED_ARTWORKS_KEY)).toBeNull();
     expect(await AsyncStorage.getItem(DISMISSED_KEY)).toBeNull();
   });
 
   it('is idempotent when no keys are present', async () => {
     await expect(clearDailyArtStorage()).resolves.toBeUndefined();
-    expect(AsyncStorage.removeItem).toHaveBeenCalledWith(SAVED_ARTWORKS_KEY);
     expect(AsyncStorage.removeItem).toHaveBeenCalledWith(DISMISSED_KEY);
   });
 

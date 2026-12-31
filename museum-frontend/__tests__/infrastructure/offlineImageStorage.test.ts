@@ -3,11 +3,13 @@ import {
   isPersistedOfflineImage,
   cleanupOfflineImage,
   cleanupOfflineImages,
+  purgeViewedPhotos,
 } from '@/features/chat/application/offlineImageStorage';
 
 const mockGetInfoAsync = jest.fn();
 const mockMakeDirectoryAsync = jest.fn().mockResolvedValue(undefined);
 const mockCopyAsync = jest.fn().mockResolvedValue(undefined);
+const mockReadDirectoryAsync = jest.fn();
 const mockDeleteAsync = jest.fn().mockResolvedValue(undefined);
 
 jest.mock('expo-file-system/legacy', () => ({
@@ -16,11 +18,7 @@ jest.mock('expo-file-system/legacy', () => ({
   makeDirectoryAsync: (...args: unknown[]) => mockMakeDirectoryAsync(...args),
   copyAsync: (...args: unknown[]) => mockCopyAsync(...args),
   deleteAsync: (...args: unknown[]) => mockDeleteAsync(...args),
-  downloadAsync: jest.fn(),
-  readDirectoryAsync: jest.fn(),
-  getFreeDiskStorageAsync: jest.fn(),
-  writeAsStringAsync: jest.fn(),
-  readAsStringAsync: jest.fn(),
+  readDirectoryAsync: (...args: unknown[]) => mockReadDirectoryAsync(...args),
 }));
 
 const OFFLINE_DIR = 'file:///data/user/0/com.musaium/files/offline-images/';
@@ -135,79 +133,28 @@ describe('offlineImageStorage', () => {
       expect(mockDeleteAsync).toHaveBeenCalledTimes(1);
     });
   });
-});
 
-interface CappedCacheModule {
-  getCachedImage(key: string): Promise<string | null>;
-  cacheRemoteImage(key: string, remoteUrl: string): Promise<string | null>;
-}
+  describe('purgeViewedPhotos', () => {
+    it('removes the copies of photos already sent, never one still to send', async () => {
+      mockReadDirectoryAsync.mockResolvedValue([
+        'cache-msg-1.jpg',
+        'img-waiting.jpg',
+        'index.json',
+      ]);
 
-interface AugmentedFs {
-  downloadAsync: jest.Mock;
-  readDirectoryAsync: jest.Mock;
-  getFreeDiskStorageAsync: jest.Mock;
-  writeAsStringAsync: jest.Mock;
-  readAsStringAsync: jest.Mock;
-}
+      await purgeViewedPhotos();
 
-describe('offlineImageStorage — capped image cache (W1-D4-FE-03)', () => {
-  const CACHED_DIR = OFFLINE_DIR;
-  let cappedCache: CappedCacheModule;
-  let fs: AugmentedFs;
-
-  beforeAll(() => {
-    fs = jest.requireMock<AugmentedFs>('expo-file-system/legacy');
-
-    cappedCache = jest.requireActual('@/features/chat/application/offlineImageStorage');
-  });
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockGetInfoAsync.mockResolvedValue({ exists: true, isDirectory: true });
-    fs.downloadAsync.mockResolvedValue({ uri: `${CACHED_DIR}downloaded.jpg`, status: 200 });
-    fs.readDirectoryAsync.mockResolvedValue([]);
-    fs.getFreeDiskStorageAsync.mockResolvedValue(1_000_000_000);
-    fs.writeAsStringAsync.mockResolvedValue(undefined);
-    fs.readAsStringAsync.mockResolvedValue('{}');
-  });
-
-  describe('getCachedImage', () => {
-    it('returns null when the cached file is absent (post-wipe miss)', async () => {
-      mockGetInfoAsync.mockResolvedValue({ exists: false });
-
-      const result = await cappedCache.getCachedImage('msg-wiped');
-
-      expect(result).toBeNull();
+      expect(mockDeleteAsync.mock.calls).toEqual([
+        [`${OFFLINE_DIR}cache-msg-1.jpg`, { idempotent: true }],
+        [`${OFFLINE_DIR}index.json`, { idempotent: true }],
+      ]);
     });
 
-    it('returns the cached uri when the file exists', async () => {
-      mockGetInfoAsync.mockResolvedValue({ exists: true, size: 1_000 });
+    it('does nothing on a phone without the folder', async () => {
+      mockReadDirectoryAsync.mockRejectedValue(new Error('missing'));
 
-      const result = await cappedCache.getCachedImage('msg-present');
-
-      expect(typeof result).toBe('string');
-      expect(result).toContain(CACHED_DIR);
-    });
-  });
-
-  describe('cacheRemoteImage — cap enforcement', () => {
-    it('measures the downloaded derivative size via getInfoAsync', async () => {
-      mockGetInfoAsync.mockResolvedValue({ exists: true, size: 2_048 });
-
-      await cappedCache.cacheRemoteImage('msg-new', 'https://signed.example.com/fresh.jpg');
-
-      expect(mockGetInfoAsync).toHaveBeenCalled();
-      expect(fs.downloadAsync).toHaveBeenCalled();
-    });
-
-    it('evicts LRU files via deleteAsync when the write pushes the cache over cap', async () => {
-      fs.readDirectoryAsync.mockResolvedValue(['old-lru.jpg', 'recent.jpg', 'index.json']);
-      const HUGE = 200 * 1024 * 1024;
-      mockGetInfoAsync.mockResolvedValue({ exists: true, size: HUGE });
-
-      await cappedCache.cacheRemoteImage('msg-overflow', 'https://signed.example.com/big.jpg');
-
-      expect(mockDeleteAsync).toHaveBeenCalled();
+      await expect(purgeViewedPhotos()).resolves.toBeUndefined();
+      expect(mockDeleteAsync).not.toHaveBeenCalled();
     });
   });
 });

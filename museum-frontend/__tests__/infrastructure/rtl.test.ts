@@ -4,10 +4,14 @@ jest.mock('react-native', () => ({
     allowRTL: jest.fn(),
     forceRTL: jest.fn(),
   },
+  Platform: { OS: 'ios' },
+  Settings: { set: jest.fn() },
 }));
 
-import { isRTLLocale, needsRTLReload, applyRTLLayout } from '@/shared/i18n/rtl';
-import { I18nManager } from 'react-native';
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'fr' }] }));
+
+import { isRTLLocale, applyRTLLayout } from '@/shared/i18n/rtl';
+import { I18nManager, Settings } from 'react-native';
 
 describe('rtl', () => {
   describe('isRTLLocale', () => {
@@ -32,24 +36,6 @@ describe('rtl', () => {
     });
   });
 
-  describe('needsRTLReload', () => {
-    it('returns true when switching from LTR to RTL', () => {
-      expect(needsRTLReload('en', 'ar')).toBe(true);
-    });
-
-    it('returns true when switching from RTL to LTR', () => {
-      expect(needsRTLReload('ar', 'en')).toBe(true);
-    });
-
-    it('returns false when both are LTR', () => {
-      expect(needsRTLReload('en', 'fr')).toBe(false);
-    });
-
-    it('returns false when both are RTL', () => {
-      expect(needsRTLReload('ar', 'ar-SA')).toBe(false);
-    });
-  });
-
   describe('applyRTLLayout', () => {
     beforeEach(() => {
       jest.clearAllMocks();
@@ -70,6 +56,23 @@ describe('rtl', () => {
 
       expect(I18nManager.allowRTL).toHaveBeenCalledWith(false);
       expect(I18nManager.forceRTL).toHaveBeenCalledWith(false);
+    });
+
+    it.each([
+      [false, 'ar'],
+      [true, 'en'],
+    ])('FIN-2 · iOS reçoit la langue choisie (sens actuel arabe : %s → %s)', (isRTL, locale) => {
+      (I18nManager as unknown as Record<string, boolean>).isRTL = isRTL;
+
+      applyRTLLayout(locale);
+
+      expect(Settings.set).toHaveBeenCalledWith({ AppleLanguages: [locale] });
+    });
+
+    it('FIN-2 · iOS garde sa langue quand le sens ne change pas', () => {
+      applyRTLLayout('en');
+
+      expect(Settings.set).not.toHaveBeenCalled();
     });
 
     it('does nothing when RTL state already matches', () => {

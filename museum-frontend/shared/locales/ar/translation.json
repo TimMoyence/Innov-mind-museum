@@ -9,9 +9,7 @@
       "aiNotice": "أنا ذكاء اصطناعي. قد أرتكب أخطاء.",
       "startButton": "ابدأ",
       "audioGreeting": "مرحبًا، أنت تتفاعل مع مساعد Musaium الذكي. قد أرتكب أخطاء. لنبدأ.",
-      "badgeLabel": "ذكاء اصطناعي",
-      "badgeA11y": "مساعد ذكاء اصطناعي — انقر لعرض تفاصيل الإفصاح",
-      "modalTitle": "الإفصاح عن الذكاء الاصطناعي",
+      "modalTitle": "حول الذكاء الاصطناعي",
       "modalLearnMore": "اعرف المزيد",
       "modalClose": "إغلاق",
       "audioPreparing": "جارٍ تجهيز التحية الصوتية",
@@ -23,7 +21,6 @@
     "error": "خطأ",
     "send": "إرسال",
     "delete": "حذف",
-    "save": "حفظ",
     "close": "إغلاق",
     "back": "رجوع",
     "retry": "إعادة المحاولة",
@@ -31,8 +28,6 @@
     "loading": "جارٍ التحميل...",
     "on": "مفعّل",
     "off": "معطّل",
-    "enabled": "مفعّل",
-    "disabled": "معطّل",
     "or_continue_with": "أو المتابعة باستخدام",
     "settings": "الإعدادات"
   },
@@ -41,15 +36,12 @@
     "loadError": "تعذر تحميل الصفحة"
   },
   "permissions": {
-    "galleryTitle": "الوصول إلى المعرض",
-    "galleryMessage": "يلزم الوصول إلى المعرض. يرجى تفعيله في الإعدادات.",
     "cameraTitle": "الوصول إلى الكاميرا",
     "cameraMessage": "يلزم الوصول إلى الكاميرا. يرجى تفعيله في الإعدادات."
   },
   "tabs": {
-    "dashboard": "لوحة المعلومات",
     "museums": "المتاحف",
-    "home": "الرئيسية"
+    "home": "Musaium"
   },
   "auth": {
     "welcome_back": "مرحبًا بعودتك",
@@ -69,6 +61,8 @@
     "last_name": "اسم العائلة",
     "email": "البريد الإلكتروني",
     "password": "كلمة المرور",
+    "email_invalid": "عنوان البريد الإلكتروني غير صالح",
+    "password_length": "يجب أن تتكون كلمة المرور من {{min}} إلى {{max}} حرفًا",
     "date_of_birth_placeholder": "تاريخ الميلاد (يوم/شهر/سنة)",
     "date_of_birth_a11y": "تاريخ الميلاد، صيغة يوم/شهر/سنة",
     "log_in": "تسجيل الدخول",
@@ -76,14 +70,9 @@
     "no_account": "ليس لديك حساب؟ سجّل الآن",
     "has_account": "لديك حساب بالفعل؟ سجّل الدخول",
     "sign_in_google": "تسجيل الدخول عبر Google",
-    "agree_terms": "أوافق على شروط الخدمة وسياسة الخصوصية",
     "agree_terms_rich": "أوافق على <terms>شروط الخدمة</terms> و<privacy>سياسة الخصوصية</privacy>",
     "legal_notice": "بتسجيل الدخول، فإنك توافق على شروط الخدمة وسياسة الخصوصية الخاصة بنا.",
-    "terms_of_service": "شروط الخدمة",
-    "privacy_policy": "سياسة الخصوصية",
-    "badge_style": "أسلوب",
     "badge_guide": "مرشد",
-    "badge_safe": "آمن",
     "biometric_setup": {
       "title": "تفعيل {{method}}؟",
       "description": "سجّل الدخول بشكل أسرع في المرة القادمة.",
@@ -91,63 +80,30 @@
       "later": "لاحقاً"
     }
   },
-  "home": {
-    "hero_title": "رفيقك في المتحف",
-    "hero_subtitle": "استكشف الأعمال الفنية والمعالم والتراث مع مرشد ذكاء اصطناعي مصمّم للزيارات الحقيقية.",
-    "settings_note": "اللغة: {{locale}} • الوضع الإرشادي: {{mode}}",
-    "start_conversation": "بدء محادثة",
-    "chips": {
-      "vocal": {
-        "label": "سؤال صوتي",
-        "hint": "يفتح محادثة صوتية للسؤال"
-      },
-      "camera": {
-        "label": "التعرف على عمل فني",
-        "hint": "يفتح الكاميرا للتعرف على عمل فني"
-      },
-      "walk": {
-        "label": "جولة ثقافية",
-        "hint": "يخطط لجولة ثقافية مصحوبة بمرشد"
-      }
-    }
-  },
   "conversations": {
-    "title": "لوحة المعلومات",
-    "subtitle": "جلسات المتحف الأخيرة. اسحب للأسفل للتحديث.",
     "filter": "تصفية",
     "saved": "المحفوظة",
-    "share": "مشاركة",
-    "start_new": "بدء محادثة جديدة",
     "sorted_by_recency": "مرتبة حسب الأحدث",
     "sorted_by_messages": "مرتبة حسب عدد الرسائل",
     "showing_saved_only": "عرض الجلسات المحفوظة فقط",
     "showing_all": "عرض جميع الجلسات",
     "session_unsaved": "تمت إزالة الجلسة من المحفوظات",
     "session_saved": "تم حفظ الجلسة",
-    "empty_title": "لا توجد محادثات بعد",
-    "untitled": "لا توجد رسائل بعد",
     "empty_saved": "لا توجد جلسات محفوظة بعد. اضغط مطوّلًا على جلسة لحفظها.",
-    "empty_body": "ابدأ محادثة جديدة من الرئيسية لإنشاء جلستك الأولى.",
     "message_count": "الرسائل: {{count}}",
-    "saved_hint": "محفوظة • اضغط مطوّلًا لإلغاء الحفظ",
-    "unsaved_hint": "اضغط مطوّلًا للحفظ",
-    "saved_filter_on": "المحفوظات فقط",
-    "saved_filter_off": "جميع المحادثات",
-    "sort_label": "الترتيب: {{sortMode}}",
     "sort_title": "ترتيب حسب",
     "sort_option_recent": "الأحدث",
     "sort_option_messages": "الأكثر رسائل",
-    "swipe_delete": "اسحب للحذف",
-    "delete_confirm": "حذف هذه المحادثة؟",
+    "delete_confirm": "الحذف من دفترك؟",
     "edit": "تعديل",
     "select_all": "تحديد الكل",
     "delete_selected": "حذف ({{count}})",
-    "selected_count": "سيتم حذف {{count}} محادثة."
+    "selected_count": "المحادثات التي ستُزال من دفترك: {{count}}. تبقى رسائلها وصورها محفوظة 180 يومًا بعد آخر تبادل.",
+    "saved_mark": "محفوظة",
+    "delete_failed": "تعذّر الحذف. تحقّق من اتصالك وحاول مرة أخرى."
   },
   "settings": {
     "title": "الإعدادات",
-    "subtitle": "إدارة تفضيلات Musaium ومعلومات الخصوصية والوصول إلى الدعم.",
-    "env_note": "بيئة الخادم تحدّدها نسخة البناء (محلي/معاينة/إنتاج) ولا يمكن للمستخدم تغييرها.",
     "appearance": "المظهر",
     "theme_system": "النظام",
     "theme_light": "فاتح",
@@ -158,34 +114,22 @@
     "museum_mode_label": "الوضع الإرشادي: {{mode}}",
     "guide_level_label": "مستوى الإرشاد: {{level}}",
     "open_preferences": "فتح التفضيلات",
-    "guided_experience_title": "تجربة المتحف الإرشادية",
-    "guided_experience_subtitle": "تعرّف على كيفية تأثير الوضع الإرشادي على الشروحات واقتراحات المحطة التالية وعمق الإجابات أثناء زيارات المتحف.",
-    "guided_mode_info": "معلومات الوضع الإرشادي",
     "compliance_title": "الامتثال والمساعدة",
-    "privacy_rgpd": "الخصوصية (RGPD)",
     "privacy_short": "الخصوصية",
-    "privacy_desc": "اطّلع على معالجة البيانات والحقوق وجهات الاتصال القانونية.",
     "terms_of_service": "شروط الخدمة",
-    "terms_desc": "اقرأ شروط وأحكام الاستخدام الخاصة بنا.",
     "support": "الدعم",
-    "support_desc": "تواصل مع الدعم عبر قنوات Instagram أو Telegram.",
     "onboarding_help": "مساعدة البدء",
-    "onboarding_desc": "راجع تدفق الاستخدام والنصائح العملية واختصارات المساعدة.",
     "danger_zone": "المنطقة الخطرة",
     "danger_zone_desc": "حذف حسابك وجميع البيانات المرتبطة نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
     "delete_account": "حذف الحساب",
     "delete_confirm_title": "حذف الحساب",
     "delete_confirm_body": "سيتم حذف حسابك وجميع بياناتك نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
-    "back_to_home": "العودة إلى الرئيسية",
     "sign_out": "تسجيل الخروج",
-    "preferences": "التفضيلات",
     "security": "الأمان",
     "biometric_lock": "القفل البيومتري",
     "change_password": "تغيير كلمة المرور",
     "change_email": "تغيير البريد الإلكتروني",
     "export_data": "تصدير بياناتي",
-    "export_data_desc": "تنزيل جميع بياناتك الشخصية (GDPR)",
-    "export_data_success": "تم تصدير البيانات بنجاح",
     "rate_musaium": "تقييم Musaium",
     "inviteFriend": "دعوة صديق",
     "inviteMessage": "اكتشف Musaium، رفيقك الثقافي بالذكاء الاصطناعي للمتاحف والمعالم. انضم إليّ: https://musaium.com",
@@ -236,7 +180,6 @@
     },
     "voice": {
       "sectionTitle": "الصوت",
-      "description": "اختر صوت Musaium للردود المنطوقة.",
       "useDefault": "افتراضي (Alloy)"
     }
   },
@@ -251,32 +194,32 @@
     "error_short": "يجب أن تتكون كلمة المرور من {{min}} أحرف على الأقل"
   },
   "verify_email": {
-    "title": "Verify your email",
-    "loading": "Verifying your email…",
-    "success": "Your email address has been verified.",
-    "invalidToken": "This verification link is invalid or has expired.",
-    "error": "We could not verify your email. Please try again.",
-    "cta_login": "Continue to sign in"
+    "title": "تأكيد بريدك الإلكتروني",
+    "loading": "جارٍ تأكيد بريدك الإلكتروني…",
+    "success": "تم تأكيد عنوان بريدك الإلكتروني.",
+    "invalidToken": "رابط التأكيد هذا غير صالح أو انتهت صلاحيته.",
+    "error": "تعذّر تأكيد بريدك الإلكتروني. يرجى المحاولة مرة أخرى.",
+    "cta_login": "المتابعة إلى تسجيل الدخول"
   },
   "confirm_email_change": {
-    "title": "Confirm your new email",
-    "loading": "Confirming your new email…",
-    "success": "Your new email address has been confirmed.",
-    "invalidToken": "This confirmation link is invalid or has expired.",
-    "error": "We could not confirm your email change. Please try again.",
-    "cta_login": "Continue to sign in"
+    "title": "تأكيد بريدك الإلكتروني الجديد",
+    "loading": "جارٍ تأكيد بريدك الإلكتروني الجديد…",
+    "success": "تم تأكيد عنوان بريدك الإلكتروني الجديد.",
+    "invalidToken": "رابط التأكيد هذا غير صالح أو انتهت صلاحيته.",
+    "error": "تعذّر تأكيد تغيير بريدك الإلكتروني. يرجى المحاولة مرة أخرى.",
+    "cta_login": "المتابعة إلى تسجيل الدخول"
   },
   "reset_password": {
-    "title": "Reset your password",
-    "new": "New password",
-    "confirm": "Confirm new password",
-    "submit": "Reset password",
-    "success": "Your password has been reset.",
-    "invalidToken": "This reset link is invalid or has expired.",
-    "error": "We could not reset your password. Please try again.",
+    "title": "إعادة تعيين كلمة المرور",
+    "new": "كلمة المرور الجديدة",
+    "confirm": "تأكيد كلمة المرور الجديدة",
+    "submit": "إعادة تعيين كلمة المرور",
+    "success": "تمت إعادة تعيين كلمة المرور.",
+    "invalidToken": "رابط إعادة التعيين هذا غير صالح أو انتهت صلاحيته.",
+    "error": "تعذّرت إعادة تعيين كلمة المرور. يرجى المحاولة مرة أخرى.",
     "error_short": "يجب أن تتكون كلمة المرور من {{min}} أحرف على الأقل",
-    "error_mismatch": "Passwords do not match",
-    "cta_login": "Continue to sign in"
+    "error_mismatch": "كلمتا المرور غير متطابقتين",
+    "cta_login": "المتابعة إلى تسجيل الدخول"
   },
   "change_email": {
     "title": "تغيير البريد الإلكتروني",
@@ -289,24 +232,16 @@
   },
   "preferences": {
     "title": "التفضيلات",
-    "subtitle": "تحكّم في اللغة والوضع الإرشادي ومستوى الشرح في محادثات الفن.",
     "loading": "جارٍ تحميل التفضيلات الحالية...",
     "language_label": "اللغة (الإعدادات المحلية)",
     "language_hint": "تُستخدم للغة ردود الذكاء الاصطناعي وتنسيق الطوابع الزمنية في المحادثة.",
     "museum_mode_label": "وضع المتحف الإرشادي",
     "museum_mode_hint": "يضيف توصيات المحطة التالية وإرشادات التنقل في المتحف.",
     "guide_level_label": "مستوى مرشد الذكاء الاصطناعي",
-    "guide_level_hint": "المبتدئ يبقي الشروحات بسيطة. الخبير يستخدم مصطلحات تاريخ الفن.",
-    "load_failed": "فشل التحميل: {{error}}",
+    "guide_level_hint": "المبتدئ يستخدم لغة تعليمية بسيطة. المتوسط يقدّم مصطلحات تقنية مختصرة. الخبير يضيف مفردات وسياقًا أعمق من تاريخ الفن.",
     "save_failed": "فشل الحفظ: {{error}}",
     "saved": "تم حفظ التفضيلات",
-    "save_button": "حفظ التفضيلات",
-    "learn_guided": "تعرّف على وضع المتحف الإرشادي",
-    "menu": {
-      "guided": "الوضع الإرشادي",
-      "privacy": "الخصوصية",
-      "settings": "الإعدادات"
-    }
+    "save_button": "حفظ التفضيلات"
   },
   "onboarding": {
     "skip": "تخطي",
@@ -337,9 +272,6 @@
     "invalid_link": "رابط دعم غير صالح",
     "unable_open_link": "تعذّر فتح الرابط",
     "manual_open": "يرجى فتح {{url}} يدويًا أو تحديث إعدادات قناة الدعم.",
-    "instagram": "Instagram",
-    "telegram": "Telegram",
-    "privacy": "الخصوصية",
     "open_instagram": "فتح دعم Instagram",
     "open_telegram": "فتح دعم Telegram",
     "scope_title": "نطاق الدعم",
@@ -347,88 +279,23 @@
     "scope_response": "نستجيب عادةً خلال 48 ساعة.",
     "scope_team": "جميع طلبات الدعم يتعامل معها فريق Musaium.",
     "share_channels": "مشاركة قنوات الدعم",
-    "back_settings": "العودة إلى الإعدادات",
     "invalid_link_body": "رابط {{label}} غير مهيّأ بشكل صحيح.",
     "channel_opened": "تم فتح {{label}}",
     "channel_failed": "فشل رابط {{label}}",
     "links_shared": "تم مشاركة روابط الدعم",
     "share_title": "قنوات دعم Musaium"
   },
-  "discover": {
-    "title": "اكتشف",
-    "subtitle": "استكشف الأعمال الفنية والمعالم بأسرع نقاط الدخول: تحليل الصور، أسئلة صوتية، أو جلساتك الأخيرة.",
-    "photo_title": "التقط صورة لعمل فني",
-    "photo_desc": "شغّل الكاميرا مباشرة واطلب من Musaium تحليل عمل فني أو معلم أو تفصيلة ثقافية.",
-    "open_lens": "فتح الكاميرا",
-    "voice_title": "سؤال صوتي",
-    "voice_desc": "ابدأ محادثة صوتية لتسجيل سؤال منطوق أثناء زيارة متحف أو معلم.",
-    "start_audio": "بدء محادثة صوتية",
-    "continue_title": "متابعة محادثاتي",
-    "continue_desc": "افتح لوحة المعلومات لاستئناف جلسات الفن السابقة والمحادثات المحفوظة والتفسيرات الأخيرة.",
-    "open_dashboard": "فتح لوحة المعلومات",
-    "guided_title": "فهم وضع المتحف الإرشادي",
-    "guided_desc": "تعرّف على كيفية إضافة الوضع الإرشادي لاقتراحات المحطة التالية وسياق أغنى لزيارات المتحف.",
-    "open_guided": "فتح معلومات الوضع الإرشادي",
-    "menu": {
-      "lens": "الكاميرا",
-      "audio": "صوتي",
-      "dashboard": "لوحة المعلومات"
-    },
-    "messages": {
-      "opening_camera": "جارٍ فتح محادثة الكاميرا...",
-      "opening_voice": "جارٍ فتح المحادثة الصوتية...",
-      "opening_default": "جارٍ فتح المحادثة..."
-    }
-  },
-  "guidedMode": {
-    "title": "وضع المتحف الإرشادي",
-    "subtitle": "يحوّل الوضع الإرشادي Musaium إلى رفيق متحف: يشرح العمل الفني ويقترح خطوة تالية ذات صلة لزيارتك.",
-    "status_line": "الحالة الحالية: {{status}} • مستوى الإرشاد: {{level}}",
-    "card1_title": "ما الذي يتغير في الوضع الإرشادي",
-    "card1_text": "يضيف Musaium إرشادات عملية موجّهة للمتحف مثل المحطة التالية والانتقالات بين القاعات وتنبيهات الملاحظة المرتبطة بالأعمال أو المعالم القريبة.",
-    "card2_title": "الإرشادي مقابل القياسي",
-    "card2_text": "الوضع القياسي يبقى موجزًا ووصفيًا. الوضع الإرشادي يظل مركّزًا على الفن لكنه يدعم مسارك بفعالية عبر المعرض أو الموقع الثقافي.",
-    "card3_title": "مستويات الإرشاد",
-    "card3_text": "المبتدئ يستخدم لغة تعليمية بسيطة. المتوسط يقدّم مصطلحات تقنية مختصرة. الخبير يضيف مفردات وسياقًا أعمق من تاريخ الفن.",
-    "card4_title": "أمثلة",
-    "card4_text": "مثال على السلوك الإرشادي: شرح تقنية الفرشاة، ربط العمل بحركته التاريخية، ثم اقتراح عمل قريب لمقارنة التكوين أو الرمزية.",
-    "turn_off": "انتقل إلى التفضيلات لإيقاف الوضع الإرشادي",
-    "turn_on": "انتقل إلى التفضيلات لتفعيل الوضع الإرشادي",
-    "start_exploring": "ابدأ الاستكشاف في اكتشف",
-    "menu": {
-      "preferences": "التفضيلات",
-      "discover": "اكتشف",
-      "home": "الرئيسية"
-    }
-  },
   "privacy": {
-    "pending_badge": "يجب الإكمال",
-    "pending_count": "{{count}} حقول قانونية معلّقة",
-    "status_ready": "بيانات وصفية جاهزة للنشر",
     "subtitle": "تشرح هذه الصفحة كيف يعالج Musaium البيانات الشخصية، وحقوق المستخدمين بموجب GDPR/RGPD، وكيفية التواصل مع الدعم لطلبات الخصوصية.",
     "quick_facts": "حقائق سريعة",
     "gdpr_rights": "حقوقك بموجب GDPR (ملخص)",
-    "prerelease_title": "قائمة التحقق القانونية قبل النشر",
-    "prerelease_text": "يجب التحقق من هذه العناصر قبل النشر في المتاجر أو لمستخدمي الإنتاج.",
-    "policy_contents": "محتويات السياسة",
     "request_title": "دعم طلبات الخصوصية",
     "request_text": "لطلبات الوصول أو الحذف أو التصحيح أو الاعتراض، تواصل مع الفريق عبر صفحة الدعم وأضف \"طلب خصوصية\" في رسالتك حتى يتم تحديد سير عمل قانوني مخصص.",
-    "open_support": "فتح الدعم",
-    "back_settings": "العودة إلى الإعدادات",
-    "menu": {
-      "support": "الدعم",
-      "preferences": "التفضيلات",
-      "settings": "الإعدادات"
-    }
+    "open_support": "فتح الدعم"
   },
   "terms": {
     "version_note": "الإصدار {{version}} — آخر تحديث {{lastUpdated}}",
-    "privacy_policy": "سياسة الخصوصية",
-    "back_settings": "العودة إلى الإعدادات",
-    "menu": {
-      "privacy": "الخصوصية",
-      "settings": "الإعدادات"
-    }
+    "privacy_policy": "سياسة الخصوصية"
   },
   "notFound": {
     "screen_title": "عذرًا",
@@ -436,15 +303,8 @@
     "button": "الذهاب إلى الرئيسية"
   },
   "chat": {
-    "typing_announcement": "المساعد يكتب…",
     "typing": {
-      "label": "Musaium يفكر..."
-    },
-    "status": {
-      "analyzing-image": "جارٍ تحليل العمل…",
-      "searching-collection": "البحث في المجموعة…",
-      "composing": "صياغة الإجابة…",
-      "synthesizing-voice": "تحضير الصوت…"
+      "label": "Musaium يفكر…"
     },
     "fallback_title": "جلسة فنية",
     "report_thanks_title": "شكرًا",
@@ -461,53 +321,33 @@
     "link_confirm_title": "فتح الرابط؟",
     "link_confirm_body": "سينقلك هذا الرابط إلى {{host}}. هل تريد المتابعة؟",
     "link_confirm_open": "فتح",
-    "recording_hint": "جارٍ تسجيل الإدخال الصوتي...",
+    "voice_listening": "أنا أستمع إليك",
     "voice_ready": "الرسالة الصوتية جاهزة",
-    "playing": "جارٍ التشغيل...",
-    "play": "تشغيل",
-    "clear": "مسح",
-    "gallery": "المعرض",
-    "lens": "الكاميرا",
-    "stop_audio": "إيقاف الصوت",
-    "audio": "صوتي",
-    "image_sent": "[تم إرسال صورة]",
-    "voice_message": "[رسالة صوتية]",
     "share_footer": "تمت المشاركة عبر Musaium — رفيقك في المتحف\nhttps://musaium.com",
-    "replace_image": "استبدال",
     "remove_image": "إزالة",
     "share_response": "مشاركة",
-    "crop": "اقتصاص",
-    "imageAttribution": "تصوير {{photographer}} على Unsplash",
-    "imageLoadError": "تعذر تحميل الصورة",
     "viewFullscreen": "عرض بالحجم الكامل",
-    "enrichment": {
-      "rationale_fallback": "المزيد عن هذا العمل الفني.",
-      "skeleton_loading": "جاري البحث عن الصور السياقية…"
-    },
     "sources": {
-      "viewSource": "عرض المصدر",
-      "openLink": "فتح الرابط",
-      "quoteFromSource": "اقتباس من المصدر",
       "closeSheet": "إغلاق",
-      "noQuote": "لا يوجد اقتباس متاح لهذا المصدر."
+      "count_zero": "{{count}} مصدر",
+      "count_one": "مصدر واحد",
+      "count_two": "مصدران",
+      "count_few": "{{count}} مصادر",
+      "count_many": "{{count}} مصدرًا",
+      "count_other": "{{count}} مصدر"
     },
     "composer": {
       "a11y": {
         "open_attachments": "فتح المرفقات",
-        "open_attachments_hint": "الكاميرا، المعرض، الصوت",
-        "mic": "رسالة صوتية",
-        "mic_recording": "إيقاف التسجيل الصوتي",
-        "audio_pill": "الرسالة الصوتية جاهزة، انقر للمراجعة"
+        "open_attachments_hint": "صورة، المعرض، مسح، مقارنة",
+        "mic": "رسالة صوتية"
       }
     },
     "attachmentPicker": {
-      "title": "إرفاق بالرسالة",
-      "camera": "التقاط صورة",
-      "gallery": "اختيار من المعرض",
-      "record_audio": "تسجيل رسالة صوتية",
-      "stop_audio": "إيقاف التسجيل",
-      "scan_cartel": "مسح رمز QR للعمل الفني",
-      "compare": "قارن هذا العمل"
+      "camera": "صورة",
+      "gallery": "المعرض",
+      "scan_cartel": "مسح",
+      "compare": "مقارنة"
     },
     "cartelScanner": {
       "title": "مسح رمز QR للافتة",
@@ -525,24 +365,7 @@
       "confirm_sheet": {
         "title": "يبدو أنك بالقرب من {{museumName}}",
         "body": "هل تريد بدء الجولة؟",
-        "yes": "نعم، لنبدأ",
         "choose_another": "اختيار متحف آخر"
-      }
-    },
-    "artworkHero": {
-      "untitled": "عمل بدون عنوان",
-      "a11y_label": "العمل: {{title}} للفنان {{artist}}، اضغط للتكبير",
-      "a11y_label_no_artist": "العمل: {{title}}، اضغط للتكبير",
-      "a11y_label_untitled": "عمل بدون عنوان، اضغط للتكبير",
-      "a11y_hint": "يفتح بملء الشاشة مع التكبير بالقرص",
-      "expand": "تكبير",
-      "attribution": {
-        "untitled": "قيد التعرّف"
-      },
-      "modal": {
-        "close": "إغلاق",
-        "a11y_pinch_hint": "اقرص بإصبعين للتكبير",
-        "title_fallback": "معاينة العمل"
       }
     },
     "compare": {
@@ -561,18 +384,13 @@
     "listen": "استماع",
     "listening": "جاري التشغيل...",
     "tts_unavailable": "الصوت غير متاح",
-    "thumbsUp": "مفيد",
-    "thumbsDown": "غير مفيد",
     "sendFailed": "فشل الإرسال",
     "offlineImageFailed": "تعذّر حفظ الصورة للإرسال دون اتصال. تمت إضافة رسالتك إلى قائمة الانتظار بدون الصورة.",
-    "audio_mode_on": "الوصف الصوتي مفعّل",
-    "audio_mode_off": "الوصف الصوتي معطّل",
     "lowDataBadge": {
       "label": "وضع توفير البيانات",
       "a11yLabel": "وضع توفير البيانات نشط. الردود الصوتية متوقفة مؤقتًا. يفتح إعدادات البيانات."
     },
     "cachedResponse": "إجابة من الذاكرة المحلية",
-    "savedForLater": "تم حفظ السؤال لوقت لاحق",
     "optimistic": {
       "image_placeholder": "تم إرسال الصورة",
       "voice_placeholder": "رسالة صوتية"
@@ -585,13 +403,6 @@
       "suggestionsLabel": "اقتراحات الجولة",
       "suggestionHint": "إرسال هذا الاقتراح كرسالتك التالية"
     },
-    "sottoVoce": {
-      "a11y_label": "وضع الهمس",
-      "a11y_hint_on": "الصوت مكتوم — انقر لإعادة التفعيل",
-      "a11y_hint_off": "اكتم الصوت في الأماكن الهادئة",
-      "announcement_on": "وضع الهمس مفعّل. تم كتم الردود الصوتية.",
-      "announcement_off": "وضع الهمس معطّل. عادت الردود الصوتية."
-    },
     "resumption": {
       "title_with_artwork": "متابعة الحديث عن {{title}}",
       "title_fallback": "متابعة محادثتك الأخيرة",
@@ -602,7 +413,6 @@
       "a11y_hint": "يفتح المحادثة السابقة",
       "a11y_dismiss": "إخفاء اقتراح الاستئناف",
       "time_ago": {
-        "just_now": "الآن",
         "minutes": "{{count}} د",
         "hours": "{{count}} س",
         "days": "{{count}} ي"
@@ -613,8 +423,12 @@
       "subtitle": "هل تريد سؤال المساعد؟",
       "cta_a11y_label": "ابدأ محادثة صوتية عن {{museumName}}",
       "cta_a11y_hint": "يفتح محادثة صوتية جديدة",
-      "a11y_dismiss": "إخفاء اقتراح المتحف",
-      "icon_a11y_label": "علامة الموقع"
+      "a11y_dismiss": "إخفاء اقتراح المتحف"
+    },
+    "assistant_label": "مساعد ذكاء اصطناعي",
+    "menu": {
+      "open": "قائمة المحادثة",
+      "read_aloud": "القراءة بصوت عالٍ"
     }
   },
   "dailyLimit": {
@@ -623,8 +437,7 @@
     "reset_hint": "يتم تجديد حصة رسائلك عند منتصف الليل (UTC)."
   },
   "chatInput": {
-    "placeholder": "اسأل عن عمل فني أو معلم، أو أرسل صوتًا/صورة...",
-    "send": "إرسال"
+    "placeholder": "سؤالك"
   },
   "guideLevel": {
     "beginner": "مبتدئ",
@@ -638,23 +451,15 @@
       "low": "منخفضة"
     }
   },
-  "recommendationChips": {
-    "section_label": "أفكار للاستكشاف"
-  },
-  "camera": {
-    "requesting_permission": "جارٍ طلب إذن الكاميرا...",
-    "close": "إغلاق",
-    "no_access": "لا يمكن الوصول إلى الكاميرا",
-    "grant_permission": "منح الإذن",
-    "ar_mode": "وضع الواقع المعزز"
-  },
   "imagePreview": {
     "title": "معاينة الصورة"
   },
   "messageMenu": {
     "copy": "نسخ",
     "report": "إبلاغ",
-    "speak": "قراءة"
+    "like": "أعجبني",
+    "dislike": "لم يعجبني",
+    "more": "المزيد من الخيارات"
   },
   "messageActions": {
     "learn_more": "اعرف المزيد"
@@ -728,14 +533,11 @@
     "permission_title": "الإذن مطلوب",
     "permission_body": "الوصول إلى الميكروفون مطلوب للإدخال الصوتي.",
     "error_title": "خطأ صوتي",
-    "error_body": "تعذّر بدء التسجيل. يرجى المحاولة مرة أخرى.",
-    "playback_error_title": "خطأ في التشغيل",
-    "playback_error_body": "تعذّر تشغيل هذا التسجيل."
+    "error_body": "فشل التسجيل. يرجى المحاولة مرة أخرى."
   },
   "museumDirectory": {
     "title": "متاحف قريبة",
     "search_placeholder": "البحث عن متاحف...",
-    "no_results": "لم يتم العثور على متاحف",
     "distance_m": "{{distance}} م",
     "distance_km": "{{distance}} كم",
     "distance_unknown": "المسافة غير متاحة",
@@ -747,9 +549,7 @@
     "search_this_area": "عرض نتائج هذه المنطقة",
     "start_chat": "ابدأ المحادثة هنا",
     "detail_title": "تفاصيل المتحف",
-    "open_in_maps": "فتح في الخرائط",
-    "view_details": "عرض التفاصيل",
-    "close_sheet_a11y": "إغلاق",
+    "open_in_maps": "الاتجاهات",
     "category": {
       "art": "فن",
       "history": "تاريخ",
@@ -763,19 +563,13 @@
       "closes_at": "يُغلق في {{time}}",
       "opens_at": "يفتح في {{time}}",
       "opens_on": "يفتح {{day}} في {{time}}",
-      "website": "الموقع الإلكتروني",
-      "phone": "الهاتف",
-      "loading": "جارٍ تحميل المعلومات…",
-      "unavailable": "المعلومات غير متاحة",
       "failed_title": "تعذّر تحميل معلومات المتحف",
-      "failed_retry": "إعادة المحاولة",
       "additional_info_unavailable": "معلومات إضافية غير متاحة",
-      "summary_heading": "حول",
-      "hours_heading": "ساعات العمل",
       "weekly_range": "{{start}}–{{end}} {{opens}}–{{closes}}",
       "weekly_single": "{{day}} {{opens}}–{{closes}}",
       "weekly_closed": "{{day}} مغلق"
-    }
+    },
+    "walk": "جولة ثقافية"
   },
   "museumBranding": {
     "logo_a11y": "شعار {{name}}"
@@ -786,8 +580,6 @@
     "website": "الموقع الإلكتروني",
     "phone": "الهاتف",
     "loading_details": "جارٍ تحميل المعلومات…",
-    "no_extra_info": "لا توجد تفاصيل إضافية متاحة.",
-    "info_coming_soon": "مزيد من المعلومات قريبًا",
     "admission": "رسوم الدخول",
     "collections": "المجموعات",
     "exhibitions": "المعارض الحالية",
@@ -804,14 +596,6 @@
       "retry": "إعادة المحاولة",
       "close": "إغلاق"
     }
-  },
-  "museumPicker": {
-    "title": "اختر متحفًا",
-    "search_placeholder": "ابحث عن متحف…",
-    "favorites_section": "المفضلة",
-    "nearby_section": "المتاحف القريبة",
-    "empty_state": "لم يتم العثور على متاحف. جرّب اسمًا آخر أو اقترب أكثر.",
-    "close_a11y": "إغلاق منتقي المتاحف"
   },
   "days": {
     "mon": "إثن",
@@ -834,7 +618,6 @@
   "offlineMaps": {
     "title": "الخرائط دون اتصال",
     "intro": "نزّل المدن التي تزورها لإبقاء الخريطة متاحة بدون شبكة.",
-    "open_cta": "فتح الخرائط دون اتصال",
     "absent": "لم يتم التنزيل",
     "downloading": "جارٍ التنزيل…",
     "ready_size": "جاهزة · {{size}}",
@@ -856,13 +639,10 @@
     "retry": "حاول مرة أخرى",
     "failed": "فشلت المصادقة",
     "not_available": "المصادقة البيومترية غير متاحة",
-    "not_enrolled": "لم يتم تسجيل بيانات بيومترية",
     "continue_with": "المتابعة باستخدام"
   },
   "a11y": {
     "home": {
-      "start_conversation": "بدء محادثة جديدة",
-      "start_conversation_hint": "ينشئ جلسة محادثة جديدة مع مساعد المتحف",
       "settings_gear": "فتح الإعدادات",
       "settings_gear_hint": "يفتح إعدادات التطبيق"
     },
@@ -885,37 +665,20 @@
     },
     "conversations": {
       "search_input": "البحث في المحادثات",
-      "start_new": "بدء محادثة جديدة",
-      "card_hint": "يفتح هذه المحادثة",
       "long_press_hint": "اضغط مطوّلًا للحفظ"
     },
     "chat": {
       "close": "إغلاق المحادثة",
-      "close_hint": "العودة إلى قائمة المحادثات",
-      "play_audio": "تشغيل الصوت المسجّل",
-      "clear_audio": "مسح الصوت المسجّل",
-      "gallery": "اختيار صورة من المعرض",
-      "gallery_hint": "يفتح مكتبة الصور لإرفاق صورة",
-      "lens": "فتح الكاميرا",
-      "lens_hint": "يفتح الكاميرا لتصوير عمل فني",
-      "start_recording": "بدء التسجيل",
-      "stop_recording": "إيقاف التسجيل",
       "send": "إرسال الرسالة",
       "send_hint": "يرسل رسالتك إلى مساعد المتحف",
       "message_input": "اكتب رسالتك",
-      "assistant_message": "رسالة المساعد",
       "attached_image": "صورة مرفقة بالرسالة",
       "loading": "جارٍ تحميل الرد",
       "user_message": "رسالتك",
-      "long_press_hint": "اضغط مطوّلًا لمزيد من الخيارات",
-      "recommendation_hint": "يملأ حقل الإدخال بهذا الاقتراح",
-      "suggestion_hint": "يبدأ المحادثة بهذا الموضوع",
-      "camera_suggestion_hint": "يفتح الكاميرا لتصوير عمل فني",
       "fullscreen_close": "إغلاق",
       "previous_image": "الصورة السابقة",
       "next_image": "الصورة التالية",
-      "messages_list": "رسائل الدردشة",
-      "follow_up_hint": "يرسل سؤال المتابعة هذا"
+      "messages_list": "رسائل الدردشة"
     },
     "onboarding": {
       "skip": "تخطي المقدمة",
@@ -923,64 +686,31 @@
       "get_started": "ابدأ الآن"
     },
     "settings": {
-      "theme_button": "اختيار سمة {{theme}}",
-      "theme_selected": "مختار حاليًا",
       "preferences": "فتح التفضيلات",
-      "guided_mode": "عرض معلومات وضع المتحف الإرشادي",
       "privacy_link": "فتح سياسة الخصوصية",
-      "terms_link": "فتح شروط الخدمة",
-      "support_link": "فتح الدعم",
-      "onboarding_link": "إعادة عرض دليل البدء",
-      "delete_account": "حذف الحساب نهائيًا",
       "delete_account_hint": "لا يمكن التراجع عن هذا الإجراء",
-      "back_home": "العودة إلى الشاشة الرئيسية",
-      "sign_out": "تسجيل الخروج",
-      "sign_out_hint": "تسجيل الخروج والعودة إلى شاشة الدخول",
-      "change_password": "تغيير كلمة مرور الحساب",
-      "change_email": "تغيير عنوان البريد الإلكتروني للحساب",
-      "export_data": "تصدير جميع بياناتك الشخصية",
-      "rate_musaium": "فتح التقييمات"
+      "sign_out_hint": "تسجيل الخروج والعودة إلى شاشة الدخول"
     },
     "reviews": {
       "name_input": "اسم العرض الخاص بك",
       "comment_input": "تعليق تقييمك",
-      "star_button": "تعيين تقييم {{count}} نجوم",
       "nps_value": "درجة التوصية {{value}} من 10"
     },
     "preferences": {
       "language_button": "اختيار لغة {{language}}",
-      "language_selected": "مختار حاليًا",
-      "museum_mode_switch": "وضع المتحف",
       "guide_level_button": "اختيار مستوى إرشاد {{level}}",
-      "guide_level_selected": "مختار حاليًا",
-      "save": "حفظ التفضيلات",
-      "learn_guided": "تعرّف على الوضع الإرشادي"
-    },
-    "discover": {
-      "photo_card": "تصوير عمل فني",
-      "photo_card_hint": "يفتح الكاميرا لتحديد عمل فني",
-      "voice": "بدء محادثة صوتية",
-      "dashboard": "عرض سجل المحادثات",
-      "guided": "فتح وضع المتحف الإرشادي"
+      "save": "حفظ التفضيلات"
     },
     "privacy": {
-      "open_support": "الاتصال بالدعم",
-      "back_settings": "العودة إلى الإعدادات"
+      "open_support": "الاتصال بالدعم"
     },
     "terms": {
-      "privacy_policy": "عرض سياسة الخصوصية",
-      "back_settings": "العودة إلى الإعدادات"
+      "privacy_policy": "عرض سياسة الخصوصية"
     },
     "support": {
       "instagram": "فتح Instagram",
       "telegram": "فتح Telegram",
-      "share": "مشاركة قنوات الدعم",
-      "back_settings": "العودة إلى الإعدادات"
-    },
-    "guidedMode": {
-      "toggle_on": "تفعيل وضع المتحف",
-      "toggle_off": "إيقاف وضع المتحف",
-      "start_exploring": "بدء الاستكشاف"
+      "share": "مشاركة قنوات الدعم"
     },
     "museum": {
       "search_input": "البحث عن متاحف",
@@ -993,20 +723,8 @@
     "notFound": {
       "home": "الذهاب إلى الشاشة الرئيسية"
     },
-    "camera": {
-      "close": "إغلاق الكاميرا",
-      "capture": "التقاط صورة",
-      "capture_hint": "يلتقط صورة للعمل الفني",
-      "grid": "تبديل شبكة الكاميرا",
-      "switch_camera": "تبديل الكاميرا",
-      "grant_permission": "منح إذن الكاميرا"
-    },
     "contextMenu": {
-      "copy": "نسخ نص الرسالة",
-      "share": "مشاركة الرسالة",
-      "report": "الإبلاغ عن الرسالة",
       "cancel": "إغلاق القائمة",
-      "overlay_hint": "انقر لإغلاق القائمة",
       "opened": "تم فتح قائمة إجراءات الرسالة"
     },
     "consent": {
@@ -1036,27 +754,20 @@
       "viewfinder_hint": "محدد منظر الكاميرا، وجّه نحو رمز QR",
       "cancel_hint": "يغلق الماسح دون إرسال"
     },
-    "carnet": {
-      "session_card": "{{title}}، {{museum}}، {{date}}، فتح الزيارة",
-      "session_card_no_date": "{{title}}، {{museum}}، فتح الزيارة",
-      "continue_hint": "يفتح هذه الزيارة السابقة للقراءة"
-    },
     "bottomSheet": {
       "dismiss": "إغلاق الورقة"
+    },
+    "chatMenu": {
+      "opened": "تم فتح قائمة المحادثة"
     }
   },
   "consent": {
     "title": "ردود مولّدة بالذكاء الاصطناعي",
     "body": "الردود التي تتلقاها يتم إنتاجها بواسطة الذكاء الاصطناعي. قد تحتوي على معلومات غير دقيقة أو أخطاء. تحقق دائمًا من المعلومات المهمة بشكل مستقل.",
-    "info_accuracy": "قد تكون الردود غير دقيقة — تحقق دائمًا من الحقائق المهمة.",
-    "info_privacy": "تتم معالجة بياناتك وفقًا لسياسة الخصوصية الخاصة بنا.",
-    "info_report": "يمكنك الإبلاغ عن أي رد مشكوك فيه باستخدام زر العلم.",
     "read_privacy": "اقرأ سياسة الخصوصية",
     "accept": "فهمت، متابعة",
     "save_and_continue": "حفظ ومتابعة",
     "required_badge": "(مطلوب)",
-    "info_granular": "اختر البيانات التي يستلمها كل مزود ذكاء اصطناعي — قم بالتفعيل أو الإيقاف حسب الفئة.",
-    "info_revoke": "يمكنك سحب أي موافقة لاحقًا من الإعدادات.",
     "provider_openai": "OpenAI (نص، صور، صوت)",
     "provider_google": "Google AI (اختياري — مزود ثانوي)",
     "scope_text": "الرسائل النصية",
@@ -1067,13 +778,6 @@
     "scope_audio_hint": "يتم نسخ الصوت محليًا ثم يُرسل النص فقط ؛ ولا يُخزَّن الصوت نفسه أبدًا بواسطة الذكاء الاصطناعي.",
     "scope_profile": "التفضيلات والسجل",
     "scope_profile_hint": "تتم مشاركة تفضيلاتك الفنية والمحادثات السابقة لتخصيص الردود.",
-    "data_shared_title": "البيانات المشتركة مع الذكاء الاصطناعي",
-    "data_text": "الرسائل النصية التي ترسلها",
-    "data_images": "الصور التي تشاركها (تمت إزالة البيانات الوصفية)",
-    "data_audio": "الرسائل الصوتية (نسخ فقط، لا يتم تخزين الصوت بواسطة الذكاء الاصطناعي)",
-    "data_location": "موقعك (إذا اخترت مشاركته)",
-    "data_profile": "تفضيلاتك الفنية وسجل الزيارات (لتخصيص الردود)",
-    "data_providers": "تتم المعالجة بواسطة خدمات ذكاء اصطناعي تابعة لجهات خارجية: OpenAI و Google و DeepSeek",
     "summary_only_content": "تتم مشاركة النصوص والصور والمقاطع الصوتية التي ترسلها فقط — لا شيء آخر.",
     "summary_no_personal_data": "لا يتم إرسال أي بيانات شخصية (الاسم، البريد الإلكتروني، الموقع الدقيق) إلى مزوّدي الذكاء الاصطناعي.",
     "summary_processing": "تقتصر المعالجة على توليد الردود من قِبَل المزوّدين المُعلَنين (OpenAI، Google).",
@@ -1091,12 +795,8 @@
   },
   "dailyArt": {
     "title": "عمل فني اليوم",
-    "save": "حفظ",
     "skip": "تخطي",
-    "saved": "تم الحفظ!",
-    "by": "بواسطة {{artist}}",
-    "fun_fact": "هل تعلم؟",
-    "swipeToSave": "حفظ"
+    "by": "بواسطة {{artist}}"
   },
   "tickets": {
     "title": "تذاكري",
@@ -1104,13 +804,11 @@
     "subject": "الموضوع",
     "description": "الوصف",
     "priority": "الأولوية",
-    "status": "الحالة",
+    "status": "الكل",
     "messageCount": "عدد الرسائل: {{count}}",
     "noTickets": "لا توجد تذاكر بعد",
     "noTicketsDesc": "أنشئ تذكرة للحصول على مساعدة من فريق الدعم.",
     "createFirst": "أنشئ تذكرتك الأولى",
-    "detail": "تفاصيل التذكرة",
-    "reply": "رد",
     "replyPlaceholder": "اكتب رسالتك...",
     "send": "إرسال",
     "sending": "جارٍ الإرسال...",
@@ -1134,24 +832,22 @@
     "visitSummary": "ملخص الزيارة",
     "artworksDiscussed": "الأعمال الفنية التي تمت مناقشتها",
     "roomsVisited": "القاعات التي تمت زيارتها",
-    "visitDuration": "مدة الزيارة",
-    "messages": "رسائل",
-    "expertiseLevel": "المستوى",
-    "noArtworks": "لم تتم مناقشة أي أعمال فنية"
+    "messages_zero": "{{count}} رسالة",
+    "messages_one": "رسالة واحدة",
+    "messages_two": "رسالتان",
+    "messages_few": "{{count}} رسائل",
+    "messages_many": "{{count}} رسالة",
+    "messages_other": "{{count}} رسالة"
   },
   "reviews": {
     "title": "التقييمات",
     "writeReview": "كتابة تقييم",
-    "averageRating": "متوسط التقييم",
-    "ratingLabel": "تقييمك",
     "npsLabel": "ما مدى احتمال أن توصي بـ Musaium؟",
     "averageOutOf10": "/ 10",
     "ratingOutOf10": "/10",
-    "namePlaceholder": "اسمك",
     "commentPlaceholder": "شارك تجربتك...",
     "submit": "إرسال التقييم",
     "success": "شكراً لتقييمك!",
-    "empty": "لا توجد تقييمات حتى الآن. كن أول من يقيّم!",
     "reviewCount": "{{count}} تقييمات",
     "age": {
       "today": "اليوم",
@@ -1163,49 +859,34 @@
   },
   "empty": {
     "chat": {
-      "title": "ابدأ محادثة",
-      "description": "اضغط على شريحة في الشاشة الرئيسية أو أرسل رسالتك الأولى.",
-      "actionLabel": "فتح الكاميرا"
+      "title": "إلى ماذا تنظر؟",
+      "actionLabel": "التقاط صورة",
+      "ask_nearby": "ماذا يمكنني أن أرى بالقرب مني؟",
+      "ask_artwork": "ما العمل الفني الذي أكتشفه اليوم؟",
+      "ask_how_to_look": "كيف أتأمل لوحة؟"
     },
     "museums": {
       "title": "لم يتم العثور على متاحف",
-      "description": "وسّع نطاق البحث أو انتقل إلى منطقة أخرى.",
-      "actionLabel": "تحديث"
+      "description": "وسّع نطاق البحث أو انتقل إلى منطقة أخرى."
     },
     "reviews": {
       "title": "لا توجد مراجعات بعد",
       "description": "كن أول من يشارك تجربته."
     },
-    "dailyArt": {
-      "title": "لا توجد أعمال محفوظة بعد",
-      "description": "اسحب يميناً على أي عمل يومي لحفظه هنا.",
-      "actionLabel": "الذهاب إلى الرئيسية"
-    },
     "conversations": {
       "title": "لا توجد محادثات بعد",
-      "description": "ستظهر محادثاتك السابقة هنا.",
       "actionLabel": "بدء محادثة"
     }
   },
   "carnet": {
-    "title": "دفتر زياراتي",
-    "linkLabel": "دفتر زياراتي",
+    "title": "الدفتر",
     "untitledSession": "زيارة بدون عنوان",
-    "unknownMuseum": "متحف غير معروف",
-    "continueButton": "متابعة هذه المحادثة",
-    "sectionArtworks": "الأعمال التي نوقشت",
-    "sectionTranscript": "المحادثة",
-    "noArtworks": "لم يتم مسح أي عمل خلال هذه الزيارة.",
     "minutesShort": "{{count}} د",
     "minutesShort_zero": "< 1 د",
-    "messagesCount": "{{count}} رسائل",
     "empty": {
       "title": "لا توجد زيارات بعد",
       "description": "ابدأ محادثة وستظهر زيارتك هنا."
     }
-  },
-  "followUpButtons": {
-    "section_label": "أسئلة سريعة"
   },
   "paywall": {
     "modalTitle": "تم بلوغ الحد الشهري المجاني",

@@ -11,7 +11,6 @@ internal import Expo
 internal import ExpoAppleAuthentication
 internal import ExpoAsset
 internal import ExpoAudio
-internal import ExpoBlur
 internal import ExpoCamera
 internal import ExpoClipboard
 internal import EXConstants
@@ -24,7 +23,6 @@ internal import ExpoImage
 internal import ExpoImageManipulator
 internal import ExpoImagePicker
 internal import ExpoKeepAwake
-internal import ExpoLinearGradient
 internal import ExpoLinking
 internal import ExpoLocalAuthentication
 internal import ExpoLocalization
@@ -53,7 +51,6 @@ internal class ExpoModulesProvider: ModulesProvider {
       (module: AppleAuthenticationModule.self, name: nil),
       (module: AssetModule.self, name: nil),
       (module: AudioModule.self, name: nil),
-      (module: BlurViewModule.self, name: nil),
       (module: CameraViewModule.self, name: nil),
       (module: ClipboardModule.self, name: nil),
       (module: ConstantsModule.self, name: nil),
@@ -68,7 +65,6 @@ internal class ExpoModulesProvider: ModulesProvider {
       (module: ImageManipulatorModule.self, name: nil),
       (module: ImagePickerModule.self, name: nil),
       (module: KeepAwakeModule.self, name: nil),
-      (module: LinearGradientModule.self, name: nil),
       (module: ExpoLinkingModule.self, name: nil),
       (module: LocalAuthenticationModule.self, name: nil),
       (module: LocalizationModule.self, name: nil),
@@ -96,7 +92,6 @@ internal class ExpoModulesProvider: ModulesProvider {
       (module: AppleAuthenticationModule.self, name: nil),
       (module: AssetModule.self, name: nil),
       (module: AudioModule.self, name: nil),
-      (module: BlurViewModule.self, name: nil),
       (module: CameraViewModule.self, name: nil),
       (module: ClipboardModule.self, name: nil),
       (module: ConstantsModule.self, name: nil),
@@ -111,7 +106,6 @@ internal class ExpoModulesProvider: ModulesProvider {
       (module: ImageManipulatorModule.self, name: nil),
       (module: ImagePickerModule.self, name: nil),
       (module: KeepAwakeModule.self, name: nil),
-      (module: LinearGradientModule.self, name: nil),
       (module: ExpoLinkingModule.self, name: nil),
       (module: LocalAuthenticationModule.self, name: nil),
       (module: LocalizationModule.self, name: nil),

@@ -9,9 +9,7 @@
       "aiNotice": "I'm an artificial intelligence. I can make mistakes.",
       "startButton": "Start",
       "audioGreeting": "Hello, you're interacting with the Musaium AI assistant. I can make mistakes. Let's begin.",
-      "badgeLabel": "AI",
-      "badgeA11y": "AI assistant — tap for disclosure details",
-      "modalTitle": "AI disclosure",
+      "modalTitle": "About the AI",
       "modalLearnMore": "Learn more",
       "modalClose": "Close",
       "audioPreparing": "Preparing audio greeting",
@@ -23,7 +21,6 @@
     "error": "Error",
     "send": "Send",
     "delete": "Delete",
-    "save": "Save",
     "close": "Close",
     "back": "Back",
     "retry": "Retry",
@@ -31,8 +28,6 @@
     "loading": "Loading...",
     "on": "On",
     "off": "Off",
-    "enabled": "Enabled",
-    "disabled": "Disabled",
     "or_continue_with": "or continue with",
     "settings": "Settings"
   },
@@ -41,15 +36,12 @@
     "loadError": "Could not load page"
   },
   "permissions": {
-    "galleryTitle": "Gallery Access",
-    "galleryMessage": "Gallery permission is required. Please enable it in Settings.",
     "cameraTitle": "Camera Access",
     "cameraMessage": "Camera permission is required. Please enable it in Settings."
   },
   "tabs": {
-    "dashboard": "Dashboard",
     "museums": "Museums",
-    "home": "Home"
+    "home": "Musaium"
   },
   "auth": {
     "welcome_back": "Welcome back",
@@ -69,6 +61,8 @@
     "last_name": "Last name",
     "email": "Email",
     "password": "Password",
+    "email_invalid": "Invalid email address",
+    "password_length": "Password must be between {{min}} and {{max}} characters",
     "date_of_birth_placeholder": "Date of birth (DD/MM/YYYY)",
     "date_of_birth_a11y": "Date of birth, day/month/year format",
     "log_in": "Log in",
@@ -76,14 +70,9 @@
     "no_account": "No account? Sign up",
     "has_account": "Already have an account? Log in",
     "sign_in_google": "Sign in with Google",
-    "agree_terms": "I agree to the Terms of Service and Privacy Policy",
     "agree_terms_rich": "I agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>",
     "legal_notice": "By signing in, you agree to our Terms of Service and Privacy Policy.",
-    "terms_of_service": "Terms of Service",
-    "privacy_policy": "Privacy Policy",
-    "badge_style": "Style",
     "badge_guide": "Guide",
-    "badge_safe": "Safe",
     "biometric_setup": {
       "title": "Enable {{method}}?",
       "description": "Sign in faster next time.",
@@ -91,63 +80,30 @@
       "later": "Later"
     }
   },
-  "home": {
-    "hero_title": "Your museum companion",
-    "hero_subtitle": "Explore artworks, monuments, and heritage with a focused AI guide built for real visits.",
-    "settings_note": "Language: {{locale}} • Guided mode: {{mode}}",
-    "start_conversation": "Start Conversation",
-    "chips": {
-      "vocal": {
-        "label": "Voice question",
-        "hint": "Opens a voice-first chat to ask anything"
-      },
-      "camera": {
-        "label": "Identify an artwork",
-        "hint": "Opens the camera to recognize an artwork"
-      },
-      "walk": {
-        "label": "Cultural walk",
-        "hint": "Plans a guided cultural walk"
-      }
-    }
-  },
   "conversations": {
-    "title": "Dashboard",
-    "subtitle": "Your recent museum sessions. Pull down to refresh.",
     "filter": "Filter",
     "saved": "Saved",
-    "share": "Share",
-    "start_new": "Start New Conversation",
     "sorted_by_recency": "Sorted by recency",
     "sorted_by_messages": "Sorted by message count",
     "showing_saved_only": "Showing saved sessions only",
     "showing_all": "Showing all sessions",
     "session_unsaved": "Session removed from saved",
     "session_saved": "Session saved",
-    "empty_title": "No conversations yet",
-    "untitled": "No messages yet",
     "empty_saved": "No saved sessions yet. Long-press a session to save it.",
-    "empty_body": "Start a new conversation from Home to create your first session.",
     "message_count": "Messages: {{count}}",
-    "saved_hint": "Saved • hold to unsave",
-    "unsaved_hint": "Hold to save",
-    "saved_filter_on": "Saved only",
-    "saved_filter_off": "All conversations",
-    "sort_label": "Sort: {{sortMode}}",
     "sort_title": "Sort by",
     "sort_option_recent": "Most recent",
     "sort_option_messages": "Most messages",
-    "swipe_delete": "Swipe to delete",
-    "delete_confirm": "Delete this conversation?",
+    "delete_confirm": "Delete from your notebook?",
     "edit": "Edit",
     "select_all": "Select All",
     "delete_selected": "Delete ({{count}})",
-    "selected_count": "{{count}} conversation(s) will be deleted."
+    "selected_count": "Conversations removed from your notebook: {{count}}. The related messages and photos are kept for 180 days after the last exchange.",
+    "saved_mark": "Saved",
+    "delete_failed": "Could not delete. Check your connection and try again."
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Manage your Musaium preferences, privacy information, and support access.",
-    "env_note": "Backend environment is build-driven (local/preview/production), not user-selectable.",
     "appearance": "Appearance",
     "theme_system": "System",
     "theme_light": "Light",
@@ -158,34 +114,22 @@
     "museum_mode_label": "Guided mode: {{mode}}",
     "guide_level_label": "Guide level: {{level}}",
     "open_preferences": "Open Preferences",
-    "guided_experience_title": "Guided Museum Experience",
-    "guided_experience_subtitle": "Understand how guided mode changes explanations, next-stop suggestions, and response depth during museum visits.",
-    "guided_mode_info": "Guided Museum Mode Info",
     "compliance_title": "Compliance & Help",
-    "privacy_rgpd": "Privacy (RGPD)",
     "privacy_short": "Privacy",
-    "privacy_desc": "Read data processing, rights, and legal contacts.",
     "terms_of_service": "Terms of Service",
-    "terms_desc": "Read our terms and conditions of use.",
     "support": "Support",
-    "support_desc": "Contact support through Instagram or Telegram channels.",
     "onboarding_help": "Onboarding Help",
-    "onboarding_desc": "Revisit usage flow, practical tips, and help shortcuts.",
     "danger_zone": "Danger Zone",
     "danger_zone_desc": "Permanently delete your account and all associated data. This action cannot be undone.",
     "delete_account": "Delete Account",
     "delete_confirm_title": "Delete Account",
     "delete_confirm_body": "This will permanently delete your account and all data. This action cannot be undone.",
-    "back_to_home": "Back to Home",
     "sign_out": "Sign out",
-    "preferences": "Preferences",
     "security": "Security",
     "biometric_lock": "Biometric Lock",
     "change_password": "Change password",
     "change_email": "Change email",
     "export_data": "Export my data",
-    "export_data_desc": "Download all your personal data (GDPR)",
-    "export_data_success": "Data exported successfully",
     "rate_musaium": "Rate Musaium",
     "inviteFriend": "Invite a friend",
     "inviteMessage": "Discover Musaium, your AI culture companion for museums and monuments. Join me: https://musaium.com",
@@ -236,7 +180,6 @@
     },
     "voice": {
       "sectionTitle": "Voice",
-      "description": "Choose Musaium's voice for spoken replies.",
       "useDefault": "Default (Alloy)"
     }
   },
@@ -289,24 +232,16 @@
   },
   "preferences": {
     "title": "Preferences",
-    "subtitle": "Control language, guided museum mode, and explanation depth for art conversations.",
     "loading": "Loading current preferences...",
     "language_label": "Language (locale)",
     "language_hint": "Used for AI response language and timestamp formatting in the chat.",
     "museum_mode_label": "Guided Museum Mode",
     "museum_mode_hint": "Adds next-step recommendations and museum navigation cues.",
     "guide_level_label": "AI Guide Level",
-    "guide_level_hint": "Beginner keeps explanations simple. Expert uses art-history vocabulary.",
-    "load_failed": "Load failed: {{error}}",
+    "guide_level_hint": "Beginner uses simple educational language. Intermediate introduces short technical terms. Expert adds deeper art-history vocabulary and context.",
     "save_failed": "Save failed: {{error}}",
     "saved": "Preferences saved",
-    "save_button": "Save Preferences",
-    "learn_guided": "Learn About Guided Museum Mode",
-    "menu": {
-      "guided": "Guided Mode",
-      "privacy": "Privacy",
-      "settings": "Settings"
-    }
+    "save_button": "Save Preferences"
   },
   "onboarding": {
     "skip": "Skip",
@@ -337,9 +272,6 @@
     "invalid_link": "Invalid support link",
     "unable_open_link": "Unable to open link",
     "manual_open": "Please open {{url}} manually or update the support channel configuration.",
-    "instagram": "Instagram",
-    "telegram": "Telegram",
-    "privacy": "Privacy",
     "open_instagram": "Open Instagram Support",
     "open_telegram": "Open Telegram Support",
     "scope_title": "Support Scope",
@@ -347,88 +279,23 @@
     "scope_response": "We typically respond within 48 hours.",
     "scope_team": "All support requests are handled by the Musaium team.",
     "share_channels": "Share Support Channels",
-    "back_settings": "Back to Settings",
     "invalid_link_body": "The {{label}} link is not configured correctly.",
     "channel_opened": "{{label}} opened",
     "channel_failed": "{{label}} link failed",
     "links_shared": "Support links shared",
     "share_title": "Musaium support channels"
   },
-  "discover": {
-    "title": "Discover",
-    "subtitle": "Explore artworks and monuments with the fastest entry points: photo analysis, voice question, or your recent sessions.",
-    "photo_title": "Take a Photo of an Artwork",
-    "photo_desc": "Launch the camera directly and ask Musaium to analyze an artwork, monument, or cultural detail.",
-    "open_lens": "Open Camera",
-    "voice_title": "Voice Question",
-    "voice_desc": "Start an audio-first chat to record a spoken question while visiting a museum or monument.",
-    "start_audio": "Start Audio Conversation",
-    "continue_title": "Continue My Conversations",
-    "continue_desc": "Open your dashboard to resume previous art sessions, saved chats, and recent interpretations.",
-    "open_dashboard": "Open Dashboard",
-    "guided_title": "Understand Guided Museum Mode",
-    "guided_desc": "Learn how guided mode adds next-stop suggestions and richer context for museum visits.",
-    "open_guided": "Open Guided Mode Info",
-    "menu": {
-      "lens": "Camera",
-      "audio": "Audio",
-      "dashboard": "Dashboard"
-    },
-    "messages": {
-      "opening_camera": "Opening camera conversation...",
-      "opening_voice": "Opening voice conversation...",
-      "opening_default": "Opening conversation..."
-    }
-  },
-  "guidedMode": {
-    "title": "Guided Museum Mode",
-    "subtitle": "Guided mode turns Musaium into a museum companion: it explains the artwork and suggests a relevant next step for your visit.",
-    "status_line": "Current status: {{status}} • Guide level: {{level}}",
-    "card1_title": "What changes in guided mode",
-    "card1_text": "Musaium adds practical museum-oriented guidance such as the next stop, transitions between rooms, and observation prompts tied to nearby works or monuments.",
-    "card2_title": "Guided vs standard",
-    "card2_text": "Standard mode stays concise and descriptive. Guided mode remains art-focused but actively supports your path through an exhibition or cultural site.",
-    "card3_title": "Guide levels",
-    "card3_text": "Beginner uses simple educational language. Intermediate introduces short technical terms. Expert adds deeper art-history vocabulary and context.",
-    "card4_title": "Examples",
-    "card4_text": "Example guided behavior: explain brushwork, connect the piece to its historical movement, then suggest a nearby work to compare composition or symbolism.",
-    "turn_off": "Go to Preferences to Turn Off Guided Mode",
-    "turn_on": "Go to Preferences to Turn On Guided Mode",
-    "start_exploring": "Start Exploring in Discover",
-    "menu": {
-      "preferences": "Preferences",
-      "discover": "Discover",
-      "home": "Home"
-    }
-  },
   "privacy": {
-    "pending_badge": "To complete",
-    "pending_count": "{{count}} legal fields pending",
-    "status_ready": "Release-ready metadata",
     "subtitle": "This page explains how Musaium processes personal data, user rights under GDPR/RGPD, and how to contact support for privacy requests.",
     "quick_facts": "Quick Facts",
     "gdpr_rights": "Your GDPR Rights (Summary)",
-    "prerelease_title": "Pre-release legal completion checklist",
-    "prerelease_text": "These items should be validated before publishing to stores or production users.",
-    "policy_contents": "Policy Contents",
     "request_title": "Privacy request support",
     "request_text": "For access, deletion, rectification, or objection requests, contact the team via the support page and include \"privacy request\" in your message until a dedicated legal workflow is finalized.",
-    "open_support": "Open Support",
-    "back_settings": "Back to Settings",
-    "menu": {
-      "support": "Support",
-      "preferences": "Preferences",
-      "settings": "Settings"
-    }
+    "open_support": "Open Support"
   },
   "terms": {
     "version_note": "Version {{version}} — Last updated {{lastUpdated}}",
-    "privacy_policy": "Privacy Policy",
-    "back_settings": "Back to Settings",
-    "menu": {
-      "privacy": "Privacy",
-      "settings": "Settings"
-    }
+    "privacy_policy": "Privacy Policy"
   },
   "notFound": {
     "screen_title": "Oops",
@@ -436,15 +303,8 @@
     "button": "Go to Home"
   },
   "chat": {
-    "typing_announcement": "The assistant is writing…",
     "typing": {
-      "label": "Musaium is thinking..."
-    },
-    "status": {
-      "analyzing-image": "Looking at the artwork…",
-      "searching-collection": "Searching the collection…",
-      "composing": "Composing the answer…",
-      "synthesizing-voice": "Preparing the voice…"
+      "label": "Musaium is thinking…"
     },
     "fallback_title": "Art Session",
     "report_thanks_title": "Thank you",
@@ -461,53 +321,29 @@
     "link_confirm_title": "Open link?",
     "link_confirm_body": "This link will take you to {{host}}. Continue?",
     "link_confirm_open": "Open",
-    "recording_hint": "Recording voice input...",
+    "voice_listening": "I'm listening",
     "voice_ready": "Voice message ready",
-    "playing": "Playing...",
-    "play": "Play",
-    "clear": "Clear",
-    "gallery": "Gallery",
-    "lens": "Camera",
-    "stop_audio": "Stop Audio",
-    "audio": "Audio",
-    "image_sent": "[Image sent]",
-    "voice_message": "[Voice message]",
     "share_footer": "Shared via Musaium — Your museum companion\nhttps://musaium.com",
     "share_response": "Share",
-    "replace_image": "Replace",
     "remove_image": "Remove",
-    "crop": "Crop",
-    "imageAttribution": "Photo by {{photographer}} on Unsplash",
-    "imageLoadError": "Image could not be loaded",
     "viewFullscreen": "View full size",
-    "enrichment": {
-      "rationale_fallback": "More about this artwork.",
-      "skeleton_loading": "Looking up contextual images…"
-    },
     "sources": {
-      "viewSource": "View source",
-      "openLink": "Open link",
-      "quoteFromSource": "Quote from source",
       "closeSheet": "Close",
-      "noQuote": "No quote available for this source."
+      "count_one": "{{count}} source",
+      "count_other": "{{count}} sources"
     },
     "composer": {
       "a11y": {
         "open_attachments": "Open attachments",
-        "open_attachments_hint": "Camera, gallery, audio options",
-        "mic": "Voice message",
-        "mic_recording": "Stop voice recording",
-        "audio_pill": "Voice message ready, tap to review"
+        "open_attachments_hint": "Photo, gallery, scan, compare",
+        "mic": "Voice message"
       }
     },
     "attachmentPicker": {
-      "title": "Attach to message",
-      "camera": "Take a photo",
-      "gallery": "Pick from gallery",
-      "record_audio": "Record voice message",
-      "stop_audio": "Stop recording",
-      "scan_cartel": "Scan the artwork QR code",
-      "compare": "Compare this artwork"
+      "camera": "Photo",
+      "gallery": "Gallery",
+      "scan_cartel": "Scan",
+      "compare": "Compare"
     },
     "cartelScanner": {
       "title": "Scan the cartel QR",
@@ -525,24 +361,7 @@
       "confirm_sheet": {
         "title": "You seem to be near {{museumName}}",
         "body": "Want to start the visit?",
-        "yes": "Yes, let's go",
         "choose_another": "Choose another museum"
-      }
-    },
-    "artworkHero": {
-      "untitled": "Untitled artwork",
-      "a11y_label": "Artwork: {{title}} by {{artist}}, tap to expand",
-      "a11y_label_no_artist": "Artwork: {{title}}, tap to expand",
-      "a11y_label_untitled": "Artwork: untitled, tap to expand",
-      "a11y_hint": "Opens fullscreen with pinch-to-zoom",
-      "expand": "Expand",
-      "attribution": {
-        "untitled": "Identification pending"
-      },
-      "modal": {
-        "close": "Close",
-        "a11y_pinch_hint": "Pinch with two fingers to zoom",
-        "title_fallback": "Artwork preview"
       }
     },
     "compare": {
@@ -561,18 +380,13 @@
     "listen": "Listen",
     "listening": "Playing...",
     "tts_unavailable": "Audio unavailable",
-    "thumbsUp": "Helpful",
-    "thumbsDown": "Not helpful",
     "sendFailed": "Failed to send",
     "offlineImageFailed": "The image could not be saved for offline sending. Your message was queued without the image.",
-    "audio_mode_on": "Audio description on",
-    "audio_mode_off": "Audio description off",
     "lowDataBadge": {
       "label": "Low-data mode",
       "a11yLabel": "Low-data mode active. Voice replies paused. Opens data settings."
     },
     "cachedResponse": "Response from local cache",
-    "savedForLater": "Question saved for later",
     "optimistic": {
       "image_placeholder": "Image sent",
       "voice_placeholder": "Voice message"
@@ -585,13 +399,6 @@
       "suggestionsLabel": "Walk suggestions",
       "suggestionHint": "Sends this suggestion as your next prompt"
     },
-    "sottoVoce": {
-      "a11y_label": "Sotto-voce mode",
-      "a11y_hint_on": "Audio muted — tap to re-enable",
-      "a11y_hint_off": "Mute audio for quiet spaces",
-      "announcement_on": "Sotto-voce on. Audio responses muted.",
-      "announcement_off": "Sotto-voce off. Audio responses resumed."
-    },
     "resumption": {
       "title_with_artwork": "Continue about {{title}}",
       "title_fallback": "Continue your last conversation",
@@ -602,7 +409,6 @@
       "a11y_hint": "Opens the previous chat session",
       "a11y_dismiss": "Dismiss resumption banner",
       "time_ago": {
-        "just_now": "just now",
         "minutes": "{{count}} min ago",
         "hours": "{{count}} h ago",
         "days": "{{count}} d ago"
@@ -613,8 +419,12 @@
       "subtitle": "Ask the assistant?",
       "cta_a11y_label": "Start a voice conversation about {{museumName}}",
       "cta_a11y_hint": "Opens a new voice conversation",
-      "a11y_dismiss": "Dismiss museum suggestion",
-      "icon_a11y_label": "Location marker"
+      "a11y_dismiss": "Dismiss museum suggestion"
+    },
+    "assistant_label": "AI assistant",
+    "menu": {
+      "open": "Conversation menu",
+      "read_aloud": "Read aloud"
     }
   },
   "dailyLimit": {
@@ -623,8 +433,7 @@
     "reset_hint": "Your message allowance resets at midnight (UTC)."
   },
   "chatInput": {
-    "placeholder": "Ask about an artwork, monument, or send voice/photo...",
-    "send": "Send"
+    "placeholder": "Your question"
   },
   "guideLevel": {
     "beginner": "Beginner",
@@ -638,23 +447,15 @@
       "low": "Low"
     }
   },
-  "recommendationChips": {
-    "section_label": "Ideas to explore"
-  },
-  "camera": {
-    "requesting_permission": "Requesting camera permission...",
-    "close": "Close",
-    "no_access": "No access to camera",
-    "grant_permission": "Grant permission",
-    "ar_mode": "AR Mode"
-  },
   "imagePreview": {
     "title": "Image Preview"
   },
   "messageMenu": {
     "copy": "Copy",
     "report": "Report",
-    "speak": "Speak"
+    "like": "Like",
+    "dislike": "Dislike",
+    "more": "More options"
   },
   "messageActions": {
     "learn_more": "Learn more"
@@ -728,9 +529,7 @@
     "permission_title": "Permission required",
     "permission_body": "Microphone access is required for voice input.",
     "error_title": "Audio error",
-    "error_body": "Recording could not be started. Please try again.",
-    "playback_error_title": "Playback error",
-    "playback_error_body": "Unable to play this recording."
+    "error_body": "Recording failed. Please try again."
   },
   "biometric": {
     "lock_title": "App Locked",
@@ -740,13 +539,11 @@
     "retry": "Try Again",
     "failed": "Authentication failed",
     "not_available": "Biometric authentication not available",
-    "not_enrolled": "No biometrics enrolled",
     "continue_with": "Continue with"
   },
   "museumDirectory": {
     "title": "Nearby Museums",
     "search_placeholder": "Search museums...",
-    "no_results": "No museums found",
     "distance_m": "{{distance}} m",
     "distance_km": "{{distance}} km",
     "distance_unknown": "Distance unavailable",
@@ -758,9 +555,7 @@
     "search_this_area": "Showing results for this area",
     "start_chat": "Start Chat Here",
     "detail_title": "Museum Details",
-    "open_in_maps": "Open in Maps",
-    "view_details": "View details",
-    "close_sheet_a11y": "Close",
+    "open_in_maps": "Directions",
     "category": {
       "art": "Art",
       "history": "History",
@@ -774,19 +569,13 @@
       "closes_at": "Closes at {{time}}",
       "opens_at": "Opens at {{time}}",
       "opens_on": "Opens {{day}} at {{time}}",
-      "website": "Website",
-      "phone": "Phone",
-      "loading": "Loading information…",
-      "unavailable": "Information unavailable",
       "failed_title": "Could not load museum info",
-      "failed_retry": "Retry",
       "additional_info_unavailable": "Additional info unavailable",
-      "summary_heading": "About",
-      "hours_heading": "Opening hours",
       "weekly_range": "{{start}}–{{end}} {{opens}}–{{closes}}",
       "weekly_single": "{{day}} {{opens}}–{{closes}}",
       "weekly_closed": "{{day}} Closed"
-    }
+    },
+    "walk": "Cultural walk"
   },
   "museumBranding": {
     "logo_a11y": "{{name}} logo"
@@ -797,8 +586,6 @@
     "website": "Website",
     "phone": "Phone",
     "loading_details": "Loading details…",
-    "no_extra_info": "No detailed info available.",
-    "info_coming_soon": "More info coming soon",
     "admission": "Admission",
     "collections": "Collections",
     "exhibitions": "Current exhibitions",
@@ -815,14 +602,6 @@
       "retry": "Retry",
       "close": "Close"
     }
-  },
-  "museumPicker": {
-    "title": "Choose a museum",
-    "search_placeholder": "Search for a museum…",
-    "favorites_section": "Favourites",
-    "nearby_section": "Nearby museums",
-    "empty_state": "No museums found. Try another name or move closer.",
-    "close_a11y": "Close the museum picker"
   },
   "days": {
     "mon": "Mon",
@@ -845,7 +624,6 @@
   "offlineMaps": {
     "title": "Offline maps",
     "intro": "Download the cities you visit so the map stays available when you have no signal.",
-    "open_cta": "Open offline maps",
     "absent": "Not downloaded",
     "downloading": "Downloading…",
     "ready_size": "Ready · {{size}}",
@@ -861,8 +639,6 @@
   },
   "a11y": {
     "home": {
-      "start_conversation": "Start a new conversation",
-      "start_conversation_hint": "Creates a new chat session with the museum assistant",
       "settings_gear": "Open settings",
       "settings_gear_hint": "Opens the app settings"
     },
@@ -885,37 +661,20 @@
     },
     "conversations": {
       "search_input": "Search conversations",
-      "start_new": "Start a new conversation",
-      "card_hint": "Opens this conversation",
       "long_press_hint": "Long press to save"
     },
     "chat": {
       "close": "Close conversation",
-      "close_hint": "Returns to conversations list",
-      "play_audio": "Play recorded audio",
-      "clear_audio": "Clear recorded audio",
-      "gallery": "Pick image from gallery",
-      "gallery_hint": "Opens photo library to attach an image",
-      "lens": "Open camera",
-      "lens_hint": "Opens camera to photograph artwork",
-      "start_recording": "Start recording",
-      "stop_recording": "Stop recording",
       "send": "Send message",
       "send_hint": "Sends your message to the museum assistant",
       "message_input": "Type your message",
-      "assistant_message": "Assistant message",
       "attached_image": "Image attached to message",
       "loading": "Loading response",
       "user_message": "Your message",
-      "long_press_hint": "Long press for more options",
-      "recommendation_hint": "Fills input with this suggestion",
-      "suggestion_hint": "Starts conversation with this topic",
-      "camera_suggestion_hint": "Opens camera to photograph artwork",
       "fullscreen_close": "Close",
       "previous_image": "Previous image",
       "next_image": "Next image",
-      "messages_list": "Chat messages",
-      "follow_up_hint": "Sends this follow-up question"
+      "messages_list": "Chat messages"
     },
     "onboarding": {
       "skip": "Skip onboarding",
@@ -923,64 +682,31 @@
       "get_started": "Get started"
     },
     "settings": {
-      "theme_button": "Select {{theme}} theme",
-      "theme_selected": "Currently selected",
       "preferences": "Open preferences",
-      "guided_mode": "View guided museum mode info",
       "privacy_link": "Open privacy policy",
-      "terms_link": "Open terms of service",
-      "support_link": "Open support",
-      "onboarding_link": "Replay onboarding guide",
-      "delete_account": "Delete account permanently",
       "delete_account_hint": "This action cannot be undone",
-      "back_home": "Return to home screen",
-      "sign_out": "Sign out",
-      "sign_out_hint": "Signs out and returns to login",
-      "change_password": "Change your account password",
-      "change_email": "Change your account email",
-      "export_data": "Export all your personal data",
-      "rate_musaium": "Open reviews"
+      "sign_out_hint": "Signs out and returns to login"
     },
     "reviews": {
       "name_input": "Your display name",
       "comment_input": "Your review comment",
-      "star_button": "Set {{count}} star rating",
       "nps_value": "Recommendation score {{value}} out of 10"
     },
     "preferences": {
       "language_button": "Select {{language}} language",
-      "language_selected": "Currently selected",
-      "museum_mode_switch": "Museum mode",
       "guide_level_button": "Select {{level}} guide level",
-      "guide_level_selected": "Currently selected",
-      "save": "Save preferences",
-      "learn_guided": "Learn about guided mode"
-    },
-    "discover": {
-      "photo_card": "Photograph an artwork",
-      "photo_card_hint": "Opens camera to identify artwork",
-      "voice": "Start voice conversation",
-      "dashboard": "View conversation history",
-      "guided": "Open guided museum mode"
+      "save": "Save preferences"
     },
     "privacy": {
-      "open_support": "Contact support",
-      "back_settings": "Return to settings"
+      "open_support": "Contact support"
     },
     "terms": {
-      "privacy_policy": "View privacy policy",
-      "back_settings": "Return to settings"
+      "privacy_policy": "View privacy policy"
     },
     "support": {
       "instagram": "Open Instagram",
       "telegram": "Open Telegram",
-      "share": "Share support channels",
-      "back_settings": "Return to settings"
-    },
-    "guidedMode": {
-      "toggle_on": "Turn on museum mode",
-      "toggle_off": "Turn off museum mode",
-      "start_exploring": "Start exploring"
+      "share": "Share support channels"
     },
     "museum": {
       "search_input": "Search museums",
@@ -993,20 +719,8 @@
     "notFound": {
       "home": "Go to home screen"
     },
-    "camera": {
-      "close": "Close camera",
-      "capture": "Take photo",
-      "capture_hint": "Captures a photo of the artwork",
-      "grid": "Toggle camera grid",
-      "switch_camera": "Switch camera",
-      "grant_permission": "Grant camera permission"
-    },
     "contextMenu": {
-      "copy": "Copy message text",
-      "share": "Share message",
-      "report": "Report message",
       "cancel": "Close menu",
-      "overlay_hint": "Tap to close menu",
       "opened": "Message actions menu opened"
     },
     "consent": {
@@ -1039,20 +753,13 @@
       "viewfinder_hint": "Camera viewfinder, point at the QR code",
       "cancel_hint": "Closes the scanner without sending"
     },
-    "carnet": {
-      "session_card": "{{title}}, {{museum}}, {{date}}, open visit",
-      "session_card_no_date": "{{title}}, {{museum}}, open visit",
-      "continue_hint": "Opens this past visit for reading"
+    "chatMenu": {
+      "opened": "Conversation menu opened"
     }
   },
   "consent": {
     "title": "AI-Generated Responses",
     "body": "The responses you receive are produced by artificial intelligence. They may contain inaccuracies or errors. Always verify important information independently.",
-    "info_accuracy": "Responses may be inaccurate — always cross-check critical facts.",
-    "info_privacy": "Your data is processed in accordance with our privacy policy.",
-    "info_report": "You can report any problematic response using the flag button.",
-    "info_granular": "Choose which data each AI provider receives — toggle on or off per category.",
-    "info_revoke": "You can withdraw any consent later from Settings.",
     "read_privacy": "Read our Privacy Policy",
     "accept": "I understand, continue",
     "save_and_continue": "Save and continue",
@@ -1067,13 +774,6 @@
     "scope_audio_hint": "Audio is transcribed locally then the text is sent ; the audio itself is never stored by the AI.",
     "scope_profile": "Preferences and visit history",
     "scope_profile_hint": "Your art preferences and prior conversations are shared to personalize responses.",
-    "data_shared_title": "Data shared with AI",
-    "data_text": "Text messages you send",
-    "data_images": "Photos you share (metadata removed)",
-    "data_audio": "Voice messages (transcribed only, audio not stored by AI)",
-    "data_location": "Your location (if you choose to share it)",
-    "data_profile": "Your art preferences and visit history (to personalize responses)",
-    "data_providers": "Processed by third-party AI services: OpenAI, Google, and DeepSeek",
     "summary_only_content": "Only the text, images and audio you send are shared — nothing else.",
     "summary_no_personal_data": "No personal data (name, email, precise location) is transmitted to AI providers.",
     "summary_processing": "Processing is limited to response generation by the declared providers (OpenAI, Google).",
@@ -1091,12 +791,8 @@
   },
   "dailyArt": {
     "title": "Artwork of the Day",
-    "save": "Save",
     "skip": "Skip",
-    "saved": "Saved!",
-    "by": "by {{artist}}",
-    "fun_fact": "Did you know?",
-    "swipeToSave": "Save"
+    "by": "by {{artist}}"
   },
   "tickets": {
     "title": "My Tickets",
@@ -1104,14 +800,12 @@
     "subject": "Subject",
     "description": "Description",
     "priority": "Priority",
-    "status": "Status",
+    "status": "All",
     "messageCount_one": "{{count}} message",
     "messageCount_other": "{{count}} messages",
     "noTickets": "No tickets yet",
     "noTicketsDesc": "Create a ticket to get help from our support team.",
     "createFirst": "Create your first ticket",
-    "detail": "Ticket Detail",
-    "reply": "Reply",
     "replyPlaceholder": "Type your message...",
     "send": "Send",
     "sending": "Sending...",
@@ -1135,24 +829,18 @@
     "visitSummary": "Visit Summary",
     "artworksDiscussed": "Artworks Discussed",
     "roomsVisited": "Rooms Visited",
-    "visitDuration": "Visit Duration",
-    "messages": "messages",
-    "expertiseLevel": "Level",
-    "noArtworks": "No artworks discussed"
+    "messages_one": "{{count}} message",
+    "messages_other": "{{count}} messages"
   },
   "reviews": {
     "title": "Reviews",
     "writeReview": "Write a Review",
-    "averageRating": "Average Rating",
-    "ratingLabel": "Your Rating",
     "npsLabel": "How likely are you to recommend Musaium?",
     "averageOutOf10": "/ 10",
     "ratingOutOf10": "/10",
-    "namePlaceholder": "Your name",
     "commentPlaceholder": "Share your experience...",
     "submit": "Submit Review",
     "success": "Thank you for your review!",
-    "empty": "No reviews yet. Be the first!",
     "reviewCount": "{{count}} reviews",
     "age": {
       "today": "Today",
@@ -1164,49 +852,34 @@
   },
   "empty": {
     "chat": {
-      "title": "Start a conversation",
-      "description": "Tap a chip on the home screen or send your first message.",
-      "actionLabel": "Open camera"
+      "title": "What are you looking at?",
+      "actionLabel": "Take a photo",
+      "ask_nearby": "What can I see near me?",
+      "ask_artwork": "Which artwork should I discover today?",
+      "ask_how_to_look": "How do I look at a painting?"
     },
     "museums": {
       "title": "No museums found",
-      "description": "Try widening your search radius or moving to a different area.",
-      "actionLabel": "Refresh"
+      "description": "Try widening your search radius or moving to a different area."
     },
     "reviews": {
       "title": "No reviews yet",
       "description": "Be the first to share your experience."
     },
-    "dailyArt": {
-      "title": "No saved artworks yet",
-      "description": "Swipe right on any daily artwork to keep it here.",
-      "actionLabel": "Go to home"
-    },
     "conversations": {
       "title": "No conversations yet",
-      "description": "Your past chats will appear here.",
       "actionLabel": "Start a conversation"
     }
   },
   "carnet": {
-    "title": "My visit notebook",
-    "linkLabel": "My visit notebook",
+    "title": "Notebook",
     "untitledSession": "Untitled visit",
-    "unknownMuseum": "Unknown museum",
-    "continueButton": "Continue this conversation",
-    "sectionArtworks": "Artworks discussed",
-    "sectionTranscript": "Transcript",
-    "noArtworks": "No artworks scanned during this visit.",
     "minutesShort": "{{count}} min",
     "minutesShort_zero": "< 1 min",
-    "messagesCount": "{{count}} messages",
     "empty": {
       "title": "No visits yet",
       "description": "Start a conversation and your visit will appear here."
     }
-  },
-  "followUpButtons": {
-    "section_label": "Quick questions"
   },
   "paywall": {
     "modalTitle": "Free monthly limit reached",

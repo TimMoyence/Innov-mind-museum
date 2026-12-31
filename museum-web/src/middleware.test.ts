@@ -54,6 +54,15 @@ describe('middleware — i18n locale redirect', () => {
   });
 });
 
+it('SIT-1 · la carte du site joint OpenFreeMap, et plus CARTO', () => {
+  const policy = middleware(buildRequest('https://musaium.com/fr')).headers.get(
+    'Content-Security-Policy',
+  );
+
+  expect(policy).toMatch(/connect-src [^;]*https:\/\/tiles\.openfreemap\.org/);
+  expect(policy).not.toContain('cartocdn');
+});
+
 describe('middleware — admin gate', () => {
   it('redirects to /admin/login when the admin-authz cookie is absent', () => {
     const req = buildRequest('https://musaium.com/fr/admin/tickets');

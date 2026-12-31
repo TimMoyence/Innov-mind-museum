@@ -8,7 +8,9 @@ import authRouter from '@modules/auth/adapters/primary/http/routes/auth.route';
 import consentRouter from '@modules/auth/adapters/primary/http/routes/consent.route';
 import meRouter from '@modules/auth/adapters/primary/http/routes/me.route';
 import { createChatRouter } from '@modules/chat/adapters/primary/http/routes/chat.route';
+import { createSiteQuestionRouter } from '@modules/chat/adapters/primary/http/routes/site-question.route';
 import {
+  getActiveChatModule,
   getArtKeywordRepository,
   getArtworkKnowledgeRepo,
   getCompareImageUseCase,
@@ -211,6 +213,10 @@ function mountDomainRouters(
       getMessageExplanationUseCase: getMessageExplanationUseCase(),
       updateSessionContextUseCase: getUpdateSessionContextUseCase(),
     }),
+  );
+  router.use(
+    '/site',
+    createSiteQuestionRouter(() => getActiveChatModule().getBuilt().siteQuestionService),
   );
   router.use('/auth/consent', consentRouter);
   router.use('/auth', authRouter);

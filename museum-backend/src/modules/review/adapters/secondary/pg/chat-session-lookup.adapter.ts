@@ -19,6 +19,7 @@ export class ChatSessionLookupAdapter implements IReviewSessionLookup {
       .select('s.museumId', 'museumId')
       .where('s.id = :sessionId', { sessionId })
       .andWhere('s.userId = :userId', { userId })
+      .andWhere('s.archivedAt IS NULL')
       .getRawOne<{ museumId: number | string | null }>();
 
     if (!row) return null;

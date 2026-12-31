@@ -1,13 +1,14 @@
 import { THUMBNAIL_WIDTH_PX } from '@modules/chat/domain/ports/image-source.port';
 
+import { fetchMediaWiki, searchTitles } from './mediawiki-api';
+
 import type {
   ImageSourceClient,
   ImageSourcePhoto,
+  PhotoCredit,
 } from '@modules/chat/domain/ports/image-source.port';
 
 export class WikimediaCommonsClient implements ImageSourceClient {
-  private readonly searchUrl = 'https://commons.wikimedia.org/w/api.php';
-  private readonly userAgent = 'Musaium/1.0 (https://musaium.com; contact@musaium.com)';
   private readonly timeoutMs: number;
 
   constructor(timeoutMs = 3000) {
@@ -24,7 +25,15 @@ export class WikimediaCommonsClient implements ImageSourceClient {
     }, this.timeoutMs);
 
     try {
-      const titles = await this.searchFileTitles(trimmed, perPage, controller.signal);
+      const titles = await searchTitles(
+        'commons',
+        {
+          srsearch: trimmed,
+          srnamespace: '6',
+          srlimit: String(Math.min(Math.max(perPage, 1), 50)),
+        },
+        controller.signal,
+      );
       if (titles.length === 0) return [];
       return await this.fetchImageInfo(titles, controller.signal);
     } finally {
@@ -32,59 +41,11 @@ export class WikimediaCommonsClient implements ImageSourceClient {
     }
   }
 
-  private async fetchJson<T>(params: URLSearchParams, signal: AbortSignal): Promise<T> {
-    const res = await fetch(`${this.searchUrl}?${params.toString()}`, {
-      headers: { 'User-Agent': this.userAgent },
-      signal,
-    });
-    if (!res.ok) throw new Error(`commons_http_${String(res.status)}`);
-    const data = (await res.json()) as T & { error?: { code?: unknown } };
-    if (data.error !== undefined) throw new Error(`commons_api_${String(data.error.code)}`);
-    return data;
-  }
-
-  private async searchFileTitles(
-    query: string,
-    perPage: number,
-    signal: AbortSignal,
-  ): Promise<string[]> {
-    const params = new URLSearchParams({
-      action: 'query',
-      list: 'search',
-      srsearch: query,
-      srnamespace: '6',
-      srlimit: String(Math.min(Math.max(perPage, 1), 50)),
-      format: 'json',
-      origin: '*',
-    });
-    const data = await this.fetchJson<{ query?: { search?: { title?: unknown }[] } }>(
-      params,
-      signal,
-    );
-    const search = data.query?.search;
-    if (!Array.isArray(search)) return [];
-    return search
-      .map((row) => (typeof row.title === 'string' ? row.title : null))
-      .filter((title): title is string => title !== null);
-  }
-
   private async fetchImageInfo(titles: string[], signal: AbortSignal): Promise<ImageSourcePhoto[]> {
-    const params = new URLSearchParams({
-      action: 'query',
-      titles: titles.join('|'),
-      prop: 'imageinfo',
-      iiprop: 'url|extmetadata|size',
-      iiurlwidth: String(THUMBNAIL_WIDTH_PX),
-      format: 'json',
-      origin: '*',
-    });
-    const data = await this.fetchJson<{ query?: { pages?: Record<string, unknown> } }>(
-      params,
-      signal,
-    );
-    const pages = data.query?.pages;
-    if (!pages || typeof pages !== 'object') return [];
-    return Object.values(pages)
+    const pages = await fetchPages(titles, signal);
+    const rankOf = (page: { title?: string } | null) => titles.indexOf(page?.title ?? '');
+    return pages
+      .toSorted((a, b) => rankOf(a) - rankOf(b))
       .map((page) => this.mapPage(page))
       .filter((p): p is ImageSourcePhoto => p !== null);
   }
@@ -93,16 +54,44 @@ export class WikimediaCommonsClient implements ImageSourceClient {
     const info = extractImageInfo(page);
     if (!info) return null;
     const meta = extractMeta(info);
-    const caption = pickCaption(info, meta, page);
     return {
       url: info.url,
       thumbnailUrl: info.thumbnailUrl,
-      caption,
+      caption: buildCaption(meta, page),
       width: typeof info.width === 'number' ? info.width : 0,
       height: typeof info.height === 'number' ? info.height : 0,
-      photographerName: pickPhotographer(meta),
+      ...toCredit(meta, page),
     };
   }
+}
+
+async function fetchPages(
+  titles: string[],
+  signal: AbortSignal,
+): Promise<({ title?: string } | null)[]> {
+  const data = await fetchMediaWiki<{
+    query?: { pages?: Record<string, { title?: string } | null> };
+  }>(
+    'commons',
+    {
+      titles: titles.join('|'),
+      prop: 'imageinfo',
+      iiprop: 'url|extmetadata|size',
+      iiurlwidth: String(THUMBNAIL_WIDTH_PX),
+    },
+    signal,
+  );
+  return Object.values(data.query?.pages ?? {});
+}
+
+export async function fetchCommonsCredit(title: string, signal: AbortSignal): Promise<PhotoCredit> {
+  const [page] = await fetchPages([title], signal);
+  const info = extractImageInfo(page);
+  return info ? toCredit(extractMeta(info), page) : { photographerName: '' };
+}
+
+export function commonsPageUrl(title: string): string {
+  return `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(title.replace(/^File:/, ''))}`;
 }
 
 interface ParsedImageInfo {
@@ -151,20 +140,22 @@ function extractMeta(info: ParsedImageInfo): CommonsMeta {
   };
 }
 
-function pickCaption(_info: ParsedImageInfo, meta: CommonsMeta, page: unknown): string {
-  const fromDescription = stripHtml(meta.description);
-  if (fromDescription) return fromDescription;
-  const fromName = stripHtml(meta.objectName);
-  if (fromName) return fromName;
-  const p = page as Record<string, unknown>;
-  return typeof p.title === 'string' ? p.title.replace(/^File:/, '') : '';
+function buildCaption(meta: CommonsMeta, page: unknown): string {
+  const { title } = page as Record<string, unknown>;
+  const fileName = typeof title === 'string' ? title.replace(/^File:/, '') : '';
+  return [stripHtml(meta.description), stripHtml(meta.objectName), fileName]
+    .filter(Boolean)
+    .join(' ');
 }
 
-function pickPhotographer(meta: CommonsMeta): string {
-  const author = stripHtml(meta.author);
-  if (author) return author;
-  const license = stripHtml(meta.license);
-  return license ? `via ${license}` : 'Wikimedia Commons';
+function toCredit(meta: CommonsMeta, page: unknown): PhotoCredit {
+  const { title } = page as { title?: unknown };
+  const license = stripHtml(meta.license, HIDDEN);
+  return {
+    photographerName: stripHtml(meta.author, HIDDEN),
+    ...(license ? { license } : {}),
+    ...(typeof title === 'string' ? { pageUrl: commonsPageUrl(title) } : {}),
+  };
 }
 
 function readMetaValue(field: unknown): string {
@@ -173,7 +164,37 @@ function readMetaValue(field: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-function stripHtml(html: string): string {
+const HIDDEN = /^<(?!(?:img|br|hr|wbr|input)\b).*display:\s*none/is;
+const ENTITY = /&(?:#(\d{1,7})|#x([\da-f]{1,6})|(amp|lt|gt|quot|apos|nbsp));/gi;
+const NAMED_ENTITIES = new Map([
+  ['amp', '&'],
+  ['lt', '<'],
+  ['gt', '>'],
+  ['quot', '"'],
+  ['apos', "'"],
+  ['nbsp', ' '],
+]);
+const MAX_CODE_POINT = 0x10ffff;
+
+const isCharacter = (code: number): boolean =>
+  code > 0 && code <= MAX_CODE_POINT && (code < 0xd800 || code > 0xdfff);
+
+function decodeEntities(text: string): string {
+  return text.replace(ENTITY, (entity, decimal?: string, hex?: string, name?: string) => {
+    if (name) return NAMED_ENTITIES.get(name.toLowerCase()) ?? entity;
+    const code = decimal ? Number.parseInt(decimal, 10) : Number.parseInt(hex ?? '', 16);
+    return isCharacter(code) ? String.fromCodePoint(code) : entity;
+  });
+}
+
+function endOfHidden(html: string, open: number, afterTag: number): number {
+  const [name = ''] = html.slice(open + 1, afterTag).split(/[\s>]/, 1);
+  const closing = html.indexOf(`</${name}`, afterTag);
+  const end = closing === -1 ? -1 : html.indexOf('>', closing);
+  return end === -1 ? html.length : end + 1;
+}
+
+function stripHtml(html: string, skipped?: RegExp): string {
   let text = '';
   let from = 0;
   for (let open = html.indexOf('<'); open !== -1; open = html.indexOf('<', from)) {
@@ -185,8 +206,8 @@ function stripHtml(html: string): string {
       continue;
     }
     text += `${html.slice(from, open)} `;
-    from = close + 1;
+    from = skipped?.test(html.slice(open, close)) ? endOfHidden(html, open, close + 1) : close + 1;
   }
   text += html.slice(from);
-  return text.replace(/\s+/g, ' ').trim();
+  return decodeEntities(text).replace(/\s+/g, ' ').trim();
 }

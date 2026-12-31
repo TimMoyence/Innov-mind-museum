@@ -176,6 +176,15 @@ export class ChatService {
     return await this.sessions.deleteSessionIfEmpty(sessionId, currentUserId);
   }
 
+  async archiveSession(sessionId: string, currentUserId?: number): Promise<DeleteSessionResult> {
+    logger.info('chat_service_call', {
+      method: 'archiveSession',
+      sessionId,
+      userId: currentUserId,
+    });
+    return await this.sessions.archiveSession(sessionId, currentUserId);
+  }
+
   async postMessage(
     sessionId: string,
     input: PostMessageInput,

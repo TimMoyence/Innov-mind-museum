@@ -147,22 +147,16 @@ export const buttonTokens = {
   variants: {
     primary: {
       bg: '#2563EB',
-      bgPressed: '#1D4ED8',
-      bgDisabled: '#B0CFFF',
       border: 'transparent',
       text: '#FFFFFF',
     },
     secondary: {
       bg: 'transparent',
-      bgPressed: '#EAF2FF',
-      bgDisabled: 'transparent',
       border: '#2563EB',
       text: '#2563EB',
     },
     destructive: {
       bg: '#DC2626',
-      bgPressed: '#B91C1C',
-      bgDisabled: '#FCA5A5',
       border: 'transparent',
       text: '#FFFFFF',
     },
@@ -190,32 +184,10 @@ export const buttonTokens = {
 } as const;
 
 export const emptyStateTokens = {
-  variants: {
-    chat: {
-      iconName: 'chatbubble-ellipses-outline',
-      iconColor: '#2563EB',
-      iconBg: '#EAF2FF',
-    },
-    museums: {
-      iconName: 'business-outline',
-      iconColor: '#0EA5E9',
-      iconBg: '#E0F2FE',
-    },
-    reviews: {
-      iconName: 'star-outline',
-      iconColor: '#D4A853',
-      iconBg: '#FEF9EC',
-    },
-    dailyArt: {
-      iconName: 'image-outline',
-      iconColor: '#7C3AED',
-      iconBg: '#EDE9FE',
-    },
-    conversations: {
-      iconName: 'albums-outline',
-      iconColor: '#0EA5E9',
-      iconBg: '#E0F2FE',
-    },
+  icons: {
+    museums: 'business-outline',
+    reviews: 'star-outline',
+    conversations: 'albums-outline',
   },
   layout: {
     padding: 32,
@@ -228,19 +200,13 @@ export const emptyStateTokens = {
 
 export const errorStateTokens = {
   iconName: 'warning-outline',
-  iconBg: '#FEF3C7',
-  iconColor: '#92400E',
-  titleColor: '#172554',
-  descriptionColor: '#1E40AF',
   layout: {
     padding: 20,
     gap: 12,
     inlineRadius: 10,
-    fullscreenPadding: 32,
   },
 } as const;
 
 export type ButtonVariant = keyof typeof buttonTokens.variants;
 export type ButtonSize = keyof typeof buttonTokens.sizes;
-export type EmptyStateVariant = keyof typeof emptyStateTokens.variants;
-export type ErrorStateVariant = 'inline' | 'fullscreen';
+export type EmptyStateVariant = keyof typeof emptyStateTokens.icons;

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useOfflinePacks, CITY_CATALOG } from '@/features/museum';
@@ -7,6 +7,7 @@ import type { City } from '@/features/museum';
 import { useAutoPreCachePreference } from '@/features/settings/application/useAutoPreCachePreference';
 import { reportError } from '@/shared/observability/errorReporting';
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { SwitchRow } from '@/shared/ui/SwitchRow';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, space } from '@/shared/ui/tokens';
 
@@ -49,33 +50,19 @@ export const OfflineMapsSettings = () => {
   );
 
   return (
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Text style={[styles.title, { color: theme.textPrimary }]}>{t('offlineMaps.title')}</Text>
+    <>
       <Text style={[styles.intro, { color: theme.textSecondary }]}>{t('offlineMaps.intro')}</Text>
 
-      <GlassCard style={styles.toggleCard} intensity={56}>
-        <View style={styles.toggleRow}>
-          <View style={styles.toggleInfo}>
-            <Text style={[styles.toggleLabel, { color: theme.textPrimary }]}>
-              {t('offlineMaps.auto_precache')}
-            </Text>
-            <Text style={[styles.toggleHint, { color: theme.textSecondary }]}>
-              {t('offlineMaps.auto_precache_hint')}
-            </Text>
-          </View>
-          {isAutoPreCacheLoading ? (
-            <ActivityIndicator color={theme.primary} />
-          ) : (
-            <Switch
-              accessibilityLabel={t('offlineMaps.auto_precache')}
-              value={autoPreCacheEnabled}
-              onValueChange={(next) => {
-                void setAutoPreCacheEnabled(next);
-              }}
-              trackColor={{ false: theme.cardBorder, true: theme.primary }}
-            />
-          )}
-        </View>
+      <GlassCard>
+        <SwitchRow
+          label={t('offlineMaps.auto_precache')}
+          hint={t('offlineMaps.auto_precache_hint')}
+          value={autoPreCacheEnabled}
+          onChange={(next) => {
+            void setAutoPreCacheEnabled(next);
+          }}
+          isBusy={isAutoPreCacheLoading}
+        />
       </GlassCard>
 
       {isLoading ? (
@@ -93,41 +80,14 @@ export const OfflineMapsSettings = () => {
           ))}
         </View>
       )}
-    </ScrollView>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
-  content: {
-    padding: semantic.screen.paddingLarge,
-    gap: space['3'],
-  },
-  title: {
-    fontSize: semantic.card.titleSize,
-    fontWeight: '700',
-  },
   intro: {
     fontSize: semantic.card.bodySize,
     lineHeight: semantic.card.bodySize * 1.4,
-  },
-  toggleCard: {
-    padding: semantic.card.padding,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  toggleInfo: {
-    flex: 1,
-    gap: space['0.5'],
-  },
-  toggleLabel: {
-    fontWeight: '600',
-    fontSize: semantic.card.bodySize,
-  },
-  toggleHint: {
-    fontSize: semantic.card.captionSize,
   },
   list: {
     gap: space['2'],

@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2026-05-21",
+  "lastUpdated": "2026-12-30",
   "locales": {
     "en": {
       "sections": [
@@ -20,9 +20,10 @@
           "paragraphs": [
             "Account data: email address, hashed and salted password, account creation date, user preferences (language, theme).",
             "Conversation data: text messages exchanged during chat sessions, AI-generated responses, session metadata (timestamps, session identifiers, museum context where applicable).",
-            "Visual and audio data: photographs of artworks taken or imported by the user; audio recordings of voice questions. These are transmitted to AI services for analysis and kept only for the time required for processing.",
+            "Visual and audio data: photographs of artworks taken or imported by the user; audio recordings of voice questions. These are transmitted to AI services for analysis. Photographs are kept as described in section 7; recordings of voice questions are not kept.",
             "Technical data: device type and version, operating system, app version, anonymised technical identifiers, error and performance logs.",
-            "Support data: messages sent through support channels (Instagram/Telegram) may be processed by those platforms under their own privacy policies."
+            "Support data: messages sent through support channels (Instagram/Telegram) may be processed by those platforms under their own privacy policies.",
+            "Questions asked on the website musaium.com: you can ask three questions a day about a work, without an account. By sending it, you agree that your question is passed to our AI provider, listed in section 5. Email addresses, phone numbers, IBANs and card numbers are masked first. The text of your question is not stored; the answer stays in a cache for seven days at most, under a fingerprint from which the question cannot be read back. To count the three questions, a fingerprint of your IP address is kept until midnight UTC."
           ]
         },
         {
@@ -32,7 +33,7 @@
             "Provide museum-focused AI assistance about artworks, monuments, museums, architecture, and cultural heritage — Contract performance (Art. 6(1)(b)).",
             "Operate authentication, secure sessions, error handling, and support workflows — Contract performance (Art. 6(1)(b)).",
             "Security monitoring, fraud prevention, service reliability and product diagnostics — Legitimate interests (Art. 6(1)(f)).",
-            "Device permissions (camera, microphone, photo library) — Consent (Art. 6(1)(a)), only when the user explicitly triggers the feature.",
+            "Device permissions (camera, microphone) — Consent (Art. 6(1)(a)), only when the user explicitly triggers the feature.",
             "Granular third-party AI consent (text/image/audio/profile × OpenAI/Google) — Consent (Art. 6(1)(a)) layered on top of contract performance."
           ]
         },
@@ -64,7 +65,7 @@
             "Tavily (United States) — web search backend for retrieval-augmented generation; transfer mechanism: SCC.",
             "Brave (United States) — alternative web search backend; transfer mechanism: SCC.",
             "Unsplash (United States) — public image library for cultural references; transfer mechanism: SCC.",
-            "CARTO (CartoDB tiles, United States) — map tiles for the museum map view; transfer mechanism: SCC.",
+            "OpenFreeMap (Hungary, servers in Germany and Finland, delivered through the global Cloudflare network) — map tiles for the museum map view; transfer mechanism: SCC.",
             "Wikidata (Germany) — structured knowledge base for cultural references; transfer mechanism: internal (EU).",
             "Wikimedia (Wikipedia REST, United States) — encyclopedic content for cultural references; transfer mechanism: SCC.",
             "Nominatim (Germany) — reverse geocoding for museum/monument detection; transfer mechanism: internal (EU).",
@@ -84,7 +85,8 @@
           "id": "retention",
           "title": "7. Retention Periods",
           "paragraphs": [
-            "Account data, chat history, and uploaded images: kept for the duration of service use and deleted on request.",
+            "Account data: kept for the duration of service use and deleted on request.",
+            "Conversations: messages and photos are erased 180 days after the last exchange. A conversation deleted from your notebook disappears from the app at once; its messages and photos are erased after the same period. The title, date, museum, artworks discussed and location sent remain stored until you delete your account. To request complete erasure sooner, write to contact@musaium.com. After any erasure, encrypted backup copies may still contain this data.",
             "Audio recordings (voice questions): not stored — transmitted for transcription then immediately deleted.",
             "Authentication tokens: access tokens valid for 15 minutes; refresh tokens valid for 30 days."
           ]
@@ -120,7 +122,7 @@
           "title": "11. Cookies & Trackers",
           "paragraphs": [
             "Musaium is a native mobile app. It does not use cookies within the meaning of the ePrivacy Directive.",
-            "The web landing site uses strictly-necessary cookies only (e.g. admin authentication redirect hint, CSRF token). No advertising trackers, no behavioural analytics SDKs (no Vercel Analytics, no Session Replay, no PostHog, no Google Analytics, no Hotjar, no Matomo, no Plausible, no Umami, no Fathom, no Segment, no Mixpanel).",
+            "The website only uses cookies strictly necessary for the administration area (authentication, CSRF token). Its audience is measured with Plausible, without cookies or advertising identifiers. The visit notebook stays in your tab and is never sent.",
             "The only technical identifiers used are authentication tokens (JWT), required for service operation and stored securely on your device."
           ]
         },
@@ -129,7 +131,7 @@
           "title": "12. AI Generative Content (EU AI Act Art. 50)",
           "paragraphs": [
             "When you interact with Musaium, you are interacting with a generative AI assistant powered by third-party large language models (OpenAI, Google, DeepSeek). Replies are produced automatically and may contain errors, omissions, or factual inaccuracies — please verify critical information with primary sources.",
-            "Voice messages are transcribed by a speech-to-text model; spoken replies are synthesised by a text-to-speech model. Audio buffers are not stored beyond the request lifecycle.",
+            "Voice messages are transcribed by a speech-to-text model; spoken replies are synthesised by a text-to-speech model. Recordings of voice questions are not stored beyond the request lifecycle; the audio of a spoken reply is kept as long as its message (section 7).",
             "This disclosure is provided pursuant to Article 50 of the EU AI Act (Regulation (EU) 2024/1689)."
           ]
         },
@@ -238,9 +240,9 @@
           "category": "search"
         },
         {
-          "name": "CARTO",
-          "role": "Map tiles for the museum map view (CartoDB)",
-          "jurisdiction": "United States",
+          "name": "OpenFreeMap",
+          "role": "Map tiles for the museum map view",
+          "jurisdiction": "Hungary",
           "transferMechanism": "SCC",
           "category": "mapping"
         },
@@ -278,6 +280,13 @@
           "jurisdiction": "Germany",
           "transferMechanism": "internal",
           "category": "uptime"
+        },
+        {
+          "name": "Plausible",
+          "role": "Website audience measurement, without cookies",
+          "jurisdiction": "Estonia",
+          "transferMechanism": "internal",
+          "category": "analytics"
         }
       ]
     },
@@ -299,9 +308,10 @@
           "paragraphs": [
             "Données de compte : adresse e-mail, mot de passe (haché et salé), date de création du compte, préférences utilisateur (langue, thème).",
             "Données de conversation : messages textuels échangés lors des sessions de chat, réponses générées par l'IA, métadonnées de session (horodatages, identifiants de session, contexte muséal le cas échéant).",
-            "Données visuelles et audio : photographies d'œuvres prises ou importées par l'utilisateur, enregistrements audio des questions vocales. Elles sont transmises aux services d'IA pour analyse et conservées uniquement le temps nécessaire au traitement.",
+            "Données visuelles et audio : photographies d'œuvres prises ou importées par l'utilisateur, enregistrements audio des questions vocales. Elles sont transmises aux services d'IA pour analyse. Les photographies sont conservées selon la section 7 ; les enregistrements des questions vocales ne sont pas conservés.",
             "Données techniques : type et version de l'appareil, système d'exploitation, version de l'application, identifiants techniques anonymisés, journaux d'erreurs et de performance.",
-            "Données de support : les messages envoyés via les canaux de support (Instagram/Telegram) peuvent être traités par ces plateformes selon leurs propres politiques de confidentialité."
+            "Données de support : les messages envoyés via les canaux de support (Instagram/Telegram) peuvent être traités par ces plateformes selon leurs propres politiques de confidentialité.",
+            "Questions posées depuis le site musaium.com : vous pouvez poser trois questions par jour sur une œuvre, sans compte. En l’envoyant, vous acceptez que votre question soit transmise à notre fournisseur d’IA, cité à la section 5. Les adresses e-mail, numéros de téléphone, IBAN et numéros de carte y sont d’abord masqués. Le texte de votre question n’est pas enregistré ; la réponse reste en cache sept jours au plus, sous une empreinte qui ne permet pas de relire la question. Pour compter les trois questions, une empreinte de votre adresse IP est gardée jusqu’à minuit UTC."
           ]
         },
         {
@@ -311,7 +321,7 @@
             "Fournir l'assistance muséale par IA (œuvres, monuments, musées, architecture, patrimoine culturel) — Exécution du contrat (Art. 6(1)(b)).",
             "Opérer l'authentification, les sessions sécurisées, la gestion des erreurs et les flux de support — Exécution du contrat (Art. 6(1)(b)).",
             "Surveillance de sécurité, prévention de la fraude, fiabilité du service et diagnostics produit — Intérêts légitimes (Art. 6(1)(f)).",
-            "Permissions d'appareil (caméra, microphone, photothèque) — Consentement (Art. 6(1)(a)), uniquement sur action explicite de l'utilisateur.",
+            "Permissions d'appareil (caméra, microphone) — Consentement (Art. 6(1)(a)), uniquement sur action explicite de l'utilisateur.",
             "Consentement granulaire pour les IA tierces (texte/image/audio/profil × OpenAI/Google) — Consentement (Art. 6(1)(a)), couche additionnelle au-dessus de l'exécution du contrat."
           ]
         },
@@ -343,7 +353,7 @@
             "Tavily (États-Unis) — moteur de recherche web pour génération augmentée ; mécanisme : CCT.",
             "Brave (États-Unis) — moteur de recherche web alternatif ; mécanisme : CCT.",
             "Unsplash (États-Unis) — bibliothèque publique d'images pour références culturelles ; mécanisme : CCT.",
-            "CARTO (tuiles CartoDB, États-Unis) — fonds de carte pour la vue musées ; mécanisme : CCT.",
+            "OpenFreeMap (Hongrie, serveurs en Allemagne et en Finlande, diffusion par le réseau mondial Cloudflare) — fonds de carte pour la vue musées ; mécanisme : CCT.",
             "Wikidata (Allemagne) — base de connaissances structurée pour références culturelles ; mécanisme : interne (UE).",
             "Wikimedia (Wikipedia REST, États-Unis) — contenu encyclopédique pour références culturelles ; mécanisme : CCT.",
             "Nominatim (Allemagne) — géocodage inverse pour détection musée/monument ; mécanisme : interne (UE).",
@@ -363,7 +373,8 @@
           "id": "retention",
           "title": "7. Durées de conservation",
           "paragraphs": [
-            "Données de compte, historique de conversations et images : conservées pendant la durée d'utilisation du service, supprimées sur demande.",
+            "Données de compte : conservées pendant la durée d'utilisation du service, supprimées sur demande.",
+            "Conversations : les messages et les photos sont effacés 180 jours après le dernier échange. Une conversation supprimée de votre carnet disparaît aussitôt de l'application ; ses messages et ses photos sont effacés après le même délai. Le titre, la date, le musée, les œuvres abordées et la position transmise restent enregistrés jusqu'à la suppression de votre compte. Pour demander un effacement complet plus tôt, écrivez à contact@musaium.com. Après tout effacement, des copies de sauvegarde chiffrées peuvent encore contenir ces données.",
             "Fichiers audio (questions vocales) : non stockés — transmis pour transcription puis immédiatement supprimés.",
             "Jetons d'authentification : accès 15 minutes, renouvellement 30 jours."
           ]
@@ -399,7 +410,7 @@
           "title": "11. Cookies et traceurs",
           "paragraphs": [
             "Musaium est une application mobile native. Elle n'utilise pas de cookies au sens de la directive ePrivacy.",
-            "Le site web utilise uniquement des cookies strictement nécessaires (par ex. indicateur d'authentification admin, jeton CSRF). Aucun traceur publicitaire, aucune analytique comportementale tierce (pas de Vercel Analytics, pas de Session Replay, pas de PostHog, pas de Google Analytics, pas de Hotjar, pas de Matomo, pas de Plausible, pas d'Umami, pas de Fathom, pas de Segment, pas de Mixpanel).",
+            "Le site web utilise uniquement des cookies strictement nécessaires à l’espace d’administration (authentification, jeton CSRF). Son audience est mesurée avec Plausible, sans cookie ni identifiant publicitaire. Le carnet de visite reste dans votre onglet et n’est jamais envoyé.",
             "Les seuls identifiants techniques utilisés sont les jetons d'authentification (JWT), nécessaires au fonctionnement du service et stockés de manière sécurisée sur votre appareil."
           ]
         },
@@ -408,7 +419,7 @@
           "title": "12. Contenu généré par IA (Art. 50 AI Act UE)",
           "paragraphs": [
             "Lorsque vous interagissez avec Musaium, vous interagissez avec un assistant IA générative reposant sur des grands modèles de langage tiers (OpenAI, Google, DeepSeek). Les réponses sont produites automatiquement et peuvent contenir des erreurs ou des inexactitudes — vérifiez les informations critiques auprès de sources primaires.",
-            "Les messages vocaux sont transcrits par un modèle de reconnaissance vocale ; les réponses orales sont synthétisées par un modèle text-to-speech. Les tampons audio ne sont pas conservés au-delà du cycle de la requête.",
+            "Les messages vocaux sont transcrits par un modèle de reconnaissance vocale ; les réponses orales sont synthétisées par un modèle text-to-speech. Les enregistrements des questions vocales ne sont pas conservés au-delà du cycle de la requête ; l'audio d'une réponse lue est conservé aussi longtemps que son message (section 7).",
             "Cette information est fournie conformément à l'article 50 du règlement UE sur l'intelligence artificielle (Règlement (UE) 2024/1689)."
           ]
         },
@@ -517,9 +528,9 @@
           "category": "search"
         },
         {
-          "name": "CARTO",
-          "role": "Fonds de carte pour la vue musées (CartoDB)",
-          "jurisdiction": "États-Unis",
+          "name": "OpenFreeMap",
+          "role": "Fonds de carte pour la vue musées",
+          "jurisdiction": "Hongrie",
           "transferMechanism": "SCC",
           "category": "mapping"
         },
@@ -557,6 +568,13 @@
           "jurisdiction": "Allemagne",
           "transferMechanism": "internal",
           "category": "uptime"
+        },
+        {
+          "name": "Plausible",
+          "role": "Mesure d’audience du site web, sans cookie",
+          "jurisdiction": "Estonie",
+          "transferMechanism": "internal",
+          "category": "analytics"
         }
       ]
     }

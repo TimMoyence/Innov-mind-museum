@@ -1,46 +1,31 @@
 appId: com.musaium.mobile.preview
 ---
-- launchApp:
-    clearState: true
-    stopApp: true
-
+- runFlow:
+    file: helpers/first-launch.yaml
+- tapOn:
+    id: 'email-input'
+- inputText: 'visiteur@musaium.test'
+- tapOn:
+    id: 'password-input'
+- inputText: 'TestPassword123!'
+- scroll
+- tapOn:
+    text: 'Guide'
+- extendedWaitUntil:
+    visible:
+      text: 'Welcome to Musaium|Bienvenue sur Musaium'
+    timeout: 10000
+- tapOn:
+    text: 'Next slide|Diapositive suivante'
+- extendedWaitUntil:
+    visible:
+      text: 'Museum mode|Mode musée'
+    timeout: 5000
+- tapOn:
+    text: "Passer l'introduction|Skip onboarding"
 - extendedWaitUntil:
     visible:
       text: 'Welcome back|Bon retour'
-    timeout: 40000
-- extendedWaitUntil:
-    visible:
-      id: 'analytics-consent-banner'
-    timeout: 15000
-- tapOn:
-    id: 'analytics-consent-decline'
-
-- assertVisible:
-    text: 'Welcome back|Bon retour'
-
-- tapOn:
-    text: 'Skip|Passer'
-    optional: true
-- waitForAnimationToEnd
-
-- assertNotVisible: 'Authentication required'
-- assertNotVisible: 'Auth required'
-- assertNotVisible: 'Unauthorized'
-- assertNotVisible: '401'
-
-- runFlow:
-    when:
-      visible:
-        text: 'Your museum companion|Votre compagnon de musée'
-    commands:
-      - assertVisible:
-          text: 'Your museum companion|Votre compagnon de musée'
-
-- runFlow:
-    when:
-      visible:
-        text: 'Welcome back|Bon retour'
-    commands:
-      - assertVisible:
-          text: 'Welcome back|Bon retour'
-      - assertNotVisible: 'Authentication required'
+    timeout: 10000
+- assertNotVisible:
+    text: 'Authentication required|Auth required|Unauthorized|401'

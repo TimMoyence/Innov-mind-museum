@@ -1,20 +1,21 @@
 import type { ReactElement } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { HorizontalStrip } from '@/shared/ui/HorizontalStrip';
-import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space } from '@/shared/ui/tokens';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { space } from '@/shared/ui/tokens';
 
 export interface WalkSuggestionChipsProps {
   suggestions: string[];
   onSelect: (text: string) => void;
+  disabled?: boolean;
 }
 
 export function WalkSuggestionChips({
   suggestions,
   onSelect,
+  disabled = false,
 }: WalkSuggestionChipsProps): ReactElement | null {
-  const { theme } = useTheme();
   const { t } = useTranslation();
 
   if (suggestions.length === 0) return null;
@@ -23,25 +24,20 @@ export function WalkSuggestionChips({
     <HorizontalStrip
       contentContainerStyle={styles.row}
       accessibilityRole="list"
-      accessibilityLabel={t('chat.walk.suggestionsLabel', { defaultValue: 'Walk suggestions' })}
+      accessibilityLabel={t('chat.walk.suggestionsLabel')}
     >
       {suggestions.map((s) => (
-        <Pressable
+        <LiquidButton
           key={s}
+          variant="secondary"
+          size="sm"
+          label={s}
+          accessibilityHint={t('chat.walk.suggestionHint')}
+          disabled={disabled}
           onPress={() => {
             onSelect(s);
           }}
-          style={[
-            styles.chip,
-            { backgroundColor: theme.primaryTint, borderColor: theme.primaryBorderSubtle },
-          ]}
-          accessibilityRole="button"
-          accessibilityHint={t('chat.walk.suggestionHint', {
-            defaultValue: 'Sends this suggestion as your next prompt',
-          })}
-        >
-          <Text style={[styles.chipText, { color: theme.primary }]}>{s}</Text>
-        </Pressable>
+        />
       ))}
     </HorizontalStrip>
   );
@@ -49,11 +45,4 @@ export function WalkSuggestionChips({
 
 const styles = StyleSheet.create({
   row: { gap: space['2'], paddingHorizontal: space['3'] },
-  chip: {
-    paddingVertical: space['2'],
-    paddingHorizontal: space['3'],
-    borderRadius: semantic.badge.radiusFull,
-    borderWidth: semantic.input.borderWidth,
-  },
-  chipText: { fontSize: 14, fontWeight: '600' },
 });

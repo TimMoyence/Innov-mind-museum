@@ -70,10 +70,11 @@ describe('pickSendStrategy', () => {
     expect(pickSendStrategy(attempt, context)).toBe('streaming');
   });
 
-  it("returns 'offline' when the app flag is on (even with audio)", () => {
+  it("returns 'audio' for a voice message, even offline", () => {
     const attempt: SendAttempt = { audioUri: 'file://a.m4a' };
     const context = baseContext({ isOffline: true });
-    expect(pickSendStrategy(attempt, context)).toBe('offline');
+    expect(pickSendStrategy(attempt, context)).toBe('audio');
+    expect(pickSendStrategy({ text: 'Bonjour' }, context)).toBe('offline');
   });
 
   it("returns 'audio' when an audioUri is attached and the app is online", () => {

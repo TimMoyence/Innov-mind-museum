@@ -1,46 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clampChars, TEXT_LIMITS } from '@musaium/shared/validation';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { ticketApi } from '@/features/support/infrastructure/ticketApi';
-import {
-  BADGE_TEXT_COLOR,
-  statusColor,
-  priorityColor,
-  ticketStatusLabel,
-  ticketPriorityLabel,
-  formatTicketDateTime,
-} from '@/features/support/ui/ticketHelpers';
+import { TicketBadges } from '@/features/support/ui/TicketBadges';
+import { formatTicketDateTime } from '@/features/support/ui/ticketHelpers';
 import type { components } from '@/shared/api/generated/openapi';
 import { getErrorMessage } from '@/shared/lib/errors';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { KeyboardPage } from '@/shared/ui/KeyboardPage';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { semantic, space, fontSize } from '@/shared/ui/tokens';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
-
-const STAFF_TIME_COLOR = 'rgba(255,255,255,0.7)';
 
 type TicketDetailDTO = components['schemas']['TicketDetailDTO'];
 type TicketMessageDTO = components['schemas']['TicketMessageDTO'];
 
 export default function TicketDetailScreen() {
   const { t, i18n } = useTranslation();
-  const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const params = useLocalSearchParams<{ ticketId: string }>();
   const ticketId = params.ticketId;
@@ -54,6 +36,7 @@ export default function TicketDetailScreen() {
 
   const loadDetail = useCallback(async () => {
     if (!ticketId) return;
+    setTicket(null);
     setIsLoading(true);
     setError(null);
     try {
@@ -105,7 +88,7 @@ export default function TicketDetailScreen() {
           <Text
             style={[
               styles.messageText,
-              { color: fromAuthor ? theme.textPrimary : theme.primaryContrast },
+              { color: fromAuthor ? theme.textPrimary : theme.userBubbleText },
             ]}
           >
             {item.text}
@@ -113,7 +96,7 @@ export default function TicketDetailScreen() {
           <Text
             style={[
               styles.messageTime,
-              fromAuthor ? { color: theme.textSecondary } : styles.staffMessageTimeColor,
+              { color: fromAuthor ? theme.textSecondary : theme.userBubbleText },
             ]}
           >
             {formatTicketDateTime(item.createdAt, i18n.language)}
@@ -124,144 +107,80 @@ export default function TicketDetailScreen() {
     [theme, i18n.language],
   );
 
-  const createdOn = ticket ? formatTicketDateTime(ticket.createdAt, i18n.language) : null;
-
-  if (isLoading) {
-    return (
-      <LiquidScreen
-        background={pickMuseumBackground(3)}
-        contentStyle={[styles.screen, { paddingTop: insets.top + 12 }]}
-      >
-        <View style={styles.loadingWrap}>
-          <ActivityIndicator size="large" color={theme.primary} />
-        </View>
-      </LiquidScreen>
-    );
-  }
-
-  if (error && !ticket) {
-    return (
-      <LiquidScreen
-        background={pickMuseumBackground(3)}
-        contentStyle={[styles.screen, { paddingTop: insets.top + 12 }]}
-      >
+  return (
+    <LiquidScreen title={ticket?.subject ?? t('tickets.title')} contentStyle={styles.screen}>
+      {error ? (
         <ErrorState
-          variant="inline"
           title={error}
           onDismiss={() => {
             setError(null);
           }}
           testID="error-notice"
         />
-      </LiquidScreen>
-    );
-  }
-
-  return (
-    <LiquidScreen
-      background={pickMuseumBackground(3)}
-      contentStyle={[styles.screen, { paddingTop: insets.top + 12 }]}
-    >
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={insets.top + 12}
-      >
-        {ticket ? (
-          <>
-            <GlassCard style={styles.headerCard} intensity={60}>
-              <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={2}>
-                {ticket.subject}
-              </Text>
-              <View style={styles.badgeRow}>
-                <View style={[styles.badge, { backgroundColor: statusColor(ticket.status) }]}>
-                  <Text style={styles.badgeText}>{ticketStatusLabel(t, ticket.status)}</Text>
-                </View>
-                <View style={[styles.badge, { backgroundColor: priorityColor(ticket.priority) }]}>
-                  <Text style={styles.badgeText}>{ticketPriorityLabel(t, ticket.priority)}</Text>
-                </View>
-              </View>
-              {createdOn ? (
-                <Text style={[styles.meta, { color: theme.textSecondary }]}>
-                  {t('tickets.createdOn', { date: createdOn })}
-                </Text>
-              ) : null}
-              {ticket.category ? (
-                <Text style={[styles.meta, { color: theme.textSecondary }]}>{ticket.category}</Text>
-              ) : null}
-            </GlassCard>
-
-            {error ? (
-              <ErrorState
-                variant="inline"
-                title={error}
-                onDismiss={() => {
-                  setError(null);
-                }}
-                testID="error-notice"
-              />
+      ) : null}
+      {isLoading ? (
+        <ActivityIndicator size="large" color={theme.primary} />
+      ) : ticket ? (
+        <KeyboardPage>
+          <GlassCard>
+            <TicketBadges status={ticket.status} priority={ticket.priority} />
+            <Text style={[styles.meta, { color: theme.textSecondary }]}>
+              {t('tickets.createdOn', {
+                date: formatTicketDateTime(ticket.createdAt, i18n.language),
+              })}
+            </Text>
+            {ticket.category ? (
+              <Text style={[styles.meta, { color: theme.textSecondary }]}>{ticket.category}</Text>
             ) : null}
+          </GlassCard>
 
-            <FlashList
-              ref={flatListRef}
-              data={ticket.messages}
-              keyExtractor={(item) => item.id}
-              renderItem={renderMessage}
-              getItemType={getTicketMessageType}
-              contentContainerStyle={styles.messageList}
-              ListEmptyComponent={
-                <Text style={[styles.emptyMessages, { color: theme.textSecondary }]}>
-                  {t('tickets.noMessages')}
-                </Text>
-              }
-              ItemSeparatorComponent={MessageSeparator}
-              onContentSizeChange={() => {
-                flatListRef.current?.scrollToEnd({ animated: false });
-              }}
-            />
+          <FlashList
+            ref={flatListRef}
+            data={ticket.messages}
+            keyExtractor={(item) => item.id}
+            renderItem={renderMessage}
+            getItemType={getTicketMessageType}
+            contentContainerStyle={styles.messageList}
+            ListEmptyComponent={
+              <Text style={[styles.emptyMessages, { color: theme.textSecondary }]}>
+                {t('tickets.noMessages')}
+              </Text>
+            }
+            ItemSeparatorComponent={MessageSeparator}
+            onContentSizeChange={() => {
+              flatListRef.current?.scrollToEnd({ animated: false });
+            }}
+          />
 
-            <View
+          <View style={[styles.replyBar, { borderTopColor: theme.separator }]}>
+            <TextInput
               style={[
-                styles.replyBar,
-                { borderTopColor: theme.separator, backgroundColor: theme.cardBackground },
+                styles.replyInput,
+                {
+                  color: theme.textPrimary,
+                  backgroundColor: theme.inputBackground,
+                  borderColor: theme.inputBorder,
+                },
               ]}
-            >
-              <TextInput
-                style={[
-                  styles.replyInput,
-                  {
-                    color: theme.textPrimary,
-                    backgroundColor: theme.inputBackground,
-                    borderColor: theme.inputBorder,
-                  },
-                ]}
-                value={replyText}
-                onChangeText={(text) => {
-                  setReplyText(clampChars(text, TEXT_LIMITS.ticketMessage.max));
-                }}
-                placeholder={t('tickets.replyPlaceholder')}
-                placeholderTextColor={theme.placeholderText}
-                multiline
-                editable={!isSending}
-              />
-              <Pressable
-                style={[
-                  styles.sendButton,
-                  { backgroundColor: replyText.trim() ? theme.primary : theme.cardBorder },
-                ]}
-                onPress={() => void handleSend()}
-                disabled={!replyText.trim() || isSending}
-                accessibilityRole="button"
-                accessibilityLabel={t('tickets.send')}
-              >
-                <Text style={[styles.sendButtonText, { color: theme.primaryContrast }]}>
-                  {isSending ? t('tickets.sending') : t('tickets.send')}
-                </Text>
-              </Pressable>
-            </View>
-          </>
-        ) : null}
-      </KeyboardAvoidingView>
+              value={replyText}
+              onChangeText={(text) => {
+                setReplyText(clampChars(text, TEXT_LIMITS.ticketMessage.max));
+              }}
+              placeholder={t('tickets.replyPlaceholder')}
+              placeholderTextColor={theme.placeholderText}
+              multiline
+              editable={!isSending}
+            />
+            <LiquidButton
+              size="sm"
+              label={isSending ? t('tickets.sending') : t('tickets.send')}
+              accessibilityLabel={t('tickets.send')}
+              disabled={!replyText.trim() || isSending}
+              onPress={handleSend}
+            />
+          </View>
+        </KeyboardPage>
+      ) : null}
     </LiquidScreen>
   );
 }
@@ -272,43 +191,9 @@ const getTicketMessageType = (item: TicketMessageDTO): string =>
   item.fromStaff ? 'staff' : 'author';
 
 const styles = StyleSheet.create({
-  screen: {
-    paddingHorizontal: semantic.card.paddingLarge,
-  },
-  flex: {
-    flex: 1,
-  },
-  headerCard: {
-    padding: semantic.card.padding,
-    gap: semantic.list.itemGapSmall,
-    marginBottom: semantic.card.gapSmall,
-  },
-  title: {
-    fontSize: semantic.section.titleSize,
-    fontWeight: '700',
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    gap: semantic.card.gapSmall,
-  },
-  badge: {
-    paddingHorizontal: semantic.badge.paddingX,
-    paddingVertical: semantic.badge.paddingYTight,
-    borderRadius: semantic.badge.radius,
-  },
-  badgeText: {
-    color: BADGE_TEXT_COLOR,
-    fontSize: semantic.badge.fontSizeSmall,
-    fontWeight: '700',
-    textTransform: 'capitalize',
-  },
+  screen: { gap: semantic.card.gapSmall },
   meta: {
     fontSize: fontSize.xs,
-  },
-  loadingWrap: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   messageList: {
     paddingVertical: semantic.chat.bubblePadding,
@@ -335,9 +220,6 @@ const styles = StyleSheet.create({
     fontSize: space['2.5'],
     alignSelf: 'flex-end',
   },
-  staffMessageTimeColor: {
-    color: STAFF_TIME_COLOR,
-  },
   emptyMessages: {
     textAlign: 'center',
     marginTop: semantic.screen.paddingLarge,
@@ -359,16 +241,5 @@ const styles = StyleSheet.create({
     paddingVertical: space['2.5'],
     fontSize: fontSize.sm,
     maxHeight: 100,
-  },
-  sendButton: {
-    borderRadius: semantic.input.radius,
-    paddingHorizontal: semantic.card.padding,
-    paddingVertical: space['2.5'],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sendButtonText: {
-    fontWeight: '700',
-    fontSize: semantic.form.labelSize,
   },
 });

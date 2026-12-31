@@ -6,6 +6,7 @@ import { GuardrailEvaluationService } from '@modules/chat/useCase/guardrail/guar
 import { ImageProcessingService } from '@modules/chat/useCase/image/image-processing.service';
 import { PrepareMessagePipeline } from '@modules/chat/useCase/orchestration/prepare-message.pipeline';
 
+import type { KnowledgeRouterPort } from '@modules/chat/useCase/knowledge/knowledge-router.service';
 import type { ArtworkKnowledge } from '@modules/knowledge-extraction/domain/artwork-knowledge/artwork-knowledge.entity';
 import type { ArtworkKnowledgeRepoPort } from '@modules/knowledge-extraction/domain/ports/artwork-knowledge-repo.port';
 
@@ -32,6 +33,7 @@ function makeArtworkRepoPort(findByIdResult: ArtworkKnowledge | null): {
 function makePipeline(
   session: ReturnType<typeof makeSession>,
   artworkPort: ArtworkKnowledgeRepoPort,
+  knowledgeRouter?: KnowledgeRouterPort,
 ): PrepareMessagePipeline {
   const repository = makeChatRepo({
     getSessionById: jest.fn().mockResolvedValue(session),
@@ -45,6 +47,7 @@ function makePipeline(
     imageProcessor,
     guardrail,
     artworkKnowledgeRepo: artworkPort,
+    knowledgeRouter,
   });
 }
 
@@ -96,5 +99,24 @@ describe('PrepareMessagePipeline — I-SEC8 museum_id scope forwarding', () => {
     expect(prep.kind).toBe('ready');
     if (prep.kind !== 'ready') return;
     expect(prep.currentArtwork?.title).toBe('Mona Lisa');
+  });
+
+  it('CHAT-SOURCES-1 · le cartel scanné donne l’œuvre à chercher', async () => {
+    const session = makeSession({
+      id: SESSION_UUID,
+      user: makeSessionUser(1),
+      currentArtworkId: ARTWORK_UUID,
+    });
+    const { port } = makeArtworkRepoPort(
+      makeArtworkKnowledge({ title: 'Mona Lisa', artist: 'Leonardo da Vinci' }),
+    );
+    const resolve = jest
+      .fn()
+      .mockResolvedValue({ facts: [], sources: [], source: 'none', fallback_triggered: false });
+    const pipeline = makePipeline(session, port, { resolve });
+
+    await pipeline.prepare(SESSION_UUID, { text: 'Qui est-ce ?' }, 'req-cartel', 1, '127.0.0.1');
+
+    expect(resolve.mock.calls[0][0]).toBe('Mona Lisa Leonardo da Vinci Qui est-ce ?');
   });
 });

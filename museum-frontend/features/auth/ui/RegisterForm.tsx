@@ -6,6 +6,7 @@ import { parseDateOfBirth } from '@/shared/lib/dateOfBirth';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 
 import { AuthField } from './AuthField';
+import { CredentialFields } from './CredentialFields';
 import { GdprConsentCheckbox } from './GdprConsentCheckbox';
 import type { AuthFormValues } from './authFormSchema';
 
@@ -50,27 +51,7 @@ export function RegisterForm({
         errorTestID="auth-lastname-error"
       />
 
-      <AuthField
-        control={control}
-        name="email"
-        icon="mail-outline"
-        placeholder={t('auth.email')}
-        variant="email"
-        testID="email-input"
-        accessibilityLabel={t('a11y.auth.email_input')}
-        errorTestID="auth-email-error"
-      />
-
-      <AuthField
-        control={control}
-        name="password"
-        icon="lock-closed-outline"
-        placeholder={t('auth.password')}
-        variant="password-new"
-        testID="password-input"
-        accessibilityLabel={t('a11y.auth.password_input')}
-        errorTestID="auth-password-error"
-      />
+      <CredentialFields control={control} passwordVariant="password-new" />
 
       <AuthField
         control={control}
@@ -128,8 +109,6 @@ function RegisterSubmit({ control, isLoading, isSocialLoading, onPress }: Regist
       disabled={disabled}
       accessibilityLabel={t('a11y.auth.register_button')}
       testID="auth-submit"
-      variant="primary"
-      size="md"
     />
   );
 }

@@ -143,6 +143,13 @@ export class TypeOrmChatRepository implements ChatRepository {
     });
   }
 
+  async archiveSession(sessionId: string): Promise<void> {
+    await this.sessionRepo.update(
+      { id: sessionId },
+      { archivedAt: new Date(), updatedAt: () => '"updatedAt"' },
+    );
+  }
+
   private async persistMessageWithinTx(
     transactionManager: EntityManager,
     input: PersistMessageInput,
@@ -175,7 +182,10 @@ export class TypeOrmChatRepository implements ChatRepository {
       await artworkMatchRepo.save(match);
     }
 
-    const session = await sessionRepository.findOneBy({ id: input.sessionId });
+    const session = await sessionRepository.findOne({
+      where: { id: input.sessionId },
+      lock: { mode: 'for_no_key_update' },
+    });
     if (session) {
       session.updatedAt = new Date();
       applySessionUpdates(session, input.sessionUpdates);
@@ -260,11 +270,27 @@ export class TypeOrmChatRepository implements ChatRepository {
     return [...rows].reverse();
   }
 
+  async findLookedAtMessage(sessionId: string): Promise<ChatMessage | null> {
+    return await this.messageRepo
+      .createQueryBuilder('message')
+      .where('message.sessionId = :sessionId', { sessionId })
+      .andWhere(
+        `((message.role = 'user' AND message.imageRef IS NOT NULL)
+          OR message.metadata -> 'detectedArtwork' ->> 'title' <> ''
+          OR message.metadata ->> 'compareResults' IS NOT NULL)`,
+      )
+      .orderBy('message.createdAt', 'DESC')
+      .addOrderBy('message.id', 'DESC')
+      .take(1)
+      .getOne();
+  }
+
   async listSessions({ userId, limit, cursor }: ListSessionsParams): Promise<ChatSessionsPage> {
     const effectiveLimit = Math.max(1, Math.min(limit, MAX_PAGE_SIZE));
     const queryBuilder = this.sessionRepo
       .createQueryBuilder('session')
       .where('session."userId" = :userId', { userId })
+      .andWhere('session.archivedAt IS NULL')
       .orderBy('session.updatedAt', 'DESC')
       .addOrderBy('session.id', 'DESC')
       .take(effectiveLimit + 1);

@@ -22,7 +22,6 @@ export interface PrivacyPolicyContent {
   dpoContact: string;
   rightsSummary: string[];
   quickFacts: { label: string; value: string }[];
-  releaseChecklist: string[];
   sections: PrivacyPolicySection[];
   subprocessors: PrivacySubprocessor[];
 }
@@ -113,9 +112,9 @@ export const PRIVACY_SUBPROCESSORS: readonly PrivacySubprocessor[] = [
     category: 'search',
   },
   {
-    name: 'CARTO',
-    role: 'Map tiles for the museum map view (CartoDB)',
-    jurisdiction: 'United States',
+    name: 'OpenFreeMap',
+    role: 'Map tiles for the museum map view',
+    jurisdiction: 'Hungary',
     transferMechanism: 'SCC',
     category: 'mapping',
   },
@@ -154,12 +153,19 @@ export const PRIVACY_SUBPROCESSORS: readonly PrivacySubprocessor[] = [
     transferMechanism: 'internal',
     category: 'uptime',
   },
+  {
+    name: 'Plausible',
+    role: 'Website audience measurement, without cookies',
+    jurisdiction: 'Estonia',
+    transferMechanism: 'internal',
+    category: 'analytics',
+  },
 ] as const;
 
 export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
   title: 'Privacy Policy (GDPR / RGPD)',
   version: '1.0.0',
-  lastUpdated: '2026-05-21',
+  lastUpdated: '2026-12-30',
   controllerName: 'InnovMind (Tim Moyence, Entrepreneur Individuel)',
   controllerAddress: 'France',
   contactEmail: 'contact@musaium.com',
@@ -179,7 +185,6 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
     { label: 'Permissions', value: 'Camera / microphone only on explicit user action' },
     { label: 'User rights', value: 'GDPR rights available via privacy contact / support' },
   ],
-  releaseChecklist: [],
   sections: [
     {
       id: 'controller',
@@ -197,9 +202,10 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
       paragraphs: [
         'Account data: email address, hashed and salted password, account creation date, user preferences (language, theme).',
         'Conversation data: text messages exchanged during chat sessions, AI-generated responses, session metadata (timestamps, session identifiers, museum context where applicable).',
-        'Visual and audio data: photographs of artworks taken or imported by the user; audio recordings of voice questions. These are transmitted to AI services for analysis and kept only for the time required for processing.',
+        'Visual and audio data: photographs of artworks taken or imported by the user; audio recordings of voice questions. These are transmitted to AI services for analysis. Photographs are kept as described in section 7; recordings of voice questions are not kept.',
         'Technical data: device type and version, operating system, app version, anonymised technical identifiers, error and performance logs.',
         'Support data: messages sent through support channels (Instagram/Telegram) may be processed by those platforms under their own privacy policies.',
+        'Questions asked on the website musaium.com: you can ask three questions a day about a work, without an account. By sending it, you agree that your question is passed to our AI provider, listed in section 5. Email addresses, phone numbers, IBANs and card numbers are masked first. The text of your question is not stored; the answer stays in a cache for seven days at most, under a fingerprint from which the question cannot be read back. To count the three questions, a fingerprint of your IP address is kept until midnight UTC.',
       ],
     },
     {
@@ -209,7 +215,7 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
         'Provide museum-focused AI assistance about artworks, monuments, museums, architecture, and cultural heritage — Contract performance (Art. 6(1)(b)).',
         'Operate authentication, secure sessions, error handling, and support workflows — Contract performance (Art. 6(1)(b)).',
         'Security monitoring, fraud prevention, service reliability and product diagnostics — Legitimate interests (Art. 6(1)(f)).',
-        'Device permissions (camera, microphone, photo library) — Consent (Art. 6(1)(a)), only when the user explicitly triggers the feature.',
+        'Device permissions (camera, microphone) — Consent (Art. 6(1)(a)), only when the user explicitly triggers the feature.',
         'Granular third-party AI consent (text/image/audio/profile × OpenAI/Google) — Consent (Art. 6(1)(a)) layered on top of contract performance.',
       ],
     },
@@ -241,7 +247,7 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
         'Tavily (United States) — web search backend for retrieval-augmented generation; transfer mechanism: SCC.',
         'Brave (United States) — alternative web search backend; transfer mechanism: SCC.',
         'Unsplash (United States) — public image library for cultural references; transfer mechanism: SCC.',
-        'CARTO (CartoDB tiles, United States) — map tiles for the museum map view; transfer mechanism: SCC.',
+        'OpenFreeMap (Hungary, servers in Germany and Finland, delivered through the global Cloudflare network) — map tiles for the museum map view; transfer mechanism: SCC.',
         'Wikidata (Germany) — structured knowledge base for cultural references; transfer mechanism: internal (EU).',
         'Wikimedia (Wikipedia REST, United States) — encyclopedic content for cultural references; transfer mechanism: SCC.',
         'Nominatim (Germany) — reverse geocoding for museum/monument detection; transfer mechanism: internal (EU).',
@@ -261,7 +267,8 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
       id: 'retention',
       title: '7. Retention Periods',
       paragraphs: [
-        'Account data, chat history, and uploaded images: kept for the duration of service use and deleted on request.',
+        'Account data: kept for the duration of service use and deleted on request.',
+        'Conversations: messages and photos are erased 180 days after the last exchange. A conversation deleted from your notebook disappears from the app at once; its messages and photos are erased after the same period. The title, date, museum, artworks discussed and location sent remain stored until you delete your account. To request complete erasure sooner, write to contact@musaium.com. After any erasure, encrypted backup copies may still contain this data.',
         'Audio recordings (voice questions): not stored — transmitted for transcription then immediately deleted.',
         'Authentication tokens: access tokens valid for 15 minutes; refresh tokens valid for 30 days.',
       ],
@@ -297,7 +304,7 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
       title: '11. Cookies & Trackers',
       paragraphs: [
         'Musaium is a native mobile app. It does not use cookies within the meaning of the ePrivacy Directive.',
-        'The web landing site uses strictly-necessary cookies only (e.g. admin authentication redirect hint, CSRF token). No advertising trackers, no behavioural analytics SDKs (no Vercel Analytics, no Session Replay, no PostHog, no Google Analytics, no Hotjar, no Matomo, no Plausible, no Umami, no Fathom, no Segment, no Mixpanel).',
+        'The website only uses cookies strictly necessary for the administration area (authentication, CSRF token). Its audience is measured with Plausible, without cookies or advertising identifiers. The visit notebook stays in your tab and is never sent.',
         'The only technical identifiers used are authentication tokens (JWT), required for service operation and stored securely on your device.',
       ],
     },
@@ -306,7 +313,7 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
       title: '12. AI Generative Content (EU AI Act Art. 50)',
       paragraphs: [
         'When you interact with Musaium, you are interacting with a generative AI assistant powered by third-party large language models (OpenAI, Google, DeepSeek). Replies are produced automatically and may contain errors, omissions, or factual inaccuracies — please verify critical information with primary sources.',
-        'Voice messages are transcribed by a speech-to-text model; spoken replies are synthesised by a text-to-speech model. Audio buffers are not stored beyond the request lifecycle.',
+        'Voice messages are transcribed by a speech-to-text model; spoken replies are synthesised by a text-to-speech model. Recordings of voice questions are not stored beyond the request lifecycle; the audio of a spoken reply is kept as long as its message (section 7).',
         'This disclosure is provided pursuant to Article 50 of the EU AI Act (Regulation (EU) 2024/1689).',
       ],
     },
@@ -330,8 +337,4 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
     },
   ],
   subprocessors: [...PRIVACY_SUBPROCESSORS],
-};
-
-export const isPrivacyPlaceholderValue = (value: string): boolean => {
-  return value.includes('TO_FILL_');
 };

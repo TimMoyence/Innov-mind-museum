@@ -85,6 +85,32 @@ describe('BottomSheetRouter — bug_010 chained replace settles cleanly', () => 
     jest.useRealTimers();
   });
 
+  it('shows a route again when it is reopened over itself', () => {
+    jest.useFakeTimers();
+    const ref = React.createRef<RouterHandle>();
+    const view = render(<RouterTestHost ref={ref} />);
+    const settle = () => {
+      [1, 2, 3].forEach(() => {
+        act(() => {
+          jest.runAllTimers();
+        });
+      });
+    };
+
+    act(() => {
+      ref.current?.open('consent', {});
+    });
+    settle();
+    act(() => {
+      ref.current?.open('consent', {});
+    });
+    settle();
+
+    expect(getBottomSheetState().kind).toBe('open');
+    expect(view.getByTestId('mock-consent-content')).toBeTruthy();
+    jest.useRealTimers();
+  });
+
   it('dispatches OPEN_DONE for the queued route (not just the first)', () => {
     jest.useFakeTimers();
 

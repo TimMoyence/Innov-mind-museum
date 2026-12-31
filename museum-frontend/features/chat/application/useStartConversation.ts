@@ -1,33 +1,26 @@
 import { useCallback, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 import { router } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import i18n from 'i18next';
 
+import { keepInHomeDraft, openWithQuestion } from '@/features/chat/application/openingQuestion';
 import { chatApi } from '@/features/chat/infrastructure/chatApi';
-import { useLocation } from '@/features/museum/application/useLocation';
-import { museumApi } from '@/features/museum/infrastructure/museumApi';
+import { useConversationsStore } from '@/features/conversation/infrastructure/conversationsStore';
+import { watchSession } from '@/features/settings/infrastructure/accountPreference';
 import { useRuntimeSettingsStore } from '@/features/settings/infrastructure/runtimeSettingsStore';
 import { getErrorMessage } from '@/shared/lib/errors';
 import type { CreateSessionRequestDTO } from '../domain/contracts';
+import { mapSessionsToDashboardCards } from '../domain/dashboard-session';
+import type { ChatTool } from './useChatSessionIntents';
 
-type ConversationIntent = 'default' | 'camera' | 'audio' | 'walk';
-
-const AUTO_DETECT_PICKUP_THRESHOLD = 0.8;
-const AUTO_DETECT_PICKER_FALLBACK_THRESHOLD = 0.5;
-
-const MUSEUM_PICKER_ROUTE = '/(stack)/museums-picker';
-
-interface StartConversationOptions {
-  intent?: ConversationIntent;
-  museumMode?: boolean;
-  museumId?: number;
-  skipSettings?: boolean;
-  museumName?: string;
-  museumAddress?: string;
-  coordinates?: { lat: number; lng: number };
-  initialPrompt?: string;
-  autoDetectMuseum?: boolean;
-}
+type StartConversationOptions = Pick<
+  CreateSessionRequestDTO,
+  'intent' | 'museumMode' | 'museumId' | 'museumName' | 'museumAddress' | 'coordinates'
+> & {
+  tool?: ChatTool;
+  question?: string;
+};
 
 interface UseStartConversationReturn {
   isCreating: boolean;
@@ -39,109 +32,49 @@ interface UseStartConversationReturn {
 export const useStartConversation = (): UseStartConversationReturn => {
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const guardRef = useRef(false);
-  const { latitude, longitude, status: locationStatus } = useLocation();
+  const attemptRef = useRef<symbol | null>(null);
+
+  const endAttempt = useCallback(() => {
+    attemptRef.current = null;
+    setIsCreating(false);
+  }, []);
+
+  useFocusEffect(useCallback(() => endAttempt, [endAttempt]));
 
   const startConversation = useCallback(
-    async (options?: StartConversationOptions) => {
-      if (guardRef.current) return;
+    async ({ tool, question, ...session }: StartConversationOptions = {}) => {
+      if (attemptRef.current) return;
       Keyboard.dismiss();
 
-      const intent = options?.intent ?? 'default';
-
-      guardRef.current = true;
+      const attempt = Symbol('attempt');
+      attemptRef.current = attempt;
+      const isSameAccount = watchSession();
+      const isAbandoned = () => attemptRef.current !== attempt || !isSameAccount();
       setIsCreating(true);
       setError(null);
 
-      let resolvedMuseumId: number | undefined = options?.museumId;
-      let resolvedMuseumName: string | undefined = options?.museumName;
-      let resolvedMuseumMode: boolean | undefined = options?.museumMode;
-      if (
-        options?.autoDetectMuseum === true &&
-        options.museumId === undefined &&
-        locationStatus === 'granted' &&
-        latitude !== null &&
-        longitude !== null
-      ) {
-        try {
-          const detection = await museumApi.detectMuseum({
-            lat: latitude,
-            lng: longitude,
-          });
-          if (
-            detection.museumId !== null &&
-            detection.museumId > 0 &&
-            detection.confidence > AUTO_DETECT_PICKUP_THRESHOLD
-          ) {
-            resolvedMuseumId = detection.museumId;
-            resolvedMuseumName = detection.name ?? undefined;
-            resolvedMuseumMode = true;
-          } else if (detection.confidence <= AUTO_DETECT_PICKER_FALLBACK_THRESHOLD) {
-            guardRef.current = false;
-            setIsCreating(false);
-            router.push(MUSEUM_PICKER_ROUTE);
-            return;
-          } else {
-            guardRef.current = false;
-            setIsCreating(false);
-            router.push(MUSEUM_PICKER_ROUTE);
-            return;
-          }
-        } catch {
-          guardRef.current = false;
-          setIsCreating(false);
-          router.push(MUSEUM_PICKER_ROUTE);
-          return;
-        }
-      } else if (
-        options?.autoDetectMuseum === true &&
-        options.museumId === undefined &&
-        locationStatus !== 'granted'
-      ) {
-        guardRef.current = false;
-        setIsCreating(false);
-        router.push(MUSEUM_PICKER_ROUTE);
-        return;
-      }
-
       try {
-        const payload: CreateSessionRequestDTO = {};
-
-        if (options?.skipSettings) {
-          payload.museumMode = resolvedMuseumMode;
-          payload.museumId = resolvedMuseumId;
-          payload.museumName = resolvedMuseumName;
-          payload.museumAddress = options.museumAddress;
-          payload.coordinates = options.coordinates;
-        } else {
-          const { defaultMuseumMode } = useRuntimeSettingsStore.getState();
-          payload.locale = i18n.language;
-          payload.museumMode = resolvedMuseumMode ?? defaultMuseumMode;
-          payload.museumId = resolvedMuseumId;
-          payload.museumName = resolvedMuseumName;
-          payload.coordinates = options?.coordinates;
-        }
-
-        if (intent === 'default' || intent === 'walk') {
-          payload.intent = intent;
-        }
-
-        const response = await chatApi.createSession(payload);
-        const query: string[] = [];
-        if (intent !== 'default') query.push(`intent=${intent}`);
-        if (options?.initialPrompt) {
-          query.push(`initialPrompt=${encodeURIComponent(options.initialPrompt)}`);
-        }
-        const suffix = query.length ? `?${query.join('&')}` : '';
-        router.push(`/(stack)/chat/${response.session.id}${suffix}`);
+        const created = await chatApi.createSession({
+          intent: 'default',
+          museumMode: useRuntimeSettingsStore.getState().defaultMuseumMode,
+          ...session,
+          locale: i18n.language,
+        });
+        if (isAbandoned()) return;
+        const { id } = created.session;
+        const { items, setItems } = useConversationsStore.getState();
+        const card = { ...created.session, updatedAt: new Date().toISOString(), messageCount: 0 };
+        setItems([...mapSessionsToDashboardCards([card], i18n.language), ...items]);
+        if (question) openWithQuestion(id, question);
+        router.push(`/(stack)/chat/${id}${tool ? `?intent=${tool}` : ''}`);
       } catch (createError) {
+        if (isAbandoned()) return;
+        if (question) keepInHomeDraft(question);
         setError(getErrorMessage(createError));
-      } finally {
-        guardRef.current = false;
-        setIsCreating(false);
+        endAttempt();
       }
     },
-    [latitude, longitude, locationStatus],
+    [endAttempt],
   );
 
   return { isCreating, error, setError, startConversation };

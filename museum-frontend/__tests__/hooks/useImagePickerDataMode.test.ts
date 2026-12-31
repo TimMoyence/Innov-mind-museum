@@ -27,14 +27,12 @@ jest.mock('@/features/chat/application/imageUploadOptimization', () => ({
   optimizeImageAdaptive: (...args: unknown[]) => mockOptimizeImageAdaptive(...args),
 }));
 
-const mockRequestMediaLibraryPermissionsAsync = jest.fn<Promise<{ status: string }>, []>();
 const mockLaunchImageLibraryAsync = jest.fn<
   Promise<{ canceled: boolean; assets: { uri: string }[] }>,
   []
 >();
 
 jest.mock('expo-image-picker', () => ({
-  requestMediaLibraryPermissionsAsync: () => mockRequestMediaLibraryPermissionsAsync(),
   launchImageLibraryAsync: () => mockLaunchImageLibraryAsync(),
   requestCameraPermissionsAsync: () => Promise.resolve({ status: 'denied' }),
   launchCameraAsync: () => Promise.resolve({ canceled: true, assets: [] }),
@@ -47,7 +45,6 @@ const setDataMode = (overrides: Partial<typeof mockDataMode>): void => {
 };
 
 const pickOne = async () => {
-  mockRequestMediaLibraryPermissionsAsync.mockResolvedValue({ status: 'granted' });
   mockLaunchImageLibraryAsync.mockResolvedValue({
     canceled: false,
     assets: [{ uri: 'file:///tmp/picked.jpg' }],

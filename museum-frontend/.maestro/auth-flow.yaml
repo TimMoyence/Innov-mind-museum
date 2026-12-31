@@ -1,18 +1,7 @@
 appId: com.musaium.mobile.preview
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: 'Welcome back|Bon retour|No account|Pas de compte'
-    timeout: 40000
-- extendedWaitUntil:
-    visible:
-      id: 'analytics-consent-banner'
-    timeout: 15000
-- tapOn:
-    id: 'analytics-consent-decline'
-
+- runFlow:
+    file: helpers/first-launch.yaml
 - evalScript: ${ output.timestamp = Date.now().toString(); }
 
 - runFlow:
@@ -29,41 +18,17 @@ appId: com.musaium.mobile.preview
       text: '.*(Registration complete|Inscription terminée).*'
     timeout: 40000
 
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: 'Welcome back|Bon retour'
-    timeout: 40000
-- tapOn:
-    id: 'analytics-consent-decline'
-    optional: true
-- tapOn:
-    id: 'email-input'
-- inputText: 'e2e-test-login@test.musaium.dev'
-- tapOn:
-    id: 'password-input'
-- inputText: 'TestPassword123!'
-- hideKeyboard
-- tapOn:
-    id: 'auth-submit'
 - runFlow:
-    file: helpers/dismiss-save-password.yaml
+    file: helpers/first-launch.yaml
+- runFlow:
+    file: helpers/sign-in.yaml
 - tapOn:
-    text: 'Skip|Passer'
-    optional: true
+    id: 'home-settings-button'
 - extendedWaitUntil:
     visible:
-      text: 'Your museum companion|Votre compagnon de musée'
+      id: 'screen-header-title'
+      text: 'Paramètres|Settings'
     timeout: 40000
-
-- tapOn:
-    id: 'hero-settings-button'
-- waitForAnimationToEnd
-- extendedWaitUntil:
-    visible:
-      text: 'Settings|Paramètres'
-    timeout: 10000
 
 - scrollUntilVisible:
     element:
@@ -79,31 +44,5 @@ appId: com.musaium.mobile.preview
       text: 'Welcome back|Bon retour'
     timeout: 15000
 
-- tapOn:
-    id: 'email-input'
-- inputText: 'e2e-test-login@test.musaium.dev'
-- tapOn:
-    id: 'password-input'
-- inputText: 'TestPassword123!'
-- hideKeyboard
-- tapOn:
-    id: 'auth-submit'
 - runFlow:
-    file: helpers/dismiss-save-password.yaml
-
-- waitForAnimationToEnd:
-    timeout: 10000
-- tapOn:
-    text: 'Skip|Passer'
-    optional: true
-- waitForAnimationToEnd
-- extendedWaitUntil:
-    visible:
-      text: 'Your museum companion|Votre compagnon de musée'
-    timeout: 40000
-- scrollUntilVisible:
-    element:
-      text: 'Commencer une nouvelle conversation|Start a new conversation'
-    direction: DOWN
-    timeout: 60000
-    visibilityPercentage: 30
+    file: helpers/sign-in.yaml

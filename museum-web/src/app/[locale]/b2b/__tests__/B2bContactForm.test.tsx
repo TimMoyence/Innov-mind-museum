@@ -11,6 +11,7 @@ const dictEN = {
   fieldName: 'Your name',
   fieldMuseum: 'Museum name',
   fieldRole: 'Your role',
+  rolePlaceholder: 'Choose',
   roleOptions: {
     director: 'Director',
     curator: 'Curator',
@@ -34,7 +35,8 @@ function fillAllRequired() {
   fireEvent.change(screen.getByLabelText(/Museum name/i), {
     target: { value: 'Louvre Lens' },
   });
-  fireEvent.change(screen.getByLabelText(/Your role/i), { target: { value: 'director' } });
+  fireEvent.click(screen.getByLabelText(/Your role/i));
+  fireEvent.click(screen.getByRole('option', { name: 'Director' }));
   fireEvent.change(screen.getByLabelText(/Message/i), {
     target: { value: 'We would like to talk to you about Musaium.' },
   });

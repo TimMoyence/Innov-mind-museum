@@ -16,12 +16,6 @@ interface ModalSpec {
 
 const MODALS: ModalSpec[] = [
   {
-    name: 'ArtworkHeroModal',
-    source: 'features/chat/ui/ArtworkHeroModal.tsx',
-    flow: 'modal-chat-artwork-hero.yaml',
-    newTestIds: ['artwork-hero-modal-close'],
-  },
-  {
     name: 'ImageFullscreenModal',
     source: 'features/chat/ui/ImageFullscreenModal.tsx',
     flow: 'modal-chat-image-fullscreen.yaml',
@@ -30,6 +24,12 @@ const MODALS: ModalSpec[] = [
       'image-fullscreen-modal-prev',
       'image-fullscreen-modal-next',
     ],
+  },
+  {
+    name: 'VoiceCaptureModal',
+    source: 'features/chat/ui/VoiceCaptureModal.tsx',
+    flow: 'audio-recording-flow.yaml',
+    newTestIds: ['voice-capture-cancel', 'voice-capture-send'],
   },
   {
     name: 'SourceCitation',
@@ -42,12 +42,6 @@ const MODALS: ModalSpec[] = [
     source: 'features/auth/ui/BiometricSetupSheet.tsx',
     flow: 'modal-auth-biometric-setup.yaml',
     newTestIds: ['biometric-setup-activate', 'biometric-setup-skip'],
-  },
-  {
-    name: 'MuseumSheet',
-    source: 'features/museum/ui/MuseumSheet.tsx',
-    flow: 'modal-museum-sheet.yaml',
-    newTestIds: ['museum-sheet-backdrop'],
   },
   {
     name: 'QuotaUpsellModal',
@@ -86,8 +80,8 @@ const SIBLING_TEST_IDS: { source: string; testIds: string[] }[] = [
     testIds: ['museum-card'],
   },
   {
-    source: 'features/museum/ui/MuseumSheetActions.tsx',
-    testIds: ['museum-sheet-start-chat', 'museum-sheet-open-maps', 'museum-sheet-view-details'],
+    source: 'app/(stack)/museum-detail.tsx',
+    testIds: ['museum-start-chat', 'museum-directions'],
   },
 ];
 
@@ -177,7 +171,7 @@ describe('C2 — Maestro modal coverage', () => {
         .join('\n');
       expect(exec).not.toContain('(dev)/paywall-preview');
       expect(exec).not.toContain('openLink');
-      expect(exec).toContain('Start a new conversation');
+      expect(exec).toContain('Which artwork should I discover today');
       expect(exec).toContain('assertVisible');
       expect(exec).toContain('quota-upsell-modal');
     });

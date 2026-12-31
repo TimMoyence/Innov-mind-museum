@@ -1,17 +1,23 @@
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useState, type ComponentProps } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import {
+  GEO_SCOPES,
+  REQUIRED_CONSENT_SCOPE,
   THIRD_PARTY_AI_SCOPES,
   type ThirdPartyAiScope,
 } from '@/features/chat/domain/consentScopes';
+import { GlassCard } from '@/shared/ui/GlassCard';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { SwitchRow } from '@/shared/ui/SwitchRow';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space, radius, fontSize } from '@/shared/ui/tokens';
+import { fontSize, semantic, space } from '@/shared/ui/tokens';
 
-import type { ParseKeys } from 'i18next';
+import { SheetPage } from './SheetPage';
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
 
 interface AiConsentSheetContentProps {
   close: () => void;
@@ -19,129 +25,50 @@ interface AiConsentSheetContentProps {
   onPrivacy?: () => void;
 }
 
-interface ReassuranceBullet {
-  icon: keyof typeof Ionicons.glyphMap;
-  copyKey: ParseKeys;
-}
-
-interface RowSpec {
-  scope: ThirdPartyAiScope;
-  icon: keyof typeof Ionicons.glyphMap;
-  labelKey: ParseKeys;
-  hintKey: ParseKeys;
-  required: boolean;
-}
-
-interface ProviderGroup {
-  provider: 'openai' | 'google';
-  labelKey: ParseKeys;
-  rows: RowSpec[];
-}
-
-const SUMMARY_BULLETS: readonly ReassuranceBullet[] = [
-  { icon: 'checkmark-circle-outline', copyKey: 'consent.summary_only_content' },
-  { icon: 'shield-checkmark-outline', copyKey: 'consent.summary_no_personal_data' },
-  { icon: 'lock-closed-outline', copyKey: 'consent.summary_processing' },
-  { icon: 'settings-outline', copyKey: 'consent.summary_revoke_anytime' },
+const PROMISES = [
+  ['only_content', 'checkmark-circle-outline'],
+  ['no_personal_data', 'shield-checkmark-outline'],
+  ['processing', 'lock-closed-outline'],
+  ['revoke_anytime', 'settings-outline'],
 ] as const;
 
-const PROVIDER_GROUPS: readonly ProviderGroup[] = [
-  {
-    provider: 'openai',
-    labelKey: 'consent.provider_openai',
-    rows: [
-      {
-        scope: 'third_party_ai_text_openai',
-        icon: 'chatbubble-outline',
-        labelKey: 'consent.scope_text',
-        hintKey: 'consent.scope_text_hint',
-        required: true,
-      },
-      {
-        scope: 'third_party_ai_image_openai',
-        icon: 'image-outline',
-        labelKey: 'consent.scope_image',
-        hintKey: 'consent.scope_image_hint',
-        required: false,
-      },
-      {
-        scope: 'third_party_ai_audio_openai',
-        icon: 'mic-outline',
-        labelKey: 'consent.scope_audio',
-        hintKey: 'consent.scope_audio_hint',
-        required: false,
-      },
-      {
-        scope: 'third_party_ai_profile_openai',
-        icon: 'person-outline',
-        labelKey: 'consent.scope_profile',
-        hintKey: 'consent.scope_profile_hint',
-        required: false,
-      },
-    ],
-  },
-  {
-    provider: 'google',
-    labelKey: 'consent.provider_google',
-    rows: [
-      {
-        scope: 'third_party_ai_text_google',
-        icon: 'chatbubble-outline',
-        labelKey: 'consent.scope_text',
-        hintKey: 'consent.scope_text_hint',
-        required: false,
-      },
-      {
-        scope: 'third_party_ai_image_google',
-        icon: 'image-outline',
-        labelKey: 'consent.scope_image',
-        hintKey: 'consent.scope_image_hint',
-        required: false,
-      },
-      {
-        scope: 'third_party_ai_audio_google',
-        icon: 'mic-outline',
-        labelKey: 'consent.scope_audio',
-        hintKey: 'consent.scope_audio_hint',
-        required: false,
-      },
-      {
-        scope: 'third_party_ai_profile_google',
-        icon: 'person-outline',
-        labelKey: 'consent.scope_profile',
-        hintKey: 'consent.scope_profile_hint',
-        required: false,
-      },
-    ],
-  },
+const SHARED_DATA = [
+  ['text', 'chatbubble-outline'],
+  ['image', 'image-outline'],
+  ['audio', 'mic-outline'],
+  ['profile', 'person-outline'],
 ] as const;
 
-const REQUIRED_SCOPE: ThirdPartyAiScope = 'third_party_ai_text_openai';
+const PROVIDERS = (['openai', 'google'] as const).map((provider) => ({
+  provider,
+  rows: SHARED_DATA.map(([name, icon]) => ({
+    scope: `third_party_ai_${name}_${provider}` as const,
+    name,
+    icon,
+  })),
+}));
 
-const LOCATION_ROWS: readonly RowSpec[] = [
-  {
-    scope: 'location_to_llm',
-    icon: 'location-outline',
-    labelKey: 'consent.scope_location',
-    hintKey: 'consent.scope_location_hint',
-    required: false,
-  },
-  {
-    scope: 'location_coarse_to_llm',
-    icon: 'business-outline',
-    labelKey: 'consent.scope_location_coarse',
-    hintKey: 'consent.scope_location_coarse_hint',
-    required: false,
-  },
+const POSITIONS = [
+  { scope: 'location_to_llm', name: 'location', icon: 'location-outline' },
+  { scope: 'location_coarse_to_llm', name: 'location_coarse', icon: 'business-outline' },
 ] as const;
 
-const GEO_SCOPES: readonly ThirdPartyAiScope[] = LOCATION_ROWS.map((row) => row.scope);
+type Row = (typeof PROVIDERS)[number]['rows'][number] | (typeof POSITIONS)[number];
 
-const initialState = (): Record<ThirdPartyAiScope, boolean> =>
-  Object.fromEntries(THIRD_PARTY_AI_SCOPES.map((s) => [s, false])) as Record<
-    ThirdPartyAiScope,
-    boolean
-  >;
+const Line = ({ icon, text, color }: { icon: IconName; text: string; color?: string }) => {
+  const { theme } = useTheme();
+  return (
+    <View style={styles.line}>
+      <Ionicons name={icon} size={20} color={color ?? theme.primary} />
+      <Text style={[styles.lineText, { color: theme.textSecondary }]}>{text}</Text>
+    </View>
+  );
+};
+
+const Body = ({ children }: { children: string }) => {
+  const { theme } = useTheme();
+  return <Text style={[styles.body, { color: theme.textSecondary }]}>{children}</Text>;
+};
 
 export const AiConsentSheetContent = ({
   close,
@@ -150,337 +77,143 @@ export const AiConsentSheetContent = ({
 }: AiConsentSheetContentProps) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const [isManaging, setIsManaging] = useState(false);
+  const [granted, setGranted] = useState<readonly ThirdPartyAiScope[]>([]);
+  const canSave = granted.includes(REQUIRED_CONSENT_SCOPE);
 
-  const [view, setView] = useState<'summary' | 'manage'>('summary');
+  const accept = (scopes: readonly ThirdPartyAiScope[]) => {
+    onAccept?.(THIRD_PARTY_AI_SCOPES.filter((scope) => scopes.includes(scope)));
+    close();
+  };
 
-  const [grants, setGrants] = useState<Record<ThirdPartyAiScope, boolean>>(initialState);
+  const toggle = (scope: ThirdPartyAiScope, isGranted: boolean) => {
+    const replaced = GEO_SCOPES.includes(scope) ? GEO_SCOPES : [scope];
+    setGranted((current) => [
+      ...current.filter((other) => !replaced.includes(other)),
+      ...(isGranted ? [scope] : []),
+    ]);
+  };
 
-  const grantedScopes = useMemo(
-    () => THIRD_PARTY_AI_SCOPES.filter((s): s is ThirdPartyAiScope => grants[s]),
-    [grants],
+  const privacyLink = (
+    <Pressable onPress={onPrivacy} accessibilityRole="link" style={styles.privacy}>
+      <Text style={[styles.privacyText, { color: theme.primary }]}>
+        {t('consent.read_privacy')}
+      </Text>
+    </Pressable>
   );
 
-  const canSave = grants[REQUIRED_SCOPE];
+  const switches = (rows: readonly Row[]) =>
+    rows.map(({ scope, name, icon }) => (
+      <SwitchRow
+        key={scope}
+        testID={`consent-switch-${scope}`}
+        icon={icon}
+        label={t(`consent.scope_${name}`)}
+        badge={scope === REQUIRED_CONSENT_SCOPE ? t('consent.required_badge') : undefined}
+        hint={t(`consent.scope_${name}_hint`)}
+        value={granted.includes(scope)}
+        onChange={(isGranted) => {
+          toggle(scope, isGranted);
+        }}
+      />
+    ));
 
-  const handleAcceptAll = (): void => {
-    const acceptAllScopes = THIRD_PARTY_AI_SCOPES.filter((s) => s !== 'location_coarse_to_llm');
-    onAccept?.(acceptAllScopes);
-    close();
-  };
-
-  const handleSaveManaged = (): void => {
-    onAccept?.(grantedScopes);
-    close();
-  };
-
-  const toggle = (scope: ThirdPartyAiScope): void => {
-    setGrants((prev) => {
-      const nextValue = !prev[scope];
-      const next = { ...prev, [scope]: nextValue };
-      if (nextValue && GEO_SCOPES.includes(scope)) {
-        for (const other of GEO_SCOPES) {
-          if (other !== scope) next[other] = false;
-        }
-      }
-      return next;
-    });
-  };
-
-  if (view === 'summary') {
+  if (!isManaging) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.cardBackground }]}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <View style={[styles.iconCircle, { backgroundColor: theme.primaryTint }]}>
-            <Ionicons name="sparkles" size={36} color={theme.primary} />
-          </View>
-
-          <Text style={[styles.title, { color: theme.textPrimary }]}>{t('consent.title')}</Text>
-
-          <Text style={[styles.body, { color: theme.textSecondary }]}>{t('consent.body')}</Text>
-
-          <View
-            style={[
-              styles.infoCard,
-              { backgroundColor: theme.surface, borderColor: theme.cardBorder },
-            ]}
-          >
-            {SUMMARY_BULLETS.map((bullet) => (
-              <View key={bullet.icon} style={styles.infoRow}>
-                <Ionicons name={bullet.icon} size={20} color={theme.primary} />
-                <Text style={[styles.infoText, { color: theme.textSecondary }]}>
-                  {t(bullet.copyKey)}
-                </Text>
-              </View>
-            ))}
-          </View>
-
-          <Pressable
-            onPress={onPrivacy}
-            accessibilityRole="link"
-            accessibilityLabel={t('consent.read_privacy')}
-          >
-            <Text style={[styles.link, { color: theme.primary }]}>{t('consent.read_privacy')}</Text>
-          </Pressable>
-        </ScrollView>
-
-        <View style={[styles.footer, { borderTopColor: theme.separator }]}>
-          <LiquidButton
-            label={t('consent.accept_all')}
-            onPress={handleAcceptAll}
-            variant="primary"
-            size="lg"
-            accessibilityLabel={t('consent.accept_all')}
-          />
-          <View style={styles.footerSpacer} />
-          <LiquidButton
-            label={t('consent.manage_choices')}
-            onPress={() => {
-              setView('manage');
-            }}
-            variant="secondary"
-            size="lg"
-            accessibilityLabel={t('consent.manage_choices')}
-          />
-        </View>
-      </View>
+      <SheetPage
+        icon="sparkles"
+        title={t('consent.title')}
+        footer={
+          <>
+            <LiquidButton
+              label={t('consent.accept_all')}
+              onPress={() => {
+                accept(THIRD_PARTY_AI_SCOPES.filter((scope) => scope !== 'location_coarse_to_llm'));
+              }}
+              size="lg"
+            />
+            <LiquidButton
+              label={t('consent.manage_choices')}
+              onPress={() => {
+                setIsManaging(true);
+              }}
+              variant="secondary"
+              size="lg"
+            />
+          </>
+        }
+      >
+        <Body>{t('consent.body')}</Body>
+        <GlassCard>
+          {PROMISES.map(([promise, icon]) => (
+            <Line key={promise} icon={icon} text={t(`consent.summary_${promise}`)} />
+          ))}
+        </GlassCard>
+        {privacyLink}
+      </SheetPage>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.cardBackground }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <SheetPage
+      title={t('consent.manage_title')}
+      top={
         <Pressable
           onPress={() => {
-            setView('summary');
+            setIsManaging(false);
           }}
           accessibilityRole="button"
           accessibilityLabel={t('consent.back_to_summary')}
-          style={styles.backRow}
+          style={styles.back}
         >
           <Ionicons name="chevron-back" size={20} color={theme.primary} />
-          <Text style={[styles.backLabel, { color: theme.primary }]}>
+          <Text style={[styles.backText, { color: theme.primary }]}>
             {t('consent.back_to_summary')}
           </Text>
         </Pressable>
-
-        <Text style={[styles.title, { color: theme.textPrimary }]}>
-          {t('consent.manage_title')}
-        </Text>
-
-        <Text style={[styles.body, { color: theme.textSecondary }]}>
-          {t('consent.manage_subtitle')}
-        </Text>
-
-        {PROVIDER_GROUPS.map((group) => (
-          <View
-            key={group.provider}
-            style={[
-              styles.infoCard,
-              { backgroundColor: theme.surface, borderColor: theme.cardBorder },
-            ]}
-          >
-            <Text style={[styles.dataTitle, { color: theme.textPrimary }]}>
-              {t(group.labelKey)}
-            </Text>
-            {group.rows.map((row) => (
-              <View key={row.scope} style={styles.switchRow}>
-                <Ionicons
-                  name={row.icon}
-                  size={20}
-                  color={theme.primary}
-                  style={styles.switchIcon}
-                />
-                <View style={styles.switchInfo}>
-                  <Text style={[styles.switchLabel, { color: theme.textPrimary }]}>
-                    {t(row.labelKey)}
-                    {row.required ? ` ${t('consent.required_badge')}` : ''}
-                  </Text>
-                  <Text style={[styles.switchHint, { color: theme.textSecondary }]}>
-                    {t(row.hintKey)}
-                  </Text>
-                </View>
-                <Switch
-                  testID={`consent-switch-${row.scope}`}
-                  value={grants[row.scope]}
-                  onValueChange={() => {
-                    toggle(row.scope);
-                  }}
-                  trackColor={{ false: theme.cardBorder, true: theme.primary }}
-                  accessibilityRole="switch"
-                  accessibilityLabel={t(row.labelKey)}
-                />
-              </View>
-            ))}
-          </View>
-        ))}
-
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: theme.surface, borderColor: theme.cardBorder },
-          ]}
-        >
-          {LOCATION_ROWS.map((row) => (
-            <View key={row.scope} style={styles.switchRow}>
-              <Ionicons name={row.icon} size={20} color={theme.primary} style={styles.switchIcon} />
-              <View style={styles.switchInfo}>
-                <Text style={[styles.switchLabel, { color: theme.textPrimary }]}>
-                  {t(row.labelKey)}
-                </Text>
-                <Text style={[styles.switchHint, { color: theme.textSecondary }]}>
-                  {t(row.hintKey)}
-                </Text>
-              </View>
-              <Switch
-                testID={`consent-switch-${row.scope}`}
-                value={grants[row.scope]}
-                onValueChange={() => {
-                  toggle(row.scope);
-                }}
-                trackColor={{ false: theme.cardBorder, true: theme.primary }}
-                accessibilityRole="switch"
-                accessibilityLabel={t(row.labelKey)}
-              />
-            </View>
-          ))}
-        </View>
-
-        <Pressable
-          onPress={onPrivacy}
-          accessibilityRole="link"
-          accessibilityLabel={t('consent.read_privacy')}
-        >
-          <Text style={[styles.link, { color: theme.primary }]}>{t('consent.read_privacy')}</Text>
-        </Pressable>
-      </ScrollView>
-
-      <View style={[styles.footer, { borderTopColor: theme.separator }]}>
-        {!canSave ? (
-          <View style={styles.saveHintRow}>
-            <Ionicons name="alert-circle-outline" size={16} color={theme.textSecondary} />
-            <Text style={[styles.saveHint, { color: theme.textSecondary }]}>
-              {t('consent.save_required_hint')}
-            </Text>
-          </View>
-        ) : null}
-        <LiquidButton
-          label={t('consent.save_and_continue')}
-          onPress={handleSaveManaged}
-          variant="primary"
-          size="lg"
-          disabled={!canSave}
-          accessibilityLabel={t('consent.save_and_continue')}
-        />
-      </View>
-    </View>
+      }
+      footer={
+        <>
+          {canSave ? null : (
+            <Line
+              icon="alert-circle-outline"
+              color={theme.textSecondary}
+              text={t('consent.save_required_hint')}
+            />
+          )}
+          <LiquidButton
+            label={t('consent.save_and_continue')}
+            onPress={() => {
+              accept(granted);
+            }}
+            size="lg"
+            disabled={!canSave}
+          />
+        </>
+      }
+    >
+      <Body>{t('consent.manage_subtitle')}</Body>
+      {PROVIDERS.map(({ provider, rows }) => (
+        <GlassCard key={provider} title={t(`consent.provider_${provider}`)}>
+          {switches(rows)}
+        </GlassCard>
+      ))}
+      <GlassCard>{switches(POSITIONS)}</GlassCard>
+      {privacyLink}
+    </SheetPage>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: semantic.screen.paddingXL,
-    paddingTop: semantic.media.safeAreaTop,
-    paddingBottom: semantic.screen.paddingLarge,
-    gap: semantic.modal.padding,
-    alignItems: 'center',
-  },
-  iconCircle: {
-    width: space['18'],
-    height: space['18'],
-    borderRadius: radius['5xl'],
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: semantic.card.gapTiny,
-  },
-  title: {
-    fontSize: fontSize['2xl'],
-    fontWeight: '700',
-    textAlign: 'center',
-  },
   body: {
     fontSize: fontSize['base-'],
     lineHeight: semantic.chat.iconSize,
     textAlign: 'center',
   },
-  infoCard: {
-    width: '100%',
-    borderRadius: semantic.button.radius,
-    borderWidth: semantic.input.borderWidth,
-    padding: semantic.card.padding,
-    gap: semantic.form.gapLarge,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: space['2.5'],
-  },
-  infoText: {
-    flex: 1,
-    fontSize: fontSize.sm,
-    lineHeight: semantic.modal.padding,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space['2.5'],
-  },
-  switchIcon: {
-    marginTop: space['0.5'],
-  },
-  switchInfo: {
-    flex: 1,
-    gap: space['0.5'],
-  },
-  switchLabel: {
-    fontSize: semantic.card.bodySize,
-    fontWeight: '600',
-  },
-  switchHint: {
-    fontSize: semantic.card.captionSize,
-  },
-  dataTitle: {
-    fontSize: fontSize['base-'],
-    fontWeight: '600',
-    marginBottom: space['0.5'],
-  },
-  link: {
-    fontSize: fontSize.sm,
-    fontWeight: '600',
-    textDecorationLine: 'underline',
-  },
-  footer: {
-    paddingHorizontal: semantic.screen.paddingXL,
-    paddingVertical: semantic.modal.padding,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  footerSpacer: {
-    height: semantic.card.gapSmall,
-  },
-  backRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: space['1'],
-    marginBottom: semantic.card.gapTiny,
-  },
-  backLabel: {
-    fontSize: fontSize.sm,
-    fontWeight: '600',
-  },
-  saveHintRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space['1.5'],
-    marginBottom: semantic.card.gapSmall,
-  },
-  saveHint: {
-    fontSize: fontSize.sm,
-    flexShrink: 1,
-  },
+  line: { flexDirection: 'row', alignItems: 'flex-start', gap: space['2.5'] },
+  lineText: { flex: 1, fontSize: fontSize.sm, lineHeight: semantic.modal.padding },
+  privacy: { alignSelf: 'center' },
+  privacyText: { fontSize: fontSize.sm, fontWeight: '600', textDecorationLine: 'underline' },
+  back: { flexDirection: 'row', alignItems: 'center', gap: space['1'] },
+  backText: { fontSize: fontSize.sm, fontWeight: '600' },
 });

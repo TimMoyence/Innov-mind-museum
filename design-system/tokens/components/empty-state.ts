@@ -1,33 +1,10 @@
-import { colors } from '../colors.ts';
 import { spacing } from '../spacing.ts';
 
 export const emptyStateTokens = {
-  variants: {
-    chat: {
-      iconName: 'chatbubble-ellipses-outline',
-      iconColor: colors.primary[500],
-      iconBg: colors.primary[50],
-    },
-    museums: {
-      iconName: 'business-outline',
-      iconColor: '#0EA5E9',
-      iconBg: '#E0F2FE',
-    },
-    reviews: {
-      iconName: 'star-outline',
-      iconColor: '#D4A853',
-      iconBg: '#FEF9EC',
-    },
-    dailyArt: {
-      iconName: 'image-outline',
-      iconColor: '#7C3AED',
-      iconBg: '#EDE9FE',
-    },
-    conversations: {
-      iconName: 'albums-outline',
-      iconColor: '#0EA5E9',
-      iconBg: '#E0F2FE',
-    },
+  icons: {
+    museums: 'business-outline',
+    reviews: 'star-outline',
+    conversations: 'albums-outline',
   },
   layout: {
     padding: spacing['8'].px,
@@ -38,4 +15,4 @@ export const emptyStateTokens = {
   },
 } as const;
 
-export type EmptyStateVariant = keyof typeof emptyStateTokens.variants;
+export type EmptyStateVariant = keyof typeof emptyStateTokens.icons;

@@ -1,19 +1,8 @@
 appId: com.musaium.mobile.preview
 ---
 - evalScript: ${output.email = 'maestro-register-' + Date.now() + '@local.dev'}
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: 'Welcome back|Bon retour'
-    timeout: 40000
-- extendedWaitUntil:
-    visible:
-      id: 'analytics-consent-banner'
-    timeout: 15000
-- tapOn:
-    id: 'analytics-consent-decline'
-
+- runFlow:
+    file: helpers/first-launch.yaml
 - runFlow:
     file: helpers/register-form.yaml
     env:
@@ -26,7 +15,7 @@ appId: com.musaium.mobile.preview
 
 - extendedWaitUntil:
     visible:
-      text: '.*(Your museum companion|Votre compagnon de musée|Skip|Passer|Inscription terminée|Registration complete).*'
+      text: '.*(Que regardez-vous|What are you looking at|Skip|Passer|Inscription terminée|Registration complete).*'
     timeout: 40000
 
 - assertNotVisible:

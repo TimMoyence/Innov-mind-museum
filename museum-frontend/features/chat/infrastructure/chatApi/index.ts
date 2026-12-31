@@ -1,6 +1,7 @@
 import { postAudioMessage, synthesizeSpeech } from './audio';
 import { getMessageImageUrl } from './image';
 import {
+  archiveSession,
   deleteSessionIfEmpty,
   getSession,
   listSessions,
@@ -8,9 +9,7 @@ import {
   setMessageFeedback,
   setSessionContext,
 } from './metadata';
-import { createSession, postMessage, sendMessageSmart } from './send';
-
-const sendMessageSmartBound = sendMessageSmart({ postMessage });
+import { createSession, postMessage } from './send';
 
 export const chatApi = {
   createSession,
@@ -19,18 +18,19 @@ export const chatApi = {
   synthesizeSpeech,
   getMessageImageUrl,
   getSession,
+  archiveSession,
   deleteSessionIfEmpty,
   listSessions,
   reportMessage,
   setMessageFeedback,
   setSessionContext,
-  sendMessageSmart: sendMessageSmartBound,
 } as const;
 
 export {
   postAudioMessage,
   synthesizeSpeech,
   getMessageImageUrl,
+  archiveSession,
   deleteSessionIfEmpty,
   getSession,
   listSessions,
@@ -40,6 +40,4 @@ export {
   createSession,
   postMessage,
 };
-export type { PostMessageParams, SendMessageSmartParams } from './send';
-export type { PostAudioMessageParams } from './audio';
 export type { SetSessionContextResult } from './metadata';

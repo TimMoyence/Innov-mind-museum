@@ -2,15 +2,46 @@
   "ci": {
     "collect": {
       "startServerCommand": "cd museum-web && npm start",
-      "url": ["http://localhost:3001/en"],
-      "numberOfRuns": 1
+      "url": [
+        "http://localhost:3001/fr",
+        "http://localhost:3001/en",
+        "http://localhost:3001/fr/oeuvres",
+        "http://localhost:3001/fr/oeuvres/night-watch",
+        "http://localhost:3001/fr/musees/louvre",
+        "http://localhost:3001/fr/b2b"
+      ],
+      "numberOfRuns": 3
     },
     "assert": {
       "assertions": {
-        "categories:performance": ["warn", { "minScore": 0.85 }],
-        "categories:accessibility": ["error", { "minScore": 0.90 }],
-        "categories:seo": ["warn", { "minScore": 0.90 }],
-        "categories:best-practices": ["warn", { "minScore": 0.85 }]
+        "categories:performance": [
+          "error",
+          {
+            "aggregationMethod": "median",
+            "minScore": 0.9
+          }
+        ],
+        "categories:accessibility": [
+          "error",
+          {
+            "aggregationMethod": "pessimistic",
+            "minScore": 1
+          }
+        ],
+        "categories:seo": [
+          "error",
+          {
+            "aggregationMethod": "pessimistic",
+            "minScore": 1
+          }
+        ],
+        "categories:best-practices": [
+          "warn",
+          {
+            "aggregationMethod": "pessimistic",
+            "minScore": 0.9
+          }
+        ]
       }
     }
   }

@@ -15,7 +15,6 @@ export interface FakeChatModelHandle {
 const buildAssistantOutput = (text: string): MainAssistantOutput => ({
   text,
   deeperContext: null,
-  openQuestion: null,
   imageDescription: null,
   suggestedImages: null,
   detectedArtwork: null,

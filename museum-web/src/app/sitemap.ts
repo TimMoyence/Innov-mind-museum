@@ -1,29 +1,39 @@
 import type { MetadataRoute } from 'next';
-import { locales, defaultLocale } from '@/lib/i18n';
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://musaium.com';
+import { answersFor } from '@/content/answers';
+import { ARTWORKS, MUSEUMS } from '@/content/artworks';
+import { getAccessibilityContent } from '@/lib/accessibility-content';
+import { locales } from '@/lib/i18n';
+import privacy from '@/lib/legal/privacy-content.canonical.json';
+import terms from '@/lib/legal/terms-content.canonical.json';
+import { getSecurityContent } from '@/lib/security-content';
+import { getAlternates } from '@/lib/seo';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = [
-    { path: '', changeFrequency: 'weekly' as const, priority: 1.0 },
-    { path: '/support', changeFrequency: 'monthly' as const, priority: 0.7 },
-    { path: '/privacy', changeFrequency: 'yearly' as const, priority: 0.3 },
-    { path: '/security', changeFrequency: 'monthly' as const, priority: 0.4 },
-    { path: '/accessibility', changeFrequency: 'yearly' as const, priority: 0.3 },
-  ];
-
-  return pages.flatMap((page) =>
-    locales.map((locale) => ({
-      url: `${BASE_URL}/${locale}${page.path}`,
-      lastModified: new Date(),
-      changeFrequency: page.changeFrequency,
-      priority: page.priority,
-      alternates: {
-        languages: {
-          ...Object.fromEntries(locales.map((l) => [l, `${BASE_URL}/${l}${page.path}`])),
-          'x-default': `${BASE_URL}/${defaultLocale}${page.path}`,
-        },
-      },
-    })),
-  );
+  return locales.flatMap((locale) => {
+    const pages: [path: string, lastModified?: string][] = [
+      [''],
+      ['/b2b'],
+      ['/oeuvres'],
+      ...ARTWORKS.map(({ id }): [string, string | undefined] => [
+        `/oeuvres/${id}`,
+        answersFor(id, locale)
+          .map(({ recordedAt }) => recordedAt)
+          .sort()
+          .at(-1),
+      ]),
+      ...Object.keys(MUSEUMS).map((id): [string] => [`/musees/${id}`]),
+      ['/support'],
+      ['/privacy', privacy.lastUpdated],
+      ['/terms', terms.lastUpdated],
+      ['/cookies'],
+      ['/subprocessors', privacy.lastUpdated],
+      ['/security', getSecurityContent(locale).lastUpdated],
+      ['/accessibility', getAccessibilityContent(locale).lastUpdated],
+    ];
+    return pages.map(([path, lastModified]) => {
+      const { canonical, languages } = getAlternates(locale, path);
+      return { url: canonical, lastModified, alternates: { languages } };
+    });
+  });
 }

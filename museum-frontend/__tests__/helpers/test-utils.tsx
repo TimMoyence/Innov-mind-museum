@@ -27,6 +27,7 @@ jest.mock('@/shared/ui/ThemeContext', () => ({
       inputBorder: 'rgba(148,163,184,0.45)',
       userBubble: 'rgba(30, 64, 175, 0.88)',
       userBubbleBorder: 'rgba(191, 219, 254, 0.6)',
+      userBubbleText: '#FFFFFF',
       assistantBubble: 'rgba(255,255,255,0.72)',
       assistantBubbleBorder: 'rgba(148,163,184,0.22)',
       error: '#991B1B',
@@ -44,7 +45,6 @@ jest.mock('@/shared/ui/ThemeContext', () => ({
       timestamp: 'rgba(100,116,139,0.92)',
       surface: 'rgba(255,255,255,0.64)',
       overlay: 'rgba(255,255,255,0.70)',
-      blurTint: 'light' as const,
     },
     mode: 'light' as const,
     isDark: false,
@@ -53,7 +53,7 @@ jest.mock('@/shared/ui/ThemeContext', () => ({
 }));
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({}),
   useSegments: () => [],
 }));
@@ -67,24 +67,11 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-jest.mock('@react-navigation/bottom-tabs', () => ({
-  useBottomTabBarHeight: () => 0,
-}));
-
 jest.mock('@expo/vector-icons', () => {
   const { Text } = require('react-native');
   return {
     Ionicons: ({ name, ...props }: { name: string; [key: string]: unknown }) => (
       <Text {...props}>{name}</Text>
-    ),
-  };
-});
-
-jest.mock('expo-blur', () => {
-  const { View } = require('react-native');
-  return {
-    BlurView: ({ children, ...props }: { children: React.ReactNode; [key: string]: unknown }) => (
-      <View {...props}>{children}</View>
     ),
   };
 });
@@ -97,19 +84,6 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
 
-jest.mock('expo-linear-gradient', () => {
-  const { View } = require('react-native');
-  return {
-    LinearGradient: ({
-      children,
-      ...props
-    }: {
-      children: React.ReactNode;
-      [key: string]: unknown;
-    }) => <View {...props}>{children}</View>,
-  };
-});
-
 jest.mock('@sentry/react-native', () => ({
   captureException: jest.fn(),
   wrap: (component: unknown) => component,
@@ -120,37 +94,10 @@ jest.mock('expo-updates', () => ({
   reloadAsync: jest.fn(),
 }));
 
-jest.mock('@/shared/ui/GlassCard', () => {
-  const { View } = require('react-native');
-  return {
-    GlassCard: ({ children, ...props }: { children: React.ReactNode; [key: string]: unknown }) => (
-      <View {...props}>{children}</View>
-    ),
-  };
-});
-
-jest.mock('@/shared/ui/LiquidScreen', () => {
-  const { View } = require('react-native');
-  return {
-    LiquidScreen: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
-  };
-});
-
-jest.mock('@/shared/ui/liquidTheme', () => ({
-  pickMuseumBackground: () => 0,
-}));
-
 jest.mock('@/shared/ui/BrandMark', () => {
   const { View } = require('react-native');
   return {
     BrandMark: () => <View testID="brand-mark" />,
-  };
-});
-
-jest.mock('@/shared/ui/FloatingContextMenu', () => {
-  const { View } = require('react-native');
-  return {
-    FloatingContextMenu: () => <View testID="floating-context-menu" />,
   };
 });
 
@@ -203,8 +150,11 @@ jest.mock('@/shared/ui/ErrorState', () => {
 });
 
 jest.mock('@shopify/flash-list', () => {
+  const { createElement, forwardRef } = require('react');
   const { FlatList } = require('react-native');
-  return {
-    FlashList: FlatList,
-  };
+  const FlashList = forwardRef((props: object, ref: unknown) =>
+    createElement(FlatList, { onScrollToIndexFailed: () => undefined, ...props, ref }),
+  );
+  FlashList.displayName = 'FlashList';
+  return { FlashList };
 });

@@ -50,14 +50,26 @@ exports[`ImageCompareCard (T8.2) matches the structural snapshot for a typical P
   }
 >
   <View
-    intensity={44}
     style={
-      {
-        "minHeight": 260,
-        "overflow": "hidden",
-        "padding": 0,
-        "width": 220,
-      }
+      [
+        {
+          "borderRadius": 24,
+          "borderWidth": 1,
+          "gap": 10,
+          "overflow": "hidden",
+          "padding": 16,
+        },
+        {
+          "backgroundColor": "rgba(255,255,255,0.66)",
+          "borderColor": "rgba(148,163,184,0.42)",
+        },
+        {
+          "gap": 0,
+          "minHeight": 260,
+          "padding": 0,
+          "width": 220,
+        },
+      ]
     }
   >
     <View
@@ -84,7 +96,7 @@ exports[`ImageCompareCard (T8.2) matches the structural snapshot for a typical P
         contentPosition={
           {
             "left": "50%",
-            "top": "50%",
+            "top": 0,
           }
         }
         height={140}

@@ -3,6 +3,7 @@ jest.mock('@maplibre/maplibre-react-native', () => ({
     getPacks: jest.fn(),
     deletePack: jest.fn(),
     createPack: jest.fn(),
+    addListener: jest.fn(),
   },
 }));
 
@@ -11,6 +12,7 @@ jest.mock('@/shared/observability/errorReporting', () => ({
 }));
 
 import { OfflineManager } from '@maplibre/maplibre-react-native';
+import NetInfo from '@react-native-community/netinfo';
 
 import type { CityPackProgress } from '@/features/museum/infrastructure/offlinePackManager';
 import { offlinePackManager } from '@/features/museum/infrastructure/offlinePackManager';
@@ -24,11 +26,13 @@ const mockedReportError = reportError as jest.Mock;
 const makePack = (
   id: string,
   cityId: string | null,
-  state: 'active' | 'complete' = 'complete',
+  state: 'inactive' | 'active' | 'complete' = 'complete',
 ) => ({
   id,
-  metadata: cityId === null ? {} : { cityId },
+  metadata:
+    cityId === null ? {} : { cityId, mapStyle: 'https://tiles.openfreemap.org/styles/positron' },
   bounds: [2.22, 48.8, 2.47, 48.9] as [number, number, number, number],
+  resume: jest.fn(() => Promise.resolve()),
   status: () =>
     Promise.resolve({
       id,
@@ -71,6 +75,126 @@ describe('offlinePackManager', () => {
     });
   });
 
+  describe('CAR-5 · une ville téléchargée reste utilisable', () => {
+    type Pack = ReturnType<typeof makePack>;
+    type OnStatus = (pack: Pack, status: object) => void;
+    const paris = { cityId: 'paris', bounds: [2.22, 48.8, 2.47, 48.9] as Pack['bounds'] };
+    const complete = { state: 'complete', percentage: 100, completedResourceSize: 2 };
+    const settle = () => new Promise(setImmediate);
+    const onNetwork = (type: string) =>
+      jest.spyOn(NetInfo, 'fetch').mockResolvedValue({ type } as never);
+    const cartoPack = () => ({ ...makePack('carto', 'paris'), metadata: { cityId: 'paris' } });
+
+    let onPhone: Pick<Pack, 'id'>[] = [];
+    beforeEach(() => {
+      onPhone = [];
+      mockedGetPacks.mockImplementation(() => Promise.resolve([...onPhone]));
+      mockedDeletePack.mockImplementation((id: string) => {
+        onPhone = onPhone.filter((pack) => pack.id !== id);
+        return Promise.resolve();
+      });
+      mockedCreatePack.mockImplementation(() => {
+        const pack = makePack('new', 'paris', 'active');
+        onPhone.push(pack);
+        return Promise.resolve(pack);
+      });
+    });
+    const finish = async (pack: Pick<Pack, 'id'>) => {
+      const [, onStatus] = mockedCreatePack.mock.calls[0] as [object, OnStatus];
+      onStatus(pack as Pack, complete);
+      await settle();
+    };
+    const ids = () => onPhone.map(({ id }) => id);
+
+    it('CAR-5 · une carte CARTO est absente, puis effacée par le nouveau téléchargement', async () => {
+      onPhone = [cartoPack()];
+      await expect(offlinePackManager.listPacks()).resolves.toEqual([]);
+      await expect(offlinePackManager.hasPack('paris')).resolves.toBe(false);
+
+      await offlinePackManager.downloadPack(paris);
+      await finish({ id: 'new' });
+      expect(ids()).toEqual(['new']);
+    });
+
+    it('CAR-5 · en Wi-Fi, une carte complète est recréée avant d’effacer l’ancienne', async () => {
+      onNetwork('wifi');
+      onPhone = [makePack('old', 'paris')];
+      await offlinePackManager.refreshPacks();
+
+      expect(mockedCreatePack.mock.calls).toEqual([
+        [
+          expect.objectContaining({ mapStyle: 'https://tiles.openfreemap.org/styles/positron' }),
+          expect.any(Function),
+          expect.any(Function),
+        ],
+      ]);
+      expect(ids()).toEqual(['old', 'new']);
+      await finish({ id: 'new' });
+      expect(ids()).toEqual(['new']);
+    });
+
+    it.each([
+      ['en réseau mobile', 'cellular', [makePack('old', 'paris')]],
+      ['pour une ville jamais téléchargée', 'wifi', []],
+      ['pour une carte CARTO', 'wifi', [cartoPack()]],
+    ])('CAR-5 · rien n’est téléchargé %s', async (_name, type, packs) => {
+      onNetwork(type);
+      onPhone = packs;
+      await offlinePackManager.refreshPacks();
+
+      expect(mockedCreatePack).not.toHaveBeenCalled();
+    });
+
+    it('CAR-5 · un échec sur une ville laisse les autres se mettre à jour', async () => {
+      onNetwork('wifi');
+      onPhone = [makePack('p', 'paris'), makePack('l', 'lyon')];
+      mockedCreatePack.mockRejectedValueOnce(new Error('disk'));
+      await offlinePackManager.refreshPacks();
+
+      expect(mockedCreatePack).toHaveBeenCalledTimes(2);
+      expect(mockedReportError).toHaveBeenCalledTimes(1);
+    });
+
+    it('CAR-5 · un téléchargement interrompu reprend', async () => {
+      onNetwork('wifi');
+      const half = makePack('half', 'paris', 'inactive');
+      onPhone = [half];
+      await offlinePackManager.refreshPacks();
+
+      expect(half.resume).toHaveBeenCalled();
+      expect(mockedCreatePack).not.toHaveBeenCalled();
+    });
+
+    it('CAR-5 · deux demandes partagent un seul téléchargement', async () => {
+      const onProgress = jest.fn();
+      await Promise.all([
+        offlinePackManager.downloadPack(paris),
+        offlinePackManager.downloadPack(paris, onProgress),
+      ]);
+      expect(mockedCreatePack).toHaveBeenCalledTimes(1);
+
+      const [id, onStatus] = (OfflineManager.addListener as jest.Mock).mock.calls.at(-1) as [
+        string,
+        OnStatus,
+      ];
+      expect(id).toBe('new');
+      onStatus(makePack('new', 'paris'), complete);
+      expect(onProgress).toHaveBeenCalledWith(expect.objectContaining({ state: 'complete' }));
+    });
+
+    it('CAR-5 · une ville supprimée pendant sa création reste supprimée', async () => {
+      await Promise.all([
+        offlinePackManager.downloadPack(paris),
+        offlinePackManager.deletePackByCity('paris'),
+      ]);
+      expect(ids()).toEqual([]);
+
+      onPhone = [makePack('later', 'paris')];
+      await finish({ id: 'new' });
+      expect(ids()).toEqual(['later']);
+    });
+  });
+
   describe('deletePackByCity', () => {
     it('forwards to OfflineManager.deletePack with the native id', async () => {
       mockedGetPacks.mockResolvedValue([makePack('p1', 'paris')]);
@@ -94,7 +218,6 @@ describe('offlinePackManager', () => {
         {
           cityId: 'paris',
           bounds: [2.22, 48.8, 2.47, 48.9],
-          mapStyleUrl: 'https://example.com/style.json',
         },
         onProgress,
       );
@@ -121,7 +244,6 @@ describe('offlinePackManager', () => {
         {
           cityId: 'lyon',
           bounds: [4.78, 45.7, 4.9, 45.8],
-          mapStyleUrl: 'https://example.com/style.json',
         },
         (p) => progress.push(p),
       );
@@ -147,7 +269,6 @@ describe('offlinePackManager', () => {
       await offlinePackManager.downloadPack({
         cityId: 'rome',
         bounds: [12.39, 41.82, 12.59, 41.95],
-        mapStyleUrl: 'https://example.com/style.json',
       });
 
       expect(mockedReportError).toHaveBeenCalledWith(

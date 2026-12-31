@@ -38,13 +38,8 @@ describe('ErrorState', () => {
     expect(screen.queryByTestId('err-dismiss')).toBeNull();
   });
 
-  it('applies fullscreen variant container', () => {
-    render(<ErrorState title="Failed" variant="fullscreen" testID="err" />);
-    const container = screen.getByTestId('err');
-    expect(container.props.accessibilityRole).toBe('alert');
-    const flat = Array.isArray(container.props.style)
-      ? Object.assign({}, ...container.props.style.flat())
-      : container.props.style;
-    expect(flat.flex).toBe(1);
+  it('is announced as an alert', () => {
+    render(<ErrorState title="Failed" testID="err" />);
+    expect(screen.getByTestId('err').props.accessibilityRole).toBe('alert');
   });
 });

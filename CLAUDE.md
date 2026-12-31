@@ -58,7 +58,7 @@ pnpm test
 - `ci-cd-backend.yml` — qualité, tests, intégration, e2e, ai-tests, dérive de migrations, déploiement prod (GHCR → VPS, Trivy, Sentry, smoke, rollback automatique, installation des crons VPS).
 - `ci-cd-web.yml` — qualité, Playwright, Lighthouse, déploiement.
 - `ci-cd-mobile.yml` — qualité, Maestro Android (smoke en PR, suite complète nocturne), EAS build et soumission. `node scripts/nightly-status.mjs` donne le dernier résultat Maestro complet.
-- `codeql.yml`, `recall-e2e.yml`, `deploy-privacy-policy.yml` (style de carte hors ligne sur GitHub Pages, jusqu'à la sortie du build qui lit musaium.com).
+- `codeql.yml`, `recall-e2e.yml`.
 - VPS : `museum-backend/deploy/docker-compose.prod.yml` (backend, museum-web, db, redis) derrière le nginx du conteneur `reverse-proxy-nginx-1` (`deploy/nginx/site.conf.prod`). Crons dans `deploy/vps/` : sauvegarde chiffrée quotidienne, renouvellement certbot, `restore-check.sh` pour rejouer le dernier dump. Secrets des crons : `/srv/museum/backup.env`.
 
 ## Alias
@@ -87,7 +87,7 @@ Backend `@src/*`, `@modules/*`, `@data/*`, `@shared/*` ; frontend `@/*` → `./*
 - `ON CONFLICT (…)` exige une contrainte unique réelle : sans elle Postgres rejette l'insert.
 - pgvector ≥ 0.7.0 requis pour `halfvec(768)` ; index HNSW `halfvec_ip_ops`, déclaré `synchronize: false` dans l'entité car TypeORM ne sait pas le représenter.
 - Un FK sans relation se déclare par `@ForeignKey(() => Cible, { name, onDelete })`, sinon le générateur de migrations propose de le supprimer.
-- Cache LLM : `LlmCacheServiceImpl` seul, clé `llm:v4:{contextClass}:{museumId|none}:{userId|anon}:{sha256}` (`llm-cache.service.ts` `KEY_VERSION`). Toute clé de cache dérivée d'un réglage utilisateur inclut ce réglage (TTS : la voix). Une réponse `degraded` (repli d'un LLM en échec) ne se met jamais en cache.
+- Cache LLM : `LlmCacheServiceImpl` seul, clé `llm:v5:{contextClass}:{museumId|none}:{userId|anon}:{sha256}` (`llm-cache.service.ts` `KEY_VERSION`). Toute clé de cache dérivée d'un réglage utilisateur inclut ce réglage (TTS : la voix). Une réponse `degraded` (repli d'un LLM en échec) ne se met jamais en cache.
 - CI : `pnpm dev` démarre BullMQ, il faut le service `redis:7-alpine` ; `migration:run` crée l'extension vector, image `pgvector/pgvector:pg16` ; santé sur `/api/health`, jamais `/health`.
 - Toute queue BullMQ avec un `add()` a son `new Worker()` démarré au boot (`startEnrichmentWorker()` dans `src/index.ts`).
 - Un middleware qui incrémente un compteur ou un quota passe après les validateurs qui court-circuitent (Zod 400).

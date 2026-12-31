@@ -148,7 +148,7 @@ describe('LangChainChatOrchestrator — structured-output path (C2 fix 2026-05)'
     expect(model.capturedSchemaName).toBe('MainAssistantOutput');
 
     expect(result.text).toBe('Synthetic answer about Monet vs Manet.');
-    expect(result.metadata.suggestedImages).toHaveLength(2);
+    expect(result.metadata.suggestedImages).toHaveLength(1);
     expect(result.metadata.suggestedImages?.[0]).toEqual({
       query: 'Monet Water Lilies painting',
       description: 'The Water Lilies series',

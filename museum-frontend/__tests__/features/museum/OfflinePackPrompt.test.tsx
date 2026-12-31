@@ -22,7 +22,7 @@ jest.mock('@/shared/ui/ThemeContext', () => ({
       textSecondary: '#334155',
       textTertiary: '#475569',
       cardBorder: 'rgba(148,163,184,0.42)',
-      surface: 'rgba(255,255,255,0.64)',
+      cardBackground: 'rgba(234, 242, 255, 0.66)',
       primary: '#1D4ED8',
       primaryContrast: '#FFFFFF',
     },
@@ -49,19 +49,8 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
 
-jest.mock('@/shared/ui/tokens', () => ({
-  buttonTokens: {
-    variants: {
-      primary: { bg: '#1D4ED8', text: '#FFFFFF', border: 'transparent' },
-      secondary: { bg: 'transparent', text: '#1D4ED8', border: '#1D4ED8' },
-      destructive: { bg: '#DC2626', text: '#FFFFFF', border: 'transparent' },
-    },
-    sizes: {
-      sm: { height: 36, px: 12, fontSize: 13 },
-      md: { height: 44, px: 16, fontSize: 15 },
-      lg: { height: 52, px: 20, fontSize: 17 },
-    },
-  },
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
 import { render, fireEvent, screen } from '@testing-library/react-native';

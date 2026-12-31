@@ -50,7 +50,16 @@ describe('Tickets — chaque libellé parle la langue de l’appli', () => {
     });
     expect(screen.getByText('Haute')).toBeTruthy();
     expect(screen.getByText('3 messages')).toBeTruthy();
+    expect(screen.queryByText('Statut')).toBeNull();
     expect(screen.getByText('15 mars 2026')).toBeTruthy();
+  });
+
+  it('LIS-4 · le filtre de tous les tickets s’appelle « Tous »', async () => {
+    mockListTickets.mockResolvedValue({ data: [], total: 0, page: 1, limit: 15, totalPages: 1 });
+
+    render(<TicketsScreen />);
+
+    expect(await screen.findByRole('button', { name: 'Tous' })).toBeTruthy();
   });
 
   it('DEC-2026-11-09 · le détail montre « Haute » et « Créé le 15 mars 2026 … »', async () => {

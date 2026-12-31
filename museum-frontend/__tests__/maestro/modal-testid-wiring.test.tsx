@@ -1,22 +1,9 @@
 import '../helpers/test-utils';
-import type React from 'react';
 import { Linking } from 'react-native';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 
 import { makeCitationSource, makeEnrichedImage, makeQuotaReason } from '../helpers/factories';
 import { makeMuseumWithDistance } from '../helpers/factories/museum.factories';
-import { renderWithQueryClient } from '../helpers/data/renderWithQueryClient';
-
-jest.mock('react-native-gesture-handler', () => {
-  const { View } = require('react-native');
-  return {
-    Gesture: { Pinch: () => ({ onUpdate: () => ({ onEnd: () => ({}) }) }) },
-    GestureDetector: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
-    GestureHandlerRootView: ({ children }: { children: React.ReactNode }) => (
-      <View>{children}</View>
-    ),
-  };
-});
 
 jest.mock('@/shared/ui/hooks/useReducedMotion', () => ({
   useReducedMotion: () => true,
@@ -26,39 +13,18 @@ jest.mock('@/features/paywall/infrastructure/leadsApi', () => ({
   leadsApi: { submitPaywallInterest: jest.fn().mockResolvedValue(undefined) },
 }));
 
-import { ArtworkHeroModal } from '@/features/chat/ui/ArtworkHeroModal';
 import { ImageFullscreenModal } from '@/features/chat/ui/ImageFullscreenModal';
 import { SourceCitation } from '@/features/chat/ui/SourceCitation';
 import { BiometricSetupSheet } from '@/features/auth/ui/BiometricSetupSheet';
 import { MuseumCard } from '@/features/museum/ui/MuseumCard';
-import { MuseumSheet } from '@/features/museum/ui/MuseumSheet';
-import { MuseumSheetActions } from '@/features/museum/ui/MuseumSheetActions';
 import { QuotaUpsellModal } from '@/features/paywall/ui/QuotaUpsellModal';
 import { OfflinePackPrompt } from '@/features/museum/ui/OfflinePackPrompt';
-
-const artworkModel = {
-  imageUrl: 'https://example.test/artwork.jpg',
-  messageId: 'msg-hero-maestro',
-  title: 'La Joconde',
-  artist: 'Leonardo da Vinci',
-  museum: 'Louvre',
-  room: 'Salle des États',
-  confidence: 0.95,
-};
 
 beforeEach(() => {
   jest.clearAllMocks();
 });
 
 describe('C2 modal testID wiring (runtime resolve + handler)', () => {
-  it('ArtworkHeroModal: artwork-hero-modal-close resolves and fires onClose', () => {
-    const onClose = jest.fn();
-    render(<ArtworkHeroModal visible model={artworkModel} onClose={onClose} />);
-    const close = screen.getByTestId('artwork-hero-modal-close');
-    fireEvent.press(close);
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
   it('ImageFullscreenModal: close fires onClose; next/prev navigate', () => {
     const onClose = jest.fn();
     const images = [makeEnrichedImage(), makeEnrichedImage()];
@@ -74,20 +40,19 @@ describe('C2 modal testID wiring (runtime resolve + handler)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('SourceCitation: marker opens sheet; open-url hands off to Linking; close dismisses', () => {
-    const openUrlSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  it('SourceCitation: marker opens sheet; close dismisses; open-url hands the link over', () => {
+    const onLinkPress = jest.fn(() => false);
     const source = makeCitationSource({ url: 'https://museum.test/source', quote: 'A quote.' });
-    render(<SourceCitation source={source} index={1} />);
+    render(<SourceCitation sources={[source]} onLinkPress={onLinkPress} />);
 
     fireEvent.press(screen.getByTestId('source-citation-marker'));
 
-    fireEvent.press(screen.getByTestId('source-citation-open-url'));
-    expect(openUrlSpy).toHaveBeenCalledWith('https://museum.test/source');
+    fireEvent.press(screen.getByTestId('source-citation-close'));
+    expect(screen.queryByTestId('source-citation-open-url')).toBeNull();
 
-    expect(() => {
-      fireEvent.press(screen.getByTestId('source-citation-close'));
-    }).not.toThrow();
-    openUrlSpy.mockRestore();
+    fireEvent.press(screen.getByTestId('source-citation-marker'));
+    fireEvent.press(screen.getByTestId('source-citation-open-url'));
+    expect(onLinkPress).toHaveBeenCalledWith('https://museum.test/source');
   });
 
   it('BiometricSetupSheet: LiquidButton forwards testID — activate/skip fire their handlers', async () => {
@@ -117,60 +82,6 @@ describe('C2 modal testID wiring (runtime resolve + handler)', () => {
     render(<MuseumCard museum={museum} onPress={onPress} />);
     fireEvent.press(screen.getByTestId('museum-card'));
     expect(onPress).toHaveBeenCalledWith(museum);
-  });
-
-  it('MuseumSheetActions: start-chat / open-maps / view-details fire their handlers', () => {
-    const onStartChat = jest.fn();
-    const onOpenInMaps = jest.fn();
-    const onViewDetails = jest.fn();
-    const museum = makeMuseumWithDistance({ latitude: 44.84, longitude: -0.58 });
-    render(
-      <MuseumSheetActions
-        museum={museum}
-        onStartChat={onStartChat}
-        onOpenInMaps={onOpenInMaps}
-        onViewDetails={onViewDetails}
-      />,
-    );
-    fireEvent.press(screen.getByTestId('museum-sheet-start-chat'));
-    expect(onStartChat).toHaveBeenCalledWith(museum);
-    fireEvent.press(screen.getByTestId('museum-sheet-open-maps'));
-    expect(onOpenInMaps).toHaveBeenCalledWith(museum);
-    fireEvent.press(screen.getByTestId('museum-sheet-view-details'));
-    expect(onViewDetails).toHaveBeenCalledWith(museum);
-  });
-
-  it('MuseumSheet: header close (museum-sheet-close) is the Maestro-reachable dismiss', () => {
-    const onClose = jest.fn();
-    const museum = makeMuseumWithDistance();
-    renderWithQueryClient(
-      <MuseumSheet
-        museum={museum}
-        onClose={onClose}
-        onStartChat={jest.fn()}
-        onOpenInMaps={jest.fn()}
-        onViewDetails={jest.fn()}
-      />,
-    );
-    fireEvent.press(screen.getByTestId('museum-sheet-close'));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('MuseumSheet: backdrop is a touch affordance (a11y-hidden — not a Maestro target)', () => {
-    const onClose = jest.fn();
-    const museum = makeMuseumWithDistance();
-    renderWithQueryClient(
-      <MuseumSheet
-        museum={museum}
-        onClose={onClose}
-        onStartChat={jest.fn()}
-        onOpenInMaps={jest.fn()}
-        onViewDetails={jest.fn()}
-      />,
-    );
-    expect(screen.queryByTestId('museum-sheet-backdrop')).toBeNull();
-    fireEvent.press(screen.getByTestId('museum-sheet-backdrop', { includeHiddenElements: true }));
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('QuotaUpsellModal: modal/dismiss/email/consent/submit wired', () => {

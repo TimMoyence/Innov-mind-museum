@@ -2,17 +2,19 @@ import { UnsplashClient } from '@modules/chat/adapters/secondary/search/unsplash
 import { WikimediaCommonsClient } from '@modules/chat/adapters/secondary/search/wikimedia-commons.client';
 import { ImageEnrichmentService } from '@modules/chat/useCase/image/image-enrichment.service';
 
+import { makeSuggestedImage } from '../../helpers/chat/enrichedImage.fixtures';
 import { makeUnsplashApiResult } from '../../helpers/search-clients/unsplash.fixture';
 
 jest.mock('@shared/logger/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
+const MONA_LISA = makeSuggestedImage({ query: 'Mona Lisa' });
+
 const CONFIG = {
   cacheTtlMs: 60_000,
   cacheMaxEntries: 100,
   fetchTimeoutMs: 5_000,
-  maxImagesPerResponse: 3,
 };
 
 describe('ImageEnrichmentService — panne vue par les vrais clients d’images', () => {
@@ -32,8 +34,8 @@ describe('ImageEnrichmentService — panne vue par les vrais clients d’images'
       }) as unknown as typeof fetch;
     const service = new ImageEnrichmentService(new UnsplashClient('key'), CONFIG);
 
-    await expect(service.enrich('Mona Lisa')).resolves.toEqual([]);
-    await expect(service.enrich('Mona Lisa')).resolves.toHaveLength(1);
+    await expect(service.enrich(MONA_LISA)).resolves.toEqual([]);
+    await expect(service.enrich(MONA_LISA)).resolves.toHaveLength(1);
   });
 
   it('PANNE-CACHE · une coupure réseau de Commons vue par le vrai client ne se garde pas en cache : la demande suivante interroge Commons', async () => {
@@ -44,8 +46,8 @@ describe('ImageEnrichmentService — panne vue par les vrais clients d’images'
     global.fetch = fetchMock as unknown as typeof fetch;
     const service = new ImageEnrichmentService(undefined, CONFIG, new WikimediaCommonsClient());
 
-    await service.enrich('Mona Lisa');
-    await service.enrich('Mona Lisa');
+    await service.enrich(MONA_LISA);
+    await service.enrich(MONA_LISA);
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });

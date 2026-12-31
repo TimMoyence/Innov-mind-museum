@@ -1,24 +1,16 @@
-import '../helpers/test-utils';
 import React from 'react';
 import { Text } from 'react-native';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import * as Sentry from '@sentry/react-native';
 
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
+import '../helpers/test-utils';
 
+jest.mock('@sentry/react-native', () => ({ captureException: jest.fn() }));
 jest.mock('@/shared/i18n/i18n', () => ({
   __esModule: true,
   default: {
     t: (key: string, opts?: { defaultValue?: string }) => opts?.defaultValue ?? key,
-  },
-}));
-
-jest.mock('@/shared/ui/themes', () => ({
-  darkTheme: {
-    pageGradient: ['#0F172A', '#1E293B', '#0F172A'] as readonly [string, string, ...string[]],
-    textPrimary: '#F8FAFC',
-    textSecondary: '#94A3B8',
-    primaryContrast: '#FFFFFF',
   },
 }));
 

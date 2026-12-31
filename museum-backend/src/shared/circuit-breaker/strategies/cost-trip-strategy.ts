@@ -1,3 +1,5 @@
+import { utcDayKey } from '@shared/utils/utc-day';
+
 import type { CircuitTripStrategy } from '@shared/circuit-breaker/three-state-circuit';
 
 export interface CostTripStrategyOptions {
@@ -12,8 +14,6 @@ interface CostEntry {
 }
 
 const HOUR_MS = 60 * 60 * 1000;
-
-const utcDayKey = (epochMs: number): string => new Date(epochMs).toISOString().slice(0, 10);
 
 export class CostTripStrategy implements CircuitTripStrategy {
   private hourlyWindow: CostEntry[] = [];

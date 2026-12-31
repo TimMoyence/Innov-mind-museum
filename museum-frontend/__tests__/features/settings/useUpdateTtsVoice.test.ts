@@ -48,6 +48,19 @@ describe('useUpdateTtsVoice (Spec C T2.8)', () => {
     expect(mutationResult).toEqual({ ttsVoice: null });
   });
 
+  it('keeps an accepted voice when the profile cannot be read again', async () => {
+    mockUpdateTtsVoice.mockResolvedValueOnce({ ttsVoice: 'echo' });
+    const { result, client } = renderHookWithQueryClient(() => useUpdateTtsVoice());
+    client.setQueryData(['user', 'me'], { user: { id: 7, ttsVoice: null } });
+    jest.spyOn(client, 'invalidateQueries').mockReturnValue(new Promise(() => undefined));
+
+    await act(async () => {
+      await result.current.mutateAsync('echo');
+    });
+
+    expect(client.getQueryData(['user', 'me'])).toEqual({ user: { id: 7, ttsVoice: 'echo' } });
+  });
+
   it("invalidates the ['user', 'me'] query on success so the profile re-reads the new value", async () => {
     mockUpdateTtsVoice.mockResolvedValueOnce({ ttsVoice: 'nova' });
 

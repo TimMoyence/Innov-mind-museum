@@ -44,7 +44,7 @@ export const ArtworkCard = ({
   const location = artworkLocation(museum, room);
 
   const content = (
-    <GlassCard style={styles.card} intensity={44}>
+    <GlassCard style={styles.card}>
       <View style={styles.row}>
         <View style={styles.content}>
           <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={2}>
@@ -75,11 +75,7 @@ export const ArtworkCard = ({
   }
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t('artworkCard.openDetail', { defaultValue: 'Open artwork detail' })}
-    >
+    <Pressable onPress={onPress} accessibilityRole="button">
       {content}
     </Pressable>
   );
@@ -99,7 +95,7 @@ const styles = StyleSheet.create({
     gap: space['2.5'],
   },
   content: {
-    flex: 1,
+    flexShrink: 1,
   },
   title: {
     fontSize: fontSize.sm,

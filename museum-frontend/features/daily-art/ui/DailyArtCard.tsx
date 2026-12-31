@@ -1,274 +1,70 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated as RNAnimated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import ReanimatedSwipeable, {
-  SwipeDirection,
-  type SwipeableMethods,
-} from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 
 import type { DailyArtwork } from '../infrastructure/dailyArtApi';
-import { toggleSavedArtwork } from '../application/useDailyArt';
-import { fadeIn } from '@/shared/ui/fadeIn';
 import { GlassCard } from '@/shared/ui/GlassCard';
-import { useReducedMotion } from '@/shared/ui/hooks/useReducedMotion';
+import { RoundButton } from '@/shared/ui/RoundButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space, lineHeightPx } from '@/shared/ui/tokens';
+import { semantic } from '@/shared/ui/tokens';
 
 interface DailyArtCardProps {
   artwork: DailyArtwork;
-  isSaved: boolean;
-  onSave: () => void;
-  onSkip: () => void;
-  swipeToSave?: boolean;
+  onDismiss: () => void;
 }
 
-export const DailyArtCard = ({
-  artwork,
-  isSaved,
-  onSave,
-  onSkip,
-  swipeToSave = true,
-}: DailyArtCardProps) => {
+export const DailyArtCard = ({ artwork, onDismiss }: DailyArtCardProps) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const reduceMotion = useReducedMotion();
-  const [funFactExpanded, setFunFactExpanded] = useState(false);
-  const [imageError, setImageError] = useState(false);
-  const swipeableRef = useRef<SwipeableMethods>(null);
-
-  const fadeAnim = useMemo(() => new RNAnimated.Value(reduceMotion ? 1 : 0), [reduceMotion]);
-
-  useEffect(() => {
-    fadeIn(fadeAnim, reduceMotion, 400);
-  }, [fadeAnim, reduceMotion]);
-
-  const handleSwipeSave = useCallback(async () => {
-    await toggleSavedArtwork(artwork);
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    swipeableRef.current?.close();
-  }, [artwork]);
-
-  const renderRightActions = useCallback(
-    () => (
-      <Pressable
-        style={[styles.saveAction, { backgroundColor: theme.danger }]}
-        onPress={() => {
-          void handleSwipeSave();
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={t('dailyArt.swipeToSave')}
-      >
-        <Ionicons name="heart-outline" size={24} color={theme.primaryContrast} />
-        <Text style={[styles.saveActionText, { color: theme.primaryContrast }]}>
-          {t('dailyArt.swipeToSave')}
-        </Text>
-      </Pressable>
-    ),
-    [handleSwipeSave, t, theme],
-  );
-
-  const cardBody = (
-    <GlassCard style={styles.card} intensity={58}>
-      <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-        {t('dailyArt.title')}
-      </Text>
-
-      {artwork.imageUrl && !imageError ? (
-        <Image
-          source={{ uri: artwork.imageUrl }}
-          style={styles.image}
-          resizeMode="cover"
-          onError={() => {
-            setImageError(true);
-          }}
-          accessibilityLabel={artwork.title}
-        />
-      ) : (
-        <View style={[styles.imageFallback, { backgroundColor: theme.surface }]}>
-          <Ionicons name="image-outline" size={40} color={theme.textTertiary} />
-        </View>
-      )}
-
-      <Text style={[styles.title, { color: theme.textPrimary }]}>{artwork.title}</Text>
-      <Text style={[styles.artist, { color: theme.textSecondary }]}>
-        {t('dailyArt.by', { artist: artwork.artist })}
-        {artwork.year ? ` (${artwork.year})` : ''}
-      </Text>
-
-      {artwork.museum ? (
-        <Text style={[styles.museum, { color: theme.textTertiary }]}>{artwork.museum}</Text>
-      ) : null}
-
-      {artwork.funFact ? (
-        <Pressable
-          style={styles.funFactToggle}
-          onPress={() => {
-            setFunFactExpanded((v) => !v);
-          }}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: funFactExpanded }}
-        >
-          <Ionicons
-            name={funFactExpanded ? 'chevron-up' : 'chevron-down'}
-            size={14}
-            color={theme.primary}
-          />
-          <Text style={[styles.funFactLabel, { color: theme.primary }]}>
-            {t('dailyArt.fun_fact')}
-          </Text>
-        </Pressable>
-      ) : null}
-
-      {funFactExpanded && artwork.funFact ? (
-        <Text style={[styles.funFactText, { color: theme.textSecondary }]}>{artwork.funFact}</Text>
-      ) : null}
-
-      <View style={styles.actions}>
-        <Pressable
-          style={[
-            styles.actionButton,
-            { borderColor: theme.inputBorder, backgroundColor: theme.surface },
-          ]}
-          onPress={onSave}
-          disabled={isSaved}
-          accessibilityRole="button"
-          accessibilityLabel={isSaved ? t('dailyArt.saved') : t('dailyArt.save')}
-        >
-          <Ionicons
-            name={isSaved ? 'heart' : 'heart-outline'}
-            size={16}
-            color={isSaved ? theme.error : theme.textPrimary}
-          />
-          <Text style={[styles.actionText, { color: isSaved ? theme.error : theme.textPrimary }]}>
-            {isSaved ? t('dailyArt.saved') : t('dailyArt.save')}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          style={[
-            styles.actionButton,
-            { borderColor: theme.inputBorder, backgroundColor: theme.surface },
-          ]}
-          onPress={onSkip}
-          accessibilityRole="button"
-          accessibilityLabel={t('dailyArt.skip')}
-        >
-          <Ionicons name="close-outline" size={16} color={theme.textPrimary} />
-          <Text style={[styles.actionText, { color: theme.textPrimary }]}>
-            {t('dailyArt.skip')}
-          </Text>
-        </Pressable>
-      </View>
-    </GlassCard>
-  );
+  const [isImageBroken, setIsImageBroken] = useState(false);
+  const { title, artist, year, imageUrl, museum, funFact } = artwork;
 
   return (
-    <RNAnimated.View style={{ opacity: fadeAnim }}>
-      {swipeToSave ? (
-        <ReanimatedSwipeable
-          ref={swipeableRef}
-          renderRightActions={renderRightActions}
-          friction={2}
-          rightThreshold={80}
-          onSwipeableOpen={(direction) => {
-            if (direction === SwipeDirection.RIGHT) {
-              void handleSwipeSave();
-            }
+    <GlassCard>
+      <View style={styles.header} testID="daily-art-card">
+        <Text style={[styles.heading, { color: theme.textSecondary }]}>{t('dailyArt.title')}</Text>
+        <RoundButton
+          testID="daily-art-dismiss"
+          icon="close"
+          label={t('dailyArt.skip')}
+          onPress={onDismiss}
+        />
+      </View>
+      {imageUrl && !isImageBroken ? (
+        <Image
+          source={{ uri: imageUrl }}
+          style={styles.image}
+          contentPosition="top"
+          onError={() => {
+            setIsImageBroken(true);
           }}
-        >
-          {cardBody}
-        </ReanimatedSwipeable>
-      ) : (
-        cardBody
-      )}
-    </RNAnimated.View>
+          accessibilityLabel={title}
+        />
+      ) : null}
+      <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
+      <Text style={[styles.detail, { color: theme.textSecondary }]}>
+        {t('dailyArt.by', { artist })}
+        {year ? ` (${year})` : ''}
+      </Text>
+      {museum ? (
+        <Text style={[styles.detail, { color: theme.textSecondary }]}>{museum}</Text>
+      ) : null}
+      {funFact ? (
+        <Text style={[styles.detail, { color: theme.textSecondary }]}>{funFact}</Text>
+      ) : null}
+    </GlassCard>
   );
 };
 
 const styles = StyleSheet.create({
-  card: {
-    padding: semantic.card.padding,
-    gap: semantic.card.gapSmall,
-  },
-  sectionTitle: {
-    fontSize: semantic.card.captionSize,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    textAlign: 'center',
-  },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heading: { flex: 1, fontSize: semantic.card.captionSize, fontWeight: '700' },
   image: {
     width: '100%',
     height: semantic.media.artworkHeight,
     borderRadius: semantic.card.radiusCompact,
   },
-  imageFallback: {
-    width: '100%',
-    height: semantic.media.artworkHeight,
-    borderRadius: semantic.card.radiusCompact,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: semantic.card.titleSize,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  artist: {
-    fontSize: semantic.card.bodySize,
-    textAlign: 'center',
-  },
-  museum: {
-    fontSize: semantic.card.captionSize,
-    textAlign: 'center',
-  },
-  funFactToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'center',
-    gap: semantic.card.gapTiny,
-    paddingVertical: space['1'],
-  },
-  funFactLabel: {
-    fontSize: semantic.form.labelSize,
-    fontWeight: '600',
-  },
-  funFactText: {
-    fontSize: semantic.form.labelSize,
-    lineHeight: lineHeightPx['19'],
-    textAlign: 'center',
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: space['2.5'],
-    marginTop: space['1'],
-  },
-  actionButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space['1.5'],
-    borderWidth: semantic.input.borderWidth,
-    borderRadius: semantic.card.radiusCompact,
-    paddingVertical: space['2.5'],
-  },
-  actionText: {
-    fontSize: semantic.button.fontSize,
-    fontWeight: '600',
-  },
-  saveAction: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: space['4'],
-    gap: space['1'],
-    borderRadius: semantic.card.radiusCompact,
-    marginStart: space['2'],
-  },
-  saveActionText: {
-    fontSize: semantic.button.fontSize,
-    fontWeight: '600',
-  },
+  title: { fontSize: semantic.card.titleSize, fontWeight: '700' },
+  detail: { fontSize: semantic.card.bodySize },
 });

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { City, CityId } from '../infrastructure/cityCatalog';
 import { type CityPackProgress, offlinePackManager } from '../infrastructure/offlinePackManager';
-import { OFFLINE_STYLE_URL } from '../infrastructure/mapStyleUrl';
 
 export type CityPackState =
   | { status: 'absent' }
@@ -17,10 +16,10 @@ export interface UseOfflinePacksResult {
   remove: (cityId: CityId) => Promise<void>;
 }
 
-const toPackState = (progress: CityPackProgress): CityPackState =>
-  progress.state === 'complete'
-    ? { status: 'complete', bytesOnDisk: progress.bytesOnDisk }
-    : { status: 'active', percentage: progress.percentage, bytesOnDisk: progress.bytesOnDisk };
+const toPackState = ({ state, percentage, bytesOnDisk }: CityPackProgress): CityPackState =>
+  state === 'complete'
+    ? { status: 'complete', bytesOnDisk }
+    : { status: 'active', percentage, bytesOnDisk };
 
 export const useOfflinePacks = (): UseOfflinePacksResult => {
   const [packsByCity, setPacksByCity] = useState<Record<CityId, CityPackState>>({});
@@ -30,11 +29,16 @@ export const useOfflinePacks = (): UseOfflinePacksResult => {
     setIsLoading(true);
     try {
       const summaries = await offlinePackManager.listPacks();
-      const next: Record<CityId, CityPackState> = {};
-      for (const summary of summaries) {
-        next[summary.cityId] = toPackState(summary);
-      }
-      setPacksByCity(next);
+      setPacksByCity((current) =>
+        Object.fromEntries(
+          summaries.map((summary) => [
+            summary.cityId,
+            summary.state === 'inactive'
+              ? (current[summary.cityId] ?? { status: 'absent' })
+              : toPackState(summary),
+          ]),
+        ),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -55,7 +59,6 @@ export const useOfflinePacks = (): UseOfflinePacksResult => {
           {
             cityId: city.id,
             bounds: city.bounds,
-            mapStyleUrl: OFFLINE_STYLE_URL,
           },
           (progress) => {
             setPacksByCity((current) => ({

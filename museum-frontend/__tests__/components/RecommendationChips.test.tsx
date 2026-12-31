@@ -15,7 +15,7 @@ describe('RecommendationChips', () => {
     expect(toJSON()).toBeNull();
   });
 
-  it('renders section label and chip texts', () => {
+  it('renders chip texts', () => {
     render(
       <RecommendationChips
         recommendations={['Tell me about Mona Lisa', 'Who painted this?']}
@@ -23,7 +23,6 @@ describe('RecommendationChips', () => {
       />,
     );
 
-    expect(screen.getByText('recommendationChips.section_label')).toBeTruthy();
     expect(screen.getByText('Tell me about Mona Lisa')).toBeTruthy();
     expect(screen.getByText('Who painted this?')).toBeTruthy();
   });

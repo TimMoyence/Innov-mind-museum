@@ -1,255 +1,72 @@
-import { useMemo } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import {
-  PRIVACY_POLICY_CONTENT,
-  isPrivacyPlaceholderValue,
-} from '@/features/legal/privacyPolicyContent';
-import { PrivacyMetaRow } from '@/features/legal/ui/PrivacyMetaRow';
+import { useAuth } from '@/features/auth/application/AuthContext';
+import { PRIVACY_POLICY_CONTENT } from '@/features/legal/privacyPolicyContent';
 import { LegalSections } from '@/features/legal/ui/LegalSections';
-import { FloatingContextMenu } from '@/shared/ui/FloatingContextMenu';
-import { semantic } from '@/shared/ui/tokens';
-import { GlassCard } from '@/shared/ui/GlassCard';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { TextLines } from '@/shared/ui/TextLines';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
-import { useTheme } from '@/shared/ui/ThemeContext';
-import { styles } from './_styles/privacy';
 
-interface MetaItem {
-  label: string;
-  value: string;
-}
+const { version, lastUpdated, controllerName, controllerAddress, contactEmail, dpoContact } =
+  PRIVACY_POLICY_CONTENT;
+
+const IDENTITY = [
+  `Version: ${version}`,
+  `Last updated: ${lastUpdated}`,
+  `Controller: ${controllerName}`,
+  `Address: ${controllerAddress}`,
+  `Privacy contact: ${contactEmail}`,
+  `DPO contact: ${dpoContact}`,
+];
 
 export default function PrivacyScreen() {
-  const { theme } = useTheme();
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const metaItems = useMemo<MetaItem[]>(
-    () => [
-      { label: 'Version', value: PRIVACY_POLICY_CONTENT.version },
-      { label: 'Last updated', value: PRIVACY_POLICY_CONTENT.lastUpdated },
-      { label: 'Controller', value: PRIVACY_POLICY_CONTENT.controllerName },
-      { label: 'Address', value: PRIVACY_POLICY_CONTENT.controllerAddress },
-      { label: 'Privacy contact', value: PRIVACY_POLICY_CONTENT.contactEmail },
-      { label: 'DPO contact', value: PRIVACY_POLICY_CONTENT.dpoContact },
-    ],
-    [],
-  );
-
-  const unresolvedMetaCount = metaItems.filter((item) =>
-    isPrivacyPlaceholderValue(item.value),
-  ).length;
-  const hasReleaseWork = unresolvedMetaCount > 0;
+  const { isAuthenticated } = useAuth();
 
   return (
-    <LiquidScreen
-      background={pickMuseumBackground(4)}
-      contentStyle={[styles.screen, { paddingTop: insets.top + semantic.screen.gapSmall }]}
-    >
-      <View style={styles.menuWrap}>
-        <FloatingContextMenu
-          actions={[
-            {
-              id: 'support',
-              icon: 'headset-outline',
-              label: t('privacy.menu.support'),
-              onPress: () => {
-                router.push('/(stack)/support');
-              },
-            },
-            {
-              id: 'prefs',
-              icon: 'options-outline',
-              label: t('privacy.menu.preferences'),
-              onPress: () => {
-                router.push('/(stack)/preferences');
-              },
-            },
-            {
-              id: 'settings',
-              icon: 'settings-outline',
-              label: t('privacy.menu.settings'),
-              onPress: () => {
-                router.push('/(stack)/settings');
-              },
-            },
-          ]}
-        />
-      </View>
-
-      <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: insets.bottom + semantic.screen.padding },
+    <LiquidScreen title={PRIVACY_POLICY_CONTENT.title} scroll>
+      <LegalSections
+        sections={[
+          { id: 'identity', title: t('privacy.subtitle'), paragraphs: IDENTITY },
+          {
+            id: 'quick-facts',
+            title: t('privacy.quick_facts'),
+            paragraphs: PRIVACY_POLICY_CONTENT.quickFacts.map(
+              ({ label, value }) => `${label}: ${value}`,
+            ),
+          },
+          {
+            id: 'rights-summary',
+            title: t('privacy.gdpr_rights'),
+            paragraphs: PRIVACY_POLICY_CONTENT.rightsSummary.map((right) => `• ${right}`),
+          },
+          ...PRIVACY_POLICY_CONTENT.sections,
+          {
+            id: 'request',
+            title: t('privacy.request_title'),
+            paragraphs: [t('privacy.request_text')],
+          },
         ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <GlassCard style={styles.heroCard} intensity={60}>
-          <View style={styles.heroHeader}>
-            <Text style={[styles.title, { color: theme.textPrimary }]}>
-              {PRIVACY_POLICY_CONTENT.title}
-            </Text>
-            <View
-              style={[
-                styles.statusPill,
-                hasReleaseWork
-                  ? {
-                      backgroundColor: theme.warningBackground,
-                      borderColor: theme.warningBackground,
-                    }
-                  : {
-                      backgroundColor: theme.successBackground,
-                      borderColor: theme.successBackground,
-                    },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.statusPillText,
-                  { color: hasReleaseWork ? theme.warningText : theme.success },
-                ]}
-              >
-                {hasReleaseWork
-                  ? t('privacy.pending_count', { count: unresolvedMetaCount })
-                  : t('privacy.status_ready')}
-              </Text>
-            </View>
-          </View>
-
-          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            {t('privacy.subtitle')}
-          </Text>
-
-          <View style={styles.metaList}>
-            {metaItems.map((item) => (
-              <PrivacyMetaRow
-                key={item.label}
-                label={item.label}
-                value={item.value}
-                styles={styles}
-              />
-            ))}
-          </View>
-        </GlassCard>
-
-        <GlassCard style={styles.card} intensity={54}>
-          <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-            {t('privacy.quick_facts')}
-          </Text>
-          <View style={styles.quickFactsList}>
-            {PRIVACY_POLICY_CONTENT.quickFacts.map((fact) => (
-              <View
-                key={fact.label}
-                style={[
-                  styles.quickFactRow,
-                  { borderColor: theme.cardBorder, backgroundColor: theme.surface },
-                ]}
-              >
-                <Text style={[styles.quickFactLabel, { color: theme.textPrimary }]}>
-                  {fact.label}
-                </Text>
-                <Text style={[styles.quickFactValue, { color: theme.textSecondary }]}>
-                  {fact.value}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </GlassCard>
-
-        <GlassCard style={styles.card} intensity={54}>
-          <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-            {t('privacy.gdpr_rights')}
-          </Text>
-          <View style={styles.bulletGroup}>
-            <TextLines
-              lines={PRIVACY_POLICY_CONTENT.rightsSummary}
-              prefix="• "
-              style={[styles.bulletText, { color: theme.textSecondary }]}
-            />
-          </View>
-        </GlassCard>
-
-        {hasReleaseWork ? (
-          <GlassCard
-            style={[styles.warningCard, { borderColor: theme.warningBackground }]}
-            intensity={58}
-          >
-            <Text style={[styles.warningTitle, { color: theme.warningText }]}>
-              {t('privacy.prerelease_title')}
-            </Text>
-            <Text style={[styles.warningText, { color: theme.warningText }]}>
-              {t('privacy.prerelease_text')}
-            </Text>
-            <View style={styles.bulletGroup}>
-              <TextLines
-                lines={PRIVACY_POLICY_CONTENT.releaseChecklist}
-                prefix="• "
-                style={[styles.warningBullet, { color: theme.warningText }]}
-              />
-            </View>
-          </GlassCard>
-        ) : null}
-
-        <GlassCard style={styles.card} intensity={52}>
-          <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-            {t('privacy.policy_contents')}
-          </Text>
-          <View style={styles.sectionIndex}>
-            {PRIVACY_POLICY_CONTENT.sections.map((section) => (
-              <Text
-                key={section.id}
-                style={[styles.sectionIndexItem, { color: theme.textSecondary }]}
-              >
-                • {section.title}
-              </Text>
-            ))}
-          </View>
-        </GlassCard>
-
-        <LegalSections sections={PRIVACY_POLICY_CONTENT.sections} />
-
-        <GlassCard style={styles.ctaCard} intensity={54}>
-          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-            {t('privacy.request_title')}
-          </Text>
-          <Text style={[styles.paragraph, { color: theme.textSecondary }]}>
-            {t('privacy.request_text')}
-          </Text>
-          <View style={styles.ctaRow}>
-            <Pressable
-              style={[styles.primaryButton, { backgroundColor: theme.primary }]}
-              onPress={() => {
-                router.push('/(stack)/support');
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('a11y.privacy.open_support')}
-            >
-              <Text style={[styles.primaryButtonText, { color: theme.primaryContrast }]}>
-                {t('privacy.open_support')}
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.secondaryButton,
-                { borderColor: theme.inputBorder, backgroundColor: theme.overlay },
-              ]}
-              onPress={() => {
-                router.push('/(stack)/settings');
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('a11y.privacy.back_settings')}
-            >
-              <Text style={[styles.secondaryButtonText, { color: theme.textPrimary }]}>
-                {t('privacy.back_settings')}
-              </Text>
-            </Pressable>
-          </View>
-        </GlassCard>
-      </ScrollView>
+      />
+      {isAuthenticated ? (
+        <>
+          <LiquidButton
+            label={t('privacy.open_support')}
+            accessibilityLabel={t('a11y.privacy.open_support')}
+            onPress={() => {
+              router.push('/(stack)/support');
+            }}
+          />
+          <LiquidButton
+            variant="secondary"
+            label={t('preferences.title')}
+            accessibilityLabel={t('a11y.settings.preferences')}
+            onPress={() => {
+              router.push('/(stack)/preferences');
+            }}
+          />
+        </>
+      ) : null}
     </LiquidScreen>
   );
 }

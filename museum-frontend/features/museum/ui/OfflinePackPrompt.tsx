@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback, type ReactElement } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactElement } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import type { CityPackState } from '@/features/museum/application/useOfflinePacks';
 import { formatBytes } from '@/shared/lib/formatBytes';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { Sheet, SheetText, SheetTitle } from '@/shared/ui/Sheet';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
 export interface OfflinePackPromptProps {
@@ -33,11 +34,6 @@ export function OfflinePackPrompt({
 }: OfflinePackPromptProps): ReactElement {
   const { t } = useTranslation();
   const { theme } = useTheme();
-
-  const handleBackdropPress = useCallback(() => {
-    if (packState.status === 'active') return;
-    onDismiss();
-  }, [packState.status, onDismiss]);
 
   const renderActions = (): ReactElement => {
     if (errorVisible) {
@@ -80,9 +76,7 @@ export function OfflinePackPrompt({
           <Text style={[styles.percentage, { color: theme.textPrimary }]}>
             {`${percent.toString()}%`}
           </Text>
-          <Text style={[styles.detail, { color: theme.textSecondary }]}>
-            {t('museum.offlinePack.downloading')}
-          </Text>
+          <SheetText>{t('museum.offlinePack.downloading')}</SheetText>
         </View>
       );
     }
@@ -94,9 +88,9 @@ export function OfflinePackPrompt({
           <Text style={[styles.completedTitle, { color: theme.textPrimary }]}>
             {t('museum.offlinePack.completed')}
           </Text>
-          <Text style={[styles.detail, { color: theme.textSecondary }]}>
+          <SheetText>
             {t('museum.offlinePack.completed_size', { size: formatBytes(packState.bytesOnDisk) })}
-          </Text>
+          </SheetText>
           <View style={styles.singleAction}>
             <LiquidButton
               variant="primary"
@@ -132,60 +126,21 @@ export function OfflinePackPrompt({
   };
 
   return (
-    <Modal
+    <Sheet
       visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onDismiss}
+      onClose={onDismiss}
+      isHeldOpen={packState.status === 'active'}
       testID={testID}
     >
-      <Pressable
-        style={styles.backdrop}
-        onPress={handleBackdropPress}
-        accessibilityElementsHidden
-      />
-      <View
-        style={[styles.sheet, { backgroundColor: theme.surface, borderColor: theme.cardBorder }]}
-      >
-        <View style={[styles.handle, { backgroundColor: theme.textTertiary }]} />
-        <Text style={[styles.title, { color: theme.textPrimary }]}>
-          {t('museum.offlinePack.title', { cityName })}
-        </Text>
-        <Text style={[styles.description, { color: theme.textSecondary }]}>
-          {t('museum.offlinePack.description')}
-        </Text>
-        <Text style={[styles.transparency, { color: theme.textTertiary }]}>
-          {t('museum.offlinePack.transparency')}
-        </Text>
-        {renderActions()}
-      </View>
-    </Modal>
+      <SheetTitle>{t('museum.offlinePack.title', { cityName })}</SheetTitle>
+      <SheetText>{t('museum.offlinePack.description')}</SheetText>
+      <SheetText>{t('museum.offlinePack.transparency')}</SheetText>
+      {renderActions()}
+    </Sheet>
   );
 }
 
-const BACKDROP_COLOR = 'rgba(0,0,0,0.4)' as const;
-
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: BACKDROP_COLOR },
-  sheet: {
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 32,
-    borderTopWidth: 1,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    gap: 12,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-  },
-  title: { fontSize: 18, fontWeight: '600' },
-  description: { fontSize: 14, lineHeight: 20 },
-  transparency: { fontSize: 12, lineHeight: 16 },
-  detail: { fontSize: 13, lineHeight: 18 },
   actions: { flexDirection: 'row', gap: 12 },
   singleAction: { flexDirection: 'row' },
   progressBlock: {

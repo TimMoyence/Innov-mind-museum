@@ -27,14 +27,13 @@
   "dependencies": {
     "@musaium/shared": "file:../packages/musaium-shared",
     "@sentry/nextjs": "^10.75.2",
-    "maplibre-gl": "^6.4.1",
-    "motion": "^12.39.0",
     "next": "^15.5.24",
     "next-plausible": "^3.12.4",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "recharts": "^3.8.1"
+    "recharts": "^3.8.1",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.0",
@@ -49,6 +48,7 @@
     "@types/qrcode": "^1.5.5",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "@types/three": "0.188.0",
     "@vitejs/plugin-react": "^6.0.1",
     "@vitest/coverage-v8": "^4.1.4",
     "eslint": "^9.39.4",

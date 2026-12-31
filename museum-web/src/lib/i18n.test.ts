@@ -15,16 +15,16 @@ describe('i18n.ts', () => {
   it('getDictionary returns a valid French dictionary', async () => {
     const dict = await getDictionary('fr');
     expect(dict.metadata.title).toBeTruthy();
-    expect(dict.nav.home).toBeTruthy();
-    expect(dict.hero.title).toBeTruthy();
+    expect(dict.nav.visit).toBeTruthy();
+    expect(dict.download.title).toBeTruthy();
     expect(dict.footer.copyright).toBeTruthy();
   });
 
   it('getDictionary returns a valid English dictionary', async () => {
     const dict = await getDictionary('en');
     expect(dict.metadata.title).toBeTruthy();
-    expect(dict.nav.home).toBeTruthy();
-    expect(dict.hero.title).toBeTruthy();
+    expect(dict.nav.visit).toBeTruthy();
+    expect(dict.download.title).toBeTruthy();
     expect(dict.footer.copyright).toBeTruthy();
   });
 

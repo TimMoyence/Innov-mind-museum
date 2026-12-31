@@ -146,7 +146,6 @@ export interface AppEnv {
     cacheTtlSeconds: number;
     negativeCacheTtlSeconds: number;
   };
-  chatPurgeRetentionDays: number;
   s3OrphanPurgeRetentionDays: number;
   knowledgeBase: {
     timeoutMs: number;
@@ -181,7 +180,6 @@ export interface AppEnv {
     cacheTtlMs: number;
     cacheMaxEntries: number;
     fetchTimeoutMs: number;
-    maxImagesPerResponse: number;
   };
   visualSimilarity: {
     provider: EmbeddingsProvider;

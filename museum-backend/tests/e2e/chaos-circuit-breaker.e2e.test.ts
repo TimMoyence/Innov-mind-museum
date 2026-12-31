@@ -117,7 +117,6 @@ describeE2E('chaos: circuit breaker CLOSED→OPEN→HALF_OPEN', () => {
           invoke: async () => ({
             text: 'recovered response',
             deeperContext: null,
-            openQuestion: null,
             imageDescription: null,
             suggestedImages: null,
             detectedArtwork: null,

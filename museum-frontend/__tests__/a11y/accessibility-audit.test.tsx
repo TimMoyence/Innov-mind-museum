@@ -70,7 +70,7 @@ jest.mock('@/features/auth/infrastructure/authTokenStore', () => ({
 
 import AuthScreen from '@/app/auth';
 import SettingsScreen from '@/app/(stack)/settings';
-import { ChatInput } from '@/features/chat/ui/ChatInput';
+import { Composer } from '@/features/chat/ui/Composer';
 
 describe('AuthScreen a11y', () => {
   beforeEach(() => {
@@ -149,23 +149,21 @@ describe('SettingsScreen a11y', () => {
 
   it('all theme buttons have accessibilityRole=button', () => {
     render(<SettingsScreen />);
-    const themeButtons = screen.getAllByLabelText('a11y.settings.theme_button');
-    expect(themeButtons.length).toBe(3);
-    for (const btn of themeButtons) {
-      expect(btn.props.accessibilityRole).toBe('button');
+    for (const name of ['settings.theme_system', 'settings.theme_light', 'settings.theme_dark']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
     }
   });
 
   it('change password button has accessibilityRole=button', () => {
     render(<SettingsScreen />);
-    const changePwBtn = screen.getByLabelText('a11y.settings.change_password');
+    const changePwBtn = screen.getByLabelText('settings.change_password');
     expect(changePwBtn).toBeTruthy();
     expect(changePwBtn.props.accessibilityRole).toBe('button');
   });
 
   it('delete account button has accessibilityRole=button with hint', () => {
     render(<SettingsScreen />);
-    const deleteBtn = screen.getByLabelText('a11y.settings.delete_account');
+    const deleteBtn = screen.getByLabelText('settings.delete_account');
     expect(deleteBtn).toBeTruthy();
     expect(deleteBtn.props.accessibilityRole).toBe('button');
     expect(deleteBtn.props.accessibilityHint).toBe('a11y.settings.delete_account_hint');
@@ -173,7 +171,7 @@ describe('SettingsScreen a11y', () => {
 
   it('sign out button has accessibilityRole=button with hint', () => {
     render(<SettingsScreen />);
-    const signOutBtn = screen.getByLabelText('a11y.settings.sign_out');
+    const signOutBtn = screen.getByLabelText('settings.sign_out');
     expect(signOutBtn).toBeTruthy();
     expect(signOutBtn.props.accessibilityRole).toBe('button');
     expect(signOutBtn.props.accessibilityHint).toBe('a11y.settings.sign_out_hint');
@@ -181,37 +179,39 @@ describe('SettingsScreen a11y', () => {
 
   it('compliance links have accessibilityRole=link', () => {
     render(<SettingsScreen />);
-    const termsLink = screen.getByLabelText('a11y.settings.terms_link');
-    const supportLink = screen.getByLabelText('a11y.settings.support_link');
+    const termsLink = screen.getByLabelText('settings.terms_of_service');
+    const supportLink = screen.getByLabelText('settings.support');
 
     expect(termsLink.props.accessibilityRole).toBe('link');
     expect(supportLink.props.accessibilityRole).toBe('link');
   });
 });
 
-describe('ChatInput a11y', () => {
+describe('Composer a11y', () => {
   const defaultProps = {
-    value: '',
+    text: 'Suite',
     onChangeText: jest.fn(),
     onSend: jest.fn(),
     isSending: false,
+    onSpeak: jest.fn(),
+    onOpenAttachments: jest.fn(),
   };
 
   it('text input has accessibilityLabel', () => {
-    render(<ChatInput {...defaultProps} />);
+    render(<Composer {...defaultProps} />);
     const input = screen.getByLabelText('a11y.chat.message_input');
     expect(input).toBeTruthy();
   });
 
   it('send button has accessibilityRole=button and accessibilityLabel', () => {
-    render(<ChatInput {...defaultProps} />);
+    render(<Composer {...defaultProps} />);
     const sendBtn = screen.getByLabelText('a11y.chat.send');
     expect(sendBtn).toBeTruthy();
     expect(sendBtn.props.accessibilityRole).toBe('button');
   });
 
   it('send button has accessibilityHint', () => {
-    render(<ChatInput {...defaultProps} />);
+    render(<Composer {...defaultProps} />);
     const sendBtn = screen.getByLabelText('a11y.chat.send');
     expect(sendBtn.props.accessibilityHint).toBe('a11y.chat.send_hint');
   });

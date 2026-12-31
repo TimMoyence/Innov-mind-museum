@@ -1,7 +1,15 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { locales, defaultLocale, type Locale } from '@/lib/i18n';
 
-const IGNORED_PREFIXES = ['/_next', '/api', '/images', '/favicon.ico', '/.well-known'];
+const IGNORED_PREFIXES = [
+  '/_next',
+  '/api',
+  '/images',
+  '/favicon.ico',
+  '/.well-known',
+  '/js/',
+  '/proxy/',
+];
 
 const STATIC_EXTENSIONS = ['.xml', '.html', '.txt', '.ico', '.png', '.svg'];
 
@@ -42,7 +50,7 @@ function buildCspHeader(nonce: string, isDev: boolean, isHttps: boolean): string
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.basemaps.cartocdn.com",
+    "connect-src 'self' https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://tiles.openfreemap.org",
     "worker-src 'self' blob:",
     "frame-ancestors 'none'",
     "base-uri 'self'",

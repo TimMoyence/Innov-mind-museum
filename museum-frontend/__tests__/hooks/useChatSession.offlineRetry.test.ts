@@ -20,12 +20,12 @@ jest.mock('@/shared/infrastructure/inAppReview', () => ({
 
 const mockGetSession = jest.fn();
 const mockPostMessage = jest.fn();
-const mockSendMessageSmart = jest.fn();
+const mockSendLive = jest.fn();
 jest.mock('@/features/chat/infrastructure/chatApi', () => ({
   chatApi: {
     getSession: () => mockGetSession() as unknown,
-    postMessage: (params: unknown) => mockPostMessage(params) as unknown,
-    sendMessageSmart: (params: unknown) => mockSendMessageSmart(params) as unknown,
+    postMessage: (params: { idempotencyKey?: string }) =>
+      (params.idempotencyKey ? mockPostMessage : mockSendLive)(params) as unknown,
   },
 }));
 
@@ -83,7 +83,7 @@ const retryWhileTheQueueIsSending = async () => {
   mockPostMessage.mockImplementation(({ text }: { text: string }) =>
     text === REFUSED ? Promise.reject(refusal) : secondPost.promise,
   );
-  mockSendMessageSmart.mockReturnValue(retry.promise);
+  mockSendLive.mockReturnValue(retry.promise);
   serverHas();
 
   const { result, rerender } = renderHook(() => useChatSession('retry-session'), {
@@ -109,7 +109,7 @@ const retryWhileTheQueueIsSending = async () => {
     result.current.retryMessage(failed);
   });
   serverHas(SECOND);
-  secondPost.resolve({});
+  secondPost.resolve({ message: { id: 'answer' } });
   await settle();
   return { result, retry };
 };
@@ -161,8 +161,8 @@ describe('CHAT-REFUS-2 · a question being sent survives the end of the offline 
   it('a refresh that fails while a question is being sent is played again after it', async () => {
     const failingRefresh = deferred();
     const question = deferred();
-    mockPostMessage.mockResolvedValue({});
-    mockSendMessageSmart.mockReturnValue(question.promise);
+    mockPostMessage.mockResolvedValue({ message: { id: 'answer' } });
+    mockSendLive.mockReturnValue(question.promise);
     serverHas();
     const { result, rerender } = renderHook(() => useChatSession('refresh-session'), {
       wrapper: OfflineQueueProvider,

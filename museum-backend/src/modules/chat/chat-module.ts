@@ -27,6 +27,7 @@ import { SearxngClient } from '@modules/chat/adapters/secondary/search/searxng.c
 import { TavilyClient } from '@modules/chat/adapters/secondary/search/tavily.client';
 import { UnsplashClient } from '@modules/chat/adapters/secondary/search/unsplash.client';
 import { WikidataBreakerClient } from '@modules/chat/adapters/secondary/search/wikidata-breaker';
+import { WikidataPhotoClient } from '@modules/chat/adapters/secondary/search/wikidata-photo.client';
 import { WikidataWriteThroughProvider } from '@modules/chat/adapters/secondary/search/wikidata-write-through.provider';
 import { WikidataClient } from '@modules/chat/adapters/secondary/search/wikidata.client';
 import { WikimediaCommonsClient } from '@modules/chat/adapters/secondary/search/wikimedia-commons.client';
@@ -51,8 +52,7 @@ import {
 import { ImageEnrichmentService } from '@modules/chat/useCase/image/image-enrichment.service';
 import { ImageProcessingService as ImageProcessingPipelineService } from '@modules/chat/useCase/image/image-processing.service';
 import { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
-import { KnowledgeRouterService } from '@modules/chat/useCase/knowledge/knowledge-router.service';
-import { judgeWithLlm, LlmJudgeGuardrail } from '@modules/chat/useCase/llm/llm-judge-guardrail';
+import { judgeWithLlm } from '@modules/chat/useCase/llm/llm-judge-guardrail';
 import { LocationResolver } from '@modules/chat/useCase/location-resolver';
 import { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
 import { configureIdempotency } from '@modules/chat/useCase/message/idempotency.store';
@@ -72,6 +72,9 @@ import { logger } from '@shared/logger/logger';
 import { fireAndForget } from '@shared/utils/fire-and-forget';
 import { env } from '@src/config/env';
 
+import { buildKnowledgeRouter } from './knowledge-router.factory';
+import { buildSiteQuestionService } from './site-question.factory';
+
 import type { ChatModel } from '@modules/chat/adapters/secondary/llm/langchain-orchestrator-support';
 import type { ArtKeywordRepository } from '@modules/chat/domain/art-keyword/artKeyword.repository.interface';
 import type { AudioStorage } from '@modules/chat/domain/ports/audio-storage.port';
@@ -83,6 +86,7 @@ import type { WebSearchProvider } from '@modules/chat/domain/ports/web-search.po
 import type { CompareResult } from '@modules/chat/domain/visual-similarity/compare-result.types';
 import type { KnowledgeRouterPort } from '@modules/chat/useCase/knowledge/knowledge-router.service';
 import type { LocationConsentChecker } from '@modules/chat/useCase/location-resolver';
+import type { SiteQuestionService } from '@modules/chat/useCase/site/site-question.service';
 import type { ThirdPartyAiConsentChecker } from '@modules/chat/useCase/third-party-ai-consent-checker';
 import type {
   ChatPersistencePort,
@@ -113,6 +117,7 @@ export interface BuiltChatModule {
   knowledgeRouter?: KnowledgeRouterPort;
   getMessageExplanationUseCase: GetMessageExplanationUseCase;
   updateSessionContextUseCase: UpdateSessionContextUseCase;
+  siteQuestionService: SiteQuestionService;
 }
 
 interface WikidataStack {
@@ -138,26 +143,6 @@ function buildWikidataStack(dataSource: DataSource, cache?: CacheService): Wikid
     },
   );
   return { kbProvider, knowledgeBase, wikidataBreaker };
-}
-
-function buildKnowledgeRouter(
-  kbProvider: KnowledgeBaseProvider,
-  wsProvider: WebSearchProvider,
-  judgeModel: ChatModel | null,
-): KnowledgeRouterService {
-  return new KnowledgeRouterService({
-    kb: kbProvider,
-    ws: wsProvider,
-    judge: new LlmJudgeGuardrail({ model: judgeModel }),
-    reranker: createRerankerAdapter(env),
-    config: {
-      threshold: env.knowledgeRouter.threshold,
-      kbTimeoutMs: env.knowledgeRouter.kbTimeoutMs,
-      judgeTimeoutMs: env.knowledgeRouter.judgeTimeoutMs,
-      wsTimeoutMs: env.knowledgeRouter.wsTimeoutMs,
-      rerankTimeoutMs: env.rerank.timeoutMs,
-    },
-  });
 }
 
 function buildCompareImageProcessor(
@@ -247,6 +232,7 @@ function buildCompareImageUseCase(
     imageProcessor: buildCompareImageProcessor(imageStorage, ocr),
     similarityService: visualSimilarityService,
     chatService: buildCompareChatPersistence(repository),
+    cache,
   });
 }
 
@@ -359,7 +345,7 @@ export class ChatModule {
     return new UserMemoryService(repo, cache, { artworkRepo });
   }
 
-  private buildImageEnrichment(): ImageEnrichmentService | undefined {
+  private buildImageEnrichment(): ImageEnrichmentService {
     const unsplashClient = env.imageEnrichment.unsplashAccessKey
       ? new UnsplashClient(env.imageEnrichment.unsplashAccessKey)
       : undefined;
@@ -371,10 +357,10 @@ export class ChatModule {
         cacheTtlMs: env.imageEnrichment.cacheTtlMs,
         cacheMaxEntries: env.imageEnrichment.cacheMaxEntries,
         fetchTimeoutMs: env.imageEnrichment.fetchTimeoutMs,
-        maxImagesPerResponse: env.imageEnrichment.maxImagesPerResponse,
       },
       commonsClient,
       musaiumClient,
+      new WikidataPhotoClient(env.imageEnrichment.fetchTimeoutMs),
     );
   }
 
@@ -574,6 +560,13 @@ export class ChatModule {
       knowledgeRouter,
       getMessageExplanationUseCase,
       updateSessionContextUseCase,
+      siteQuestionService: buildSiteQuestionService({
+        repository,
+        model: llmModel,
+        knowledgeBase: kbProvider,
+        webSearch,
+        cache,
+      }),
     };
     this._built = built;
     return built;

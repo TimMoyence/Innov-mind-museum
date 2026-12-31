@@ -27,135 +27,33 @@ export type BottomSheetEvent =
   | { type: 'CTA_CLOSE' }
   | { type: 'CLOSE_DONE' };
 
+const routeOf = ({ route, params, blocking }: PendingRoute): PendingRoute => ({
+  route,
+  params,
+  blocking,
+});
+
 export function bottomSheetReducer(
   state: BottomSheetState,
   event: BottomSheetEvent,
 ): BottomSheetState {
-  switch (state.kind) {
-    case 'idle': {
-      if (event.type === 'OPEN') {
-        return {
-          kind: 'opening',
-          route: event.route,
-          params: event.params,
-          blocking: event.blocking,
-        };
-      }
-      return state;
-    }
+  switch (event.type) {
+    case 'OPEN':
+      if (state.kind === 'idle') return { kind: 'opening', ...routeOf(event) };
+      if (state.blocking && !event.blocking) return state;
+      return { kind: 'closing', ...routeOf(state), nextQueued: routeOf(event) };
 
-    case 'opening': {
-      if (event.type === 'OPEN_DONE') {
-        return {
-          kind: 'open',
-          route: state.route,
-          params: state.params,
-          blocking: state.blocking,
-        };
-      }
-      if (event.type === 'OPEN') {
-        if (state.blocking && !event.blocking) return state;
-        return {
-          kind: 'closing',
-          route: state.route,
-          params: state.params,
-          blocking: state.blocking,
-          nextQueued: {
-            route: event.route,
-            params: event.params,
-            blocking: event.blocking,
-          },
-        };
-      }
-      if (event.type === 'CLOSE') {
-        if (state.blocking) return state;
-        return {
-          kind: 'closing',
-          route: state.route,
-          params: state.params,
-          blocking: state.blocking,
-          nextQueued: null,
-        };
-      }
-      if (event.type === 'CTA_CLOSE') {
-        return {
-          kind: 'closing',
-          route: state.route,
-          params: state.params,
-          blocking: state.blocking,
-          nextQueued: null,
-        };
-      }
-      return state;
-    }
+    case 'OPEN_DONE':
+      return state.kind === 'opening' ? { kind: 'open', ...routeOf(state) } : state;
 
-    case 'open': {
-      if (event.type === 'OPEN') {
-        if (state.blocking && !event.blocking) return state;
-        return {
-          kind: 'closing',
-          route: state.route,
-          params: state.params,
-          blocking: state.blocking,
-          nextQueued: {
-            route: event.route,
-            params: event.params,
-            blocking: event.blocking,
-          },
-        };
-      }
-      if (event.type === 'CLOSE') {
-        if (state.blocking) return state;
-        return {
-          kind: 'closing',
-          route: state.route,
-          params: state.params,
-          blocking: state.blocking,
-          nextQueued: null,
-        };
-      }
-      if (event.type === 'CTA_CLOSE') {
-        return {
-          kind: 'closing',
-          route: state.route,
-          params: state.params,
-          blocking: state.blocking,
-          nextQueued: null,
-        };
-      }
-      return state;
-    }
+    case 'CLOSE':
+    case 'CTA_CLOSE':
+      if (state.kind !== 'opening' && state.kind !== 'open') return state;
+      if (state.blocking && event.type === 'CLOSE') return state;
+      return { kind: 'closing', ...routeOf(state), nextQueued: null };
 
-    case 'closing': {
-      if (event.type === 'CLOSE_DONE') {
-        const queued = state.nextQueued;
-        if (queued !== null) {
-          return {
-            kind: 'opening',
-            route: queued.route,
-            params: queued.params,
-            blocking: queued.blocking,
-          };
-        }
-        return { kind: 'idle' };
-      }
-      if (event.type === 'OPEN') {
-        if (state.blocking && !event.blocking) return state;
-        return {
-          ...state,
-          nextQueued: {
-            route: event.route,
-            params: event.params,
-            blocking: event.blocking,
-          },
-        };
-      }
-      return state;
-    }
-
-    default: {
-      const _exhaustive: never = state;
-      return _exhaustive;
-    }
+    case 'CLOSE_DONE':
+      if (state.kind !== 'closing') return state;
+      return state.nextQueued ? { kind: 'opening', ...state.nextQueued } : { kind: 'idle' };
   }
 }

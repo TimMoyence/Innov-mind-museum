@@ -9,9 +9,7 @@
       "aiNotice": "私は人工知能です。間違えることもあります。",
       "startButton": "始める",
       "audioGreeting": "こんにちは、MusaiumのAIアシスタントとお話しいただいています。間違えることもあります。始めましょう。",
-      "badgeLabel": "AI",
-      "badgeA11y": "AIアシスタント — タップして開示の詳細を表示",
-      "modalTitle": "AIに関する開示",
+      "modalTitle": "AIについて",
       "modalLearnMore": "詳細を見る",
       "modalClose": "閉じる",
       "audioPreparing": "音声案内を準備しています",
@@ -23,7 +21,6 @@
     "error": "エラー",
     "send": "送信",
     "delete": "削除",
-    "save": "保存",
     "close": "閉じる",
     "back": "戻る",
     "retry": "再試行",
@@ -31,8 +28,6 @@
     "loading": "読み込み中...",
     "on": "オン",
     "off": "オフ",
-    "enabled": "有効",
-    "disabled": "無効",
     "or_continue_with": "または以下で続行",
     "settings": "設定"
   },
@@ -41,15 +36,12 @@
     "loadError": "ページを読み込めませんでした"
   },
   "permissions": {
-    "galleryTitle": "ギャラリーへのアクセス",
-    "galleryMessage": "ギャラリーへのアクセス許可が必要です。設定で有効にしてください。",
     "cameraTitle": "カメラへのアクセス",
     "cameraMessage": "カメラへのアクセス許可が必要です。設定で有効にしてください。"
   },
   "tabs": {
-    "dashboard": "ダッシュボード",
     "museums": "ミュージアム",
-    "home": "ホーム"
+    "home": "Musaium"
   },
   "auth": {
     "welcome_back": "おかえりなさい",
@@ -69,6 +61,8 @@
     "last_name": "姓",
     "email": "メールアドレス",
     "password": "パスワード",
+    "email_invalid": "メールアドレスが無効です",
+    "password_length": "パスワードは{{min}}〜{{max}}文字で入力してください",
     "date_of_birth_placeholder": "生年月日（YYYY-MM-DD）",
     "date_of_birth_a11y": "生年月日、年-月-日形式",
     "log_in": "ログイン",
@@ -76,14 +70,9 @@
     "no_account": "アカウントをお持ちでない方は新規登録",
     "has_account": "すでにアカウントをお持ちの方はログイン",
     "sign_in_google": "Googleでログイン",
-    "agree_terms": "利用規約およびプライバシーポリシーに同意します",
     "agree_terms_rich": "<terms>利用規約</terms>および<privacy>プライバシーポリシー</privacy>に同意します",
     "legal_notice": "ログインすることで、利用規約およびプライバシーポリシーに同意したものとみなされます。",
-    "terms_of_service": "利用規約",
-    "privacy_policy": "プライバシーポリシー",
-    "badge_style": "スタイル",
     "badge_guide": "ガイド",
-    "badge_safe": "安全",
     "biometric_setup": {
       "title": "{{method}}を有効にしますか？",
       "description": "次回からすばやくサインインできます。",
@@ -91,63 +80,30 @@
       "later": "後で"
     }
   },
-  "home": {
-    "hero_title": "あなたの美術館コンパニオン",
-    "hero_subtitle": "実際の訪問に特化したAIガイドで、美術品・建造物・文化遺産を探索しましょう。",
-    "settings_note": "言語: {{locale}} • ガイドモード: {{mode}}",
-    "start_conversation": "会話を始める",
-    "chips": {
-      "vocal": {
-        "label": "音声で質問",
-        "hint": "音声チャットを開きます"
-      },
-      "camera": {
-        "label": "作品を識別",
-        "hint": "カメラで作品を認識します"
-      },
-      "walk": {
-        "label": "文化散策",
-        "hint": "ガイド付きの文化散策を計画します"
-      }
-    }
-  },
   "conversations": {
-    "title": "ダッシュボード",
-    "subtitle": "最近の美術館セッション一覧です。下に引いて更新できます。",
     "filter": "フィルター",
     "saved": "保存済み",
-    "share": "共有",
-    "start_new": "新しい会話を始める",
     "sorted_by_recency": "新しい順に表示",
     "sorted_by_messages": "メッセージ数順に表示",
     "showing_saved_only": "保存済みのセッションのみ表示中",
     "showing_all": "すべてのセッションを表示中",
     "session_unsaved": "セッションの保存を解除しました",
     "session_saved": "セッションを保存しました",
-    "empty_title": "まだ会話がありません",
-    "untitled": "まだメッセージがありません",
     "empty_saved": "保存済みのセッションはまだありません。セッションを長押しして保存できます。",
-    "empty_body": "ホームから新しい会話を始めて、最初のセッションを作成しましょう。",
     "message_count": "メッセージ数: {{count}}",
-    "saved_hint": "保存済み • 長押しで保存解除",
-    "unsaved_hint": "長押しで保存",
-    "saved_filter_on": "保存済みのみ",
-    "saved_filter_off": "すべての会話",
-    "sort_label": "並び順: {{sortMode}}",
     "sort_title": "並べ替え",
     "sort_option_recent": "新しい順",
     "sort_option_messages": "メッセージ数順",
-    "swipe_delete": "スワイプして削除",
-    "delete_confirm": "この会話を削除しますか？",
+    "delete_confirm": "ノートから削除しますか？",
     "edit": "編集",
     "select_all": "すべて選択",
     "delete_selected": "削除 ({{count}})",
-    "selected_count": "{{count}}件の会話が削除されます。"
+    "selected_count": "ノートから削除する会話：{{count}}件。メッセージと写真は最後のやり取りから180日間保存されます。",
+    "saved_mark": "保存済み",
+    "delete_failed": "削除できませんでした。接続を確認して、もう一度お試しください。"
   },
   "settings": {
     "title": "設定",
-    "subtitle": "Musaiumの環境設定、プライバシー情報、サポートへのアクセスを管理します。",
-    "env_note": "バックエンド環境はビルド時に決定されます（local/preview/production）。ユーザーが選択することはできません。",
     "appearance": "外観",
     "theme_system": "システム",
     "theme_light": "ライト",
@@ -158,34 +114,22 @@
     "museum_mode_label": "ガイドモード: {{mode}}",
     "guide_level_label": "ガイドレベル: {{level}}",
     "open_preferences": "環境設定を開く",
-    "guided_experience_title": "ガイド付き美術館体験",
-    "guided_experience_subtitle": "ガイドモードが美術館訪問時の解説、次のおすすめスポット、回答の詳しさにどのように影響するかをご確認ください。",
-    "guided_mode_info": "ガイド付き美術館モードの詳細",
     "compliance_title": "法令遵守とヘルプ",
-    "privacy_rgpd": "プライバシー（RGPD）",
     "privacy_short": "プライバシー",
-    "privacy_desc": "データ処理、権利、法的連絡先について確認できます。",
     "terms_of_service": "利用規約",
-    "terms_desc": "利用規約をお読みください。",
     "support": "サポート",
-    "support_desc": "InstagramまたはTelegramチャンネルからサポートに連絡できます。",
     "onboarding_help": "オンボーディングヘルプ",
-    "onboarding_desc": "使い方の流れ、便利なヒント、ヘルプへのショートカットを再確認できます。",
     "danger_zone": "危険ゾーン",
     "danger_zone_desc": "アカウントおよび関連するすべてのデータを完全に削除します。この操作は取り消せません。",
     "delete_account": "アカウントを削除",
     "delete_confirm_title": "アカウントの削除",
     "delete_confirm_body": "アカウントおよびすべてのデータが完全に削除されます。この操作は取り消せません。",
-    "back_to_home": "ホームに戻る",
     "sign_out": "ログアウト",
-    "preferences": "環境設定",
     "security": "セキュリティ",
     "biometric_lock": "生体認証ロック",
     "change_password": "パスワードを変更",
     "change_email": "メールアドレスを変更",
     "export_data": "データをエクスポート",
-    "export_data_desc": "すべての個人データをダウンロード（GDPR）",
-    "export_data_success": "データのエクスポートに成功しました",
     "rate_musaium": "Musaiumを評価",
     "inviteFriend": "友達を招待",
     "inviteMessage": "AI文化コンパニオン「Musaium」で美術館や名所を楽しもう。参加してね: https://musaium.com",
@@ -236,7 +180,6 @@
     },
     "voice": {
       "sectionTitle": "音声",
-      "description": "Musaiumの音声応答の声を選択してください。",
       "useDefault": "デフォルト (Alloy)"
     }
   },
@@ -251,32 +194,32 @@
     "error_short": "パスワードは{{min}}文字以上にしてください"
   },
   "verify_email": {
-    "title": "Verify your email",
-    "loading": "Verifying your email…",
-    "success": "Your email address has been verified.",
-    "invalidToken": "This verification link is invalid or has expired.",
-    "error": "We could not verify your email. Please try again.",
-    "cta_login": "Continue to sign in"
+    "title": "メールアドレスの確認",
+    "loading": "メールアドレスを確認しています…",
+    "success": "メールアドレスが確認されました。",
+    "invalidToken": "この確認リンクは無効か、有効期限が切れています。",
+    "error": "メールアドレスを確認できませんでした。もう一度お試しください。",
+    "cta_login": "ログインへ進む"
   },
   "confirm_email_change": {
-    "title": "Confirm your new email",
-    "loading": "Confirming your new email…",
-    "success": "Your new email address has been confirmed.",
-    "invalidToken": "This confirmation link is invalid or has expired.",
-    "error": "We could not confirm your email change. Please try again.",
-    "cta_login": "Continue to sign in"
+    "title": "新しいメールアドレスの確認",
+    "loading": "新しいメールアドレスを確認しています…",
+    "success": "新しいメールアドレスが確認されました。",
+    "invalidToken": "この確認リンクは無効か、有効期限が切れています。",
+    "error": "メールアドレスの変更を確認できませんでした。もう一度お試しください。",
+    "cta_login": "ログインへ進む"
   },
   "reset_password": {
-    "title": "Reset your password",
-    "new": "New password",
-    "confirm": "Confirm new password",
-    "submit": "Reset password",
-    "success": "Your password has been reset.",
-    "invalidToken": "This reset link is invalid or has expired.",
-    "error": "We could not reset your password. Please try again.",
+    "title": "パスワードの再設定",
+    "new": "新しいパスワード",
+    "confirm": "新しいパスワード（確認）",
+    "submit": "パスワードを再設定",
+    "success": "パスワードが再設定されました。",
+    "invalidToken": "この再設定リンクは無効か、有効期限が切れています。",
+    "error": "パスワードを再設定できませんでした。もう一度お試しください。",
     "error_short": "パスワードは{{min}}文字以上にしてください",
-    "error_mismatch": "Passwords do not match",
-    "cta_login": "Continue to sign in"
+    "error_mismatch": "パスワードが一致しません",
+    "cta_login": "ログインへ進む"
   },
   "change_email": {
     "title": "メールアドレスを変更",
@@ -289,24 +232,16 @@
   },
   "preferences": {
     "title": "環境設定",
-    "subtitle": "美術品についての会話に使用する言語、ガイド付き美術館モード、解説の詳しさを設定できます。",
     "loading": "現在の設定を読み込み中...",
     "language_label": "言語（ロケール）",
     "language_hint": "チャットでのAI応答言語およびタイムスタンプの表示形式に使用されます。",
     "museum_mode_label": "ガイド付き美術館モード",
     "museum_mode_hint": "次の見どころの提案や美術館内のナビゲーションガイドが追加されます。",
     "guide_level_label": "AIガイドレベル",
-    "guide_level_hint": "初級はわかりやすい解説です。上級は美術史の専門用語を使用します。",
-    "load_failed": "読み込みに失敗しました: {{error}}",
+    "guide_level_hint": "初級はわかりやすい教育的な言葉を使います。中級は短い専門用語を導入します。上級はより深い美術史の語彙と背景知識を加えます。",
     "save_failed": "保存に失敗しました: {{error}}",
     "saved": "設定を保存しました",
-    "save_button": "設定を保存",
-    "learn_guided": "ガイド付き美術館モードについて詳しく",
-    "menu": {
-      "guided": "ガイドモード",
-      "privacy": "プライバシー",
-      "settings": "設定"
-    }
+    "save_button": "設定を保存"
   },
   "onboarding": {
     "skip": "スキップ",
@@ -337,9 +272,6 @@
     "invalid_link": "無効なサポートリンク",
     "unable_open_link": "リンクを開けません",
     "manual_open": "{{url}} を手動で開くか、サポートチャンネルの設定を更新してください。",
-    "instagram": "Instagram",
-    "telegram": "Telegram",
-    "privacy": "プライバシー",
     "open_instagram": "Instagramサポートを開く",
     "open_telegram": "Telegramサポートを開く",
     "scope_title": "サポート対象範囲",
@@ -347,88 +279,23 @@
     "scope_response": "通常48時間以内にご返信いたします。",
     "scope_team": "すべてのサポートリクエストはMusaiumチームが対応いたします。",
     "share_channels": "サポート窓口を共有",
-    "back_settings": "設定に戻る",
     "invalid_link_body": "{{label}}のリンクが正しく設定されていません。",
     "channel_opened": "{{label}}を開きました",
     "channel_failed": "{{label}}のリンクに失敗しました",
     "links_shared": "サポートリンクを共有しました",
     "share_title": "Musaium サポートチャネル"
   },
-  "discover": {
-    "title": "ディスカバー",
-    "subtitle": "写真分析、音声質問、最近のセッションなど、最速のエントリーポイントで美術品や建造物を探索しましょう。",
-    "photo_title": "美術品を撮影する",
-    "photo_desc": "カメラを直接起動して、美術品、建造物、文化的な細部をMusaiumに分析してもらいましょう。",
-    "open_lens": "カメラを開く",
-    "voice_title": "音声で質問",
-    "voice_desc": "音声優先のチャットを開始して、美術館や建造物を訪問しながら話しかけて質問できます。",
-    "start_audio": "オーディオ会話を始める",
-    "continue_title": "会話を続ける",
-    "continue_desc": "ダッシュボードを開いて、以前の美術セッション、保存済みチャット、最近の作品解説を再開しましょう。",
-    "open_dashboard": "ダッシュボードを開く",
-    "guided_title": "ガイド付き美術館モードを理解する",
-    "guided_desc": "ガイドモードが美術館訪問時にどのように次のおすすめスポットやより充実した解説を提供するかをご確認ください。",
-    "open_guided": "ガイドモード情報を開く",
-    "menu": {
-      "lens": "カメラ",
-      "audio": "オーディオ",
-      "dashboard": "ダッシュボード"
-    },
-    "messages": {
-      "opening_camera": "カメラ会話を開いています...",
-      "opening_voice": "音声会話を開いています...",
-      "opening_default": "会話を開いています..."
-    }
-  },
-  "guidedMode": {
-    "title": "ガイド付き美術館モード",
-    "subtitle": "ガイドモードはMusaiumを美術館のコンパニオンに変えます。美術品の解説に加えて、訪問の次のステップを提案します。",
-    "status_line": "現在のステータス: {{status}} • ガイドレベル: {{level}}",
-    "card1_title": "ガイドモードで変わること",
-    "card1_text": "Musaiumは次の見どころ、展示室間の移動案内、近くの作品や建造物に関連した観察のヒントなど、実践的な美術館ガイドを提供します。",
-    "card2_title": "ガイドモードと標準モードの違い",
-    "card2_text": "標準モードは簡潔で説明的です。ガイドモードは美術に焦点を当てつつ、展覧会や文化施設の巡り方を積極的にサポートします。",
-    "card3_title": "ガイドレベル",
-    "card3_text": "初級はわかりやすい教育的な言葉を使います。中級は短い専門用語を導入します。上級はより深い美術史の語彙と背景知識を加えます。",
-    "card4_title": "例",
-    "card4_text": "ガイドモードの動作例: 筆致を解説し、その作品を歴史的な美術運動と結びつけ、構図や象徴を比較できる近くの作品を提案します。",
-    "turn_off": "環境設定でガイドモードをオフにする",
-    "turn_on": "環境設定でガイドモードをオンにする",
-    "start_exploring": "ディスカバーで探索を始める",
-    "menu": {
-      "preferences": "環境設定",
-      "discover": "ディスカバー",
-      "home": "ホーム"
-    }
-  },
   "privacy": {
-    "pending_badge": "未完了",
-    "pending_count": "{{count}}件の法的項目が未完了",
-    "status_ready": "リリース準備完了のメタデータ",
     "subtitle": "このページでは、Musaiumが個人データをどのように処理するか、GDPR/RGPDに基づくユーザーの権利、およびプライバシーに関するお問い合わせ先について説明します。",
     "quick_facts": "概要",
     "gdpr_rights": "あなたのGDPRの権利（要約）",
-    "prerelease_title": "リリース前の法的チェックリスト",
-    "prerelease_text": "これらの項目はストアや本番ユーザーに公開する前に確認する必要があります。",
-    "policy_contents": "ポリシーの内容",
     "request_title": "プライバシーリクエストのサポート",
     "request_text": "アクセス、削除、訂正、異議申し立てのリクエストについては、サポートページからチームにご連絡いただき、専用の法的ワークフローが確立されるまで、メッセージに「privacy request」と記載してください。",
-    "open_support": "サポートを開く",
-    "back_settings": "設定に戻る",
-    "menu": {
-      "support": "サポート",
-      "preferences": "環境設定",
-      "settings": "設定"
-    }
+    "open_support": "サポートを開く"
   },
   "terms": {
     "version_note": "バージョン {{version}} — 最終更新日 {{lastUpdated}}",
-    "privacy_policy": "プライバシーポリシー",
-    "back_settings": "設定に戻る",
-    "menu": {
-      "privacy": "プライバシー",
-      "settings": "設定"
-    }
+    "privacy_policy": "プライバシーポリシー"
   },
   "notFound": {
     "screen_title": "エラー",
@@ -436,15 +303,8 @@
     "button": "ホームに移動"
   },
   "chat": {
-    "typing_announcement": "アシスタントが入力中…",
     "typing": {
-      "label": "Musaiumが考えています..."
-    },
-    "status": {
-      "analyzing-image": "作品を見ています…",
-      "searching-collection": "コレクションを検索中…",
-      "composing": "回答を作成中…",
-      "synthesizing-voice": "音声を準備中…"
+      "label": "Musaiumが考えています…"
     },
     "fallback_title": "アートセッション",
     "report_thanks_title": "ありがとうございます",
@@ -461,53 +321,28 @@
     "link_confirm_title": "リンクを開きますか？",
     "link_confirm_body": "このリンクは {{host}} に移動します。続行しますか？",
     "link_confirm_open": "開く",
-    "recording_hint": "音声入力を録音中...",
+    "voice_listening": "お話しください",
     "voice_ready": "音声メッセージ準備完了",
-    "playing": "再生中...",
-    "play": "再生",
-    "clear": "クリア",
-    "gallery": "ギャラリー",
-    "lens": "カメラ",
-    "stop_audio": "オーディオを停止",
-    "audio": "オーディオ",
-    "image_sent": "[画像送信]",
-    "voice_message": "[音声メッセージ]",
     "share_footer": "Musaiumでシェア — あなたの美術館コンパニオン\nhttps://musaium.com",
-    "replace_image": "置き換え",
     "remove_image": "削除",
     "share_response": "共有",
-    "crop": "切り抜き",
-    "imageAttribution": "{{photographer}} 撮影 (Unsplash)",
-    "imageLoadError": "画像を読み込めませんでした",
     "viewFullscreen": "フルサイズで表示",
-    "enrichment": {
-      "rationale_fallback": "この作品についてもっと知る。",
-      "skeleton_loading": "関連画像を検索中…"
-    },
     "sources": {
-      "viewSource": "出典を表示",
-      "openLink": "リンクを開く",
-      "quoteFromSource": "出典からの引用",
       "closeSheet": "閉じる",
-      "noQuote": "この出典には利用可能な引用がありません。"
+      "count_other": "出典{{count}}件"
     },
     "composer": {
       "a11y": {
         "open_attachments": "添付ファイルを開く",
-        "open_attachments_hint": "カメラ、ギャラリー、音声",
-        "mic": "音声メッセージ",
-        "mic_recording": "録音を停止",
-        "audio_pill": "音声メッセージ準備完了、タップで確認"
+        "open_attachments_hint": "写真、ギャラリー、スキャン、比較",
+        "mic": "音声メッセージ"
       }
     },
     "attachmentPicker": {
-      "title": "メッセージに添付",
-      "camera": "写真を撮る",
-      "gallery": "ギャラリーから選択",
-      "record_audio": "音声メッセージを録音",
-      "stop_audio": "録音を停止",
-      "scan_cartel": "作品のQRコードをスキャン",
-      "compare": "この作品を比較"
+      "camera": "写真",
+      "gallery": "ギャラリー",
+      "scan_cartel": "スキャン",
+      "compare": "比較"
     },
     "cartelScanner": {
       "title": "作品解説のQRをスキャン",
@@ -525,24 +360,7 @@
       "confirm_sheet": {
         "title": "{{museumName}}の近くにいるようです",
         "body": "見学を始めますか？",
-        "yes": "はい、行きましょう",
         "choose_another": "別の美術館を選ぶ"
-      }
-    },
-    "artworkHero": {
-      "untitled": "無題の作品",
-      "a11y_label": "作品: {{artist}}の{{title}}、タップで拡大",
-      "a11y_label_no_artist": "作品: {{title}}、タップで拡大",
-      "a11y_label_untitled": "無題の作品、タップで拡大",
-      "a11y_hint": "全画面を開き、ピンチでズーム",
-      "expand": "拡大",
-      "attribution": {
-        "untitled": "識別中"
-      },
-      "modal": {
-        "close": "閉じる",
-        "a11y_pinch_hint": "二本指でピンチして拡大",
-        "title_fallback": "作品プレビュー"
       }
     },
     "compare": {
@@ -561,18 +379,13 @@
     "listen": "聴く",
     "listening": "再生中...",
     "tts_unavailable": "音声は利用できません",
-    "thumbsUp": "役に立った",
-    "thumbsDown": "役に立たなかった",
     "sendFailed": "送信に失敗しました",
     "offlineImageFailed": "オフライン送信用に画像を保存できませんでした。画像なしでメッセージがキューに追加されました。",
-    "audio_mode_on": "音声ガイド オン",
-    "audio_mode_off": "音声ガイド オフ",
     "lowDataBadge": {
       "label": "データ節約モード",
       "a11yLabel": "データ節約モードが有効です。音声の返答は一時停止中です。データ設定を開きます。"
     },
     "cachedResponse": "ローカルキャッシュからの応答",
-    "savedForLater": "質問を後で送信するために保存しました",
     "optimistic": {
       "image_placeholder": "画像送信",
       "voice_placeholder": "音声メッセージ"
@@ -585,13 +398,6 @@
       "suggestionsLabel": "ツアーの提案",
       "suggestionHint": "この提案を次のメッセージとして送信"
     },
-    "sottoVoce": {
-      "a11y_label": "ささやきモード",
-      "a11y_hint_on": "音声オフ — タップで再開",
-      "a11y_hint_off": "静かな場所で音声をオフ",
-      "announcement_on": "ささやきモード オン。音声応答をオフにしました。",
-      "announcement_off": "ささやきモード オフ。音声応答を再開しました。"
-    },
     "resumption": {
       "title_with_artwork": "{{title}} の続きを見る",
       "title_fallback": "前回の会話を続ける",
@@ -602,7 +408,6 @@
       "a11y_hint": "前回のチャットを開きます",
       "a11y_dismiss": "再開バナーを閉じる",
       "time_ago": {
-        "just_now": "たった今",
         "minutes": "{{count}} 分",
         "hours": "{{count}} 時間",
         "days": "{{count}} 日"
@@ -613,8 +418,12 @@
       "subtitle": "アシスタントに聞きますか？",
       "cta_a11y_label": "{{museumName}} について音声会話を開始",
       "cta_a11y_hint": "新しい音声会話を開きます",
-      "a11y_dismiss": "美術館の提案を閉じる",
-      "icon_a11y_label": "位置マーカー"
+      "a11y_dismiss": "美術館の提案を閉じる"
+    },
+    "assistant_label": "AIアシスタント",
+    "menu": {
+      "open": "会話メニュー",
+      "read_aloud": "読み上げ"
     }
   },
   "dailyLimit": {
@@ -623,8 +432,7 @@
     "reset_hint": "メッセージの上限は毎日午前0時（UTC）にリセットされます。"
   },
   "chatInput": {
-    "placeholder": "美術品や建造物について質問、または音声・写真を送信...",
-    "send": "送信"
+    "placeholder": "質問を入力"
   },
   "guideLevel": {
     "beginner": "初級",
@@ -638,23 +446,15 @@
       "low": "低"
     }
   },
-  "recommendationChips": {
-    "section_label": "探索のヒント"
-  },
-  "camera": {
-    "requesting_permission": "カメラの許可をリクエスト中...",
-    "close": "閉じる",
-    "no_access": "カメラにアクセスできません",
-    "grant_permission": "許可を付与",
-    "ar_mode": "ARモード"
-  },
   "imagePreview": {
     "title": "画像プレビュー"
   },
   "messageMenu": {
     "copy": "コピー",
     "report": "報告",
-    "speak": "読み上げ"
+    "like": "いいね",
+    "dislike": "よくないね",
+    "more": "その他のオプション"
   },
   "messageActions": {
     "learn_more": "もっと詳しく"
@@ -728,9 +528,7 @@
     "permission_title": "許可が必要です",
     "permission_body": "音声入力にはマイクへのアクセスが必要です。",
     "error_title": "音声エラー",
-    "error_body": "録音を開始できませんでした。もう一度お試しください。",
-    "playback_error_title": "再生エラー",
-    "playback_error_body": "この録音を再生できません。"
+    "error_body": "録音に失敗しました。もう一度お試しください。"
   },
   "biometric": {
     "lock_title": "アプリがロックされています",
@@ -740,13 +538,11 @@
     "retry": "もう一度試す",
     "failed": "認証に失敗しました",
     "not_available": "生体認証は利用できません",
-    "not_enrolled": "生体情報が登録されていません",
     "continue_with": "次で続行"
   },
   "museumDirectory": {
     "title": "近くのミュージアム",
     "search_placeholder": "ミュージアムを検索...",
-    "no_results": "ミュージアムが見つかりません",
     "distance_m": "{{distance}} m",
     "distance_km": "{{distance}} km",
     "distance_unknown": "距離不明",
@@ -758,9 +554,7 @@
     "search_this_area": "このエリアの結果を表示",
     "start_chat": "ここでチャットを開始",
     "detail_title": "ミュージアムの詳細",
-    "open_in_maps": "マップで開く",
-    "view_details": "詳細を見る",
-    "close_sheet_a11y": "閉じる",
+    "open_in_maps": "経路",
     "category": {
       "art": "芸術",
       "history": "歴史",
@@ -774,19 +568,13 @@
       "closes_at": "{{time}}に閉館",
       "opens_at": "{{time}}に開館",
       "opens_on": "{{day}}の{{time}}に開館",
-      "website": "ウェブサイト",
-      "phone": "電話",
-      "loading": "情報を読み込み中…",
-      "unavailable": "情報がありません",
       "failed_title": "博物館情報を読み込めませんでした",
-      "failed_retry": "再試行",
       "additional_info_unavailable": "追加情報はありません",
-      "summary_heading": "概要",
-      "hours_heading": "営業時間",
       "weekly_range": "{{start}}–{{end}} {{opens}}–{{closes}}",
       "weekly_single": "{{day}} {{opens}}–{{closes}}",
       "weekly_closed": "{{day}} 休館"
-    }
+    },
+    "walk": "文化散策"
   },
   "museumBranding": {
     "logo_a11y": "{{name}}のロゴ"
@@ -797,8 +585,6 @@
     "website": "ウェブサイト",
     "phone": "電話",
     "loading_details": "情報を読み込み中…",
-    "no_extra_info": "詳細情報はありません。",
-    "info_coming_soon": "詳細情報は近日公開予定です",
     "admission": "入館料",
     "collections": "コレクション",
     "exhibitions": "開催中の展覧会",
@@ -815,14 +601,6 @@
       "retry": "再試行",
       "close": "閉じる"
     }
-  },
-  "museumPicker": {
-    "title": "美術館を選ぶ",
-    "search_placeholder": "美術館を検索…",
-    "favorites_section": "お気に入り",
-    "nearby_section": "近くの美術館",
-    "empty_state": "美術館が見つかりません。別の名前を試すか、近づいてください。",
-    "close_a11y": "美術館セレクターを閉じる"
   },
   "days": {
     "mon": "月",
@@ -845,7 +623,6 @@
   "offlineMaps": {
     "title": "オフラインマップ",
     "intro": "訪れる都市をダウンロードしておくと、電波がなくても地図を利用できます。",
-    "open_cta": "オフラインマップを開く",
     "absent": "未ダウンロード",
     "downloading": "ダウンロード中…",
     "ready_size": "準備完了 · {{size}}",
@@ -861,8 +638,6 @@
   },
   "a11y": {
     "home": {
-      "start_conversation": "新しい会話を始める",
-      "start_conversation_hint": "ミュージアムアシスタントとの新しいチャットセッションを作成します",
       "settings_gear": "設定を開く",
       "settings_gear_hint": "アプリの設定を開きます"
     },
@@ -885,37 +660,20 @@
     },
     "conversations": {
       "search_input": "会話を検索",
-      "start_new": "新しい会話を始める",
-      "card_hint": "この会話を開きます",
       "long_press_hint": "長押しで保存"
     },
     "chat": {
       "close": "会話を閉じる",
-      "close_hint": "会話一覧に戻ります",
-      "play_audio": "録音した音声を再生",
-      "clear_audio": "録音した音声を削除",
-      "gallery": "ギャラリーから画像を選択",
-      "gallery_hint": "フォトライブラリを開いて画像を添付します",
-      "lens": "カメラを開く",
-      "lens_hint": "カメラを開いて作品を撮影します",
-      "start_recording": "録音を開始",
-      "stop_recording": "録音を停止",
       "send": "メッセージを送信",
       "send_hint": "ミュージアムアシスタントにメッセージを送信します",
       "message_input": "メッセージを入力",
-      "assistant_message": "アシスタントのメッセージ",
       "attached_image": "メッセージに添付された画像",
       "loading": "応答を読み込んでいます",
       "user_message": "あなたのメッセージ",
-      "long_press_hint": "長押しでその他のオプション",
-      "recommendation_hint": "この提案で入力欄を埋めます",
-      "suggestion_hint": "このトピックで会話を開始します",
-      "camera_suggestion_hint": "カメラを開いて作品を撮影します",
       "fullscreen_close": "閉じる",
       "previous_image": "前の画像",
       "next_image": "次の画像",
-      "messages_list": "チャットメッセージ",
-      "follow_up_hint": "このフォローアップ質問を送信します"
+      "messages_list": "チャットメッセージ"
     },
     "onboarding": {
       "skip": "紹介をスキップ",
@@ -923,64 +681,31 @@
       "get_started": "始める"
     },
     "settings": {
-      "theme_button": "{{theme}}テーマを選択",
-      "theme_selected": "現在選択中",
       "preferences": "設定を開く",
-      "guided_mode": "ガイド付きミュージアムモードの情報を見る",
       "privacy_link": "プライバシーポリシーを開く",
-      "terms_link": "利用規約を開く",
-      "support_link": "サポートを開く",
-      "onboarding_link": "ガイドを再表示",
-      "delete_account": "アカウントを完全に削除",
       "delete_account_hint": "この操作は元に戻せません",
-      "back_home": "ホーム画面に戻る",
-      "sign_out": "サインアウト",
-      "sign_out_hint": "サインアウトしてログイン画面に戻ります",
-      "change_password": "アカウントのパスワードを変更",
-      "change_email": "アカウントのメールアドレスを変更",
-      "export_data": "すべての個人データをエクスポート",
-      "rate_musaium": "レビューを開く"
+      "sign_out_hint": "サインアウトしてログイン画面に戻ります"
     },
     "reviews": {
       "name_input": "表示名",
       "comment_input": "レビューコメント",
-      "star_button": "{{count}}つ星を設定",
       "nps_value": "おすすめ度スコア 10点中{{value}}点"
     },
     "preferences": {
       "language_button": "{{language}}言語を選択",
-      "language_selected": "現在選択中",
-      "museum_mode_switch": "ミュージアムモード",
       "guide_level_button": "ガイドレベル{{level}}を選択",
-      "guide_level_selected": "現在選択中",
-      "save": "設定を保存",
-      "learn_guided": "ガイドモードについて学ぶ"
-    },
-    "discover": {
-      "photo_card": "作品を撮影する",
-      "photo_card_hint": "カメラを開いて作品を識別します",
-      "voice": "音声会話を開始",
-      "dashboard": "会話履歴を表示",
-      "guided": "ガイド付きミュージアムモードを開く"
+      "save": "設定を保存"
     },
     "privacy": {
-      "open_support": "サポートに連絡",
-      "back_settings": "設定に戻る"
+      "open_support": "サポートに連絡"
     },
     "terms": {
-      "privacy_policy": "プライバシーポリシーを表示",
-      "back_settings": "設定に戻る"
+      "privacy_policy": "プライバシーポリシーを表示"
     },
     "support": {
       "instagram": "Instagramを開く",
       "telegram": "Telegramを開く",
-      "share": "サポートチャンネルを共有",
-      "back_settings": "設定に戻る"
-    },
-    "guidedMode": {
-      "toggle_on": "ミュージアムモードをオンにする",
-      "toggle_off": "ミュージアムモードをオフにする",
-      "start_exploring": "探索を開始"
+      "share": "サポートチャンネルを共有"
     },
     "museum": {
       "search_input": "ミュージアムを検索",
@@ -993,20 +718,8 @@
     "notFound": {
       "home": "ホーム画面に移動"
     },
-    "camera": {
-      "close": "カメラを閉じる",
-      "capture": "写真を撮る",
-      "capture_hint": "作品の写真を撮影します",
-      "grid": "カメラグリッドの切り替え",
-      "switch_camera": "カメラを切り替え",
-      "grant_permission": "カメラの許可を付与"
-    },
     "contextMenu": {
-      "copy": "メッセージのテキストをコピー",
-      "share": "メッセージを共有",
-      "report": "メッセージを報告",
       "cancel": "メニューを閉じる",
-      "overlay_hint": "タップしてメニューを閉じる",
       "opened": "メッセージアクションメニューを開きました"
     },
     "consent": {
@@ -1036,27 +749,20 @@
       "viewfinder_hint": "カメラビューファインダー、QRコードに向けてください",
       "cancel_hint": "送信せずにスキャナーを閉じます"
     },
-    "carnet": {
-      "session_card": "{{title}}、{{museum}}、{{date}}、訪問を開く",
-      "session_card_no_date": "{{title}}、{{museum}}、訪問を開く",
-      "continue_hint": "この過去の訪問を読み取り専用で開きます"
-    },
     "bottomSheet": {
       "dismiss": "シートを閉じる"
+    },
+    "chatMenu": {
+      "opened": "会話メニューを開きました"
     }
   },
   "consent": {
     "title": "AI生成の回答",
     "body": "受け取る回答は人工知能によって生成されています。不正確な情報や誤りが含まれる場合があります。重要な情報は必ず独自に確認してください。",
-    "info_accuracy": "回答が不正確な場合があります — 重要な事実は必ず確認してください。",
-    "info_privacy": "お客様のデータはプライバシーポリシーに従って処理されます。",
-    "info_report": "問題のある回答はフラグボタンで報告できます。",
     "read_privacy": "プライバシーポリシーを読む",
     "accept": "理解しました、続ける",
     "save_and_continue": "保存して続行",
     "required_badge": "（必須）",
-    "info_granular": "各AIプロバイダーがどのデータを受け取るかをカテゴリーごとに選択してください。",
-    "info_revoke": "後で設定からいつでも同意を撤回できます。",
     "provider_openai": "OpenAI（テキスト、画像、音声）",
     "provider_google": "Google AI（任意 — 二次プロバイダー）",
     "scope_text": "テキストメッセージ",
@@ -1067,13 +773,6 @@
     "scope_audio_hint": "音声は端末上で文字起こしされ、テキストのみが送信されます。音声自体はAIに保存されません。",
     "scope_profile": "好みと履歴",
     "scope_profile_hint": "回答をパーソナライズするために、アートの好みと過去の会話が共有されます。",
-    "data_shared_title": "AIと共有されるデータ",
-    "data_text": "送信するテキストメッセージ",
-    "data_images": "共有する写真（メタデータは削除されます）",
-    "data_audio": "音声メッセージ（文字起こしのみ、音声はAIに保存されません）",
-    "data_location": "あなたの位置情報（共有を選択した場合）",
-    "data_profile": "アートの好みと訪問履歴（回答のパーソナライズに使用）",
-    "data_providers": "第三者のAIサービスにより処理されます：OpenAI、Google、DeepSeek",
     "summary_only_content": "送信されたテキスト、画像、音声のみが共有されます — それ以外は何も共有されません。",
     "summary_no_personal_data": "個人情報（氏名、メールアドレス、正確な位置情報）はAIプロバイダーに送信されません。",
     "summary_processing": "処理は、明示されたプロバイダー（OpenAI、Google）による回答生成に限定されます。",
@@ -1091,12 +790,8 @@
   },
   "dailyArt": {
     "title": "今日のアートワーク",
-    "save": "保存",
     "skip": "スキップ",
-    "saved": "保存済み！",
-    "by": "{{artist}}作",
-    "fun_fact": "ご存知でしたか？",
-    "swipeToSave": "保存"
+    "by": "{{artist}}作"
   },
   "tickets": {
     "title": "マイチケット",
@@ -1104,13 +799,11 @@
     "subject": "件名",
     "description": "説明",
     "priority": "優先度",
-    "status": "ステータス",
+    "status": "すべて",
     "messageCount": "{{count}}件のメッセージ",
     "noTickets": "チケットはまだありません",
     "noTicketsDesc": "チケットを作成して、サポートチームからの支援を受けましょう。",
     "createFirst": "最初のチケットを作成",
-    "detail": "チケット詳細",
-    "reply": "返信",
     "replyPlaceholder": "メッセージを入力...",
     "send": "送信",
     "sending": "送信中...",
@@ -1134,24 +827,17 @@
     "visitSummary": "訪問の概要",
     "artworksDiscussed": "議論した作品",
     "roomsVisited": "訪問した展示室",
-    "visitDuration": "訪問時間",
-    "messages": "メッセージ",
-    "expertiseLevel": "レベル",
-    "noArtworks": "議論した作品はありません"
+    "messages_other": "メッセージ{{count}}件"
   },
   "reviews": {
     "title": "レビュー",
     "writeReview": "レビューを書く",
-    "averageRating": "平均評価",
-    "ratingLabel": "あなたの評価",
     "npsLabel": "Musaiumを友人や同僚にすすめる可能性はどのくらいですか？",
     "averageOutOf10": "/ 10",
     "ratingOutOf10": "/10",
-    "namePlaceholder": "あなたの名前",
     "commentPlaceholder": "体験を共有してください...",
     "submit": "レビューを送信",
     "success": "レビューありがとうございます！",
-    "empty": "まだレビューがありません。最初のレビューを書きましょう！",
     "reviewCount": "{{count}}件のレビュー",
     "age": {
       "today": "今日",
@@ -1163,49 +849,34 @@
   },
   "empty": {
     "chat": {
-      "title": "会話を始めよう",
-      "description": "ホーム画面のチップをタップするか、最初のメッセージを送ってください。",
-      "actionLabel": "カメラを開く"
+      "title": "何を見ていますか？",
+      "actionLabel": "写真を撮る",
+      "ask_nearby": "近くで何が見られますか？",
+      "ask_artwork": "今日はどの作品を見つけられますか？",
+      "ask_how_to_look": "絵画はどう見ればいいですか？"
     },
     "museums": {
       "title": "美術館が見つかりません",
-      "description": "検索範囲を広げるか、別のエリアに移動してください。",
-      "actionLabel": "更新"
+      "description": "検索範囲を広げるか、別のエリアに移動してください。"
     },
     "reviews": {
       "title": "まだレビューはありません",
       "description": "最初に体験をシェアしましょう。"
     },
-    "dailyArt": {
-      "title": "保存した作品はまだありません",
-      "description": "本日の作品を右にスワイプして保存できます。",
-      "actionLabel": "ホームへ"
-    },
     "conversations": {
       "title": "会話はまだありません",
-      "description": "過去の会話がここに表示されます。",
       "actionLabel": "会話を始める"
     }
   },
   "carnet": {
-    "title": "訪問ノート",
-    "linkLabel": "訪問ノート",
+    "title": "ノート",
     "untitledSession": "無題の訪問",
-    "unknownMuseum": "不明な美術館",
-    "continueButton": "この会話を続ける",
-    "sectionArtworks": "話題になった作品",
-    "sectionTranscript": "会話履歴",
-    "noArtworks": "この訪問では作品をスキャンしていません。",
     "minutesShort": "{{count}} 分",
     "minutesShort_zero": "< 1 分",
-    "messagesCount": "{{count}} 件のメッセージ",
     "empty": {
       "title": "まだ訪問がありません",
       "description": "会話を始めると、訪問がここに表示されます。"
     }
-  },
-  "followUpButtons": {
-    "section_label": "クイック質問"
   },
   "paywall": {
     "modalTitle": "今月の無料利用上限に達しました",

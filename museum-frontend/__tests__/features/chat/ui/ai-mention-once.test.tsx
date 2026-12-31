@@ -45,7 +45,6 @@ const MENTION = 'ai_disclosure.chat_footer';
 const surfaceProps = {
   isLoading: false,
   isSending: false,
-  isStreaming: false,
   locale: 'fr',
   onRecommendationPress: jest.fn(),
   onCamera: jest.fn(),
@@ -53,9 +52,6 @@ const surfaceProps = {
   onReport: jest.fn(),
   onLinkPress: jest.fn(() => false),
   isAssistantPending: false,
-  currentPhase: null,
-  surfaceStyle: undefined,
-  skeletonStyle: undefined,
 };
 
 const userMessage: ChatUiMessage = {

@@ -830,9 +830,14 @@ jobs:
         run: ./scripts/maestro-runner-setup.sh
       - name: Seed e2e Maestro login accounts (iOS runs the `all` union)
         run: DB_PORT=5432 ./scripts/maestro-seed-accounts.sh
-      - name: Boot iOS Simulator
+      - name: Boot an iOS Simulator that never offers to create or save a password
         run: |
           xcrun simctl create maestro-sim "iPhone SE (3rd generation)"
+          xcrun simctl boot maestro-sim
+          xcrun simctl bootstatus maestro-sim
+          SETTINGS="$(xcrun simctl getenv maestro-sim HOME)/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles/Library/ConfigurationProfiles/UserSettings.plist"
+          xcrun simctl shutdown maestro-sim
+          plutil -replace restrictedBool.allowPasswordAutoFill.value -bool NO "$SETTINGS"
           xcrun simctl boot maestro-sim
       - name: Install app on simulator
         run: |

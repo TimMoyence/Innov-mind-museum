@@ -1,224 +1,130 @@
-import { THUMBNAIL_WIDTH_PX } from '@modules/chat/domain/ports/image-source.port';
+import { CREDIT_TIMEOUT_MS } from '@modules/chat/domain/ports/image-source.port';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
-import { wikimediaHttps } from '@shared/media/wikimedia-https';
+import { maskPersonalData } from '@shared/pii/mask-personal-data';
 
-import { scoreImage } from './image-scoring';
+import { scoreImage, significantWords, wordCoverage } from './image-scoring';
 
-import type { ImageCandidate } from './image-scoring';
-import type { EnrichedImage, EnrichedImageSource } from '@modules/chat/domain/chat.types';
+import type {
+  EnrichedImage,
+  EnrichedImageSource,
+  SuggestedImage,
+} from '@modules/chat/domain/chat.types';
 import type {
   ImageSourceClient,
   ImageSourcePhoto,
+  PhotoCredit,
 } from '@modules/chat/domain/ports/image-source.port';
 
 export interface ImageEnrichmentConfig {
   cacheTtlMs: number;
   cacheMaxEntries: number;
   fetchTimeoutMs: number;
-  maxImagesPerResponse: number;
 }
 
+type FoundImage = Omit<EnrichedImage, 'caption' | 'rationale'>;
+
 interface CacheEntry {
-  images: EnrichedImage[];
+  image: FoundImage | undefined;
   expiresAt: number;
 }
 
-export interface SuggestedImageAnnotation {
-  query: string;
-  caption: string;
-  rationale: string;
-}
-
-const SOURCE_PRIORITY: Record<EnrichedImageSource, number> = {
-  musaium: 4,
-  wikidata: 3,
-  commons: 2,
-  unsplash: 1,
-};
+const MIN_SUBJECT_WORDS = 2;
+const OFFICIAL_SOURCES: readonly EnrichedImageSource[] = ['musaium', 'wikidata'];
 
 export class ImageEnrichmentService {
   private readonly cache = new Map<string, CacheEntry>();
+  private readonly sources: readonly [EnrichedImageSource, ImageSourceClient][];
 
   constructor(
-    private readonly unsplashClient: ImageSourceClient | undefined,
+    unsplashClient: ImageSourceClient | undefined,
     private readonly config: ImageEnrichmentConfig,
-    private readonly commonsClient?: ImageSourceClient | undefined,
-    private readonly musaiumClient?: ImageSourceClient | undefined,
-  ) {}
+    commonsClient?: ImageSourceClient,
+    musaiumClient?: ImageSourceClient,
+    wikidataClient?: ImageSourceClient,
+  ) {
+    const byPriority: [EnrichedImageSource, ImageSourceClient | undefined][] = [
+      ['musaium', musaiumClient],
+      ['wikidata', wikidataClient],
+      ['commons', commonsClient],
+      ['unsplash', unsplashClient],
+    ];
+    this.sources = byPriority.filter(
+      (entry): entry is [EnrichedImageSource, ImageSourceClient] => entry[1] !== undefined,
+    );
+  }
 
   async enrich(
-    searchTermOrTerms: string | string[],
-    wikidataImageUrl?: string,
-    annotations?: readonly SuggestedImageAnnotation[],
-    museumMode?: boolean,
+    suggestion: Pick<SuggestedImage, 'query' | 'caption' | 'rationale'>,
   ): Promise<EnrichedImage[]> {
-    const terms = Array.isArray(searchTermOrTerms) ? searchTermOrTerms : [searchTermOrTerms];
-    const cleaned = terms.map((t) => t.trim()).filter(Boolean);
-    if (cleaned.length === 0) return [];
+    const subject = suggestion.query.trim();
+    if (!subject || maskPersonalData(subject).count > 0) return [];
 
-    try {
-      const cacheKey = cleaned
-        .map((t) => t.toLowerCase())
-        .sort((a, b) => a.localeCompare(b))
-        .join('||');
-      const cached = this.getFromCache(cacheKey);
-      if (cached) return cached;
+    const image = await this.findImage(subject);
+    if (!image) return [];
+    return [{ ...image, caption: suggestion.caption, rationale: suggestion.rationale }];
+  }
 
-      const annotationByTerm = buildAnnotationLookup(annotations);
-      const candidates: EnrichedImage[] = [];
-
-      if (wikidataImageUrl && cleaned[0]) {
-        const ann = annotationByTerm.get(cleaned[0].toLowerCase());
-        candidates.push(this.buildWikidataCandidate(wikidataImageUrl, cleaned[0], ann));
-      }
-
-      const tasks: Promise<EnrichedImage[] | null>[] = [];
-      for (const term of cleaned) {
-        const ann = annotationByTerm.get(term.toLowerCase());
-        if (this.musaiumClient) {
-          tasks.push(this.fetchSourcePhotos(this.musaiumClient, 'musaium', term, ann));
-        }
-        if (this.commonsClient) {
-          tasks.push(this.fetchSourcePhotos(this.commonsClient, 'commons', term, ann));
-        }
-        if (this.unsplashClient) {
-          tasks.push(this.fetchSourcePhotos(this.unsplashClient, 'unsplash', term, ann));
-        }
-      }
-      const fetched = await Promise.all(tasks);
-      for (const batch of fetched) candidates.push(...(batch ?? []));
-
-      const results = this.sortAndDedup(candidates, museumMode === true);
-
-      if (!fetched.includes(null)) {
-        this.evictIfNeeded();
-        this.cache.set(cacheKey, {
-          images: results,
-          expiresAt: Date.now() + this.config.cacheTtlMs,
-        });
-      }
-
-      logger.info('image_enrichment_success', { searchTerms: cleaned, count: results.length });
-      return results;
-    } catch (err) {
-      const msg = errorMessage(err);
-      logger.warn('image_enrichment_error', { searchTerms: cleaned, error: msg });
-      return [];
+  private async findImage(subject: string): Promise<FoundImage | undefined> {
+    const cacheKey = subject.toLowerCase();
+    const cached = this.cache.get(cacheKey);
+    if (cached && Date.now() < cached.expiresAt) {
+      logger.info('image_enrichment_cache_hit', { searchTerm: cacheKey });
+      return cached.image;
     }
-  }
+    this.cache.delete(cacheKey);
 
-  mergeWikidataImage(
-    existing: EnrichedImage[],
-    wikidataImageUrl: string,
-    searchTerm: string,
-  ): EnrichedImage[] {
-    const candidate = this.buildWikidataCandidate(wikidataImageUrl, searchTerm);
-    if (existing.some((img) => img.url === candidate.url)) return existing;
+    const batches = await Promise.all(
+      this.sources.map(
+        async ([source, client]) => await this.searchSource(client, source, subject),
+      ),
+    );
+    const best = batches
+      .flatMap((batch) => batch ?? [])
+      .sort((a, b) => b.score - a.score)
+      .at(0);
+    const credit = best ? await this.findCredit(best, subject) : {};
+    const image = best && { ...best, ...credit };
 
-    const merged = [...existing, candidate];
-    merged.sort((a, b) => b.score - a.score);
-
-    const seen = new Set<string>();
-    return merged.filter((img) => {
-      if (seen.has(img.url)) return false;
-      seen.add(img.url);
-      return true;
-    });
-  }
-
-  private getFromCache(key: string): EnrichedImage[] | null {
-    const cached = this.cache.get(key);
-    if (!cached) return null;
-    if (Date.now() < cached.expiresAt) {
-      logger.info('image_enrichment_cache_hit', { searchTerm: key });
-      return cached.images;
+    if (!batches.includes(null) && credit) {
+      this.evictIfNeeded();
+      this.cache.set(cacheKey, { image, expiresAt: Date.now() + this.config.cacheTtlMs });
     }
-    this.cache.delete(key);
-    return null;
+    logger.info('image_enrichment_success', { searchTerm: subject, source: image?.source });
+    return image;
   }
 
-  private buildWikidataCandidate(
-    wikidataImageUrl: string,
-    searchTerm: string,
-    annotation?: SuggestedImageAnnotation,
-  ): EnrichedImage {
-    const imageUrl = wikimediaHttps(wikidataImageUrl);
-    const candidate: ImageCandidate = { caption: searchTerm, source: 'wikidata', apiPosition: 0 };
-    const captionFallback =
-      annotation?.caption !== undefined && annotation.caption.length > 0
-        ? annotation.caption
-        : searchTerm;
-    return {
-      url: imageUrl,
-      thumbnailUrl: `${imageUrl}?width=${String(THUMBNAIL_WIDTH_PX)}`,
-      caption: captionFallback,
-      rationale: annotation?.rationale ?? '',
-      source: 'wikidata',
-      score: scoreImage(candidate, searchTerm),
-    };
-  }
-
-  private async fetchSourcePhotos(
+  private async searchSource(
     client: ImageSourceClient,
     source: EnrichedImageSource,
-    searchTerm: string,
-    annotation: SuggestedImageAnnotation | undefined,
-  ): Promise<EnrichedImage[] | null> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    subject: string,
+  ): Promise<FoundImage[] | null> {
     try {
-      const photos = await Promise.race([
-        client.searchPhotos(searchTerm),
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => {
-            reject(new Error('IMAGE_ENRICHMENT_TIMEOUT'));
-          }, this.config.fetchTimeoutMs);
-        }),
-      ]);
-      return photos.map((photo, index) =>
-        mapPhotoToEnriched(photo, index, source, searchTerm, annotation),
+      const photos = await within(this.config.fetchTimeoutMs, client.searchPhotos(subject));
+      return photos.flatMap((photo, index) =>
+        showsSubject(photo, source, subject) ? [toFoundImage(photo, index, source, subject)] : [],
       );
     } catch (err) {
-      const msg = errorMessage(err);
-      logger.warn(`image_enrichment_${source}_failed`, { searchTerm, error: msg });
+      logger.warn(`image_enrichment_${source}_failed`, {
+        searchTerm: subject,
+        error: errorMessage(err),
+      });
       return null;
-    } finally {
-      clearTimeout(timer);
     }
   }
 
-  private sortAndDedup(candidates: EnrichedImage[], museumMode: boolean): EnrichedImage[] {
-    candidates.sort((a, b) => b.score - a.score);
-
-    const byUrl = new Map<string, EnrichedImage>();
-    for (const img of candidates) {
-      const existing = byUrl.get(img.url);
-      if (!existing) {
-        byUrl.set(img.url, img);
-        continue;
-      }
-      const existingRank = SOURCE_PRIORITY[existing.source];
-      const incomingRank = SOURCE_PRIORITY[img.source];
-      if (
-        incomingRank > existingRank ||
-        (incomingRank === existingRank && img.score > existing.score)
-      ) {
-        byUrl.set(img.url, img);
-      }
+  private async findCredit(
+    { source, url }: FoundImage,
+    subject: string,
+  ): Promise<Partial<FoundImage> | null> {
+    const client = this.sources.find(([name]) => name === source)?.[1];
+    if (!client?.findCredit) return {};
+    try {
+      return toCreditFields(source, await within(CREDIT_TIMEOUT_MS, client.findCredit(url)));
+    } catch (err) {
+      logger.warn('image_credit_failed', { searchTerm: subject, error: errorMessage(err) });
+      return null;
     }
-
-    let deduped = Array.from(byUrl.values());
-    deduped.sort((a, b) => b.score - a.score);
-
-    if (museumMode) {
-      const museumIdx = deduped.findIndex((img) => img.source === 'musaium');
-      if (museumIdx > 0) {
-        const [pinned] = deduped.splice(museumIdx, 1);
-        deduped = [pinned, ...deduped];
-      }
-    }
-
-    return deduped.slice(0, this.config.maxImagesPerResponse);
   }
 
   private evictIfNeeded(): void {
@@ -230,44 +136,55 @@ export class ImageEnrichmentService {
   }
 }
 
-function buildAnnotationLookup(
-  annotations?: readonly SuggestedImageAnnotation[],
-): Map<string, SuggestedImageAnnotation> {
-  const map = new Map<string, SuggestedImageAnnotation>();
-  if (!annotations) return map;
-  for (const ann of annotations) {
-    map.set(ann.query.toLowerCase().trim(), ann);
+async function within<T>(timeoutMs: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('IMAGE_ENRICHMENT_TIMEOUT'));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([work, deadline]);
+  } finally {
+    clearTimeout(timer);
   }
-  return map;
 }
 
-function mapPhotoToEnriched(
+function showsSubject(
+  photo: ImageSourcePhoto,
+  source: EnrichedImageSource,
+  subject: string,
+): boolean {
+  if (source !== 'musaium' && significantWords(subject).size < MIN_SUBJECT_WORDS) return false;
+  return wordCoverage(photo.caption, subject) === 1;
+}
+
+function toFoundImage(
   photo: ImageSourcePhoto,
   index: number,
   source: EnrichedImageSource,
-  searchTerm: string,
-  annotation: SuggestedImageAnnotation | undefined,
-): EnrichedImage {
-  const candidate: ImageCandidate = {
-    caption: photo.caption,
-    source,
-    width: photo.width,
-    height: photo.height,
-    apiPosition: index,
-  };
-  const score = source === 'musaium' ? 1 : scoreImage(candidate, searchTerm);
-
-  const caption =
-    source === 'unsplash' ? photo.caption : pickNonUnsplashCaption(photo, annotation, searchTerm);
-
+  subject: string,
+): FoundImage {
+  const { url, thumbnailUrl, caption, width, height } = photo;
   return {
-    url: photo.url,
-    thumbnailUrl: photo.thumbnailUrl,
-    caption,
-    rationale: annotation?.rationale ?? '',
+    url,
+    thumbnailUrl,
     source,
-    score,
-    ...buildAttribution(source, photo.photographerName),
+    score: OFFICIAL_SOURCES.includes(source)
+      ? 1
+      : scoreImage({ caption, source, width, height, apiPosition: index }, subject),
+    ...toCreditFields(source, photo),
+  };
+}
+
+function toCreditFields(
+  source: EnrichedImageSource,
+  { photographerName, license, pageUrl }: PhotoCredit,
+): Pick<FoundImage, 'attribution' | 'license' | 'pageUrl'> {
+  return {
+    ...buildAttribution(source, photographerName),
+    ...(license ? { license } : {}),
+    ...(pageUrl ? { pageUrl } : {}),
   };
 }
 
@@ -277,17 +194,6 @@ function buildAttribution(
 ): { attribution?: string } {
   if (!photographerName) return {};
   if (source === 'unsplash') return { attribution: `Photo by ${photographerName} on Unsplash` };
-  if (source === 'commons') return { attribution: photographerName };
-  return {};
-}
-
-function pickNonUnsplashCaption(
-  photo: ImageSourcePhoto,
-  annotation: SuggestedImageAnnotation | undefined,
-  searchTerm: string,
-): string {
-  const llmCaption = annotation?.caption;
-  if (llmCaption !== undefined && llmCaption.length > 0) return llmCaption;
-  if (photo.caption.length > 0) return photo.caption;
-  return searchTerm;
+  if (source === 'musaium') return {};
+  return { attribution: photographerName };
 }

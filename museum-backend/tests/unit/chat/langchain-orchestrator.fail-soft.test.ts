@@ -34,7 +34,6 @@ class FakeSectionModel {
           return {
             text: 'Summary answer',
             deeperContext: 'More context here.',
-            openQuestion: null,
             imageDescription: null,
             suggestedImages: null,
             detectedArtwork: null,
@@ -47,7 +46,6 @@ class FakeSectionModel {
         return {
           text: 'Unknown section',
           deeperContext: null,
-          openQuestion: null,
           imageDescription: null,
           suggestedImages: null,
           detectedArtwork: null,
@@ -98,7 +96,6 @@ class SlowFakeModel {
         return {
           text: 'Too late',
           deeperContext: null,
-          openQuestion: null,
           imageDescription: null,
           suggestedImages: null,
           detectedArtwork: null,

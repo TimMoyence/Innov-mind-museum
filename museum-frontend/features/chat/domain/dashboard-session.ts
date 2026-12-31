@@ -10,34 +10,33 @@ export interface DashboardSessionCard {
   messageCount: number;
 }
 
-const truncate = (value: string, max = 90): string => {
-  return value.length > max ? `${value.slice(0, max - 3)}...` : value;
-};
+const TITLE_MAX_LENGTH = 90;
+const PHOTO_WITHOUT_TEXT = '[Image message]';
 
-export const mapSessionToDashboardCard = (
-  session: SessionListItemDTO,
-  locale = 'en-US',
-): DashboardSessionCard => {
-  const rawTitle = session.title ?? session.preview?.text?.trim() ?? null;
-
-  return {
-    id: session.id,
-    title: rawTitle ? truncate(rawTitle) : null,
-    subtitle:
-      session.museumName && session.museumName !== session.title ? session.museumName : null,
-    timeLabel: formatAppDate(session.preview?.createdAt ?? session.updatedAt, locale, {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
-    messageCount: session.messageCount,
-  };
+const titleOf = ({ title, lastArtworkTitle, preview }: SessionListItemDTO): string | null => {
+  const words = preview?.text?.trim();
+  const found = [title, lastArtworkTitle, words === PHOTO_WITHOUT_TEXT ? null : words].find(
+    (text) => !!text,
+  );
+  if (!found) return null;
+  return found.length > TITLE_MAX_LENGTH ? `${found.slice(0, TITLE_MAX_LENGTH - 3)}...` : found;
 };
 
 export const mapSessionsToDashboardCards = (
   sessions: SessionListItemDTO[],
-  locale = 'en-US',
-): DashboardSessionCard[] => {
-  return sessions.map((session) => mapSessionToDashboardCard(session, locale));
-};
+  locale: string,
+): DashboardSessionCard[] =>
+  sessions.map((session) => {
+    const title = titleOf(session);
+    return {
+      id: session.id,
+      title,
+      subtitle: session.museumName && session.museumName !== title ? session.museumName : null,
+      timeLabel: formatAppDate(session.preview?.createdAt ?? session.updatedAt, locale, {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+      messageCount: session.messageCount,
+    };
+  });

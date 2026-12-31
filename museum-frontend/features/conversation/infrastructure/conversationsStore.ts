@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
 import type { DashboardSessionCard } from '@/features/chat';
+import { onAccountChange } from '@/features/settings/infrastructure/accountPreference';
 import { storage } from '@/shared/infrastructure/storage';
 
 type SortMode = 'recent' | 'messages';
@@ -10,12 +11,11 @@ const LEGACY_SAVED_SESSIONS_KEY = 'dashboard.savedSessions';
 
 interface ConversationsState {
   items: DashboardSessionCard[];
+  removedIds: string[];
   savedSessionIds: string[];
   sortMode: SortMode;
 
   setItems: (items: DashboardSessionCard[]) => void;
-  appendItems: (items: DashboardSessionCard[]) => void;
-  clearItems: () => void;
   removeItems: (sessionIds: string[]) => void;
   toggleSaved: (sessionId: string) => boolean;
   setSortMode: (mode: SortMode) => void;
@@ -26,18 +26,17 @@ export const useConversationsStore = create<ConversationsState>()(
   persist(
     (set, get) => ({
       items: [],
+      removedIds: [],
       savedSessionIds: [],
       sortMode: 'recent' as SortMode,
 
-      setItems: (items) => set({ items }),
-
-      appendItems: (newItems) => set((state) => ({ items: [...state.items, ...newItems] })),
-
-      clearItems: () => set({ items: [] }),
+      setItems: (items) =>
+        set(({ removedIds }) => ({ items: items.filter(({ id }) => !removedIds.includes(id)) })),
 
       removeItems: (sessionIds) =>
         set((state) => ({
           items: state.items.filter((item) => !sessionIds.includes(item.id)),
+          removedIds: [...state.removedIds, ...sessionIds],
           savedSessionIds: state.savedSessionIds.filter((id) => !sessionIds.includes(id)),
         })),
 
@@ -78,3 +77,7 @@ export const useConversationsStore = create<ConversationsState>()(
     },
   ),
 );
+
+onAccountChange(() => {
+  useConversationsStore.setState({ items: [], removedIds: [] });
+});

@@ -219,8 +219,7 @@ function buildReactNativeTS(): string {
   lines.push(
     'export type ButtonVariant = keyof typeof buttonTokens.variants;',
     'export type ButtonSize = keyof typeof buttonTokens.sizes;',
-    'export type EmptyStateVariant = keyof typeof emptyStateTokens.variants;',
-    "export type ErrorStateVariant = 'inline' | 'fullscreen';",
+    'export type EmptyStateVariant = keyof typeof emptyStateTokens.icons;',
     '',
   );
 
@@ -278,6 +277,7 @@ function buildReactNativeSemantic(): string {
 
   lines.push('export const semantic = {');
   for (const [category, tokens] of Object.entries(semantic)) {
+    if (typeof tokens === 'string') continue;
     lines.push(`  ${category}: {`);
     writeEntries(tokens as Record<string, unknown>, 2);
     lines.push('  },');
@@ -388,7 +388,7 @@ const rnBarrel = [
   "export { functional, withOpacity } from './tokens.functional';",
   "export { semantic } from './tokens.semantic';",
   "export { buttonTokens, emptyStateTokens, errorStateTokens } from './tokens.generated';",
-  "export type { ButtonVariant, ButtonSize, EmptyStateVariant, ErrorStateVariant } from './tokens.generated';",
+  "export type { ButtonVariant, ButtonSize, EmptyStateVariant } from './tokens.generated';",
   '',
 ].join('\n');
 

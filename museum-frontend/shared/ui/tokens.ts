@@ -2,4 +2,4 @@ export { primaryScale, accentScale, goldScale, textColors, darkTextColors, surfa
 export { functional, withOpacity } from './tokens.functional';
 export { semantic } from './tokens.semantic';
 export { buttonTokens, emptyStateTokens, errorStateTokens } from './tokens.generated';
-export type { ButtonVariant, ButtonSize, EmptyStateVariant, ErrorStateVariant } from './tokens.generated';
+export type { ButtonVariant, ButtonSize, EmptyStateVariant } from './tokens.generated';

@@ -98,7 +98,6 @@ export interface PostMessageResponse {
     expertiseSignal?: string;
     citations?: string[];
     deeperContext?: string;
-    openQuestion?: string;
     imageDescription?: string;
   };
 }

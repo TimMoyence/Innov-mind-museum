@@ -22,6 +22,10 @@ export const watchSession = (): (() => boolean) => {
   return () => started === session;
 };
 
+export const onAccountChange = (forget: () => void): void => {
+  forgetters.add(forget);
+};
+
 export const forgetAcceptedPreferences = (): void => {
   session = {};
   for (const forget of forgetters) forget();
@@ -30,7 +34,7 @@ export const forgetAcceptedPreferences = (): void => {
 export const accountPreference = <T>(save: (value: T) => Promise<Error | null>) => {
   let accepted: { value: T } | null = null;
   let latest: { value: T } | null = null;
-  forgetters.add(() => {
+  onAccountChange(() => {
     accepted = null;
   });
 

@@ -20,6 +20,7 @@ appId: com.musaium.mobile.preview
     element:
       id: 'source-citation-marker'
     direction: DOWN
+    centerElement: true
     timeout: 60000
 - tapOn:
     id: 'source-citation-marker'
@@ -27,9 +28,11 @@ appId: com.musaium.mobile.preview
 - waitForAnimationToEnd
 
 - assertVisible:
+    id: 'source-citation-title'
+- assertVisible:
     id: 'source-citation-open-url'
 - tapOn:
     id: 'source-citation-close'
 - waitForAnimationToEnd
 - assertNotVisible:
-    id: 'source-citation-open-url'
+    id: 'source-citation-title'

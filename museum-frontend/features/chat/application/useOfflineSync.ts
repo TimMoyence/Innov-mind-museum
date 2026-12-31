@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { runWithRetry, isRetryableError, DEFAULT_BACKOFF_MS } from '@/shared/lib/retry';
 import type { GuideLevel } from '@/features/settings/runtimeSettings.pure';
 import { chatApi } from '../infrastructure/chatApi';
-import { sortByTime, mapApiMessageToUiMessage, type ChatUiMessage } from './chatSessionLogic.pure';
+import type { QueuedMessage } from './offlineQueue';
+import { keepUnsent, mapApiMessageToUiMessage, type ChatUiMessage } from './chatSessionLogic.pure';
 
 export type OfflineSyncRetryRunner = <T>(op: () => Promise<T>) => Promise<T>;
 
@@ -20,7 +21,7 @@ interface UseOfflineSyncParams {
   location?: string;
   guideLevel: GuideLevel;
   locale: string;
-  peek: () => { id: string; sessionId: string; text?: string; imageUri?: string } | undefined;
+  peek: () => QueuedMessage | undefined;
   isQueued: (id: string) => boolean;
   dequeue: () => void;
   setMessages: React.Dispatch<React.SetStateAction<ChatUiMessage[]>>;
@@ -46,6 +47,8 @@ export const useOfflineSync = ({
   const isSendingRef = useRef(isSending);
   const isStaleRef = useRef(false);
   const lastRefreshRef = useRef(0);
+  const [openedAt] = useState(() => Date.now());
+  const [deliveredId, setDeliveredId] = useState<string>();
 
   const refresh = useCallback(async () => {
     isStaleRef.current = true;
@@ -56,10 +59,7 @@ export const useOfflineSync = ({
       const response = await chatApi.getSession(sessionId);
       if (current !== lastRefreshRef.current) return;
       setMessages((prev) =>
-        sortByTime([
-          ...response.messages.map(mapApiMessageToUiMessage),
-          ...prev.filter((message) => message.sendFailed === true || isQueued(message.id)),
-        ]),
+        keepUnsent(response.messages.map(mapApiMessageToUiMessage), prev, isQueued),
       );
     } catch {}
     if (current === lastRefreshRef.current) isStaleRef.current = false;
@@ -87,7 +87,7 @@ export const useOfflineSync = ({
       while (next && turn === queueFlush.requested) {
         const currentItem = next;
         try {
-          await retry(() =>
+          const answer = await retry(() =>
             chatApi.postMessage({
               sessionId: currentItem.sessionId,
               text: currentItem.text,
@@ -100,6 +100,9 @@ export const useOfflineSync = ({
             }),
           );
           settleHead(currentItem.id);
+          if (currentItem.sessionId === sessionId && currentItem.createdAt >= openedAt) {
+            setDeliveredId(answer.message.id);
+          }
         } catch (err) {
           if (isRetryable(err)) {
             break;
@@ -119,6 +122,8 @@ export const useOfflineSync = ({
 
     queueFlush.last = queueFlush.last.then(flush, flush);
   }, [
+    sessionId,
+    openedAt,
     isConnected,
     dequeue,
     peek,
@@ -131,4 +136,6 @@ export const useOfflineSync = ({
     retry,
     isRetryable,
   ]);
+
+  return deliveredId;
 };

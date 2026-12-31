@@ -1,14 +1,26 @@
+import { normalize } from '../art-topic-guardrail';
+
 import type { ChatAssistantMetadata } from '@modules/chat/domain/chat.types';
 
-export function aggregateOutputText(text: string, metadata: ChatAssistantMetadata): string {
-  const parts: string[] = [text];
-  for (const img of metadata.images ?? []) {
-    if (img.caption) parts.push(img.caption);
-    if (img.rationale) parts.push(img.rationale);
-  }
-  for (const sugg of metadata.suggestedImages ?? []) {
-    if (sugg.caption) parts.push(sugg.caption);
-    if (sugg.rationale) parts.push(sugg.rationale);
-  }
-  return parts.join(' ');
+export function aggregateOutputText(
+  text: string,
+  metadata: ChatAssistantMetadata,
+  suggestions: readonly string[] = [],
+): string {
+  if (!normalize(text)) return '';
+  const artwork = metadata.detectedArtwork;
+  return [
+    text,
+    metadata.deeperContext,
+    metadata.imageDescription,
+    artwork?.title,
+    artwork?.artist,
+    artwork?.museum,
+    artwork?.room,
+    ...(metadata.recommendations ?? []),
+    ...suggestions,
+    ...(metadata.suggestedImages ?? []).flatMap((s) => [s.query, s.caption, s.rationale]),
+  ]
+    .filter(Boolean)
+    .join(' ');
 }

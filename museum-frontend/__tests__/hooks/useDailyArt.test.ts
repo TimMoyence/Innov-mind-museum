@@ -1,9 +1,5 @@
-import { renderHook, act, waitFor } from '@testing-library/react-native';
-import {
-  useDailyArt,
-  SAVED_ARTWORKS_KEY,
-  DISMISSED_KEY,
-} from '@/features/daily-art/application/useDailyArt';
+import { renderHook, act } from '@testing-library/react-native';
+import { useDailyArt, DISMISSED_KEY } from '@/features/daily-art/application/useDailyArt';
 import type { DailyArtwork } from '@/features/daily-art/infrastructure/dailyArtApi';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -44,207 +40,44 @@ describe('useDailyArt', () => {
     (AsyncStorage.setItem as jest.Mock).mockResolvedValue(undefined);
   });
 
-  it('starts with isLoading=true and fetches artwork on mount', async () => {
-    const { result } = renderHook(() => useDailyArt());
-
-    expect(result.current.isLoading).toBe(true);
-    expect(result.current.artwork).toBeNull();
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
+  const open = async () => {
+    const view = renderHook(() => useDailyArt());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
     });
+    return view;
+  };
+
+  it('gives the artwork in the language of the app', async () => {
+    const { result } = await open();
 
     expect(mockFetchDailyArt).toHaveBeenCalledTimes(1);
+    expect(mockFetchDailyArt).toHaveBeenCalledWith('fr');
     expect(result.current.artwork).toEqual(sampleArtwork);
   });
 
-  it('forwards the active i18n locale to fetchDailyArt (QA-08)', async () => {
-    const { result } = renderHook(() => useDailyArt());
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    expect(mockFetchDailyArt).toHaveBeenCalledWith('fr');
-  });
-
-  it('returns artwork data on success', async () => {
-    const { result } = renderHook(() => useDailyArt());
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    expect(result.current.artwork).not.toBeNull();
-    expect(result.current.artwork?.title).toBe('Starry Night');
-    expect(result.current.artwork?.artist).toBe('Vincent van Gogh');
-    expect(result.current.artwork?.museum).toBe('MoMA');
-    expect(result.current.isSaved).toBe(false);
-    expect(result.current.dismissed).toBe(false);
-  });
-
-  it('handles API error gracefully — artwork stays null, no crash', async () => {
+  it('gives nothing when the server does not answer', async () => {
     mockFetchDailyArt.mockRejectedValue(new Error('Network failure'));
+    const { result } = await open();
 
-    const { result } = renderHook(() => useDailyArt());
+    expect(result.current.artwork).toBeNull();
+  });
 
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
+  it('is put away for the day once dismissed', async () => {
+    const { result } = await open();
+    await act(async () => {
+      await result.current.dismiss();
     });
 
     expect(result.current.artwork).toBeNull();
-    expect(result.current.dismissed).toBe(false);
-  });
-
-  it('skip() sets dismissed=true and stores today date', async () => {
-    const { result } = renderHook(() => useDailyArt());
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    expect(result.current.dismissed).toBe(false);
-
-    await act(async () => {
-      await result.current.skip();
-    });
-
-    expect(result.current.dismissed).toBe(true);
     expect(AsyncStorage.setItem).toHaveBeenCalledWith(DISMISSED_KEY, todayKey());
   });
 
-  it('returns dismissed=true on mount if already dismissed today', async () => {
-    (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) => {
-      if (key === DISMISSED_KEY) return Promise.resolve(todayKey());
-      return Promise.resolve(null);
-    });
-
-    const { result } = renderHook(() => useDailyArt());
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    expect(result.current.dismissed).toBe(true);
-    expect(mockFetchDailyArt).not.toHaveBeenCalled();
-  });
-
-  it('carries a legacy-keyed dismiss value forward to the new key on first read (TD-AS-01 migrate)', async () => {
-    const legacyStore = new Map<string, string>([['@musaium/daily_art_dismissed', todayKey()]]);
-    (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
-      Promise.resolve(legacyStore.get(key) ?? null),
-    );
-    (AsyncStorage.setItem as jest.Mock).mockImplementation((key: string, value: string) => {
-      legacyStore.set(key, value);
-      return Promise.resolve();
-    });
-    (AsyncStorage.removeItem as jest.Mock).mockImplementation((key: string) => {
-      legacyStore.delete(key);
-      return Promise.resolve();
-    });
-
-    const { result } = renderHook(() => useDailyArt());
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    expect(result.current.dismissed).toBe(true);
-    expect(mockFetchDailyArt).not.toHaveBeenCalled();
-    expect(legacyStore.get(DISMISSED_KEY)).toBe(todayKey());
-    expect(legacyStore.has('@musaium/daily_art_dismissed')).toBe(false);
-  });
-
-  it('save() persists artwork to storage and sets isSaved=true', async () => {
-    const { result } = renderHook(() => useDailyArt());
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    expect(result.current.isSaved).toBe(false);
-
-    await act(async () => {
-      await result.current.save();
-    });
-
-    expect(result.current.isSaved).toBe(true);
-    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
-      SAVED_ARTWORKS_KEY,
-      JSON.stringify([sampleArtwork]),
-    );
-  });
-
-  it('save() does not duplicate if artwork already saved', async () => {
-    (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) => {
-      if (key === SAVED_ARTWORKS_KEY) {
-        return Promise.resolve(JSON.stringify([sampleArtwork]));
-      }
-      return Promise.resolve(null);
-    });
-
-    const { result } = renderHook(() => useDailyArt());
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    expect(result.current.isSaved).toBe(true);
-
-    await act(async () => {
-      await result.current.save();
-    });
-
-    const setItemCalls = (AsyncStorage.setItem as jest.Mock).mock.calls.filter(
-      ([key]: [string]) => key === SAVED_ARTWORKS_KEY,
-    );
-    if (setItemCalls.length > 0) {
-      const stored = JSON.parse(
-        setItemCalls[setItemCalls.length - 1][1] as string,
-      ) as DailyArtwork[];
-      expect(stored).toHaveLength(1);
-    }
-  });
-
-  it('save() is a no-op when artwork is null', async () => {
-    mockFetchDailyArt.mockRejectedValue(new Error('fail'));
-
-    const { result } = renderHook(() => useDailyArt());
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
+  it('asks nothing to the server on a dismissed day', async () => {
+    (AsyncStorage.getItem as jest.Mock).mockResolvedValue(todayKey());
+    const { result } = await open();
 
     expect(result.current.artwork).toBeNull();
-
-    await act(async () => {
-      await result.current.save();
-    });
-
-    expect(AsyncStorage.setItem).not.toHaveBeenCalledWith(SAVED_ARTWORKS_KEY, expect.anything());
-  });
-
-  it('cleanup sets cancelled flag — late API resolve does not update state', async () => {
-    let resolveApi: (value: DailyArtwork) => void = () => {};
-    const apiPromise = new Promise<DailyArtwork>((res) => {
-      resolveApi = res;
-    });
-    mockFetchDailyArt.mockReturnValue(apiPromise);
-
-    const { result, unmount } = renderHook(() => useDailyArt());
-
-    await waitFor(() => {
-      expect(mockFetchDailyArt).toHaveBeenCalledTimes(1);
-    });
-
-    expect(result.current.isLoading).toBe(true);
-
-    unmount();
-
-    resolveApi(sampleArtwork);
-
-    await new Promise((r) => setTimeout(r, 0));
-
-    expect(result.current.artwork).toBeNull();
+    expect(mockFetchDailyArt).not.toHaveBeenCalled();
   });
 });

@@ -1,9 +1,11 @@
-import React from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import type { VisitSummary } from '@/features/chat/application/chatSessionLogic.pure';
+import { RoundButton } from '@/shared/ui/RoundButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, space, radius, fontSize } from '@/shared/ui/tokens';
 
@@ -30,14 +32,12 @@ export const VisitSummarySheetContent = React.memo(function VisitSummarySheetCon
             {summary.museumName ?? t('visitSummary.visitSummary')}
           </Text>
         </View>
-        <Pressable
+        <RoundButton
+          testID="visit-summary-close"
+          icon="close"
+          label={t('common.close')}
           onPress={close}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.close')}
-          hitSlop={12}
-        >
-          <Ionicons name="close-circle" size={28} color={theme.textTertiary} />
-        </Pressable>
+        />
       </View>
 
       <ScrollView
@@ -45,54 +45,40 @@ export const VisitSummarySheetContent = React.memo(function VisitSummarySheetCon
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-          {t('visitSummary.artworksDiscussed')}
-        </Text>
-        {summary.artworks.length === 0 ? (
-          <Text style={[styles.emptyText, { color: theme.textTertiary }]}>
-            {t('visitSummary.noArtworks')}
+        {summary.artworks.length > 0 ? (
+          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+            {t('visitSummary.artworksDiscussed')}
           </Text>
-        ) : (
-          summary.artworks.map((artwork) => (
-            <View
-              key={artwork.title}
-              style={[styles.artworkRow, { borderBottomColor: theme.separator }]}
-            >
-              {artwork.imageUrl ? (
-                <Image
-                  source={{ uri: artwork.imageUrl }}
-                  style={styles.thumbnail}
-                  accessibilityLabel={artwork.title}
-                />
-              ) : (
-                <View style={[styles.thumbnailPlaceholder, { backgroundColor: theme.primaryTint }]}>
-                  <Ionicons name="image-outline" size={22} color={theme.textTertiary} />
-                </View>
-              )}
-              <View style={styles.artworkInfo}>
-                <Text style={[styles.artworkTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-                  {artwork.title}
+        ) : null}
+        {summary.artworks.map((artwork) => (
+          <View
+            key={artwork.title}
+            style={[styles.artworkRow, { borderBottomColor: theme.separator }]}
+          >
+            {artwork.imageUrl ? <Thumbnail uri={artwork.imageUrl} label={artwork.title} /> : null}
+            <View style={styles.artworkInfo}>
+              <Text style={[styles.artworkTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                {artwork.title}
+              </Text>
+              {artwork.artist ? (
+                <Text
+                  style={[styles.artworkDetail, { color: theme.textTertiary }]}
+                  numberOfLines={1}
+                >
+                  {artwork.artist}
                 </Text>
-                {artwork.artist ? (
-                  <Text
-                    style={[styles.artworkDetail, { color: theme.textTertiary }]}
-                    numberOfLines={1}
-                  >
-                    {artwork.artist}
-                  </Text>
-                ) : null}
-                {artwork.room ? (
-                  <Text
-                    style={[styles.artworkDetail, { color: theme.textTertiary }]}
-                    numberOfLines={1}
-                  >
-                    {artwork.room}
-                  </Text>
-                ) : null}
-              </View>
+              ) : null}
+              {artwork.room ? (
+                <Text
+                  style={[styles.artworkDetail, { color: theme.textTertiary }]}
+                  numberOfLines={1}
+                >
+                  {artwork.room}
+                </Text>
+              ) : null}
             </View>
-          ))
-        )}
+          </View>
+        ))}
 
         {summary.roomsVisited.length > 0 ? (
           <>
@@ -118,26 +104,25 @@ export const VisitSummarySheetContent = React.memo(function VisitSummarySheetCon
           </>
         ) : null}
 
-        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-          {t('visitSummary.visitDuration')}
-        </Text>
         <View style={styles.statsRow}>
-          <StatItem
-            icon="time-outline"
-            label={`${String(summary.duration.minutes)} min`}
-            color={theme.textPrimary}
-            iconColor={theme.primary}
-          />
+          {summary.duration.minutes > 0 ? (
+            <StatItem
+              icon="time-outline"
+              label={t('carnet.minutesShort', { count: summary.duration.minutes })}
+              color={theme.textPrimary}
+              iconColor={theme.primary}
+            />
+          ) : null}
           <StatItem
             icon="chatbubbles-outline"
-            label={`${String(summary.messageCount)} ${t('visitSummary.messages')}`}
+            label={t('visitSummary.messages', { count: summary.messageCount })}
             color={theme.textPrimary}
             iconColor={theme.primary}
           />
           {summary.expertiseLevel ? (
             <StatItem
               icon="school-outline"
-              label={`${t('visitSummary.expertiseLevel')}: ${summary.expertiseLevel}`}
+              label={t(`guideLevel.${summary.expertiseLevel}`)}
               color={theme.textPrimary}
               iconColor={theme.primary}
             />
@@ -147,6 +132,22 @@ export const VisitSummarySheetContent = React.memo(function VisitSummarySheetCon
     </View>
   );
 });
+
+function Thumbnail({ uri, label }: { uri: string; label: string }) {
+  const [isMissing, setIsMissing] = useState(false);
+  if (isMissing) return null;
+  return (
+    <Image
+      source={{ uri }}
+      style={styles.thumbnail}
+      contentPosition="top"
+      accessibilityLabel={label}
+      onError={() => {
+        setIsMissing(true);
+      }}
+    />
+  );
+}
 
 function StatItem({
   icon,
@@ -206,10 +207,6 @@ const styles = StyleSheet.create({
     marginTop: semantic.screen.padding,
     marginBottom: semantic.section.gapSmall,
   },
-  emptyText: {
-    fontSize: fontSize.sm,
-    fontStyle: 'italic',
-  },
   artworkRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -221,13 +218,6 @@ const styles = StyleSheet.create({
     width: THUMBNAIL_SIZE,
     height: THUMBNAIL_SIZE,
     borderRadius: radius.sm,
-  },
-  thumbnailPlaceholder: {
-    width: THUMBNAIL_SIZE,
-    height: THUMBNAIL_SIZE,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   artworkInfo: {
     flex: 1,
@@ -256,6 +246,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   statsRow: {
+    marginTop: semantic.screen.padding,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: semantic.screen.gap,

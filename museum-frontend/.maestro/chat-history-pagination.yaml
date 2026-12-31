@@ -1,54 +1,13 @@
 appId: com.musaium.mobile.preview
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: 'Bon retour|Welcome back|Pas de compte|Sign up'
-    timeout: 40000
-- extendedWaitUntil:
-    visible:
-      id: 'analytics-consent-banner'
-    timeout: 15000
-- tapOn:
-    id: 'analytics-consent-decline'
-- tapOn:
-    id: 'email-input'
-- inputText: 'e2e-test-login@test.musaium.dev'
-- tapOn:
-    id: 'password-input'
-- inputText: 'TestPassword123!'
-- hideKeyboard
-- tapOn:
-    id: 'auth-submit'
 - runFlow:
-    file: helpers/dismiss-save-password.yaml
+    file: helpers/first-launch.yaml
+- runFlow:
+    file: helpers/sign-in.yaml
+- runFlow:
+    file: helpers/museum-page.yaml
 - tapOn:
-    id: 'analytics-consent-decline'
-    optional: true
-- tapOn:
-    text: 'Passer|Skip'
-    optional: true
-- extendedWaitUntil:
-    visible:
-      text: 'Votre compagnon de musée|Your museum companion'
-    timeout: 40000
-
-- tapOn:
-    text: '.*(Musées|Museums).*'
-- extendedWaitUntil:
-    visible:
-      id: 'museum-card'
-    timeout: 40000
-- tapOn:
-    id: 'museum-card'
-    index: 0
-- extendedWaitUntil:
-    visible:
-      id: 'museum-sheet-start-chat'
-    timeout: 40000
-- tapOn:
-    id: 'museum-sheet-start-chat'
+    id: 'museum-start-chat'
 - extendedWaitUntil:
     visible:
       text: 'Accepter tout|Accept all'
@@ -58,17 +17,17 @@ appId: com.musaium.mobile.preview
 - waitForAnimationToEnd
 - extendedWaitUntil:
     visible:
-      id: 'chat-input'
-    timeout: 40000
-
+      id: 'composer-attach-button'
+      enabled: true
+    timeout: 15000
 - tapOn:
-    id: 'chat-input'
-- inputText: 'Tell me about the Mona Lisa.'
-- runFlow:
-    file: helpers/close-chat-keyboard.yaml
-- tapOn:
-    id: 'send-button'
-- assertVisible: 'Tell me about the Mona Lisa.'
+    text: "Quelle œuvre découvrir aujourd'hui \\?|Which artwork should I discover today\\?"
+- extendedWaitUntil:
+    visible:
+      id: 'chat-bubble-user'
+    timeout: 15000
+- assertNotVisible:
+    id: 'chat-empty-state'
 - extendedWaitUntil:
     visible:
       id: 'chat-bubble-assistant'
@@ -82,8 +41,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'send-button'
 - assertVisible: 'Who painted it?'
-- waitForAnimationToEnd:
-    timeout: 30000
+- runFlow:
+    file: helpers/question-answered.yaml
 
 - tapOn:
     id: 'chat-input'
@@ -93,22 +52,27 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'send-button'
 - assertVisible: 'In which museum is it kept?'
-- waitForAnimationToEnd:
-    timeout: 30000
+- runFlow:
+    file: helpers/question-answered.yaml
 
 - scrollUntilVisible:
     element:
-      text: 'Tell me about the Mona Lisa.'
+      text: "Quelle œuvre découvrir aujourd'hui \\?|Which artwork should I discover today\\?"
     direction: UP
     timeout: 60000
     visibilityPercentage: 40
 
 - tapOn:
-    text: 'Fermer la conversation|Close conversation'
-- waitForAnimationToEnd
+    id: 'chat-back-button'
 - extendedWaitUntil:
     visible:
-      text: 'Musées à proximité|Nearby museums|Votre compagnon de musée|Your museum companion'
+      id: 'museum-start-chat'
     timeout: 40000
 - assertNotVisible:
     id: 'chat-input'
+- tapOn:
+    id: 'screen-back-button'
+- extendedWaitUntil:
+    visible:
+      text: 'Musées à proximité|Nearby Museums'
+    timeout: 40000

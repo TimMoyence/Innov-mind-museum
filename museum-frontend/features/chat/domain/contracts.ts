@@ -62,53 +62,38 @@ const SESSION_FIELDS: Record<string, FieldType> = {
 export const isCreateSessionResponseDTO = (payload: unknown): payload is CreateSessionResponseDTO =>
   isRecord(payload) && hasFields(payload.session, SESSION_FIELDS);
 
-export const isPostMessageResponseDTO = (payload: unknown): payload is PostMessageResponseDTO => {
-  if (!isRecord(payload) || !isRecord(payload.message) || !isRecord(payload.metadata)) {
-    return false;
-  }
+const hasRole = ({ role }: RecordValue): boolean =>
+  ['user', 'assistant', 'system'].includes(String(role));
 
-  if (payload.transcription !== undefined) {
-    if (!isRecord(payload.transcription)) {
-      return false;
-    }
-    if (
-      typeof payload.transcription.text !== 'string' ||
-      typeof payload.transcription.model !== 'string' ||
-      payload.transcription.provider !== 'openai'
-    ) {
-      return false;
-    }
-  }
+const isAbsentOr = (value: unknown, type: FieldType): boolean =>
+  value === undefined || value === null || typeof value === type;
 
-  return (
-    typeof payload.sessionId === 'string' &&
-    payload.message.role === 'assistant' &&
-    typeof payload.message.id === 'string' &&
-    typeof payload.message.text === 'string' &&
-    typeof payload.message.createdAt === 'string'
-  );
-};
+const isPage = (page: unknown): boolean =>
+  hasFields(page, { hasMore: 'boolean', limit: 'number' }) &&
+  (page.nextCursor === null || typeof page.nextCursor === 'string');
 
-export const isGetSessionResponseDTO = (payload: unknown): payload is GetSessionResponseDTO => {
-  if (
-    !isRecord(payload) ||
-    !hasFields(payload.session, SESSION_FIELDS) ||
-    !Array.isArray(payload.messages) ||
-    !hasFields(payload.page, { hasMore: 'boolean', limit: 'number' }) ||
-    !(payload.page.nextCursor === null || typeof payload.page.nextCursor === 'string')
-  ) {
-    return false;
-  }
+export const isPostMessageResponseDTO = (payload: unknown): payload is PostMessageResponseDTO =>
+  hasFields(payload, { sessionId: 'string' }) &&
+  isRecord(payload.metadata) &&
+  hasFields(payload.message, { id: 'string', text: 'string', createdAt: 'string' }) &&
+  payload.message.role === 'assistant' &&
+  (payload.transcription === undefined ||
+    (hasFields(payload.transcription, { text: 'string', model: 'string' }) &&
+      payload.transcription.provider === 'openai'));
 
-  return payload.messages.every(
-    (item) =>
-      hasFields(item, { id: 'string', createdAt: 'string' }) &&
-      ['user', 'assistant', 'system'].includes(String(item.role)) &&
-      (item.image === undefined ||
-        item.image === null ||
-        hasFields(item.image, { url: 'string', expiresAt: 'string' })),
-  );
-};
+const isSessionMessage = (item: unknown): boolean =>
+  hasFields(item, { id: 'string', createdAt: 'string' }) &&
+  hasRole(item) &&
+  (item.image === undefined ||
+    item.image === null ||
+    hasFields(item.image, { url: 'string', expiresAt: 'string' }));
+
+export const isGetSessionResponseDTO = (payload: unknown): payload is GetSessionResponseDTO =>
+  isRecord(payload) &&
+  hasFields(payload.session, SESSION_FIELDS) &&
+  isPage(payload.page) &&
+  Array.isArray(payload.messages) &&
+  payload.messages.every(isSessionMessage);
 
 export const isDeleteSessionResponseDTO = (payload: unknown): payload is DeleteSessionResponseDTO =>
   hasFields(payload, { sessionId: 'string', deleted: 'boolean' });
@@ -116,63 +101,16 @@ export const isDeleteSessionResponseDTO = (payload: unknown): payload is DeleteS
 export const isReportMessageResponseDTO = (payload: unknown): payload is ReportMessageResponseDTO =>
   hasFields(payload, { messageId: 'string', reported: 'boolean' });
 
-export const isListSessionsResponseDTO = (payload: unknown): payload is ListSessionsResponseDTO => {
-  if (!isRecord(payload) || !Array.isArray(payload.sessions) || !isRecord(payload.page)) {
-    return false;
-  }
+const isSessionListItem = (session: unknown): boolean =>
+  hasFields(session, { ...SESSION_FIELDS, messageCount: 'number' }) &&
+  isAbsentOr(session.museumId, 'number') &&
+  isAbsentOr(session.lastArtworkTitle, 'string') &&
+  (session.preview === undefined ||
+    (hasFields(session.preview, { text: 'string', createdAt: 'string' }) &&
+      hasRole(session.preview)));
 
-  if (
-    !(payload.page.nextCursor === null || typeof payload.page.nextCursor === 'string') ||
-    typeof payload.page.hasMore !== 'boolean' ||
-    typeof payload.page.limit !== 'number'
-  ) {
-    return false;
-  }
-
-  return payload.sessions.every((session) => {
-    if (!isRecord(session)) {
-      return false;
-    }
-
-    if (
-      typeof session.id !== 'string' ||
-      typeof session.museumMode !== 'boolean' ||
-      typeof session.createdAt !== 'string' ||
-      typeof session.updatedAt !== 'string' ||
-      typeof session.messageCount !== 'number'
-    ) {
-      return false;
-    }
-
-    if (
-      session.museumId !== undefined &&
-      session.museumId !== null &&
-      typeof session.museumId !== 'number'
-    ) {
-      return false;
-    }
-    if (
-      session.lastArtworkTitle !== undefined &&
-      session.lastArtworkTitle !== null &&
-      typeof session.lastArtworkTitle !== 'string'
-    ) {
-      return false;
-    }
-
-    if (session.preview !== undefined) {
-      if (!isRecord(session.preview)) {
-        return false;
-      }
-
-      if (
-        typeof session.preview.text !== 'string' ||
-        typeof session.preview.createdAt !== 'string' ||
-        !['user', 'assistant', 'system'].includes(String(session.preview.role))
-      ) {
-        return false;
-      }
-    }
-
-    return true;
-  });
-};
+export const isListSessionsResponseDTO = (payload: unknown): payload is ListSessionsResponseDTO =>
+  isRecord(payload) &&
+  isPage(payload.page) &&
+  Array.isArray(payload.sessions) &&
+  payload.sessions.every(isSessionListItem);

@@ -11,11 +11,6 @@ appId: com.musaium.mobile.preview
 - waitForAnimationToEnd
 
 - tapOn:
-    text: 'Allow|Allow Access to All Photos|Autoriser|Tout autoriser'
-    optional: true
-- waitForAnimationToEnd
-
-- tapOn:
     text: 'test-artwork.jpg'
     optional: true
 - tapOn:

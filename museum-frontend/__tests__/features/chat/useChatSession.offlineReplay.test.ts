@@ -17,7 +17,6 @@ const mockGetSession = jest.fn();
 jest.mock('@/features/chat/infrastructure/chatApi', () => ({
   chatApi: {
     getSession: (...args: unknown[]) => mockGetSession(args[0] as string),
-    sendMessageSmart: jest.fn(),
     postMessage: jest.fn(),
     postAudioMessage: jest.fn(),
     getMessageImageUrl: jest.fn(),
@@ -43,6 +42,7 @@ jest.mock('@/shared/infrastructure/connectivity/useConnectivity', () => ({
   useConnectivity: () => mockConnectivity,
 }));
 
+const mockIsQueued = () => false;
 jest.mock('@/features/chat/application/useOfflineQueue', () => ({
   useOfflineQueue: () => ({
     isOffline: false,
@@ -50,6 +50,7 @@ jest.mock('@/features/chat/application/useOfflineQueue', () => ({
     dequeue: jest.fn(),
     peek: jest.fn().mockReturnValue(undefined),
     pendingCount: 0,
+    isQueued: mockIsQueued,
   }),
 }));
 

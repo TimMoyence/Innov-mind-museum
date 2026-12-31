@@ -5,9 +5,9 @@ import type { Control } from 'react-hook-form';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
-import { AuthField } from './AuthField';
 import { authStyles as styles } from './authStyles';
 import type { AuthFormValues } from './authFormSchema';
+import { CredentialFields } from './CredentialFields';
 
 interface LoginFormProps {
   control: Control<AuthFormValues>;
@@ -31,27 +31,7 @@ export function LoginForm({
 
   return (
     <>
-      <AuthField
-        control={control}
-        name="email"
-        icon="mail-outline"
-        placeholder={t('auth.email')}
-        variant="email"
-        testID="email-input"
-        accessibilityLabel={t('a11y.auth.email_input')}
-        errorTestID="auth-email-error"
-      />
-
-      <AuthField
-        control={control}
-        name="password"
-        icon="lock-closed-outline"
-        placeholder={t('auth.password')}
-        variant="password"
-        testID="password-input"
-        accessibilityLabel={t('a11y.auth.password_input')}
-        errorTestID="auth-password-error"
-      />
+      <CredentialFields control={control} passwordVariant="password" />
 
       <Pressable
         style={styles.forgotPasswordButton}
@@ -72,8 +52,6 @@ export function LoginForm({
         disabled={disabled}
         accessibilityLabel={t('a11y.auth.login_button')}
         testID="auth-submit"
-        variant="primary"
-        size="md"
       />
     </>
   );

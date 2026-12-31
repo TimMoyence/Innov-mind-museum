@@ -5,22 +5,16 @@ export const buttonTokens = {
   variants: {
     primary: {
       bg: colors.primary[500],
-      bgPressed: colors.primary[600],
-      bgDisabled: colors.primary[200],
       border: 'transparent',
       text: '#FFFFFF',
     },
     secondary: {
       bg: 'transparent',
-      bgPressed: colors.primary[50],
-      bgDisabled: 'transparent',
       border: colors.primary[500],
       text: colors.primary[500],
     },
     destructive: {
       bg: colors.status.danger.light,
-      bgPressed: '#B91C1C',
-      bgDisabled: '#FCA5A5',
       border: 'transparent',
       text: '#FFFFFF',
     },

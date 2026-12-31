@@ -9,6 +9,7 @@ describe('M6 · l’en-tête du chat ne montre pas de niveau', () => {
       sessionTitle: 'Session artistique',
       isClosing: false,
       onClose: jest.fn(),
+      onOpenMenu: jest.fn(),
       expertiseLevel: 'beginner' as const,
     };
 

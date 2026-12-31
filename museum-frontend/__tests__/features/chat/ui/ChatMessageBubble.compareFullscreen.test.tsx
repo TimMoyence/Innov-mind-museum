@@ -45,10 +45,8 @@ const renderCompareBubble = () =>
   render(
     <ChatMessageBubble
       message={makeAssistantMessage({}, { compareResults: makeCompareResult([joconde, radeau]) })}
-      isStreaming={false}
       locale="fr-FR"
       onImageError={jest.fn()}
-      onReport={jest.fn()}
     />,
   );
 

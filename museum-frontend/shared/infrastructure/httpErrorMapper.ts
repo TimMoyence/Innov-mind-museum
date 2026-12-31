@@ -68,107 +68,46 @@ export const getApiRequestId = (value: unknown): string | undefined => {
   return undefined;
 };
 
+const REFUSALS: Partial<Record<number, Pick<AppError, 'kind' | 'message'>>> = {
+  401: { kind: 'Unauthorized', message: 'Authentication required' },
+  403: { kind: 'Forbidden', message: 'Access denied' },
+  404: { kind: 'NotFound', message: 'Resource not found' },
+  429: { kind: 'RateLimited', message: 'Too many requests' },
+};
+
+const describeRefusal = (
+  status: number | undefined,
+  code: string | undefined,
+): Pick<AppError, 'kind' | 'message'> => {
+  if (status === 429 && code === 'DAILY_LIMIT_REACHED') {
+    return { kind: 'DailyLimitReached', message: 'Daily chat limit reached' };
+  }
+  const known = status === undefined ? undefined : REFUSALS[status];
+  if (known) return known;
+  return status && status >= 400 && status < 500
+    ? { kind: 'Validation', message: 'Request validation error' }
+    : { kind: 'Unknown', message: 'Unexpected server error' };
+};
+
 export const mapAxiosError = (error: unknown): AppError & Error => {
   const axiosLike = toAxiosLikeError(error);
-
   if (!axiosLike) {
-    return createAppError({
-      kind: 'Unknown',
-      message: 'Unexpected error',
-      details: error,
-    });
+    return createAppError({ kind: 'Unknown', message: 'Unexpected error', details: error });
   }
-
   if (axiosLike.code === 'ECONNABORTED') {
-    return createAppError({
-      kind: 'Timeout',
-      message: 'Request timed out',
-      details: axiosLike,
-    });
+    return createAppError({ kind: 'Timeout', message: 'Request timed out', details: axiosLike });
   }
-
   if (axiosLike.message === 'Network Error') {
-    return createAppError({
-      kind: 'Network',
-      message: 'Network unavailable',
-      details: axiosLike,
-    });
+    return createAppError({ kind: 'Network', message: 'Network unavailable', details: axiosLike });
   }
 
-  const status = axiosLike.response?.status;
-  const responseData = axiosLike.response?.data;
-  const apiErrorCode = getApiErrorCode(responseData);
-  const requestId = getApiRequestId(responseData);
-
-  if (status === 401) {
-    return createAppError({
-      kind: 'Unauthorized',
-      message: 'Authentication required',
-      code: apiErrorCode,
-      status,
-      details: axiosLike.response?.data,
-      requestId,
-    });
-  }
-
-  if (status === 403) {
-    return createAppError({
-      kind: 'Forbidden',
-      message: 'Access denied',
-      code: apiErrorCode,
-      status,
-      details: responseData,
-      requestId,
-    });
-  }
-
-  if (status === 404) {
-    return createAppError({
-      kind: 'NotFound',
-      message: 'Resource not found',
-      status,
-      details: axiosLike.response?.data,
-      requestId,
-    });
-  }
-
-  if (status === 429) {
-    if (apiErrorCode === 'DAILY_LIMIT_REACHED') {
-      return createAppError({
-        kind: 'DailyLimitReached',
-        message: 'Daily chat limit reached',
-        status,
-        details: axiosLike.response?.data,
-        requestId,
-      });
-    }
-
-    return createAppError({
-      kind: 'RateLimited',
-      message: 'Too many requests',
-      status,
-      details: axiosLike.response?.data,
-      requestId,
-    });
-  }
-
-  if (status && status >= 400 && status < 500) {
-    return createAppError({
-      kind: 'Validation',
-      message: 'Request validation error',
-      code: apiErrorCode,
-      status,
-      details: axiosLike.response?.data,
-      requestId,
-    });
-  }
-
+  const { status, data } = axiosLike.response ?? {};
+  const code = getApiErrorCode(data);
   return createAppError({
-    kind: 'Unknown',
-    message: 'Unexpected server error',
-    code: apiErrorCode,
+    ...describeRefusal(status, code),
+    code,
     status,
-    details: axiosLike.response?.data ?? axiosLike,
-    requestId,
+    details: data ?? axiosLike,
+    requestId: getApiRequestId(data),
   });
 };

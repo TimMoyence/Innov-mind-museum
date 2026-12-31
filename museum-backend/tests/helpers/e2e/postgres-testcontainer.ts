@@ -5,7 +5,7 @@ import { promisify } from 'util';
 
 const execFileAsync = promisify(execFile);
 
-jest.setTimeout(180_000);
+if (typeof jest !== 'undefined') jest.setTimeout(180_000);
 
 interface ExecError extends Error {
   stderr?: string;
@@ -99,6 +99,8 @@ export const startPostgresTestContainer = async (): Promise<StartedPostgresTestC
     '--rm',
     '--name',
     containerName,
+    '--label',
+    `museum-ia-owner=${process.pid}`,
     '-e',
     `POSTGRES_DB=${database}`,
     '-e',

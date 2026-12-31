@@ -1,57 +1,33 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import * as Haptics from 'expo-haptics';
+
+export type ChatTool = 'camera' | 'audio' | 'attach';
 
 interface ChatSessionIntentsParams {
   intent: string | undefined;
-  initialPrompt: string | undefined;
-  isLoading: boolean;
+  isBusy: boolean;
   error: string | null;
-  onTakePicture: () => Promise<void> | void;
-  toggleRecording: () => Promise<void> | void;
-  sendMessage: (params: { text?: string }) => Promise<unknown>;
+  tools: Record<ChatTool, () => void>;
 }
 
-interface ChatSessionIntents {
-  initialIntent: 'camera' | 'audio' | null;
-  initialPrompt: string | null;
-  isWalkMode: boolean;
-}
+const isTool = (intent: string | undefined): intent is ChatTool =>
+  intent === 'camera' || intent === 'audio' || intent === 'attach';
 
-export const useChatSessionIntents = (params: ChatSessionIntentsParams): ChatSessionIntents => {
-  const initialIntent = useMemo<'camera' | 'audio' | null>(() => {
-    if (params.intent === 'camera' || params.intent === 'audio') return params.intent;
-    return null;
-  }, [params.intent]);
-  const isWalkMode = params.intent === 'walk';
-  const initialPrompt = useMemo(() => params.initialPrompt ?? null, [params.initialPrompt]);
-
-  const intentHandledRef = useRef(false);
-  const promptHandledRef = useRef(false);
+export const useChatSessionIntents = ({
+  intent,
+  isBusy,
+  error,
+  tools,
+}: ChatSessionIntentsParams): void => {
+  const isDoneRef = useRef(false);
 
   useEffect(() => {
-    if (params.error) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-  }, [params.error]);
+    if (error) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+  }, [error]);
 
   useEffect(() => {
-    if (intentHandledRef.current || !initialIntent) return;
-    intentHandledRef.current = true;
-    if (initialIntent === 'camera') {
-      void params.onTakePicture();
-      return;
-    }
-    const timer = setTimeout(() => {
-      void params.toggleRecording();
-    }, 500);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [initialIntent, params]);
-
-  useEffect(() => {
-    if (promptHandledRef.current || !initialPrompt || params.isLoading) return;
-    promptHandledRef.current = true;
-    void params.sendMessage({ text: initialPrompt });
-  }, [initialPrompt, params]);
-
-  return { initialIntent, initialPrompt, isWalkMode };
+    if (isBusy || isDoneRef.current || !isTool(intent)) return;
+    isDoneRef.current = true;
+    tools[intent]();
+  }, [intent, isBusy, tools]);
 };

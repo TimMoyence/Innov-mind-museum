@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
 
-const SHOW_EVENT = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-const HIDE_EVENT = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-
 export const useKeyboardVisible = (): boolean => {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const show = Keyboard.addListener(SHOW_EVENT, () => {
+    const isIos = Platform.OS === 'ios';
+    const show = Keyboard.addListener(isIos ? 'keyboardWillShow' : 'keyboardDidShow', () => {
       setVisible(true);
     });
-    const hide = Keyboard.addListener(HIDE_EVENT, () => {
+    const hide = Keyboard.addListener(isIos ? 'keyboardWillHide' : 'keyboardDidHide', () => {
       setVisible(false);
     });
     return () => {

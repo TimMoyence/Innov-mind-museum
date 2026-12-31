@@ -55,7 +55,6 @@ function makeFakeModel(response: string) {
   const structuredInvoke = jest.fn().mockResolvedValue({
     text: response,
     deeperContext: null,
-    openQuestion: null,
     imageDescription: null,
     suggestedImages: null,
     detectedArtwork: null,

@@ -22,6 +22,7 @@ jest.mock('@sentry/node', () => ({
   startSpan: mockStartSpan,
   getDefaultIntegrations: mockGetDefaultIntegrations,
   getDefaultIntegrationsWithoutPerformance: mockGetDefaultIntegrationsWithoutPerformance,
+  requestDataIntegration: jest.fn(),
 }));
 
 jest.mock('@shared/logger/logger', () => ({

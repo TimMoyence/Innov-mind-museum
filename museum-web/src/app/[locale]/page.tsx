@@ -1,74 +1,59 @@
-import { getDictionary, type Locale } from '@/lib/i18n';
-import { getAlternates, getOpenGraph } from '@/lib/seo';
 import type { Metadata } from 'next';
-import ScrollProgress from '@/components/marketing/ScrollProgress';
-import FAQSection from '@/components/marketing/FAQSection';
-import { StorySection } from '@/components/marketing/StorySection';
-import LandingJsonLd from '@/components/marketing/LandingJsonLd';
-import LandingSvgFilters from '@/components/marketing/LandingSvgFilters';
-import LandingHero from '@/components/marketing/LandingHero';
-import LandingAppPreview from '@/components/marketing/LandingAppPreview';
-import LandingSteps from '@/components/marketing/LandingSteps';
-import LandingChatShowcase from '@/components/marketing/LandingChatShowcase';
-import LandingMapsShowcase from '@/components/marketing/LandingMapsShowcase';
-import LandingFeatureGrid from '@/components/marketing/LandingFeatureGrid';
-import LandingDownloadCTA from '@/components/marketing/LandingDownloadCTA';
-import { AiDisclosureBanner } from '@/components/ai-disclosure/AiDisclosureBanner';
-import BetaSignupSection from './BetaSignupSection';
 
-interface LandingPageProps {
+import { APP_STORE_URL } from '@/components/shared/AppStoreLink';
+import DonneesStructurees from '@/components/shared/DonneesStructurees';
+import Telechargement from '@/components/shared/Telechargement';
+import Visite from '@/components/visite/Visite';
+import { getDictionary, type Locale, locales } from '@/lib/i18n';
+import { BASE_URL, pageMetadata } from '@/lib/seo';
+
+interface HomePageProps {
   params: Promise<{ locale: string }>;
 }
 
-export async function generateMetadata({ params }: LandingPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: HomePageProps): Promise<Metadata> {
   const { locale } = await params;
-  const dict = await getDictionary(locale as Locale);
-  return {
-    title: dict.metadata.title,
-    description: dict.metadata.description,
-    alternates: getAlternates(locale),
-    openGraph: { ...getOpenGraph(locale), description: dict.metadata.description },
-  };
+  const { metadata } = await getDictionary(locale as Locale);
+  return pageMetadata({
+    locale,
+    path: '',
+    title: { absolute: metadata.title },
+    description: metadata.description,
+  });
 }
 
-export default async function LandingPage({ params }: LandingPageProps) {
-  const { locale } = await params;
-  const dict = await getDictionary(locale as Locale);
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://musaium.com';
+export default async function HomePage({ params }: HomePageProps) {
+  const locale = (await params).locale as Locale;
+  const dict = await getDictionary(locale);
+  const publisher = { '@type': 'Organization', name: 'InnovMind', url: BASE_URL };
 
   return (
     <>
-      <ScrollProgress />
-      <LandingJsonLd
-        locale={locale}
-        baseUrl={baseUrl}
-        description={dict.metadata.description}
-        faqItems={dict.faq.items}
+      <DonneesStructurees
+        graph={[
+          {
+            '@type': 'WebSite',
+            name: 'Musaium',
+            url: BASE_URL,
+            inLanguage: locales,
+            publisher: { ...publisher, logo: `${BASE_URL}/images/logo.png` },
+          },
+          {
+            '@type': 'MobileApplication',
+            name: 'Musaium',
+            description: dict.metadata.description,
+            applicationCategory: 'TravelApplication',
+            operatingSystem: 'iOS',
+            url: `${BASE_URL}/${locale}`,
+            installUrl: APP_STORE_URL,
+            offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+            author: publisher,
+          },
+        ]}
       />
-      <LandingSvgFilters />
-
-      <LandingHero dict={dict.hero} />
-
-      <StorySection
-        title={dict.landing.story.title}
-        subtitle={dict.landing.story.subtitle}
-        steps={dict.landing.story.steps}
-      />
-
-      <LandingAppPreview dict={dict.showcase} />
-      <LandingSteps dict={dict.features} />
-      <div className="px-4 pb-4 pt-2">
-        <AiDisclosureBanner locale={locale === 'fr' ? 'fr' : 'en'} />
-      </div>
-      <LandingChatShowcase dict={dict.chatShowcase} />
-      <LandingMapsShowcase dict={dict.mapsShowcase} />
-      <LandingFeatureGrid dict={dict.features} />
-
-      <FAQSection title={dict.faq.title} items={dict.faq.items} />
-
-      <LandingDownloadCTA dict={dict.download} />
-
-      <BetaSignupSection dict={dict.landing.beta} locale={locale as Locale} />
+      <Visite locale={locale}>
+        <Telechargement dict={dict} locale={locale} />
+      </Visite>
     </>
   );
 }

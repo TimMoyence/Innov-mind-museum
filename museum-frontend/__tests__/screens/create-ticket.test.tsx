@@ -85,4 +85,23 @@ describe('CreateTicketScreen', () => {
       });
     });
   });
+
+  it('locks the fields while the ticket is being sent', () => {
+    mockCreateTicket.mockReturnValue(new Promise(() => undefined));
+    render(<CreateTicketScreen />);
+    const editable = () =>
+      ['tickets.subjectPlaceholder', 'tickets.descriptionPlaceholder'].map(
+        (placeholder) => screen.getByPlaceholderText(placeholder).props.editable,
+      );
+    fireEvent.changeText(screen.getByPlaceholderText('tickets.subjectPlaceholder'), 'Sujet clair');
+    fireEvent.changeText(
+      screen.getByPlaceholderText('tickets.descriptionPlaceholder'),
+      'Une description assez longue',
+    );
+    expect(editable()).toEqual([true, true]);
+
+    fireEvent.press(screen.getByLabelText('tickets.submitTicket'));
+
+    expect(editable()).toEqual([false, false]);
+  });
 });

@@ -13,11 +13,14 @@ appId: com.musaium.mobile.preview
 
 - setAirplaneMode: enabled
 - waitForAnimationToEnd
-- extendedWaitUntil:
-    visible:
-      text: "Vous êtes hors ligne|You're offline"
-    timeout: 12000
-    optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: 'offline-banner'
+          timeout: 20000
 
 - tapOn:
     id: 'chat-input'
@@ -44,14 +47,12 @@ appId: com.musaium.mobile.preview
 - extendedWaitUntil:
     notVisible:
       id: 'offline-banner'
-    timeout: 25000
-    optional: true
+    timeout: 40000
 
 - extendedWaitUntil:
     visible:
       id: 'chat-bubble-assistant'
-    timeout: 90000
-    optional: true
+    timeout: 120000
 
 - runFlow:
     file: helpers/data-saving-mode.yaml

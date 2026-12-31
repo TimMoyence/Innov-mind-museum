@@ -1,0 +1,12 @@
+appId: com.musaium.mobile.preview
+---
+- waitForAnimationToEnd:
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: 'chat-assistant-pending'
+    timeout: 40000
+- assertNotVisible:
+    id: 'send-button'
+- assertVisible:
+    id: 'composer-mic-button'

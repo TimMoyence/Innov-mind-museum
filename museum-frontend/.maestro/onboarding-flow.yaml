@@ -1,53 +1,23 @@
 appId: com.musaium.mobile.preview
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: 'Welcome back|Bon retour'
-    timeout: 40000
-- extendedWaitUntil:
-    visible:
-      id: 'analytics-consent-banner'
-    timeout: 15000
-- tapOn:
-    id: 'analytics-consent-decline'
-
 - runFlow:
-    when:
-      visible:
-        text: 'Welcome back|Bon retour'
-    file: helpers/quick-login.yaml
-
+    file: helpers/first-launch.yaml
 - runFlow:
-    file: helpers/dismiss-save-password.yaml
+    file: helpers/sign-in.yaml
 - tapOn:
-    text: 'Skip|Passer'
-    optional: true
-- waitForAnimationToEnd
-
+    id: 'home-settings-button'
 - extendedWaitUntil:
     visible:
-      text: 'Your museum companion|Votre compagnon de musée'
+      id: 'screen-header-title'
+      text: 'Paramètres|Settings'
     timeout: 40000
-
-- tapOn:
-    id: 'hero-settings-button'
-- waitForAnimationToEnd
-- extendedWaitUntil:
-    visible:
-      text: 'Settings|Paramètres'
-    timeout: 10000
 - scrollUntilVisible:
     element:
-      text: 'Replay onboarding guide|Revoir le guide de démarrage'
+      text: "Aide à l'utilisation|Onboarding Help"
     direction: DOWN
     timeout: 60000
-    visibilityPercentage: 40
 - tapOn:
-    text: 'Replay onboarding guide|Revoir le guide de démarrage'
-- waitForAnimationToEnd
-
+    text: "Aide à l'utilisation|Onboarding Help"
 - extendedWaitUntil:
     visible:
       text: 'Welcome to Musaium|Bienvenue sur Musaium'
@@ -97,11 +67,5 @@ appId: com.musaium.mobile.preview
 
 - extendedWaitUntil:
     visible:
-      text: 'Your museum companion|Votre compagnon de musée'
+      text: 'Que regardez-vous.*|What are you looking at.*'
     timeout: 40000
-- scrollUntilVisible:
-    element:
-      text: 'Commencer une nouvelle conversation|Start a new conversation'
-    direction: DOWN
-    timeout: 60000
-    visibilityPercentage: 30

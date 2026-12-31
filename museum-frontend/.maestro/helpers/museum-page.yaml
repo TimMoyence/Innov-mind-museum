@@ -1,0 +1,15 @@
+appId: com.musaium.mobile.preview
+---
+- tapOn:
+    text: '.*(Musées|Museums).*'
+- extendedWaitUntil:
+    visible:
+      id: 'museum-card'
+    timeout: 40000
+- tapOn:
+    id: 'museum-card'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'museum-start-chat'
+    timeout: 40000

@@ -16,17 +16,19 @@ import { PerfOverlay } from '@/features/diagnostics/PerfOverlay';
 import { perfStore } from '@/features/diagnostics/perfStore';
 import { reportError } from '@/shared/observability/errorReporting';
 import { useReducedMotion } from '@/shared/ui/hooks/useReducedMotion';
+import { useConnectivity } from '@/shared/infrastructure/connectivity/useConnectivity';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
 import type { MuseumFeatureProperties } from '../application/buildMuseumFeatureCollection';
 import { computeMuseumMapFitTarget, FIT_PADDING } from '../application/computeMuseumMapFitTarget';
 import { useMapInitialViewState } from '../application/useMapInitialViewState';
-import { useMapStyle } from '../application/useMapStyle';
 import { useMuseumCollection } from '../application/useMuseumCollection';
 import type { MuseumWithDistance } from '../application/useMuseumDirectory';
 import { useNearestCity } from '../application/useNearestCity';
 import { useOfflinePackPromptTrigger } from '../application/useOfflinePackPromptTrigger';
 import { mapCameraCache } from '../infrastructure/mapCameraCache';
+import { DARK_MAP_STYLE, LIGHT_MAP_STYLE } from '../infrastructure/mapStyleUrl';
+import { offlinePackManager } from '../infrastructure/offlinePackManager';
 import { museumMapViewStyles as styles } from './museumMapView.styles';
 import { MuseumMapMarkers } from './MuseumMapMarkers';
 import { MuseumMapStatusOverlay } from './MuseumMapStatusOverlay';
@@ -34,6 +36,7 @@ import { OfflinePackPrompt } from './OfflinePackPrompt';
 
 interface MuseumMapViewProps {
   museums: MuseumWithDistance[];
+  isUnknown?: boolean;
   userLatitude: number | null;
   userLongitude: number | null;
   onMapMoved?: (lat: number, lng: number, bbox: [number, number, number, number]) => void;
@@ -69,12 +72,13 @@ const userPositionToCollection = (lat: number, lng: number): FeatureCollection<P
 
 export const MuseumMapView = ({
   museums,
+  isUnknown = false,
   userLatitude,
   userLongitude,
   onMapMoved,
   onMuseumSelect,
 }: MuseumMapViewProps) => {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const { t } = useTranslation();
   const cameraRef = useRef<CameraRef>(null);
   const museumsSourceRef = useRef<GeoJSONSourceRef>(null);
@@ -82,11 +86,13 @@ export const MuseumMapView = ({
   const hasFittedRef = useRef(false);
   const reduceMotion = useReducedMotion();
   const [hasLoadError, setHasLoadError] = useState(false);
+  const { isOnline } = useConnectivity();
+  const [darkFailedWhenOnline, setDarkFailedWhenOnline] = useState<boolean>();
+  const mapStyle = isDark && darkFailedWhenOnline !== isOnline ? DARK_MAP_STYLE : LIGHT_MAP_STYLE;
 
   const nearestCity = useNearestCity(museums);
   const offlinePrompt = useOfflinePackPromptTrigger(nearestCity);
 
-  const mapStyle = useMapStyle();
   const museumCollection = useMuseumCollection(museums);
   const userCollection = useMemo(
     () =>
@@ -187,15 +193,20 @@ export const MuseumMapView = ({
   );
 
   const handleDidFailLoadingMap = useCallback(() => {
+    if (mapStyle === DARK_MAP_STYLE) {
+      setDarkFailedWhenOnline(isOnline);
+      return;
+    }
     setHasLoadError(true);
     reportError(new Error('MuseumMapView failed to load map style'), {
       component: 'MuseumMapView',
       reason: 'maplibre_style_load_failed',
     });
-  }, []);
+  }, [isOnline, mapStyle]);
 
   const handleDidFinishLoadingMap = useCallback(() => {
     setHasLoadError(false);
+    void offlinePackManager.refreshPacks();
     if (hasFittedRef.current) return;
     fitCameraToData();
   }, [fitCameraToData]);
@@ -204,7 +215,7 @@ export const MuseumMapView = ({
     if (__DEV__) perfStore.markRenderEnd();
   }, []);
 
-  const isEmpty = museums.length === 0;
+  const isEmpty = !isUnknown && museums.length === 0;
   const visibleMuseumCount = museumCollection.features.length;
   const mapA11yLabel = t('museumDirectory.map_a11y_label', { count: visibleMuseumCount });
 
@@ -243,7 +254,7 @@ export const MuseumMapView = ({
           museumCollection={museumCollection}
           userCollection={userCollection}
           museumsSourceRef={museumsSourceRef}
-          primaryColor={theme.primary}
+          theme={theme}
           onMuseumPress={handleMuseumPress}
         />
       </Map>

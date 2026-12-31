@@ -11,7 +11,7 @@ import type {
 } from './llm-cache.types';
 import type { CacheService } from '@shared/cache/cache.port';
 
-const KEY_VERSION = 'v4';
+const KEY_VERSION = 'v5';
 const KEY_PREFIX = 'llm';
 
 const TTL_GENERIC_S = 7 * 24 * 60 * 60;

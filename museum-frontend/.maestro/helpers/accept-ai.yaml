@@ -1,0 +1,13 @@
+appId: com.musaium.mobile.preview
+---
+- extendedWaitUntil:
+    notVisible:
+      id: 'museum-start-chat|museums-walk-button'
+    timeout: 40000
+- runFlow:
+    when:
+      visible:
+        text: 'Accepter tout|Accept all'
+    commands:
+      - tapOn:
+          text: 'Accepter tout|Accept all'

@@ -3,9 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { emptyStateTokens } from '@/shared/ui/tokens';
-
-export type EmptyStateVariant = 'chat' | 'museums' | 'reviews' | 'dailyArt' | 'conversations';
+import { emptyStateTokens, type EmptyStateVariant } from '@/shared/ui/tokens';
 
 export interface EmptyStateProps {
   variant: EmptyStateVariant;
@@ -16,8 +14,6 @@ export interface EmptyStateProps {
     onPress: () => void | Promise<void>;
     iconName?: keyof typeof Ionicons.glyphMap;
   };
-  footnote?: string;
-  compact?: boolean;
   testID?: string;
 }
 
@@ -26,14 +22,10 @@ export function EmptyState({
   title,
   description,
   primaryAction,
-  footnote,
-  compact = false,
   testID,
 }: EmptyStateProps): ReactElement {
   const { theme } = useTheme();
-  const v = emptyStateTokens.variants[variant];
   const layout = emptyStateTokens.layout;
-  const secondaryText = { color: theme.textSecondary, fontSize: layout.descriptionSize };
 
   return (
     <View
@@ -41,33 +33,39 @@ export function EmptyState({
       testID={testID}
       accessibilityRole="summary"
     >
-      {compact ? null : (
-        <View
-          style={[
-            styles.iconBackplate,
-            {
-              backgroundColor: v.iconBg,
-              width: layout.iconSize,
-              height: layout.iconSize,
-              borderRadius: layout.iconSize / 2,
-            },
-          ]}
-        >
-          <Ionicons
-            name={v.iconName as keyof typeof Ionicons.glyphMap}
-            size={layout.iconSize * 0.5}
-            color={v.iconColor}
-          />
-        </View>
-      )}
+      <View
+        testID="empty-state-icon"
+        style={[
+          styles.iconBackplate,
+          {
+            backgroundColor: theme.primaryTint,
+            width: layout.iconSize,
+            height: layout.iconSize,
+            borderRadius: layout.iconSize / 2,
+          },
+        ]}
+      >
+        <Ionicons
+          name={emptyStateTokens.icons[variant]}
+          size={layout.iconSize * 0.5}
+          color={theme.primary}
+        />
+      </View>
       <Text
         style={[styles.title, { color: theme.textPrimary, fontSize: layout.titleSize }]}
         accessibilityRole="header"
       >
         {title}
       </Text>
-      {description !== undefined && !compact ? (
-        <Text style={[styles.description, secondaryText]}>{description}</Text>
+      {description !== undefined ? (
+        <Text
+          style={[
+            styles.description,
+            { color: theme.textSecondary, fontSize: layout.descriptionSize },
+          ]}
+        >
+          {description}
+        </Text>
       ) : null}
       {primaryAction !== undefined ? (
         <LiquidButton
@@ -77,9 +75,6 @@ export function EmptyState({
           onPress={primaryAction.onPress}
           iconName={primaryAction.iconName}
         />
-      ) : null}
-      {footnote !== undefined ? (
-        <Text style={[styles.description, secondaryText]}>{footnote}</Text>
       ) : null}
     </View>
   );

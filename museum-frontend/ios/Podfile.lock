@@ -223,8 +223,6 @@ PODS:
     - ExpoModulesCore
   - ExpoAudio (55.0.11):
     - ExpoModulesCore
-  - ExpoBlur (55.0.12):
-    - ExpoModulesCore
   - ExpoCamera (55.0.13):
     - ExpoModulesCore
     - ZXingObjC/OneD
@@ -254,8 +252,6 @@ PODS:
   - ExpoImagePicker (55.0.16):
     - ExpoModulesCore
   - ExpoKeepAwake (55.0.6):
-    - ExpoModulesCore
-  - ExpoLinearGradient (55.0.11):
     - ExpoModulesCore
   - ExpoLinking (55.0.11):
     - ExpoModulesCore
@@ -3497,7 +3493,6 @@ DEPENDENCIES:
   - ExpoAppleAuthentication (from `../node_modules/expo-apple-authentication/ios`)
   - ExpoAsset (from `../node_modules/expo-asset/ios`)
   - ExpoAudio (from `../node_modules/expo-audio/ios`)
-  - ExpoBlur (from `../node_modules/expo-blur/ios`)
   - ExpoCamera (from `../node_modules/expo-camera/ios`)
   - ExpoClipboard (from `../node_modules/expo-clipboard/ios`)
   - "ExpoDomWebView (from `../node_modules/@expo/dom-webview/ios`)"
@@ -3509,7 +3504,6 @@ DEPENDENCIES:
   - ExpoImageManipulator (from `../node_modules/expo-image-manipulator/ios`)
   - ExpoImagePicker (from `../node_modules/expo-image-picker/ios`)
   - ExpoKeepAwake (from `../node_modules/expo-keep-awake/ios`)
-  - ExpoLinearGradient (from `../node_modules/expo-linear-gradient/ios`)
   - ExpoLinking (from `../node_modules/expo-linking/ios`)
   - ExpoLocalAuthentication (from `../node_modules/expo-local-authentication/ios`)
   - ExpoLocalization (from `../node_modules/expo-localization/ios`)
@@ -3663,8 +3657,6 @@ EXTERNAL SOURCES:
     :path: "../node_modules/expo-asset/ios"
   ExpoAudio:
     :path: "../node_modules/expo-audio/ios"
-  ExpoBlur:
-    :path: "../node_modules/expo-blur/ios"
   ExpoCamera:
     :path: "../node_modules/expo-camera/ios"
   ExpoClipboard:
@@ -3687,8 +3679,6 @@ EXTERNAL SOURCES:
     :path: "../node_modules/expo-image-picker/ios"
   ExpoKeepAwake:
     :path: "../node_modules/expo-keep-awake/ios"
-  ExpoLinearGradient:
-    :path: "../node_modules/expo-linear-gradient/ios"
   ExpoLinking:
     :path: "../node_modules/expo-linking/ios"
   ExpoLocalAuthentication:
@@ -3918,7 +3908,6 @@ SPEC CHECKSUMS:
   ExpoAppleAuthentication: 4d1611362b8f42c3ac09ecefedee4c372c0f2ce7
   ExpoAsset: 63f22b029eb9aa68d5048f77ff9430f42c770d2c
   ExpoAudio: 0de9d744a2255359f09feeb012656ae25bed30f3
-  ExpoBlur: 9f78729ced5ad7c2aa79fa5daceacfe5eb638903
   ExpoCamera: 6c10e5c282b0b67c14fdc9ee1931319c160c015d
   ExpoClipboard: 4086cfee285cc42b94ddf6e56f6158a22f85ca69
   ExpoDomWebView: 2b2fbd9a07de8790569257cbf9dfdaa31cf95c70
@@ -3930,7 +3919,6 @@ SPEC CHECKSUMS:
   ExpoImageManipulator: ae0a562f2d405de275e011915c811564106baa70
   ExpoImagePicker: ca47c5ac15d1ccde2fbc765485e612c2a5a385d0
   ExpoKeepAwake: a1baf9810a2dee1905aa9bdd336852598f7220e9
-  ExpoLinearGradient: 7b177a39f4e9ffd00156452afe115265f47c22fc
   ExpoLinking: b42fd76bdda8662ddf797b17cb4cc793adabfe98
   ExpoLocalAuthentication: bdf67eef520f5eb22b105d139b9cb48aa994b071
   ExpoLocalization: c5cd7fa65c797d3a2f1adbd1fd4c601c524fd677
@@ -4050,6 +4038,6 @@ SPEC CHECKSUMS:
   Yoga: d2ed98551adb569fc38be0148666854e1ff60692
   ZXingObjC: 8898711ab495761b2dbbdec76d90164a6d7e14c5
 
-PODFILE CHECKSUM: 76e3c45a810ae5d511da6c2cd6a435ce1c2819c5
+PODFILE CHECKSUM: fd506f994f46ecfcf75af2656d75034d98af6e67
 
 COCOAPODS: 1.17.0

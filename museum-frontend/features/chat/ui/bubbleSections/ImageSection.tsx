@@ -52,12 +52,13 @@ export const ImageSection = memo(function ImageSection({
 
   return (
     <Image
-      source={{ uri: url }}
+      source={{ uri: url, cacheKey: messageId }}
       style={[
         styles.messageImage,
         { borderColor: theme.separator, backgroundColor: theme.surface },
       ]}
       contentFit="cover"
+      contentPosition="top"
       recyclingKey={messageId}
       cachePolicy="memory-disk"
       onError={handleImageError}

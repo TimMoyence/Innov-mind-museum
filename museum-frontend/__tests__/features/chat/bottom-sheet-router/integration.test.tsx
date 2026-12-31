@@ -70,7 +70,8 @@ function installMockRoutes(): void {
     presentation: 'sheet',
     blocking: false,
     a11yAnnounceKey: 'a11y.contextMenu.opened',
-    Content: MockContextMenuContent as BottomSheetRouteDefinition<'context-menu'>['Content'],
+    Content:
+      MockContextMenuContent as unknown as BottomSheetRouteDefinition<'context-menu'>['Content'],
   } as BottomSheetRouteDefinition<BottomSheetRouteId>;
 }
 

@@ -1,24 +1,19 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import type { ChatUiMessage } from '@/features/chat/application/useChatSession';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { fontSize, radius, semantic, space } from '@/shared/ui/tokens';
+import { fontSize, semantic, space } from '@/shared/ui/tokens';
 
 interface FeedbackSectionProps {
   message: ChatUiMessage;
-  isAssistant: boolean;
-  isStreaming: boolean;
   onRetry?: (message: ChatUiMessage) => void;
 }
 
 export const FeedbackSection = memo(function FeedbackSection({
   message,
-  isAssistant,
-  isStreaming,
   onRetry,
 }: FeedbackSectionProps) {
   const { theme } = useTheme();
@@ -29,21 +24,19 @@ export const FeedbackSection = memo(function FeedbackSection({
       {message.sendFailed && onRetry ? (
         <View style={styles.failedRow}>
           <Text style={[styles.failedText, { color: theme.error }]}>{t('chat.sendFailed')}</Text>
-          <Pressable
-            style={[styles.retryButton, { borderColor: theme.error }]}
+          <LiquidButton
+            variant="secondary"
+            size="sm"
+            iconName="refresh-outline"
+            label={t('common.retry')}
+            tint={{ primary: theme.error, primaryContrast: theme.primaryContrast }}
             onPress={() => {
-              void Haptics.selectionAsync();
               onRetry(message);
             }}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.retry')}
-          >
-            <Ionicons name="refresh-outline" size={14} color={theme.error} />
-            <Text style={[styles.retryLabel, { color: theme.error }]}>{t('common.retry')}</Text>
-          </Pressable>
+          />
         </View>
       ) : null}
-      {!isStreaming && isAssistant && message.cached ? (
+      {message.role === 'assistant' && message.cached ? (
         <Text style={[styles.cachedBadge, { color: theme.timestamp }]}>
           {t('chat.cachedResponse')}
         </Text>
@@ -63,19 +56,6 @@ const styles = StyleSheet.create({
   failedText: {
     fontSize: semantic.section.labelSize,
     fontWeight: '500',
-  },
-  retryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space['1'],
-    paddingVertical: semantic.badge.paddingY,
-    paddingHorizontal: semantic.badge.paddingX,
-    borderRadius: radius.lg,
-    borderWidth: semantic.input.borderWidth,
-  },
-  retryLabel: {
-    fontSize: semantic.section.labelSize,
-    fontWeight: '600',
   },
   cachedBadge: {
     fontSize: fontSize['xs-'],

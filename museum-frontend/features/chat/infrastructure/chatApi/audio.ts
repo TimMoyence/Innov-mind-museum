@@ -1,7 +1,5 @@
 import { httpRequest } from '@/shared/api/httpRequest';
 import { createAppError } from '@/shared/types/AppError';
-import type { ContentPreference } from '@/shared/types/content-preference';
-import type { GuideLevel } from '@/features/settings/runtimeSettings';
 
 import type { PostMessageResponseDTO } from '../../domain/contracts';
 import { isPostMessageResponseDTO } from '../../domain/contracts';
@@ -11,38 +9,20 @@ import {
   appendRnFile,
   audioMimeByExtension,
   ensureContract,
+  messageContextOf,
+  type MessageContext,
 } from './_internals';
 
-export interface PostAudioMessageParams {
+interface PostAudioMessageParams extends MessageContext {
   sessionId: string;
   audioUri?: string;
   audioBlob?: Blob;
-  museumMode?: boolean;
-  location?: string;
-  guideLevel?: GuideLevel;
-  locale?: string;
-  preClassified?: 'art';
-  audioDescriptionMode?: boolean;
-  voiceMode?: boolean;
-  contentPreferences?: ContentPreference[];
 }
 
 export const postAudioMessage = async (
   params: PostAudioMessageParams,
 ): Promise<PostMessageResponseDTO> => {
-  const {
-    sessionId,
-    audioUri,
-    audioBlob,
-    museumMode,
-    location,
-    guideLevel,
-    locale,
-    preClassified,
-    audioDescriptionMode,
-    voiceMode,
-    contentPreferences,
-  } = params;
+  const { sessionId, audioUri, audioBlob } = params;
 
   if (!audioUri && !audioBlob) {
     throw createAppError({
@@ -62,19 +42,7 @@ export const postAudioMessage = async (
   const mimeType = audioBlob?.type ?? audioMimeByExtension[extension] ?? 'audio/mp4';
 
   const formData = new FormData();
-  formData.append(
-    'context',
-    JSON.stringify({
-      museumMode,
-      location,
-      guideLevel,
-      locale,
-      preClassified,
-      audioDescriptionMode,
-      voiceMode,
-      contentPreferences,
-    }),
-  );
+  formData.append('context', JSON.stringify(messageContextOf(params)));
   if (audioBlob) {
     formData.append('audio', audioBlob, fileName);
   } else if (audioUri) {

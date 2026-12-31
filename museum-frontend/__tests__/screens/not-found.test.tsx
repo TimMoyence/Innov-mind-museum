@@ -1,9 +1,8 @@
 import '../helpers/test-utils';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 const expoRouter = require('expo-router');
 expoRouter.Stack = { Screen: () => null };
-expoRouter.Link = ({ children }: { children: React.ReactNode }) => children;
 
 import NotFoundScreen from '@/app/+not-found';
 
@@ -21,5 +20,11 @@ describe('NotFoundScreen', () => {
   it('has correct accessibility label on button', () => {
     render(<NotFoundScreen />);
     expect(screen.getByLabelText('a11y.notFound.home')).toBeTruthy();
+  });
+
+  it('goes home without keeping the missing page behind', () => {
+    render(<NotFoundScreen />);
+    fireEvent.press(screen.getByLabelText('a11y.notFound.home'));
+    expect(expoRouter.router.replace.mock.calls).toEqual([['/']]);
   });
 });

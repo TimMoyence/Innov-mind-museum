@@ -1,3 +1,5 @@
+import { THUMBNAIL_WIDTH_PX } from '@modules/chat/domain/ports/image-source.port';
+
 import type {
   ImageSourceClient,
   ImageSourcePhoto,
@@ -38,14 +40,16 @@ export class UnsplashClient implements ImageSourceClient {
   private mapResult(r: Record<string, unknown>): ImageSourcePhoto | null {
     const urls = r.urls as Record<string, unknown> | undefined;
     const user = r.user as Record<string, unknown> | undefined;
-    if (!urls || typeof urls.regular !== 'string' || typeof urls.small !== 'string') return null;
+    if (typeof urls?.regular !== 'string' || !URL.canParse(urls.regular)) return null;
+    const thumbnail = new URL(urls.regular);
+    thumbnail.searchParams.set('w', String(THUMBNAIL_WIDTH_PX));
 
     return {
       url: urls.regular,
-      thumbnailUrl: urls.small,
-      caption:
-        (typeof r.description === 'string' ? r.description : null) ??
-        (typeof r.alt_description === 'string' ? r.alt_description : ''),
+      thumbnailUrl: thumbnail.toString(),
+      caption: [r.description, r.alt_description]
+        .filter((text) => typeof text === 'string')
+        .join(' '),
       width: typeof r.width === 'number' ? r.width : 0,
       height: typeof r.height === 'number' ? r.height : 0,
       photographerName: user && typeof user.name === 'string' ? user.name : 'Unknown',

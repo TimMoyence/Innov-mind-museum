@@ -8,21 +8,16 @@ jest.mock('@/shared/config/supportLinks', () => ({
     instagram: {
       label: 'Instagram',
       url: 'https://instagram.com/musaium',
-      handle: '@musaium',
       ready: false,
     },
     telegram: {
       label: 'Telegram',
       url: 'https://t.me/musaium',
-      handle: '@musaium',
       ready: true,
     },
   },
   getReadySupportChannels: () => [
-    [
-      'telegram',
-      { label: 'Telegram', url: 'https://t.me/musaium', handle: '@musaium', ready: true },
-    ],
+    ['telegram', { label: 'Telegram', url: 'https://t.me/musaium', ready: true }],
   ],
   isValidSupportUrl: (url: string) => url.startsWith('https://'),
 }));
@@ -92,9 +87,9 @@ describe('SupportScreen', () => {
     });
   });
 
-  it('navigates back to settings', () => {
+  it('leads to the privacy page', () => {
     render(<SupportScreen />);
-    fireEvent.press(screen.getByLabelText('a11y.support.back_settings'));
-    expect(router.push).toHaveBeenCalledWith('/(stack)/settings');
+    fireEvent.press(screen.getByLabelText('a11y.settings.privacy_link'));
+    expect(router.push).toHaveBeenCalledWith('/(stack)/privacy');
   });
 });

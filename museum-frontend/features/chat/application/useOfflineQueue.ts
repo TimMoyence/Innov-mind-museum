@@ -18,6 +18,7 @@ import {
   persistOfflineImage,
   cleanupOfflineImage,
   cleanupOfflineImages,
+  purgeViewedPhotos,
 } from './offlineImageStorage';
 
 function handleEvictedMessages(messages: QueuedMessage[]): void {
@@ -34,6 +35,7 @@ export const OfflineQueueProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     void queue.hydrate();
+    void purgeViewedPhotos();
   }, [queue]);
 
   return createElement(OfflineQueueContext.Provider, { value: queue }, children);

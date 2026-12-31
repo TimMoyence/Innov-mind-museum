@@ -94,7 +94,7 @@ export class GetMessageExplanationUseCase {
     }
 
     const ownerId = loaded.session.user?.id;
-    if (ownerId !== input.userId) {
+    if (ownerId !== input.userId || loaded.session.archivedAt) {
       throw new MessageNotFoundForExplanationError(input.messageId);
     }
 

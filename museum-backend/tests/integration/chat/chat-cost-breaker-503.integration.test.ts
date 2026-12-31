@@ -34,7 +34,6 @@ import { makeCostBreaker, makeOpenCostBreaker } from 'tests/helpers/chat/costBre
 const SUCCESS_SECTION_RESPONSE = {
   text: 'A successful answer from the fake LLM.',
   deeperContext: null,
-  openQuestion: null,
   imageDescription: null,
   suggestedImages: null,
   detectedArtwork: null,

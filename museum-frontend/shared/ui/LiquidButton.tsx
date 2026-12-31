@@ -2,57 +2,74 @@ import type { ReactElement } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/shared/ui/ThemeContext';
+import type { ThemePalette } from '@/shared/ui/themes';
 import { buttonTokens } from '@/shared/ui/tokens';
+import type { ButtonSize, ButtonVariant } from '@/shared/ui/tokens.generated';
 
 export interface LiquidButtonProps {
   label: string;
   onPress: () => void | Promise<void>;
-  variant?: 'primary' | 'secondary' | 'destructive';
-  size?: 'sm' | 'md' | 'lg';
+  tint?: Pick<ThemePalette, 'primary' | 'primaryContrast'>;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   iconName?: keyof typeof Ionicons.glyphMap;
-  iconPosition?: 'leading' | 'trailing';
   loading?: boolean;
   disabled?: boolean;
   hapticOnPress?: boolean;
   testID?: string;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  accessibilityRole?: 'button' | 'link';
 }
+
+const tick = async () => {
+  try {
+    await Haptics.selectionAsync();
+  } catch {}
+};
+
+const colorsOf = (variant: ButtonVariant, tint: LiquidButtonProps['tint'], primary: string) => {
+  const { bg, text } = buttonTokens.variants[variant];
+  const accent = tint?.primary ?? primary;
+  if (variant === 'secondary') return { accent, text: accent, fill: bg };
+  if (tint) return { accent, text: tint.primaryContrast, fill: accent };
+  return { accent, text, fill: bg };
+};
 
 export function LiquidButton({
   label,
   onPress,
+  tint,
   variant = 'primary',
   size = 'md',
   iconName,
-  iconPosition = 'leading',
   loading = false,
   disabled = false,
   hapticOnPress = true,
   testID,
   accessibilityLabel,
   accessibilityHint,
+  accessibilityRole = 'button',
 }: LiquidButtonProps): ReactElement {
-  const variantTokens = buttonTokens.variants[variant];
+  const { theme } = useTheme();
   const sizeTokens = buttonTokens.sizes[size];
   const isDisabled = disabled || loading;
 
-  const handlePress = async () => {
+  const { accent, text: textColor, fill } = colorsOf(variant, tint, theme.primary);
+
+  const handlePress = () => {
     if (isDisabled) return;
-    if (hapticOnPress) {
-      try {
-        await Haptics.selectionAsync();
-      } catch {}
-    }
-    await onPress();
+    if (hapticOnPress) void tick();
+    void onPress();
   };
 
   const containerStyle = [
     styles.base,
     {
-      backgroundColor: isDisabled ? variantTokens.bgDisabled : variantTokens.bg,
-      borderColor: variantTokens.border,
-      borderWidth: variantTokens.border === 'transparent' ? 0 : 1,
+      backgroundColor: fill,
+      borderColor: accent,
+      borderWidth: variant === 'secondary' ? 1 : 0,
       paddingVertical: sizeTokens.paddingV,
       paddingHorizontal: sizeTokens.paddingH,
       borderRadius: sizeTokens.radius,
@@ -62,33 +79,26 @@ export function LiquidButton({
 
   return (
     <Pressable
-      onPress={() => {
-        void handlePress();
-      }}
+      onPress={handlePress}
       disabled={isDisabled}
       testID={testID}
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={containerStyle}
     >
       <View style={styles.content}>
-        {iconName && iconPosition === 'leading' && !loading ? (
-          <Ionicons name={iconName} size={sizeTokens.fontSize + 2} color={variantTokens.text} />
+        {iconName && !loading ? (
+          <Ionicons name={iconName} size={sizeTokens.fontSize + 2} color={textColor} />
         ) : null}
         {loading ? (
-          <ActivityIndicator color={variantTokens.text} size="small" />
+          <ActivityIndicator color={textColor} size="small" />
         ) : (
-          <Text
-            style={[styles.label, { color: variantTokens.text, fontSize: sizeTokens.fontSize }]}
-          >
+          <Text style={[styles.label, { color: textColor, fontSize: sizeTokens.fontSize }]}>
             {label}
           </Text>
         )}
-        {iconName && iconPosition === 'trailing' && !loading ? (
-          <Ionicons name={iconName} size={sizeTokens.fontSize + 2} color={variantTokens.text} />
-        ) : null}
       </View>
     </Pressable>
   );

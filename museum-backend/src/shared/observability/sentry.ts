@@ -46,7 +46,10 @@ export const initSentry = (): void => {
     profileSessionSampleRate: env.sentry.profileSessionSampleRate,
     profileLifecycle: 'trace',
     skipOpenTelemetrySetup: true,
-    integrations: [...Sentry.getDefaultIntegrationsWithoutPerformance()],
+    integrations: [
+      ...Sentry.getDefaultIntegrationsWithoutPerformance(),
+      Sentry.requestDataIntegration({ include: { cookies: false, data: false } }),
+    ],
     sendDefaultPii: false,
     beforeSend: (event) => scrubEvent(event as ScrubbableEvent) as typeof event,
     beforeBreadcrumb: (breadcrumb) => (shouldDropBreadcrumb(breadcrumb) ? null : breadcrumb),

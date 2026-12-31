@@ -4,7 +4,6 @@ describe('extractMetadata', () => {
   it('extractMetadata extracts all fields correctly', () => {
     const meta = extractMetadata({
       deeperContext: 'Deep.',
-      openQuestion: 'See this?',
       imageDescription: 'Oil on canvas.',
       recommendations: ['Room 5'],
       expertiseSignal: 'expert',
@@ -20,7 +19,6 @@ describe('extractMetadata', () => {
     });
 
     expect(meta.deeperContext).toBe('Deep.');
-    expect(meta.openQuestion).toBe('See this?');
     expect(meta.imageDescription).toBe('Oil on canvas.');
     expect(meta.recommendations).toEqual(['Room 5']);
     expect(meta.expertiseSignal).toBe('expert');
@@ -54,11 +52,11 @@ describe('extractMetadata', () => {
     expect(meta.recommendations).toBeUndefined();
   });
 
-  it('caps recommendations at 5 items', () => {
+  it('caps recommendations at 2 items', () => {
     const meta = extractMetadata({
       recommendations: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'],
     });
-    expect(meta.recommendations).toHaveLength(5);
+    expect(meta.recommendations).toEqual(['r1', 'r2']);
   });
 
   it('returns undefined for empty-string deeperContext', () => {
@@ -69,11 +67,6 @@ describe('extractMetadata', () => {
   it('returns undefined for non-string deeperContext', () => {
     const meta = extractMetadata({ deeperContext: 42 });
     expect(meta.deeperContext).toBeUndefined();
-  });
-
-  it('returns undefined for empty-string openQuestion', () => {
-    const meta = extractMetadata({ openQuestion: '' });
-    expect(meta.openQuestion).toBeUndefined();
   });
 
   it('trims toOptionalString values', () => {
@@ -118,7 +111,7 @@ describe('extractMetadata', () => {
     expect(meta.suggestedImages).toBeUndefined();
   });
 
-  it('caps suggestedImages at 4 items (C2 v2 — Q3 RESOLVED bumps cap 3→4)', () => {
+  it('keeps only the first suggested image, the main subject', () => {
     const meta = extractMetadata({
       suggestedImages: [
         { query: 'q1', description: 'd1' },
@@ -128,7 +121,7 @@ describe('extractMetadata', () => {
         { query: 'q5', description: 'd5' },
       ],
     });
-    expect(meta.suggestedImages).toHaveLength(4);
+    expect(meta.suggestedImages?.map((image) => image.query)).toEqual(['q1']);
   });
 
   it('preserves valid v2 entries with rationale + caption (R6 contract)', () => {

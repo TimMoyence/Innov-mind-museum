@@ -71,6 +71,8 @@ export const startRedisTestContainer = async (): Promise<StartedRedisTestContain
     '--rm',
     '--name',
     containerName,
+    '--label',
+    `museum-ia-owner=${process.pid}`,
     '-p',
     '127.0.0.1::6379',
     'redis:7-alpine',

@@ -1,5 +1,6 @@
 import { errorMessage } from '@shared/errors/error-message';
 import { logger as defaultLogger } from '@shared/logger/logger';
+import { utcDayKey } from '@shared/utils/utc-day';
 
 import type { LlmCostCounter } from '@shared/llm-cost-guard/llm-cost-counter.port';
 
@@ -39,8 +40,6 @@ export interface LlmCostGuardOptions {
   clock?: () => Date;
 }
 
-const dayKey = (now: Date): string => now.toISOString().slice(0, 10);
-
 export class LlmCostGuard {
   private readonly killSwitchEnabled: boolean;
   private readonly dailyCapUsd: number;
@@ -72,7 +71,7 @@ export class LlmCostGuard {
       return;
     }
 
-    const day = dayKey(this.clock());
+    const day = utcDayKey(this.clock());
 
     let current: number;
     try {

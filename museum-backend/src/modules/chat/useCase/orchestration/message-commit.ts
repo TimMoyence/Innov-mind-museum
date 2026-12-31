@@ -6,20 +6,24 @@ import { sanitizePromptInput } from '@shared/validation/input';
 
 import type { PostMessageResult } from './chat.service.types';
 import type { UrlHeadProbe } from './url-head-probe';
-import type { CitationSource, EnrichedImage } from '@modules/chat/domain/chat.types';
+import type {
+  ChatAssistantMetadata,
+  CitationSource,
+  EnrichedImage,
+} from '@modules/chat/domain/chat.types';
 import type { OrchestratorOutput } from '@modules/chat/domain/ports/chat-orchestrator.port';
 import type { ChatRepository } from '@modules/chat/domain/session/chat.repository.interface';
 import type { GuardrailEvaluationService } from '@modules/chat/useCase/guardrail/guardrail-evaluation.service';
+import type { ImageEnrichmentService } from '@modules/chat/useCase/image/image-enrichment.service';
 import type { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
 import type { ensureSessionAccess } from '@modules/chat/useCase/session/session-access';
-import type { CacheService } from '@shared/cache/cache.port';
 
 interface CommitDeps {
   guardrail: GuardrailEvaluationService;
   repository: ChatRepository;
-  cache?: CacheService;
   userMemory?: UserMemoryService;
   urlHeadProbe?: UrlHeadProbe;
+  imageEnrichment?: ImageEnrichmentService;
 }
 
 async function applyAntiHallucinationFilters(
@@ -48,18 +52,25 @@ async function applyAntiHallucinationFilters(
   }
 }
 
+async function findAnswerImages(
+  outputCheck: Awaited<ReturnType<GuardrailEvaluationService['evaluateOutput']>>,
+  imageEnrichment: ImageEnrichmentService | undefined,
+): Promise<EnrichedImage[]> {
+  const subject = outputCheck.metadata.suggestedImages?.[0];
+  if (!outputCheck.allowed || !subject || !imageEnrichment) return [];
+  return await imageEnrichment.enrich(subject);
+}
+
 function buildCommitPayload(
   session: Awaited<ReturnType<typeof ensureSessionAccess>>,
   outputCheck: Awaited<ReturnType<GuardrailEvaluationService['evaluateOutput']>>,
   aiResult: OrchestratorOutput,
   requestedLocale: string | undefined,
-  enrichedImages?: EnrichedImage[],
+  images: EnrichedImage[],
 ) {
-  const assistantMetadata = outputCheck.metadata;
-
-  if (enrichedImages && enrichedImages.length > 0) {
-    assistantMetadata.images = enrichedImages;
-  }
+  const assistantMetadata: ChatAssistantMetadata = { ...outputCheck.metadata };
+  delete assistantMetadata.suggestedImages;
+  if (images.length > 0) assistantMetadata.images = images;
 
   const baseSessionUpdates = outputCheck.allowed
     ? computeSessionUpdates(session, assistantMetadata, 'pending')
@@ -86,20 +97,13 @@ function buildCommitPayload(
   return { assistantText: outputCheck.text, assistantMetadata, sessionUpdates, artworkMatch };
 }
 
-export async function postCommitSideEffects(
-  deps: { cache?: CacheService; userMemory?: UserMemoryService },
+function rememberVisit(
+  deps: { userMemory?: UserMemoryService },
   sessionId: string,
   ownerId: number | undefined,
   sessionUpdates: ReturnType<typeof computeSessionUpdates> | undefined,
   locale?: string | null,
-): Promise<void> {
-  if (deps.cache) {
-    await deps.cache.delByPrefix(`session:${sessionId}:`);
-    if (ownerId) {
-      await deps.cache.delByPrefix(`sessions:user:${String(ownerId)}:`);
-    }
-  }
-
+): void {
   if (deps.userMemory && ownerId && sessionUpdates?.visitContext) {
     deps.userMemory
       .updateAfterSession(ownerId, sessionUpdates.visitContext, sessionId, locale ?? 'en')
@@ -144,7 +148,7 @@ export async function commitAssistantResponse(
   options: {
     requestedLocale: string | undefined;
     ownerId: number | undefined;
-    enrichedImages?: EnrichedImage[];
+    hasVisitorPhoto?: boolean;
     requestId?: string;
     ip?: string;
     routerFacts?: readonly string[];
@@ -152,10 +156,11 @@ export async function commitAssistantResponse(
     cacheKey?: string | null;
   },
 ): Promise<PostMessageResult> {
-  const { requestedLocale, ownerId, enrichedImages, requestId, ip, cacheKey } = options;
+  const { requestedLocale, ownerId, hasVisitorPhoto, requestId, ip, cacheKey } = options;
   const outputCheck = await deps.guardrail.evaluateOutput({
     text: aiResult.text,
     metadata: aiResult.metadata,
+    suggestions: aiResult.suggestions,
     requestedLocale,
     context: {
       sessionId,
@@ -171,7 +176,7 @@ export async function commitAssistantResponse(
     outputCheck,
     aiResult,
     requestedLocale,
-    enrichedImages,
+    hasVisitorPhoto ? [] : await findAnswerImages(outputCheck, deps.imageEnrichment),
   );
 
   const grounding = { ...options, allowed: outputCheck.allowed };
@@ -194,15 +199,9 @@ export async function commitAssistantResponse(
     }
   }
 
-  await postCommitSideEffects(
-    { cache: deps.cache, userMemory: deps.userMemory },
-    sessionId,
-    ownerId,
-    sessionUpdates,
-    session.locale,
-  );
+  rememberVisit(deps, sessionId, ownerId, sessionUpdates, session.locale);
 
-  const mapped = (aiResult.suggestions ?? [])
+  const mapped = (outputCheck.allowed ? (aiResult.suggestions ?? []) : [])
     .map((s) => sanitizePromptInput(s, 60))
     .filter((s) => s.length > 0);
   const sanitizedSuggestions = mapped.length > 0 ? mapped : undefined;

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Sentry from '@sentry/react-native';
 
-import { getErrorMessage } from '@/shared/lib/errors';
+import { getErrorMessage, isNotFound } from '@/shared/lib/errors';
 import { chatApi } from '../infrastructure/chatApi';
 import { useChatSessionStore } from '../infrastructure/chatSessionStore';
 import {
   isRenderableAssistantContent,
+  keepUnsent,
   mapApiMessageToUiMessage,
   sortByTime,
   type ChatUiMessage,
@@ -15,21 +16,45 @@ interface CancellationTick {
   cancelled: boolean;
 }
 
-export const useSessionLoader = (
-  sessionId: string,
-  setMessages: React.Dispatch<React.SetStateAction<ChatUiMessage[]>>,
-) => {
+interface SessionLoaderParams {
+  sessionId: string;
+  isSending: boolean;
+  isSendingRef: React.RefObject<boolean>;
+  isQueued: (id: string) => boolean;
+  setMessages: React.Dispatch<React.SetStateAction<ChatUiMessage[]>>;
+}
+
+export const useSessionLoader = ({
+  sessionId,
+  isSending,
+  isSendingRef,
+  isQueued,
+  setMessages,
+}: SessionLoaderParams) => {
   const storeSetSession = useChatSessionStore((s) => s.setSession);
 
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sessionTitle, setSessionTitle] = useState<string | null>(null);
   const [museumName, setMuseumName] = useState<string | null>(null);
+  const [isWalkMode, setIsWalkMode] = useState(false);
   const [sessionMuseumMode, setSessionMuseumMode] = useState<boolean | null>(null);
 
   const loadTickRef = useRef<CancellationTick | null>(null);
 
-  const loadSession = useCallback(async () => {
+  const isDeferredRef = useRef(false);
+  const [failedBefore] = useState(
+    () =>
+      new Set(
+        useChatSessionStore
+          .getState()
+          .sessions[sessionId]?.messages.filter(({ sendFailed }) => sendFailed)
+          .map(({ id }) => id),
+      ),
+  );
+
+  const load = useCallback(async () => {
     if (loadTickRef.current) {
       loadTickRef.current.cancelled = true;
     }
@@ -37,12 +62,17 @@ export const useSessionLoader = (
     loadTickRef.current = tick;
 
     setIsLoading(true);
-    setError(null);
 
     try {
       const response = await chatApi.getSession(sessionId);
+      if (loadTickRef.current !== tick) return;
+      if (isSendingRef.current) {
+        isDeferredRef.current = true;
+        return;
+      }
       const title = response.session.title ?? null;
       const museum = response.session.museumName ?? null;
+      const isWalk = response.session.intent === 'walk';
       const sorted = sortByTime(
         response.messages
           .map(mapApiMessageToUiMessage)
@@ -50,44 +80,83 @@ export const useSessionLoader = (
             (m) => m.role !== 'assistant' || isRenderableAssistantContent(m.text, m.metadata),
           ),
       );
-      storeSetSession(sessionId, sorted, title, museum);
+      storeSetSession(sessionId, sorted, title, museum, isWalk);
       if (tick.cancelled) return;
+      setHasLoaded(true);
       setSessionTitle(title);
       setMuseumName(museum);
+      setIsWalkMode(isWalk);
       setSessionMuseumMode(response.session.museumMode);
-      setMessages(sorted);
+      setMessages((prev) =>
+        keepUnsent(
+          sorted,
+          prev.filter(({ id }) => !failedBefore.has(id)),
+          isQueued,
+        ),
+      );
     } catch (loadError) {
       Sentry.captureException(loadError, { tags: { flow: 'chat.loadSession' } });
       if (tick.cancelled) return;
       setError(getErrorMessage(loadError));
-      const cached = useChatSessionStore.getState().sessions[sessionId];
-      if (cached) {
+      const { sessions, clearSession } = useChatSessionStore.getState();
+      const cached = sessions[sessionId];
+      if (isNotFound(loadError)) {
+        clearSession(sessionId);
+        setMessages([]);
+        setSessionTitle(null);
+        setMuseumName(null);
+      } else if (cached) {
         setMessages(cached.messages);
         setSessionTitle(cached.title);
         setMuseumName(cached.museumName);
+        setIsWalkMode(cached.isWalkMode ?? false);
       }
     } finally {
       if (!tick.cancelled) {
+        loadTickRef.current = null;
         setIsLoading(false);
       }
     }
-  }, [sessionId, storeSetSession, setMessages]);
+  }, [sessionId, storeSetSession, setMessages, isSendingRef, isQueued, failedBefore]);
+
+  const loadSession = useCallback(async () => {
+    setError(null);
+    if (isSendingRef.current) {
+      isDeferredRef.current = true;
+      return;
+    }
+    await load();
+  }, [load, isSendingRef]);
 
   useEffect(() => {
-    void loadSession();
+    if (isSending) {
+      if (!loadTickRef.current) return;
+      loadTickRef.current.cancelled = true;
+      loadTickRef.current = null;
+      isDeferredRef.current = true;
+    } else if (isDeferredRef.current) {
+      isDeferredRef.current = false;
+      void load();
+    }
+  }, [isSending, load]);
+
+  useEffect(() => {
+    void load();
     return () => {
       if (loadTickRef.current) {
         loadTickRef.current.cancelled = true;
       }
     };
-  }, [loadSession]);
+  }, [load]);
 
   return {
     isLoading,
+    hasLoaded,
     error,
     setError,
     sessionTitle,
     museumName,
+    isWalkMode,
     sessionMuseumMode,
     loadSession,
   };

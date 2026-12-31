@@ -112,4 +112,34 @@ describe('SearchMuseumsUseCase — local entries expose DB id, OSM entries do no
     expect(inside?.source).toBe('local');
     expect(idOf(inside!)).toBe(42);
   });
+
+  it.each([
+    ['around a place', { ...PARIS, radiusMeters: 10_000 }],
+    ['by its name', { q: 'Louvre' }],
+    [
+      'in an area',
+      { bbox: [PARIS.lng - 0.02, PARIS.lat - 0.02, PARIS.lng + 0.02, PARIS.lat + 0.02] as const },
+    ],
+  ])('MUS-4 · a museum found %s keeps its description', async (_name, asked) => {
+    const louvre = makeMuseum({
+      id: 12,
+      name: 'Louvre',
+      description: 'Un ancien palais royal.',
+      latitude: PARIS.lat,
+      longitude: PARIS.lng,
+    });
+    const repo = makeMuseumRepo({
+      findAll: jest.fn().mockResolvedValue([louvre]),
+      findInBoundingBox: jest.fn().mockResolvedValue([louvre]),
+    });
+    const useCase = new SearchMuseumsUseCase(repo, {
+      overpassSearch: jest.fn().mockResolvedValue([]),
+    });
+
+    const { museums } = await useCase.execute(asked as Parameters<typeof useCase.execute>[0]);
+
+    expect(museums.map(({ id, description }) => [id, description])).toEqual([
+      [12, 'Un ancien palais royal.'],
+    ]);
+  });
 });

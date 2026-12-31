@@ -1,0 +1,28 @@
+appId: com.musaium.mobile.preview
+---
+- runFlow:
+    when:
+      true: "${typeof SESSION_OPEN === 'undefined' || SESSION_OPEN !== 'true'}"
+    commands:
+      - setAirplaneMode: disabled
+      - runFlow:
+          file: first-launch.yaml
+- runFlow:
+    when:
+      true: "${typeof SESSION_OPEN !== 'undefined' && SESSION_OPEN === 'true'}"
+    commands:
+      - launchApp:
+          clearState: false
+      - extendedWaitUntil:
+          visible:
+            text: 'Que regardez-vous.*|What are you looking at.*|Bon retour|Welcome back'
+          timeout: 40000
+- runFlow:
+    when:
+      visible:
+        id: 'email-input'
+    file: sign-in.yaml
+- extendedWaitUntil:
+    visible:
+      text: 'Que regardez-vous.*|What are you looking at.*'
+    timeout: 40000

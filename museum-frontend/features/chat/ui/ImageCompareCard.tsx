@@ -43,12 +43,13 @@ export const ImageCompareCard = React.memo(({ match, onPress }: ImageCompareCard
       style={styles.pressable}
       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
     >
-      <GlassCard style={styles.card} intensity={44}>
+      <GlassCard style={styles.card}>
         <View style={[styles.thumbContainer, { backgroundColor: theme.surface }]}>
           <Image
             source={{ uri: match.imageUrl }}
             style={styles.thumb}
             contentFit="cover"
+            contentPosition="top"
             recyclingKey={match.qid}
             transition={150}
             cachePolicy="memory-disk"
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
     width: CARD_WIDTH,
     minHeight: CARD_MIN_HEIGHT,
     padding: 0,
-    overflow: 'hidden',
+    gap: 0,
   },
   thumbContainer: {
     width: '100%',

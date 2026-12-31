@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { apiPost, ApiError } from '@/lib/api';
-import Button from '@/components/ui/Button';
+import { AuthTitle } from '@/components/auth/AuthTitle';
 
 type Status = 'loading' | 'success' | 'invalidToken' | 'error';
 
@@ -61,15 +61,12 @@ function EmailTokenFlowInner({
   }, [status]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-50 via-primary-100 to-[var(--sem-web-auth-gradient)] px-4">
+    <div className="flex min-h-[80svh] items-center justify-center px-4">
       <div
-        className="w-full max-w-md rounded-2xl border border-primary-100 bg-white p-8 shadow-lg text-center"
+        className="w-full max-w-md rounded-2xl bg-surface-elevated p-8 text-center"
         aria-live="polite"
       >
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-primary-700">Musaium</h1>
-          <p className="mt-2 text-sm text-text-secondary">{dict.title}</p>
-        </div>
+        <AuthTitle title={dict.title} />
 
         {status === 'loading' && (
           <div className="py-6" role="status" aria-label={dict.loading}>
@@ -95,8 +92,8 @@ function EmailTokenFlowInner({
             </h2>
             <p className="mt-2 text-sm text-text-secondary">{dict.successHint}</p>
             <div className="mt-6 flex flex-col gap-3">
-              <a href={appScheme}>
-                <Button className="w-full">{dict.openApp}</Button>
+              <a href={appScheme} className="bouton">
+                {dict.openApp}
               </a>
               <Link
                 href={`/${locale}`}

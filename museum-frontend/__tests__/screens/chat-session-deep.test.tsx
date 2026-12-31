@@ -26,11 +26,10 @@ const setParams = (extra: Record<string, string> = {}) => {
 };
 
 const mockNavAddListener = jest.fn((..._args: unknown[]) => jest.fn());
-const mockNavCanGoBack = jest.fn(() => true);
+const mockNavCanGoBack = jest.spyOn(router, 'canGoBack');
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({
     setOptions: jest.fn(),
-    canGoBack: () => mockNavCanGoBack(),
     addListener: (event: string, callback: () => void) => mockNavAddListener(event, callback),
   }),
   useFocusEffect: (effect: ReactTypes.EffectCallback) => {
@@ -45,13 +44,11 @@ jest.mock('@/features/chat/application/useChatSession', () => ({
 }));
 
 const mockAudioRecorderState = {
-  isRecording: false,
-  recordedAudioUri: null as string | null,
-  recordedAudioBlob: null as Blob | null,
-  isPlayingAudio: false,
-  toggleRecording: jest.fn(),
-  playRecordedAudio: jest.fn(),
-  clearRecordedAudio: jest.fn(),
+  phase: 'idle',
+  readStatus: jest.fn(),
+  startRecording: jest.fn(async () => {}),
+  finishRecording: jest.fn(),
+  cancelRecording: jest.fn(),
 };
 jest.mock('@/features/chat/application/useAudioRecorder', () => ({
   useAudioRecorder: () => mockAudioRecorderState,
@@ -69,13 +66,10 @@ const mockImagePickerState = {
   onPickImage: jest.fn(),
   onTakePicture: jest.fn(),
   clearSelectedImage: jest.fn(),
+  setSelectedImage: jest.fn(),
 };
 jest.mock('@/features/chat/application/useImagePicker', () => ({
   useImagePicker: () => mockImagePickerState,
-}));
-
-jest.mock('@/features/chat/application/useAutoTts', () => ({
-  useAutoTts: () => ({ stopAutoPlay: jest.fn() }),
 }));
 
 jest.mock('@/features/settings/application/useAudioDescriptionMode', () => ({
@@ -216,7 +210,6 @@ interface ChatSessionState {
   isEmpty: boolean;
   isLoading: boolean;
   isSending: boolean;
-  isStreaming: boolean;
   isOffline: boolean;
   pendingCount: number;
   error: string | null;
@@ -238,7 +231,6 @@ function defaultSession(overrides: Partial<ChatSessionState> = {}): ChatSessionS
     isEmpty: true,
     isLoading: false,
     isSending: false,
-    isStreaming: false,
     isOffline: false,
     pendingCount: 0,
     error: null,
@@ -265,12 +257,7 @@ beforeEach(() => {
   mockRouterClose.mockClear();
   setParams();
   mockNavCanGoBack.mockReturnValue(true);
-  mockAudioRecorderState.isRecording = false;
-  mockAudioRecorderState.recordedAudioUri = null;
-  mockAudioRecorderState.recordedAudioBlob = null;
-  mockAudioRecorderState.toggleRecording.mockClear();
-  mockAudioRecorderState.playRecordedAudio.mockClear();
-  mockAudioRecorderState.clearRecordedAudio.mockClear();
+  mockAudioRecorderState.startRecording.mockClear();
   mockImagePickerState.selectedImage = null;
   mockImagePickerState.onPickImage.mockClear();
   mockImagePickerState.onTakePicture.mockClear();
@@ -314,7 +301,7 @@ describe('ChatSessionScreen — initial intent', () => {
     render(<ChatSessionScreen />);
 
     expect(mockImagePickerState.onTakePicture).toHaveBeenCalledTimes(1);
-    expect(mockAudioRecorderState.toggleRecording).not.toHaveBeenCalled();
+    expect(mockAudioRecorderState.startRecording).not.toHaveBeenCalled();
   });
 
   it('intent=audio does NOT call onTakePicture (camera path is gated to intent=camera)', () => {
@@ -323,46 +310,20 @@ describe('ChatSessionScreen — initial intent', () => {
     expect(mockImagePickerState.onTakePicture).not.toHaveBeenCalled();
   });
 
-  it('intent=audio schedules a 500 ms setTimeout for the delayed toggleRecording', () => {
-    const setTimeoutSpy = jest.spyOn(globalThis, 'setTimeout');
-    try {
-      setParams({ intent: 'audio' });
-      render(<ChatSessionScreen />);
-
-      const audioTimerCall = setTimeoutSpy.mock.calls.find((c) => c[1] === 500);
-      expect(audioTimerCall).toBeDefined();
-    } finally {
-      setTimeoutSpy.mockRestore();
-    }
-  });
-
   it('intent=walk does NOT auto-start camera or audio', () => {
     setParams({ intent: 'walk' });
     render(<ChatSessionScreen />);
 
     expect(mockImagePickerState.onTakePicture).not.toHaveBeenCalled();
-    expect(mockAudioRecorderState.toggleRecording).not.toHaveBeenCalled();
+    expect(mockAudioRecorderState.startRecording).not.toHaveBeenCalled();
   });
 });
 
-describe('ChatSessionScreen — initialPrompt', () => {
-  it('sends the initialPrompt once when not loading', async () => {
+describe('ChatSessionScreen — question carried by a link', () => {
+  it('never sends anything by itself', () => {
     setParams({ initialPrompt: 'Tell me about Monet' });
     const sendMessage = jest.fn().mockResolvedValue(true);
     mockUseChatSession.mockReturnValue(defaultSession({ sendMessage }));
-
-    render(<ChatSessionScreen />);
-
-    await waitFor(() => {
-      expect(sendMessage).toHaveBeenCalledWith({ text: 'Tell me about Monet' });
-    });
-    expect(sendMessage).toHaveBeenCalledTimes(1);
-  });
-
-  it('does NOT send the initialPrompt while isLoading=true', () => {
-    setParams({ initialPrompt: 'Tell me about Monet' });
-    const sendMessage = jest.fn().mockResolvedValue(true);
-    mockUseChatSession.mockReturnValue(defaultSession({ isLoading: true, sendMessage }));
 
     render(<ChatSessionScreen />);
 
@@ -425,7 +386,7 @@ describe('ChatSessionScreen — onClose', () => {
     });
 
     await waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith('/(tabs)/conversations');
+      expect(router.replace).toHaveBeenCalledWith('/');
     });
     expect(router.back).not.toHaveBeenCalled();
   });
@@ -594,61 +555,16 @@ describe('ChatSessionScreen — onMessageImageError', () => {
   });
 });
 
-describe('ChatSessionScreen — long press + report', () => {
-  it('opens the context-menu route with the matching message on long press', () => {
-    const targetMessage = makeAssistantMessage({ id: 'msg-99', text: 'hello' });
-    mockUseChatSession.mockReturnValue(
-      defaultSession({ messages: [targetMessage], isEmpty: false }),
-    );
-
-    render(<ChatSessionScreen />);
-
-    expect(openedRoutes()).not.toContain('context-menu');
-
-    const onReport = (lastProps('ChatMessageList') as { onReport: (id: string) => void }).onReport;
-    act(() => {
-      onReport('msg-99');
-    });
-
-    const params = lastRouteParams('context-menu') as { message: ChatUiMessage } | undefined;
-    expect(params?.message.id).toBe('msg-99');
-    expect(params?.message.text).toBe('hello');
-  });
-
-  it('does nothing when long-pressed id does not match any message', () => {
-    mockUseChatSession.mockReturnValue(
-      defaultSession({
-        messages: [makeAssistantMessage({ id: 'msg-1' })],
-        isEmpty: false,
-      }),
-    );
-    render(<ChatSessionScreen />);
-
-    const onReport = (lastProps('ChatMessageList') as { onReport: (id: string) => void }).onReport;
-    act(() => {
-      onReport('does-not-exist');
-    });
-
-    expect(openedRoutes()).not.toContain('context-menu');
-  });
-
+describe('ChatSessionScreen — report', () => {
   it('Alert.alert from onReport surfaces 5 buttons (4 reasons + cancel)', () => {
     const alertSpy = jest.spyOn(Alert, 'alert');
     const target = makeAssistantMessage({ id: 'msg-x' });
     mockUseChatSession.mockReturnValue(defaultSession({ messages: [target], isEmpty: false }));
     render(<ChatSessionScreen />);
 
-    const onLongPress = (lastProps('ChatMessageList') as { onReport: (id: string) => void })
-      .onReport;
+    const { onReport } = lastProps('ChatMessageList') as { onReport: (id: string) => void };
     act(() => {
-      onLongPress('msg-x');
-    });
-    const params = lastRouteParams('context-menu') as
-      | { onReport: (id: string) => void }
-      | undefined;
-    expect(params).toBeDefined();
-    act(() => {
-      params?.onReport('msg-x');
+      onReport('msg-x');
     });
 
     expect(alertSpy).toHaveBeenCalledTimes(1);
@@ -665,16 +581,9 @@ describe('ChatSessionScreen — long press + report', () => {
     mockUseChatSession.mockReturnValue(defaultSession({ messages: [target], isEmpty: false }));
     render(<ChatSessionScreen />);
 
-    const onLongPress = (lastProps('ChatMessageList') as { onReport: (id: string) => void })
-      .onReport;
+    const { onReport } = lastProps('ChatMessageList') as { onReport: (id: string) => void };
     act(() => {
-      onLongPress('msg-x');
-    });
-    const params = lastRouteParams('context-menu') as
-      | { onReport: (id: string) => void }
-      | undefined;
-    act(() => {
-      params?.onReport('msg-x');
+      onReport('msg-x');
     });
     const buttons = alertSpy.mock.calls[0]?.[2] ?? [];
     act(() => {
@@ -697,16 +606,9 @@ describe('ChatSessionScreen — long press + report', () => {
     mockUseChatSession.mockReturnValue(defaultSession({ messages: [target], isEmpty: false }));
     render(<ChatSessionScreen />);
 
-    const onLongPress = (lastProps('ChatMessageList') as { onReport: (id: string) => void })
-      .onReport;
+    const { onReport } = lastProps('ChatMessageList') as { onReport: (id: string) => void };
     act(() => {
-      onLongPress('msg-x');
-    });
-    const params = lastRouteParams('context-menu') as
-      | { onReport: (id: string) => void }
-      | undefined;
-    act(() => {
-      params?.onReport('msg-x');
+      onReport('msg-x');
     });
     const buttons = alertSpy.mock.calls[0]?.[2] ?? [];
     act(() => {
@@ -722,33 +624,22 @@ describe('ChatSessionScreen — long press + report', () => {
 });
 
 describe('ChatSessionScreen — header callbacks', () => {
-  it('onSummary opens the summary route', () => {
+  it('the menu of a started conversation opens the summary route', () => {
+    mockUseChatSession.mockReturnValue(
+      defaultSession({ messages: [makeAssistantMessage({ id: 'a-1' })], isEmpty: false }),
+    );
     render(<ChatSessionScreen />);
     expect(openedRoutes()).not.toContain('summary');
 
-    const onSummary = (lastProps('ChatHeader') as { onSummary: () => void }).onSummary;
     act(() => {
-      onSummary();
+      (lastProps('ChatHeader') as { onOpenMenu: () => void }).onOpenMenu();
+    });
+    act(() => {
+      const menu = mockRouterOpen.mock.calls.find(([route]) => route === 'chat-menu');
+      (menu?.[1] as { onSummary: () => void }).onSummary();
     });
 
     expect(openedRoutes()).toContain('summary');
-  });
-
-  it('onToggleAudioDescription flips audioDescriptionEnabled prop on next render', () => {
-    render(<ChatSessionScreen />);
-    expect(
-      (lastProps('ChatHeader') as { audioDescriptionEnabled: boolean }).audioDescriptionEnabled,
-    ).toBe(false);
-
-    const toggle = (lastProps('ChatHeader') as { onToggleAudioDescription: () => void })
-      .onToggleAudioDescription;
-    act(() => {
-      toggle();
-    });
-
-    expect(
-      (lastProps('ChatHeader') as { audioDescriptionEnabled: boolean }).audioDescriptionEnabled,
-    ).toBe(true);
   });
 
   it('M6 · does not hand a level to ChatHeader even when the last answer signals one', () => {
@@ -836,14 +727,13 @@ describe('ChatSessionScreen — daily limit route', () => {
 });
 
 describe('ChatSessionScreen — ChatMessageList passthrough', () => {
-  it('forwards locale, isSending, isStreaming and messages to ChatMessageList', () => {
+  it('forwards locale, isSending and messages to ChatMessageList', () => {
     const messages = [makeChatUiMessage({ id: 'u-1' }), makeAssistantMessage({ id: 'a-1' })];
     mockUseChatSession.mockReturnValue(
       defaultSession({
         messages,
         isEmpty: false,
         isSending: true,
-        isStreaming: true,
         locale: 'fr-FR',
       }),
     );
@@ -853,12 +743,10 @@ describe('ChatSessionScreen — ChatMessageList passthrough', () => {
     const props = lastProps('ChatMessageList') as {
       messages: ChatUiMessage[];
       isSending: boolean;
-      isStreaming: boolean;
       locale: string;
     };
     expect(props.messages).toHaveLength(2);
     expect(props.isSending).toBe(true);
-    expect(props.isStreaming).toBe(true);
     expect(props.locale).toBe('fr-FR');
   });
 
@@ -872,7 +760,7 @@ describe('ChatSessionScreen — ChatMessageList passthrough', () => {
     expect(retryMessage).toHaveBeenCalledWith('msg-1');
   });
 
-  it('onRecommendationPress: a recommendation tap only fills the input, never sends', () => {
+  it('onRecommendationPress: a recommendation tap sends it and leaves the input alone', () => {
     const sendMessage = jest.fn().mockResolvedValue(true);
     mockUseChatSession.mockReturnValue(defaultSession({ sendMessage }));
 
@@ -886,24 +774,9 @@ describe('ChatSessionScreen — ChatMessageList passthrough', () => {
     act(() => {
       onRecommendationPress('Try Sisley next');
     });
-    expect(sendMessage).not.toHaveBeenCalled();
-  });
-});
-
-describe('ChatSessionScreen — recording status banner', () => {
-  it('renders the recording_hint while audioRecorder.isRecording=true', () => {
-    mockAudioRecorderState.isRecording = true;
-    try {
-      const { getByText } = render(<ChatSessionScreen />);
-      expect(getByText('chat.recording_hint')).toBeTruthy();
-    } finally {
-      mockAudioRecorderState.isRecording = false;
-    }
-  });
-
-  it('hides the recording_hint when not recording', () => {
-    const { queryByText } = render(<ChatSessionScreen />);
-    expect(queryByText('chat.recording_hint')).toBeNull();
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith({ text: 'Try Sisley next' });
+    expect((lastProps('Composer') as { text: string }).text).toBe('');
   });
 });
 
@@ -924,16 +797,9 @@ describe('ChatSessionScreen — report Alert button branches', () => {
       mockUseChatSession.mockReturnValue(defaultSession({ messages: [target], isEmpty: false }));
       render(<ChatSessionScreen />);
 
-      const onLongPress = (lastProps('ChatMessageList') as { onReport: (id: string) => void })
-        .onReport;
+      const { onReport } = lastProps('ChatMessageList') as { onReport: (id: string) => void };
       act(() => {
-        onLongPress('msg-x');
-      });
-      const params = lastRouteParams('context-menu') as
-        | { onReport: (id: string) => void }
-        | undefined;
-      act(() => {
-        params?.onReport('msg-x');
+        onReport('msg-x');
       });
 
       const buttons = alertSpy.mock.calls[0]?.[2] ?? [];
@@ -990,23 +856,7 @@ describe('ChatSessionScreen — onSend full path', () => {
 });
 
 describe('ChatSessionScreen — Composer media wiring (A1)', () => {
-  it('forwards toggleRecording, recordedAudioUri and isRecording to Composer (R23)', () => {
-    render(<ChatSessionScreen />);
-    const props = lastProps('Composer') as {
-      toggleRecording: () => Promise<void> | void;
-      recordedAudioUri: string | null;
-      isRecording: boolean;
-      onOpenAttachments: () => void;
-    };
-
-    expect(typeof props.toggleRecording).toBe('function');
-    expect(typeof props.onOpenAttachments).toBe('function');
-
-    void props.toggleRecording();
-    expect(mockAudioRecorderState.toggleRecording).toHaveBeenCalledTimes(1);
-  });
-
-  it('opens the attachment-picker route with wired media + audio handles (R22)', () => {
+  it('opens the attachment-picker route with wired media handles (R22)', () => {
     render(<ChatSessionScreen />);
     const { onOpenAttachments } = lastProps('Composer') as {
       onOpenAttachments: () => void;
@@ -1018,9 +868,6 @@ describe('ChatSessionScreen — Composer media wiring (A1)', () => {
     const params = openedCall?.[1] as {
       onPickImage: () => void;
       onTakePicture: () => void;
-      toggleRecording: () => Promise<void> | void;
-      playRecordedAudio: () => Promise<void> | void;
-      clearMedia: () => void;
     };
 
     params.onPickImage();
@@ -1028,13 +875,30 @@ describe('ChatSessionScreen — Composer media wiring (A1)', () => {
 
     params.onTakePicture();
     expect(mockImagePickerState.onTakePicture).toHaveBeenCalledTimes(1);
+  });
+});
 
-    void params.playRecordedAudio();
-    expect(mockAudioRecorderState.playRecordedAudio).toHaveBeenCalledTimes(1);
+describe('ChatSessionScreen — artwork label scanned during an answer', () => {
+  it('keeps the question in the field when it could not leave', async () => {
+    const sendMessage = jest.fn().mockResolvedValue(false);
+    mockUseChatSession.mockReturnValue(defaultSession({ sendMessage }));
+    render(<ChatSessionScreen />);
+    const openedWith = (route: string) =>
+      mockRouterOpen.mock.calls.find(([name]) => name === route)?.[1] as Record<
+        string,
+        (code?: string) => void
+      >;
 
-    params.clearMedia();
-    expect(mockImagePickerState.clearSelectedImage).toHaveBeenCalled();
-    expect(mockAudioRecorderState.clearRecordedAudio).toHaveBeenCalled();
+    (lastProps('Composer') as { onOpenAttachments: () => void }).onOpenAttachments();
+    openedWith('attachment-picker').onOpenScanner?.();
+    await act(async () => {
+      openedWith('cartel-scanner').onScanned?.('ART-42');
+      await Promise.resolve();
+    });
+
+    expect((lastProps('Composer') as { text: string }).text).toBe(
+      'chat.cartelScanner.lookup_template',
+    );
   });
 });
 

@@ -31,16 +31,14 @@ const mockGetSession = jest.fn<
   }>,
   [string]
 >();
-const mockSendMessageSmart = jest.fn();
-const mockPostMessage = jest.fn();
+const mockSendLive = jest.fn();
 const mockPostAudioMessage = jest.fn();
 const mockGetMessageImageUrl = jest.fn();
 
 jest.mock('@/features/chat/infrastructure/chatApi', () => ({
   chatApi: {
     getSession: (...args: unknown[]) => mockGetSession(args[0] as string),
-    sendMessageSmart: (...args: unknown[]) => mockSendMessageSmart(args[0]),
-    postMessage: (...args: unknown[]) => mockPostMessage(args[0]),
+    postMessage: (...args: unknown[]) => mockSendLive(args[0]),
     postAudioMessage: (...args: unknown[]) => mockPostAudioMessage(args[0]),
     getMessageImageUrl: (...args: unknown[]) => mockGetMessageImageUrl(args[0]),
   },
@@ -77,6 +75,7 @@ const mockPeek = jest.fn().mockReturnValue(undefined);
 let mockIsOffline = false;
 let mockPendingCount = 0;
 
+const mockIsQueued = () => false;
 jest.mock('@/features/chat/application/useOfflineQueue', () => ({
   useOfflineQueue: () => ({
     isOffline: mockIsOffline,
@@ -84,6 +83,7 @@ jest.mock('@/features/chat/application/useOfflineQueue', () => ({
     dequeue: mockDequeue,
     peek: mockPeek,
     pendingCount: mockPendingCount,
+    isQueued: mockIsQueued,
   }),
 }));
 
@@ -157,7 +157,7 @@ describe('useChatSession — no empty/phantom assistant bubble (Cycle 5)', () =>
   });
 
   it('AC-1 — streaming empty text leaves no assistant bubble and no -streaming placeholder', async () => {
-    mockSendMessageSmart.mockResolvedValue(
+    mockSendLive.mockResolvedValue(
       makePostMessageResponse({
         sessionId: SESSION_ID,
         message: {
@@ -183,8 +183,39 @@ describe('useChatSession — no empty/phantom assistant bubble (Cycle 5)', () =>
     expect(streamingIds(result.current.messages)).toHaveLength(0);
   });
 
+  it('never stores the waiting bubble, then stores the answer', async () => {
+    let reply: (response: unknown) => void = () => undefined;
+    mockSendLive.mockReturnValue(
+      new Promise((resolve) => {
+        reply = resolve;
+      }),
+    );
+    const stored = () => mockUpdateMessages.mock.calls.map(([, messages]) => messages);
+    const { result } = renderHook(() => useChatSession(SESSION_ID));
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    const before = stored().length;
+
+    act(() => {
+      void result.current.sendMessage({ text: 'Tell me about this painting' });
+    });
+    await waitFor(() => {
+      expect(streamingIds(result.current.messages)).toHaveLength(1);
+    });
+    expect(stored()).toHaveLength(before);
+
+    const answer = makePostMessageResponse({ sessionId: SESSION_ID });
+    await act(async () => {
+      reply(answer);
+      await Promise.resolve();
+    });
+    expect(streamingIds(stored().flat())).toHaveLength(0);
+    expect(stored().at(-1)).toContainEqual(expect.objectContaining({ id: answer.message.id }));
+  });
+
   it('AC-2 — streaming whitespace-only text renders no blank bubble and no -streaming placeholder', async () => {
-    mockSendMessageSmart.mockResolvedValue(
+    mockSendLive.mockResolvedValue(
       makePostMessageResponse({
         sessionId: SESSION_ID,
         message: {
@@ -211,7 +242,7 @@ describe('useChatSession — no empty/phantom assistant bubble (Cycle 5)', () =>
   });
 
   it('AC-2 — streaming newline-only text renders no blank bubble and no -streaming placeholder', async () => {
-    mockSendMessageSmart.mockResolvedValue(
+    mockSendLive.mockResolvedValue(
       makePostMessageResponse({
         sessionId: SESSION_ID,
         message: {
@@ -238,7 +269,7 @@ describe('useChatSession — no empty/phantom assistant bubble (Cycle 5)', () =>
   });
 
   it('AC-1 — streaming null text leaves no assistant bubble and no -streaming placeholder', async () => {
-    mockSendMessageSmart.mockResolvedValue(
+    mockSendLive.mockResolvedValue(
       makePostMessageResponse({
         sessionId: SESSION_ID,
         message: {
@@ -265,7 +296,7 @@ describe('useChatSession — no empty/phantom assistant bubble (Cycle 5)', () =>
   });
 
   it('AC-3 (D7) — streaming empty text WITH enriched images keeps the image-only bubble rendered', async () => {
-    mockSendMessageSmart.mockResolvedValue(
+    mockSendLive.mockResolvedValue(
       makePostMessageResponse({
         sessionId: SESSION_ID,
         message: {
@@ -297,7 +328,7 @@ describe('useChatSession — no empty/phantom assistant bubble (Cycle 5)', () =>
 
   it('AC-7 — streaming non-blank text renders the bubble normally (happy path, no regression)', async () => {
     const answer = 'The Mona Lisa was painted by Leonardo.';
-    mockSendMessageSmart.mockResolvedValue(
+    mockSendLive.mockResolvedValue(
       makePostMessageResponse({
         sessionId: SESSION_ID,
         message: {

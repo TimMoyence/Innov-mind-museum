@@ -19,7 +19,7 @@ const en: SecurityContent = {
   subtitle:
     'How to report a security issue to Musaium and what to expect in return — researcher safe harbour, scope, timelines, and the CRA reporting protocol.',
   version: 'v1.0',
-  lastUpdated: '2026-05-14',
+  lastUpdated: '2026-12-30',
   sections: [
     {
       id: 'reporting',
@@ -48,7 +48,7 @@ const en: SecurityContent = {
       paragraphs: [
         'musaium.com and *.musaium.com (production web and API endpoints).',
         'The Musaium iOS app distributed via the App Store (current version).',
-        'The Musaium Android app distributed via Google Play (current version).',
+        'The Musaium Android app, once it is released.',
         'The OpenAPI surface served at api.musaium.com.',
       ],
     },
@@ -56,7 +56,7 @@ const en: SecurityContent = {
       id: 'out-of-scope',
       title: '4. Out of scope',
       paragraphs: [
-        'Third-party services we use but do not control: App Store, Google Play, OVH, Stripe, OpenAI, Deepseek, Google AI, Sentry, museum data partners, CDN providers. Report directly to them.',
+        'Third-party services we use but do not control: App Store, OVH, Stripe, OpenAI, Deepseek, Google AI, Sentry, museum data providers, CDN providers. Report directly to them.',
         'Denial-of-service (DoS / DDoS), volumetric attacks, resource exhaustion.',
         'Social engineering of staff, contractors, museums or users (phishing, vishing, SMS).',
         'Physical security testing (office access, devices).',
@@ -86,7 +86,7 @@ const en: SecurityContent = {
         'When you conduct vulnerability research according to this policy, we consider your activities authorised under applicable anti-hacking laws (French Code pénal art. 323-1 et seq., German StGB §202c, US CFAA 18 U.S.C. §1030, UK Computer Misuse Act and equivalents) and applicable anti-circumvention laws (art. 6 of EU Directive 2001/29/EC, US DMCA §1201).',
         'We exempt your activity from restrictions in our Terms of Service and Acceptable Use Policy that would otherwise prohibit security research, and consider it lawful, helpful to the security of our users, and conducted in good faith.',
         'We will not pursue legal action for good-faith research within this policy. If a third party brings legal action against you for activity that complied with this policy, we will make this safe harbour known.',
-        'Limits we cannot waive: this safe harbour applies only to legal claims under our control. It cannot bind third parties (App Store, Google Play, OVH, Stripe, OpenAI, museum partners). Activity outside this policy — willful harm, ransom demands, unauthorised data exfiltration, social engineering — is not covered.',
+        'Limits we cannot waive: this safe harbour applies only to legal claims under our control. It cannot bind third parties (App Store, OVH, Stripe, OpenAI, museums). Activity outside this policy — willful harm, ransom demands, unauthorised data exfiltration, social engineering — is not covered.',
       ],
     },
     {
@@ -113,7 +113,7 @@ const fr: SecurityContent = {
   subtitle:
     'Comment signaler un problème de sécurité à Musaium et ce à quoi vous attendre — safe harbour chercheur, périmètre, délais et protocole de signalement CRA.',
   version: 'v1.0',
-  lastUpdated: '2026-05-14',
+  lastUpdated: '2026-12-30',
   sections: [
     {
       id: 'reporting',
@@ -142,7 +142,7 @@ const fr: SecurityContent = {
       paragraphs: [
         'musaium.com et *.musaium.com (web et API de production).',
         'L’application Musaium iOS distribuée via l’App Store (version courante).',
-        'L’application Musaium Android distribuée via Google Play (version courante).',
+        'L’application Musaium Android, dès sa sortie.',
         'La surface OpenAPI servie à api.musaium.com.',
       ],
     },
@@ -150,7 +150,7 @@ const fr: SecurityContent = {
       id: 'out-of-scope',
       title: '4. Hors périmètre',
       paragraphs: [
-        'Services tiers que nous utilisons mais ne contrôlons pas : App Store, Google Play, OVH, Stripe, OpenAI, Deepseek, Google AI, Sentry, partenaires musées, fournisseurs CDN. Signalez-leur directement.',
+        'Services tiers que nous utilisons mais ne contrôlons pas : App Store, OVH, Stripe, OpenAI, Deepseek, Google AI, Sentry, fournisseurs de données sur les musées, fournisseurs CDN. Signalez-leur directement.',
         'Déni de service (DoS / DDoS), attaques volumétriques, épuisement de ressources.',
         'Ingénierie sociale du personnel, des contractants, des musées ou des utilisateurs (phishing, vishing, SMS).',
         'Tests de sécurité physique (accès aux locaux, appareils).',
@@ -180,7 +180,7 @@ const fr: SecurityContent = {
         'Si votre recherche respecte cette politique, nous considérons votre activité autorisée sous les lois anti-piratage applicables (Code pénal français art. 323-1 et suivants, StGB allemand §202c, CFAA US 18 U.S.C. §1030, UK Computer Misuse Act et équivalents) et sous les lois anti-contournement applicables (art. 6 de la Directive UE 2001/29/CE, DMCA US §1201).',
         'Nous exemptons votre activité des restrictions de nos Conditions d’utilisation et politique d’usage acceptable qui interdiraient autrement la recherche de sécurité et la considérons légale, utile à la sécurité de nos utilisateurs et menée de bonne foi.',
         'Nous n’engagerons aucune action en justice pour une recherche de bonne foi conforme à cette politique. Si un tiers engage une action contre vous pour une activité conforme, nous ferons valoir publiquement ce safe harbour.',
-        'Limites que nous ne pouvons lever : ce safe harbour ne couvre que les prétentions juridiques qui relèvent de nous. Il ne peut engager les tiers (App Store, Google Play, OVH, Stripe, OpenAI, partenaires musées). Les activités hors politique — nuisance intentionnelle, demandes de rançon, exfiltration non autorisée, ingénierie sociale — ne sont pas couvertes.',
+        'Limites que nous ne pouvons lever : ce safe harbour ne couvre que les prétentions juridiques qui relèvent de nous. Il ne peut engager les tiers (App Store, OVH, Stripe, OpenAI, musées). Les activités hors politique — nuisance intentionnelle, demandes de rançon, exfiltration non autorisée, ingénierie sociale — ne sont pas couvertes.',
       ],
     },
     {

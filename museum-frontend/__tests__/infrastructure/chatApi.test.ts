@@ -226,7 +226,18 @@ describe('chatApi', () => {
           path: '/api/chat/sessions/{id}',
           method: 'delete',
           pathParams: { id: 'sess-1' },
+          query: { archive: false },
         }),
+      );
+    });
+
+    it('asks to archive only when the visitor removes the conversation', async () => {
+      mockOpenApiRequest.mockResolvedValue({ sessionId: 'sess-1', deleted: true });
+
+      await chatApi.archiveSession('sess-1');
+
+      expect(mockOpenApiRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ method: 'delete', query: { archive: true } }),
       );
     });
 
@@ -366,60 +377,6 @@ describe('chatApi', () => {
         }),
       );
       expect(result).toEqual(signedResponse);
-    });
-  });
-
-  describe('sendMessageSmart', () => {
-    it('returns the sync postMessage DTO even when onToken is supplied', async () => {
-      const originalStreamingFlag = process.env.EXPO_PUBLIC_CHAT_STREAMING;
-      process.env.EXPO_PUBLIC_CHAT_STREAMING = 'true';
-
-      try {
-        const response = makePostMessageResponse();
-        mockHttpRequest.mockResolvedValue(response);
-
-        const result = await chatApi.sendMessageSmart({
-          sessionId: 'sess-1',
-          text: 'Hello',
-          onToken: () => {},
-        });
-
-        expect(result).toBeTruthy();
-        expect(mockHttpRequest).toHaveBeenCalled();
-      } finally {
-        if (originalStreamingFlag === undefined) {
-          delete process.env.EXPO_PUBLIC_CHAT_STREAMING;
-        } else {
-          process.env.EXPO_PUBLIC_CHAT_STREAMING = originalStreamingFlag;
-        }
-      }
-    });
-
-    it('uses the sync path when imageUri is provided', async () => {
-      const response = makePostMessageResponse();
-      mockHttpRequest.mockResolvedValue(response);
-
-      const result = await chatApi.sendMessageSmart({
-        sessionId: 'sess-1',
-        text: 'What is this?',
-        imageUri: '/path/to/photo.jpg',
-        onToken: () => {},
-      });
-
-      expect(result).toBeTruthy();
-      expect(mockHttpRequest).toHaveBeenCalled();
-    });
-
-    it('uses the sync path when no onToken callback is supplied', async () => {
-      const response = makePostMessageResponse();
-      mockHttpRequest.mockResolvedValue(response);
-
-      await chatApi.sendMessageSmart({
-        sessionId: 'sess-1',
-        text: 'Hello',
-      });
-
-      expect(mockHttpRequest).toHaveBeenCalled();
     });
   });
 

@@ -1,115 +1,77 @@
 appId: com.musaium.mobile.preview
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: 'Bon retour|Welcome back|Pas de compte|Sign up'
-    timeout: 40000
-- extendedWaitUntil:
-    visible:
-      id: 'analytics-consent-banner'
-    timeout: 15000
-- tapOn:
-    id: 'analytics-consent-decline'
-- tapOn:
-    id: 'email-input'
-- inputText: 'e2e-test-login@test.musaium.dev'
-- tapOn:
-    id: 'password-input'
-- inputText: 'TestPassword123!'
-- hideKeyboard
-- tapOn:
-    id: 'auth-submit'
+- evalScript: ${output.style = 'Tell me about the style of this painting ' + Date.now().toString(36)}
 - runFlow:
-    file: helpers/dismiss-save-password.yaml
+    file: helpers/first-launch.yaml
+- runFlow:
+    file: helpers/sign-in.yaml
 - tapOn:
-    id: 'analytics-consent-decline'
-    optional: true
-- tapOn:
-    text: 'Passer|Skip'
-    optional: true
-
-- extendedWaitUntil:
-    visible:
-      text: 'Votre compagnon de musée|Your museum companion'
-    timeout: 40000
-- scrollUntilVisible:
-    element:
-      id: 'home-carnet-link'
-    direction: DOWN
-    timeout: 60000
-    visibilityPercentage: 60
-
-- scrollUntilVisible:
-    element:
-      text: 'Commencer une nouvelle conversation|Start a new conversation'
-    direction: DOWN
-    timeout: 60000
-    visibilityPercentage: 100
-    centerElement: true
-- tapOn:
-    text: 'Commencer une nouvelle conversation|Start a new conversation'
+    id: 'chat-input'
+- inputText: 'Who painted the Mona Lisa?'
 - waitForAnimationToEnd
-
-- runFlow:
-    when:
-      visible:
-        id: 'museum-card'
-    commands:
-      - tapOn:
-          id: 'museum-card'
-          index: 0
-      - extendedWaitUntil:
-          visible:
-            id: 'museum-sheet-start-chat'
-          timeout: 40000
-      - tapOn:
-          id: 'museum-sheet-start-chat'
-
+- assertVisible:
+    id: 'chat-input'
+- tapOn:
+    id: 'send-button'
 - extendedWaitUntil:
     visible:
       text: 'Accepter tout|Accept all'
     timeout: 20000
 - tapOn:
     text: 'Accepter tout|Accept all'
-- waitForAnimationToEnd
-
 - extendedWaitUntil:
     visible:
-      id: 'chat-input'
+      id: 'chat-bubble-user'
     timeout: 40000
-
-- tapOn:
-    id: 'chat-input'
-- inputText: 'Who painted the Mona Lisa?'
-- runFlow:
-    file: helpers/close-chat-keyboard.yaml
-- tapOn:
-    id: 'send-button'
-
-- assertVisible: 'Who painted the Mona Lisa?'
-
 - extendedWaitUntil:
     visible:
       id: 'chat-bubble-assistant'
     timeout: 40000
-- assertVisible:
-    id: 'chat-bubble-assistant'
-
+- runFlow:
+    file: helpers/question-answered.yaml
 - tapOn:
     id: 'chat-input'
-- inputText: 'Tell me about the style of this painting'
+- inputText: ${output.style}
 - runFlow:
     file: helpers/close-chat-keyboard.yaml
 - tapOn:
     id: 'send-button'
-- assertVisible: 'Tell me about the style of this painting'
-- waitForAnimationToEnd:
-    timeout: 30000
-
+- assertVisible: ${output.style}
+- runFlow:
+    file: helpers/question-answered.yaml
 - tapOn:
-    text: 'Fermer la conversation|Close conversation'
+    id: 'chat-menu-button'
+- extendedWaitUntil:
+    visible:
+      text: 'Lecture à voix haute|Read aloud'
+    timeout: 15000
+- tapOn:
+    text: 'Fermer le menu|Close menu'
 - waitForAnimationToEnd
 - assertNotVisible:
-    id: 'chat-input'
+    text: 'Lecture à voix haute|Read aloud'
+- tapOn:
+    id: 'chat-back-button'
+- extendedWaitUntil:
+    visible:
+      text: 'Que regardez-vous.*|What are you looking at.*'
+    timeout: 15000
+- tapOn:
+    text: '.*(Carnet|Notebook).*'
+- extendedWaitUntil:
+    visible:
+      id: 'carnet-row'
+    timeout: 15000
+- tapOn:
+    id: 'carnet-row'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'chat-bubble-assistant'
+    timeout: 40000
+- scrollUntilVisible:
+    element:
+      text: ${output.style}
+    direction: UP
+    timeout: 60000
+    visibilityPercentage: 40

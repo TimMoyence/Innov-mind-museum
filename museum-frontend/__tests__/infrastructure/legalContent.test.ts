@@ -1,7 +1,4 @@
-import {
-  PRIVACY_POLICY_CONTENT,
-  isPrivacyPlaceholderValue,
-} from '@/features/legal/privacyPolicyContent';
+import { PRIVACY_POLICY_CONTENT } from '@/features/legal/privacyPolicyContent';
 import { TERMS_OF_SERVICE_CONTENT } from '@/features/legal/termsOfServiceContent';
 
 const OLD_CONTACT_EMAIL = 'tim.moyence@gmail.com';
@@ -71,18 +68,5 @@ describe('TERMS_OF_SERVICE_CONTENT', () => {
     expect(
       (TERMS_OF_SERVICE_CONTENT as unknown as Record<string, unknown>).contactEmail,
     ).toBeUndefined();
-  });
-});
-
-describe('isPrivacyPlaceholderValue', () => {
-  it('returns true for strings containing TO_FILL_ marker', () => {
-    expect(isPrivacyPlaceholderValue('TO_FILL_email')).toBe(true);
-    expect(isPrivacyPlaceholderValue('Contact: TO_FILL_address')).toBe(true);
-  });
-
-  it('returns false for regular values', () => {
-    expect(isPrivacyPlaceholderValue('tim@example.com')).toBe(false);
-    expect(isPrivacyPlaceholderValue('')).toBe(false);
-    expect(isPrivacyPlaceholderValue('Some regular text')).toBe(false);
   });
 });

@@ -3,17 +3,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import { AuthProvider } from '@/lib/auth';
 import { AdminDictProvider } from '@/lib/admin-dictionary';
-import { getDictionary } from '@/lib/i18n';
-import { getAlternates, getOpenGraph } from '@/lib/seo';
 import AuditLogsPage from '@/app/[locale]/admin/audit-logs/page';
 import ReportsPage from '@/app/[locale]/admin/reports/page';
 import ReviewsPage from '@/app/[locale]/admin/reviews/page';
 import TicketsPage from '@/app/[locale]/admin/tickets/page';
 import UsersPage from '@/app/[locale]/admin/users/page';
-import { generateMetadata as accessibilityMetadata } from '@/app/[locale]/accessibility/page';
-import { generateMetadata as cookiesMetadata } from '@/app/[locale]/cookies/page';
-import { generateMetadata as subprocessorsMetadata } from '@/app/[locale]/subprocessors/page';
-import { generateMetadata as termsMetadata } from '@/app/[locale]/terms/page';
 import { mockAdminDict } from '../helpers/admin-dict.fixture';
 
 vi.mock('next/navigation', () => ({
@@ -47,14 +41,7 @@ const LISTS: [string, ComponentType, string][] = [
   ['users', UsersPage, '/api/admin/users?page=1&limit=10'],
 ];
 
-const LEGAL = [
-  ['accessibility', accessibilityMetadata],
-  ['cookies', cookiesMetadata],
-  ['subprocessors', subprocessorsMetadata],
-  ['terms', termsMetadata],
-] as const;
-
-describe('URL des listes admin et métadonnées des pages légales', () => {
+describe('URL des listes admin', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockApiGet.mockReturnValue(new Promise(() => undefined));
@@ -115,18 +102,6 @@ describe('URL des listes admin et métadonnées des pages légales', () => {
         },
         { timeout: 1500 },
       );
-    },
-  );
-
-  it.each(LEGAL)(
-    'la page %s porte son titre de pied de page, ses alternates et son Open Graph',
-    async (link, metadata) => {
-      const dict = await getDictionary('fr');
-      await expect(metadata({ params: Promise.resolve({ locale: 'fr' }) })).resolves.toEqual({
-        title: dict.footer.links[link],
-        alternates: getAlternates('fr', `/${link}`),
-        openGraph: getOpenGraph('fr'),
-      });
     },
   );
 });

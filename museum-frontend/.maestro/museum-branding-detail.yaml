@@ -1,58 +1,9 @@
 appId: com.musaium.mobile.preview
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: 'Bon retour|Welcome back|Pas de compte|Sign up'
-    timeout: 40000
-- extendedWaitUntil:
-    visible:
-      id: 'analytics-consent-banner'
-    timeout: 15000
-- tapOn:
-    id: 'analytics-consent-decline'
-- tapOn:
-    id: 'email-input'
-- inputText: 'e2e-test-login@test.musaium.dev'
-- tapOn:
-    id: 'password-input'
-- inputText: 'TestPassword123!'
-- hideKeyboard
-- tapOn:
-    id: 'auth-submit'
 - runFlow:
-    file: helpers/dismiss-save-password.yaml
-- tapOn:
-    text: 'Passer|Skip'
-    optional: true
-- extendedWaitUntil:
-    visible:
-      text: 'Votre compagnon de musée|Your museum companion'
-    timeout: 40000
-
-- tapOn:
-    text: '.*(Musées|Museums).*'
-- extendedWaitUntil:
-    visible:
-      id: 'museum-card'
-    timeout: 40000
-- tapOn:
-    id: 'museum-card'
-    index: 0
-- extendedWaitUntil:
-    visible:
-      id: 'museum-sheet-view-details'
-    timeout: 15000
-- waitForAnimationToEnd
-- tapOn:
-    id: 'museum-sheet-view-details'
-- waitForAnimationToEnd
-
-- extendedWaitUntil:
-    visible:
-      text: 'Démarrer un chat ici|Start Chat Here'
-    timeout: 40000
+    file: helpers/signed-in.yaml
+- runFlow:
+    file: helpers/museum-page.yaml
 - assertVisible:
     text: 'Démarrer un chat ici|Start Chat Here'
 - runFlow:
@@ -66,10 +17,8 @@ appId: com.musaium.mobile.preview
 
 - tapOn:
     text: 'Démarrer un chat ici|Start Chat Here'
-- tapOn:
-    text: 'Accepter tout|Accept all'
-    optional: true
-- waitForAnimationToEnd
+- runFlow:
+    file: helpers/accept-ai.yaml
 - extendedWaitUntil:
     visible:
       id: 'chat-input'

@@ -11,19 +11,9 @@ jest.mock('@/shared/ui/ThemeContext', () => ({
       glassBackground: 'rgba(255,255,255,0.44)',
       cardBorder: 'rgba(148,163,184,0.42)',
       surface: 'rgba(255,255,255,0.64)',
-      blurTint: 'light' as const,
     },
   }),
 }));
-
-jest.mock('expo-blur', () => {
-  const { View } = require('react-native');
-  return {
-    BlurView: ({ children, ...props }: { children: React.ReactNode; [key: string]: unknown }) => (
-      <View {...props}>{children}</View>
-    ),
-  };
-});
 
 jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(),
@@ -38,7 +28,6 @@ jest.mock('@expo/vector-icons', () => {
   };
 });
 
-import type React from 'react';
 import { render } from '@testing-library/react-native';
 
 import { ConversationsHeader } from '@/features/conversation/ui/ConversationsHeader';

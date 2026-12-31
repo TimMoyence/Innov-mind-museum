@@ -1,53 +1,36 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  Text,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useCallback, useMemo } from 'react';
+import { Keyboard, Pressable, Text } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { useChatSession, type ChatUiMessage } from '@/features/chat/application/useChatSession';
-import { useStatusPhase } from '@/features/chat/application/useStatusPhase';
-import { deriveHeroCollapsed, useArtworkHero } from '@/features/chat/application/useArtworkHero';
-import { deriveTopBarCollapsed } from '@/features/chat/application/useCollapsibleTopBar';
+import { useChatSession } from '@/features/chat/application/useChatSession';
 import {
   buildVisitSummary,
   findLastAssistantMessage,
 } from '@/features/chat/application/chatSessionLogic.pure';
-import { useAudioRecorder } from '@/features/chat/application/useAudioRecorder';
 import { useImagePicker } from '@/features/chat/application/useImagePicker';
 import { useCompareImagePicker } from '@/features/chat/application/useCompareImagePicker';
 import { useCompareTrigger } from '@/features/chat/application/useCompareTrigger';
 import { useAiConsent } from '@/features/chat/application/useAiConsent';
-import { useAutoTts } from '@/features/chat/application/useAutoTts';
-import { useSottoVoce } from '@/features/chat/application/useSottoVoce';
-import { useVoiceDisclosure } from '@/features/chat/hooks/useVoiceDisclosure';
-import { useAudioDescriptionMode } from '@/features/settings/application/useAudioDescriptionMode';
+import { useVoiceMessage } from '@/features/chat/application/useVoiceMessage';
 import { useMuseumPrefetch } from '@/features/museum/application/useMuseumPrefetch';
 import { useChatSessionActions } from '@/features/chat/application/useChatSessionActions';
 import { useChatSessionInputHandlers } from '@/features/chat/application/useChatSessionInputHandlers';
 import { useChatSessionIntents } from '@/features/chat/application/useChatSessionIntents';
-import { ArtworkHeroCard } from '@/features/chat/ui/ArtworkHeroCard';
-import { ArtworkHeroModal } from '@/features/chat/ui/ArtworkHeroModal';
+import { useChatSheets } from '@/features/chat/application/useChatSheets';
 import { ChatHeader } from '@/features/chat/ui/ChatHeader';
 import { ChatSessionSurface } from '@/features/chat/ui/ChatSessionSurface';
 import { Composer } from '@/features/chat/ui/Composer';
+import { VoiceCaptureModal } from '@/features/chat/ui/VoiceCaptureModal';
 import { LowDataBadge } from '@/features/chat/ui/LowDataBadge';
 import { BottomSheetRouter, useBottomSheetRouter } from '@/features/chat/ui/bottom-sheet-router';
 import type { MusaiumDeeplink } from '@/features/chat/application/sanitizeCartelCode';
 import { setSessionContext } from '@/features/chat/infrastructure/chatApi/metadata';
 import { WalkSuggestionChips } from '@/features/chat/ui/WalkSuggestionChips';
-import { useMessageActions } from '@/features/chat/application/useMessageActions';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { KeyboardPage } from '@/shared/ui/KeyboardPage';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic } from '@/shared/ui/tokens';
 import { styles } from './_styles/chatSession';
@@ -58,31 +41,25 @@ export default function ChatSessionScreen() {
   const params = useLocalSearchParams<{
     sessionId: string;
     intent?: string;
-    initialPrompt?: string;
   }>();
   const sessionId = useMemo(() => params.sessionId || '', [params.sessionId]);
-  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-
-  const [pendingVoiceAction, setPendingVoiceAction] = useState(false);
 
   const bottomSheetRouter = useBottomSheetRouter();
   const openSheet = bottomSheetRouter.open;
   const closeSheet = bottomSheetRouter.close;
-  const { showAiConsent, setShowAiConsent, consentResolved, acceptAiConsent, recheckConsent } =
-    useAiConsent();
-  const {
-    shouldShowDisclosure: shouldShowVoiceDisclosure,
-    isAcknowledged: voiceDisclosureAcknowledged,
-    acknowledge: acknowledgeVoiceDisclosure,
-  } = useVoiceDisclosure(sessionId);
+  const consent = useAiConsent();
+  const isAiBlocked = !consent.consentResolved || consent.showAiConsent;
 
   const {
     messages,
     isEmpty,
     isLoading,
+    hasLoaded,
     isSending,
-    isStreaming,
+    hasQueuedMessage,
+    hasLocation,
+    deliveredId,
     error,
     clearError,
     dailyLimitReached,
@@ -93,58 +70,17 @@ export default function ChatSessionScreen() {
     locale,
     sessionTitle,
     museumName,
+    isWalkMode,
     lastAssistantPending,
     reload,
   } = useChatSession(sessionId);
 
   useMuseumPrefetch(museumName ?? null, locale);
 
-  const heroModel = useArtworkHero(messages);
-  const [heroCollapsed, setHeroCollapsed] = useState(false);
-  const [heroModalVisible, setHeroModalVisible] = useState(false);
-  const [topBarCollapsed, setTopBarCollapsed] = useState(false);
+  const voice = useVoiceMessage({ sessionId, locale, isAiBlocked, openSheet, sendMessage });
 
-  const onHeroExpand = useCallback(() => {
-    setHeroModalVisible(true);
-  }, []);
-
-  const onHeroModalClose = useCallback(() => {
-    setHeroModalVisible(false);
-  }, []);
-
-  const onListScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = event.nativeEvent.contentOffset.y;
-    setHeroCollapsed((prev) => deriveHeroCollapsed(y, prev));
-    setTopBarCollapsed((prev) => deriveTopBarCollapsed(y, prev));
-  }, []);
-
-  const {
-    isRecording,
-    recordedAudioUri,
-    recordedAudioBlob,
-    isPlayingAudio,
-    toggleRecording: rawToggleRecording,
-    playRecordedAudio,
-    clearRecordedAudio,
-  } = useAudioRecorder();
-
-  const toggleRecording = useCallback(async () => {
-    if (!voiceDisclosureAcknowledged) {
-      setPendingVoiceAction(true);
-      return;
-    }
-    await rawToggleRecording();
-  }, [voiceDisclosureAcknowledged, rawToggleRecording]);
-
-  const onAcknowledgeVoiceDisclosure = useCallback(async () => {
-    await acknowledgeVoiceDisclosure();
-    if (pendingVoiceAction) {
-      setPendingVoiceAction(false);
-      await rawToggleRecording();
-    }
-  }, [acknowledgeVoiceDisclosure, pendingVoiceAction, rawToggleRecording]);
-
-  const { selectedImage, onPickImage, onTakePicture, clearSelectedImage } = useImagePicker();
+  const { selectedImage, setSelectedImage, onPickImage, onTakePicture, clearSelectedImage } =
+    useImagePicker();
 
   const { pickForCompare } = useCompareImagePicker();
   const compareLocale = locale === 'fr' ? 'fr' : 'en';
@@ -161,29 +97,6 @@ export default function ChatSessionScreen() {
     })();
   }, [pickForCompare, triggerCompare]);
 
-  const { enabled: audioDescEnabled } = useAudioDescriptionMode();
-  const { enabled: sottoVoce, toggle: toggleSottoVoce } = useSottoVoce();
-  const [sessionAudioOverride, setSessionAudioOverride] = useState<boolean | null>(null);
-  const effectiveAudioDesc = (sessionAudioOverride ?? audioDescEnabled) && !sottoVoce;
-
-  const tts = useAutoTts({ messages, enabled: effectiveAudioDesc });
-
-  const { phase: currentPhase } = useStatusPhase({
-    isSending,
-    hasImage: !!selectedImage,
-    ttsPending: tts.loading,
-  });
-
-  const { isWalkMode } = useChatSessionIntents({
-    intent: params.intent,
-    initialPrompt: params.initialPrompt,
-    isLoading,
-    error,
-    onTakePicture,
-    toggleRecording,
-    sendMessage,
-  });
-
   const lastAssistantMessage = useMemo(() => findLastAssistantMessage(messages), [messages]);
 
   const lastWalkSuggestions = useMemo(() => {
@@ -196,39 +109,16 @@ export default function ChatSessionScreen() {
     [messages, sessionTitle],
   );
 
-  const voiceIntroVisible = shouldShowVoiceDisclosure && pendingVoiceAction;
+  const areFollowUpsBlocked = isSending || isAiBlocked || hasQueuedMessage;
 
   const inputHandlers = useChatSessionInputHandlers({
     sessionId,
     isEmpty,
-    navigationCanGoBack: () => navigation.canGoBack(),
+    isAiBlocked,
     selectedImage,
-    recordedAudioUri,
-    recordedAudioBlob,
-    clearSelectedImage,
-    clearRecordedAudio,
+    setSelectedImage,
     sendMessage,
   });
-
-  const reportMessageRef = useRef<((messageId: string) => void) | null>(null);
-
-  const { copyText, shareText } = useMessageActions({
-    onReport: (id: string) => {
-      reportMessageRef.current?.(id);
-    },
-  });
-
-  const openContextMenu = useCallback(
-    (msg: ChatUiMessage) => {
-      openSheet('context-menu', {
-        message: msg,
-        onCopy: (m) => void copyText(m),
-        onShare: (m) => void shareText(m),
-        onReport: (messageId) => reportMessageRef.current?.(messageId),
-      });
-    },
-    [openSheet, copyText, shareText],
-  );
 
   const openBrowser = useCallback(
     (url: string) => {
@@ -246,89 +136,23 @@ export default function ChatSessionScreen() {
   );
 
   const sessionActions = useChatSessionActions({
-    messages,
     refreshMessageImageUrl,
-    onMessageLongPress: openContextMenu,
     setBrowserUrl: setBrowserUrlBridge,
   });
 
-  useEffect(() => {
-    reportMessageRef.current = sessionActions.onReportMessage;
-  }, [sessionActions.onReportMessage]);
+  const openMenu = useChatSheets({
+    router: bottomSheetRouter,
+    consent,
+    dailyLimitReached,
+    clearDailyLimit,
+    summary: isEmpty ? undefined : visitSummary,
+  });
 
-  useFocusEffect(
-    useCallback(() => {
-      recheckConsent();
-    }, [recheckConsent]),
-  );
-
-  useEffect(() => {
-    if (showAiConsent) {
-      openSheet('consent', {
-        onAccept: (grantedScopes) => {
-          void acceptAiConsent(grantedScopes);
-        },
-        onPrivacy: () => {
-          setShowAiConsent(false);
-          closeSheet();
-          router.push('/(stack)/privacy');
-          const unsub = navigation.addListener('focus', () => {
-            unsub();
-            recheckConsent();
-          });
-        },
-      });
-    }
-  }, [
-    showAiConsent,
-    acceptAiConsent,
-    setShowAiConsent,
-    recheckConsent,
-    navigation,
-    openSheet,
-    closeSheet,
-  ]);
-
-  useEffect(() => {
-    if (dailyLimitReached) {
-      openSheet('daily-limit', {
-        onDismiss: () => {
-          clearDailyLimit();
-        },
-      });
-    }
-  }, [dailyLimitReached, clearDailyLimit, openSheet]);
-
-  useEffect(() => {
-    if (voiceIntroVisible) {
-      openSheet('voice-intro', {
-        locale,
-        onAcknowledge: () => {
-          void onAcknowledgeVoiceDisclosure();
-        },
-      });
-    }
-  }, [voiceIntroVisible, locale, onAcknowledgeVoiceDisclosure, openSheet]);
-
-  const openSummary = useCallback(() => {
-    openSheet('summary', { summary: visitSummary });
-  }, [openSheet, visitSummary]);
-
-  const openAiDisclosure = useCallback(() => {
-    openSheet('ai-disclosure', {
-      onLearnMore: () => {
-        closeSheet();
-        router.push('/(stack)/privacy');
-      },
-    });
-  }, [openSheet, closeSheet]);
-
+  const { sendOrKeep } = inputHandlers;
   const handleCartelScanned = useCallback(
     (payload: string | MusaiumDeeplink) => {
       if (typeof payload === 'string') {
-        void sendMessage({
-          text: t('chat.cartelScanner.lookup_template', { code: payload }),
-        });
+        void sendOrKeep(t('chat.cartelScanner.lookup_template', { code: payload }));
         return;
       }
       void setSessionContext({
@@ -336,9 +160,9 @@ export default function ChatSessionScreen() {
         currentArtworkId: payload.artworkId,
         currentRoom: payload.roomId,
       }).catch(() => undefined);
-      void sendMessage({ text: t('chat.cartelScanner.detected_artwork.title') });
+      void sendOrKeep(t('chat.cartelScanner.detected_artwork.title'));
     },
-    [sendMessage, t, sessionId],
+    [sendOrKeep, t, sessionId],
   );
 
   const onOpenCartelScanner = useCallback(() => {
@@ -347,47 +171,29 @@ export default function ChatSessionScreen() {
 
   const onOpenAttachments = useCallback(() => {
     openSheet('attachment-picker', {
-      recordedAudioUri,
-      isPlayingAudio,
-      isRecording,
       onPickImage: () => void onPickImage(),
       onTakePicture: () => void onTakePicture(),
-      toggleRecording,
-      playRecordedAudio: () => void playRecordedAudio(),
-      clearMedia: inputHandlers.clearMedia,
       onOpenScanner: onOpenCartelScanner,
       onCompareImage,
     });
-  }, [
-    openSheet,
-    recordedAudioUri,
-    isPlayingAudio,
-    isRecording,
-    onPickImage,
-    onTakePicture,
-    toggleRecording,
-    playRecordedAudio,
-    inputHandlers.clearMedia,
-    onOpenCartelScanner,
-    onCompareImage,
-  ]);
+  }, [openSheet, onPickImage, onTakePicture, onOpenCartelScanner, onCompareImage]);
+
+  useChatSessionIntents({
+    intent: params.intent,
+    isBusy: isAiBlocked || bottomSheetRouter.activeRoute !== null,
+    error,
+    tools: {
+      camera: () => void onTakePicture(),
+      audio: voice.requestVoice,
+      attach: onOpenAttachments,
+    },
+  });
 
   return (
     <LiquidScreen
-      background={pickMuseumBackground(4)}
       contentStyle={[styles.screen, { paddingTop: insets.top + semantic.card.gapSmall }]}
     >
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
-        {isRecording ? (
-          <Text style={[styles.recordingStatus, { color: theme.error }]}>
-            {t('chat.recording_hint')}
-          </Text>
-        ) : null}
-
+      <KeyboardPage>
         <Pressable onPress={Keyboard.dismiss} accessible={false}>
           <ChatHeader
             sessionTitle={sessionTitle}
@@ -395,17 +201,7 @@ export default function ChatSessionScreen() {
             onClose={() => {
               void inputHandlers.onClose();
             }}
-            onSummary={openSummary}
-            audioDescriptionEnabled={effectiveAudioDesc}
-            onToggleAudioDescription={() => {
-              setSessionAudioOverride((prev) => !(prev ?? audioDescEnabled));
-            }}
-            sottoVoceEnabled={sottoVoce}
-            onToggleSottoVoce={() => {
-              void toggleSottoVoce();
-            }}
-            onOpenAiDisclosure={openAiDisclosure}
-            collapsed={topBarCollapsed}
+            onOpenMenu={openMenu}
           />
         </Pressable>
 
@@ -432,38 +228,34 @@ export default function ChatSessionScreen() {
           </Text>
         ) : null}
 
-        {error ? (
-          <ErrorState variant="inline" title={error} onDismiss={clearError} testID="error-notice" />
-        ) : null}
+        {error ? <ErrorState title={error} onDismiss={clearError} testID="error-notice" /> : null}
 
-        {compareError ? (
-          <ErrorState variant="inline" title={compareError} testID="compare-error-notice" />
-        ) : null}
-
-        <ArtworkHeroCard model={heroModel} collapsed={heroCollapsed} onExpand={onHeroExpand} />
+        {compareError ? <ErrorState title={compareError} testID="compare-error-notice" /> : null}
 
         <ChatSessionSurface
           isLoading={isLoading}
           messages={messages}
           isSending={isSending}
-          isStreaming={isStreaming}
           locale={locale}
-          onRecommendationPress={inputHandlers.onRecommendationPress}
+          isWalkMode={isWalkMode}
+          isFollowUpDisabled={areFollowUpsBlocked}
+          hasLoaded={hasLoaded}
+          hasLocation={hasLocation}
+          isListening={voice.isListening}
+          deliveredId={deliveredId}
+          onRecommendationPress={inputHandlers.sendFollowUp}
           onCamera={() => void onTakePicture()}
           onImageError={sessionActions.onMessageImageError}
-          onReport={sessionActions.onMessageLongPress}
+          onReport={sessionActions.onReportMessage}
           onLinkPress={sessionActions.onMessageLinkPress}
           onRetry={retryMessage}
           isAssistantPending={lastAssistantPending}
-          currentPhase={currentPhase}
-          surfaceStyle={styles.chatSurface}
-          skeletonStyle={styles.skeletonChat}
-          onScroll={onListScroll}
         />
 
         <WalkSuggestionChips
           suggestions={lastWalkSuggestions}
-          onSelect={inputHandlers.onWalkChipSelect}
+          onSelect={inputHandlers.sendFollowUp}
+          disabled={areFollowUpsBlocked}
         />
 
         <Pressable onPress={Keyboard.dismiss} accessible={false}>
@@ -472,20 +264,27 @@ export default function ChatSessionScreen() {
             onChangeText={inputHandlers.setText}
             onSend={() => void inputHandlers.onSend()}
             isSending={isSending}
-            disabled={!consentResolved || showAiConsent}
+            disabled={isAiBlocked}
+            isMicDisabled={consent.showAiConsent}
             imageUri={selectedImage}
             onClearImage={clearSelectedImage}
-            recordedAudioUri={recordedAudioUri}
-            isRecording={isRecording}
-            toggleRecording={toggleRecording}
+            onSpeak={voice.requestVoice}
             onOpenAttachments={onOpenAttachments}
           />
         </Pressable>
-      </KeyboardAvoidingView>
+      </KeyboardPage>
 
       <BottomSheetRouter />
 
-      <ArtworkHeroModal visible={heroModalVisible} model={heroModel} onClose={onHeroModalClose} />
+      {voice.phase === 'idle' ? null : (
+        <VoiceCaptureModal
+          phase={voice.phase}
+          isSendDisabled={isSending}
+          readStatus={voice.readStatus}
+          onSend={() => void voice.sendVoice()}
+          onCancel={voice.cancelVoice}
+        />
+      )}
     </LiquidScreen>
   );
 }

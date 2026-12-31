@@ -1,10 +1,8 @@
-import { Pressable, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { Checkbox } from '@/shared/ui/Checkbox';
 import { useTheme } from '@/shared/ui/ThemeContext';
-
-import { authStyles as styles } from './authStyles';
 
 interface GdprConsentCheckboxProps {
   accepted: boolean;
@@ -22,50 +20,31 @@ export function GdprConsentCheckbox({
   const { t } = useTranslation();
   const { theme } = useTheme();
 
+  const link = (onPress: () => void, label: string) => (
+    <Text
+      style={[styles.link, { color: theme.primary }]}
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+    />
+  );
+
   return (
-    <Pressable
-      style={styles.gdprRow}
-      onPress={onToggle}
-      accessibilityRole="checkbox"
-      accessibilityLabel={t('a11y.auth.gdpr_checkbox')}
-      accessibilityState={{ checked: accepted }}
+    <Checkbox
+      checked={accepted}
+      onToggle={onToggle}
+      label={t('a11y.auth.gdpr_checkbox')}
+      boxTestID="gdpr-consent-checkbox"
     >
-      <View
-        testID="gdpr-consent-checkbox"
-        style={[
-          styles.checkbox,
-          { borderColor: theme.inputBorder, backgroundColor: theme.inputBackground },
-          accepted && {
-            backgroundColor: theme.primary,
-            borderColor: theme.primary,
-          },
-        ]}
-      >
-        {accepted ? <Ionicons name="checkmark" size={14} color={theme.primaryContrast} /> : null}
-      </View>
-      <Text style={[styles.gdprText, { color: theme.textSecondary }]}>
-        <Trans
-          i18nKey="auth.agree_terms_rich"
-          components={{
-            terms: (
-              <Text
-                style={[styles.gdprLink, { color: theme.primary }]}
-                onPress={onOpenTerms}
-                accessibilityRole="link"
-                accessibilityLabel={t('a11y.auth.terms_link')}
-              />
-            ),
-            privacy: (
-              <Text
-                style={[styles.gdprLink, { color: theme.primary }]}
-                onPress={onOpenPrivacy}
-                accessibilityRole="link"
-                accessibilityLabel={t('a11y.auth.privacy_link')}
-              />
-            ),
-          }}
-        />
-      </Text>
-    </Pressable>
+      <Trans
+        i18nKey="auth.agree_terms_rich"
+        components={{
+          terms: link(onOpenTerms, t('a11y.auth.terms_link')),
+          privacy: link(onOpenPrivacy, t('a11y.auth.privacy_link')),
+        }}
+      />
+    </Checkbox>
   );
 }
+
+const styles = StyleSheet.create({ link: { fontWeight: '600' } });

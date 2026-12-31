@@ -28,6 +28,7 @@ jest.mock('@sentry/node', () => {
     },
     captureException,
     getDefaultIntegrationsWithoutPerformance: jest.fn(() => []),
+    requestDataIntegration: jest.fn(),
     setupExpressErrorHandler: jest.fn(),
     startSpan: jest.fn(),
     setUser: jest.fn(),

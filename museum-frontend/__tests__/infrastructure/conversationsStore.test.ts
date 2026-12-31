@@ -67,38 +67,6 @@ describe('conversationsStore', () => {
     });
   });
 
-  describe('appendItems', () => {
-    it('appends items for pagination', () => {
-      const firstPage = [makeDashboardSessionCard({ id: 'page1' })];
-      const secondPage = [makeDashboardSessionCard({ id: 'page2' })];
-
-      const store = useConversationsStore.getState();
-      store.setItems(firstPage);
-      useConversationsStore.getState().appendItems(secondPage);
-
-      expect(useConversationsStore.getState().items).toHaveLength(2);
-      expect(useConversationsStore.getState().items[0]?.id).toBe('page1');
-      expect(useConversationsStore.getState().items[1]?.id).toBe('page2');
-    });
-
-    it('appends to empty list', () => {
-      useConversationsStore.getState().appendItems([makeDashboardSessionCard()]);
-
-      expect(useConversationsStore.getState().items).toHaveLength(1);
-    });
-  });
-
-  describe('clearItems', () => {
-    it('empties the items list', () => {
-      useConversationsStore.getState().setItems([makeDashboardSessionCard()]);
-      expect(useConversationsStore.getState().items).toHaveLength(1);
-
-      useConversationsStore.getState().clearItems();
-
-      expect(useConversationsStore.getState().items).toHaveLength(0);
-    });
-  });
-
   describe('removeItems', () => {
     it('removes specified items from the list', () => {
       const card1 = makeDashboardSessionCard({ id: 'keep' });

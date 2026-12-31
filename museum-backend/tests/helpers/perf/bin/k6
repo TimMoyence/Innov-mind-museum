@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+const run = async () => {
+  const health = await fetch(`${process.env.BASE_URL}/api/health`);
+  await fetch(process.env.K6_PROOF_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      args: process.argv.slice(2),
+      health: health.status,
+      sessions: Object.keys(process.env)
+        .filter((name) => /^SESSION_\d+$/.test(name))
+        .map((name) => JSON.parse(process.env[name])),
+    }),
+  });
+  process.exit(7);
+};
+
+void run();

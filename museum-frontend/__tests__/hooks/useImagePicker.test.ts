@@ -9,12 +9,12 @@ import { useImagePicker } from '@/features/chat/application/useImagePicker';
 const mockOptimizeImageAdaptive = jest.fn<Promise<{ uploadUri: string }>, [string, unknown]>();
 const mockRequestMediaLibraryPermissionsAsync = jest.fn<Promise<{ status: string }>, []>();
 const mockLaunchImageLibraryAsync = jest.fn<
-  Promise<{ canceled: boolean; assets: { uri: string }[] }>,
+  Promise<{ canceled: boolean; assets: { uri: string }[] | null }>,
   []
 >();
 const mockRequestCameraPermissionsAsync = jest.fn<Promise<{ status: string }>, []>();
 const mockLaunchCameraAsync = jest.fn<
-  Promise<{ canceled: boolean; assets: { uri: string }[] }>,
+  Promise<{ canceled: boolean; assets: { uri: string }[] | null }>,
   []
 >();
 
@@ -44,8 +44,8 @@ describe('useImagePicker', () => {
     expect(result.current.selectedImage).toBeNull();
   });
 
-  it('onPickImage() requests permissions and sets selectedImage on success', async () => {
-    mockRequestMediaLibraryPermissionsAsync.mockResolvedValue({ status: 'granted' });
+  it('APP-PHOTO-1 · onPickImage() opens the gallery without asking for access', async () => {
+    mockRequestMediaLibraryPermissionsAsync.mockResolvedValue({ status: 'denied' });
     mockLaunchImageLibraryAsync.mockResolvedValue({
       canceled: false,
       assets: [{ uri: 'file://photo.jpg' }],
@@ -57,7 +57,7 @@ describe('useImagePicker', () => {
       await result.current.onPickImage();
     });
 
-    expect(mockRequestMediaLibraryPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(mockRequestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
     expect(mockLaunchImageLibraryAsync).toHaveBeenCalledTimes(1);
     expect(mockOptimizeImageAdaptive).toHaveBeenCalledWith(
       'file://photo.jpg',
@@ -66,33 +66,22 @@ describe('useImagePicker', () => {
     expect(result.current.selectedImage).toBe('file://photo.jpg');
   });
 
-  it('onPickImage() does nothing when user cancels the picker', async () => {
-    mockRequestMediaLibraryPermissionsAsync.mockResolvedValue({ status: 'granted' });
-    mockLaunchImageLibraryAsync.mockResolvedValue({
-      canceled: true,
-      assets: [],
+  it('APP-PHOTO-1 · closing the gallery keeps the photo already chosen', async () => {
+    mockLaunchImageLibraryAsync.mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'file://photo-a.jpg' }],
     });
+    mockLaunchImageLibraryAsync.mockResolvedValueOnce({ canceled: true, assets: null });
 
     const { result } = renderHook(() => useImagePicker());
 
     await act(async () => {
       await result.current.onPickImage();
-    });
-
-    expect(result.current.selectedImage).toBeNull();
-  });
-
-  it('onPickImage() does nothing when permissions are denied', async () => {
-    mockRequestMediaLibraryPermissionsAsync.mockResolvedValue({ status: 'denied' });
-
-    const { result } = renderHook(() => useImagePicker());
-
-    await act(async () => {
       await result.current.onPickImage();
     });
 
-    expect(mockLaunchImageLibraryAsync).not.toHaveBeenCalled();
-    expect(result.current.selectedImage).toBeNull();
+    expect(mockLaunchImageLibraryAsync).toHaveBeenCalledTimes(2);
+    expect(result.current.selectedImage).toBe('file://photo-a.jpg');
   });
 
   it('onTakePicture() launches native camera and sets selectedImage on capture', async () => {
@@ -118,7 +107,6 @@ describe('useImagePicker', () => {
   });
 
   it('falls back to original image URI when optimization fails', async () => {
-    mockRequestMediaLibraryPermissionsAsync.mockResolvedValue({ status: 'granted' });
     mockLaunchImageLibraryAsync.mockResolvedValue({
       canceled: false,
       assets: [{ uri: 'file://original.jpg' }],
@@ -147,20 +135,23 @@ describe('useImagePicker', () => {
     expect(result.current.selectedImage).toBeNull();
   });
 
-  it('onTakePicture() does nothing when user cancels the camera', async () => {
+  it('closing the camera keeps the photo already chosen', async () => {
     mockRequestCameraPermissionsAsync.mockResolvedValue({ status: 'granted' });
-    mockLaunchCameraAsync.mockResolvedValue({
-      canceled: true,
-      assets: [],
+    mockLaunchCameraAsync.mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'file://photo-a.jpg' }],
     });
+    mockLaunchCameraAsync.mockResolvedValueOnce({ canceled: true, assets: null });
 
     const { result } = renderHook(() => useImagePicker());
 
     await act(async () => {
       await result.current.onTakePicture();
+      await result.current.onTakePicture();
     });
 
-    expect(result.current.selectedImage).toBeNull();
+    expect(mockLaunchCameraAsync).toHaveBeenCalledTimes(2);
+    expect(result.current.selectedImage).toBe('file://photo-a.jpg');
   });
 
   it('onTakePicture() handles camera launch failure gracefully', async () => {
@@ -177,7 +168,6 @@ describe('useImagePicker', () => {
   });
 
   it('onPickImage() handles gallery launch failure gracefully', async () => {
-    mockRequestMediaLibraryPermissionsAsync.mockResolvedValue({ status: 'granted' });
     mockLaunchImageLibraryAsync.mockRejectedValue(new Error('Gallery unavailable'));
 
     const { result } = renderHook(() => useImagePicker());

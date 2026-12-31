@@ -6,11 +6,11 @@ export interface ChatUiEnrichedImage {
   source: 'wikidata' | 'unsplash' | 'commons' | 'musaium';
   score: number;
   attribution?: string | null;
+  license?: string | null;
+  pageUrl?: string | null;
 }
 
 import type { components } from '@/shared/api/generated/openapi';
-
-import { formatCarnetDate } from '../domain/carnet';
 
 export type CitationSourceType = 'wikidata' | 'web' | 'museum-catalog' | 'commons';
 
@@ -34,11 +34,15 @@ export interface ChatUiMessageMetadata {
   recommendations?: string[];
   expertiseSignal?: 'beginner' | 'intermediate' | 'expert';
   deeperContext?: string;
-  openQuestion?: string;
   imageDescription?: string;
   images?: ChatUiEnrichedImage[];
   compareResults?: components['schemas']['CompareResult'];
   sources?: CitationSource[];
+}
+
+export interface VoiceClip {
+  audioUri?: string;
+  audioBlob?: Blob;
 }
 
 export interface ChatUiMessage {
@@ -54,9 +58,27 @@ export interface ChatUiMessage {
   metadata?: ChatUiMessageMetadata | null;
   transcription?: { text: string } | null;
   sendFailed?: boolean;
+  hasFallbackText?: boolean;
+  voice?: VoiceClip;
   cached?: boolean;
   suggestions?: string[];
 }
+
+const SOURCE_CREDITS: Partial<Record<ChatUiEnrichedImage['source'], string>> = {
+  wikidata: 'Wikimedia Commons',
+  commons: 'Wikimedia Commons',
+  musaium: 'Musaium',
+};
+
+export const photoCredit = ({
+  attribution,
+  license,
+  source,
+}: Partial<ChatUiEnrichedImage>): string | null =>
+  [attribution, license].filter(Boolean).join(' · ') ||
+  (source ? (SOURCE_CREDITS[source] ?? null) : null);
+
+export const isAnswerPlaceholder = ({ id }: ChatUiMessage): boolean => id.endsWith('-streaming');
 
 export const findLastAssistantMessage = (
   messages: readonly ChatUiMessage[],
@@ -68,9 +90,84 @@ export const findLastAssistantMessage = (
   return null;
 };
 
+export const toSpokenText = (markdown: string): string =>
+  markdown
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^ {0,3}(?:#{1,6}|>|[-*+]) +/gm, '')
+    .replace(/[*_`~]/g, '');
+
 export const sortByTime = (messages: ChatUiMessage[]): ChatUiMessage[] => {
   return [...messages].sort(
     (left, right) => new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime(),
+  );
+};
+
+const isEarlier = (one: string, other: string): boolean => Date.parse(one) < Date.parse(other);
+
+export const appendMessage = (
+  messages: readonly ChatUiMessage[],
+  message: ChatUiMessage,
+): ChatUiMessage[] => {
+  const last = messages.at(-1);
+  const isBackdated = last !== undefined && isEarlier(message.createdAt, last.createdAt);
+  return [...messages, isBackdated ? { ...message, createdAt: last.createdAt } : message];
+};
+
+export const dateQuestion = (
+  messages: readonly ChatUiMessage[],
+  questionId: string,
+  answeredAt: string,
+): ChatUiMessage[] =>
+  messages.map((message) =>
+    message.id === questionId && isEarlier(answeredAt, message.createdAt)
+      ? { ...message, createdAt: answeredAt }
+      : message,
+  );
+
+const isSameQuestion = (one: ChatUiMessage, other: ChatUiMessage): boolean => {
+  const [text, otherText] = [one, other].map((m) => (m.hasFallbackText ? '' : m.text));
+  const havePhotos = [one, other].every((m) => Boolean(m.image ?? m.imageRef));
+  return one.role === other.role && text === otherText && (text !== '' || havePhotos);
+};
+
+const findShown = (messages: readonly ChatUiMessage[], sought: ChatUiMessage): number => {
+  const sameId = messages.findIndex(({ id }) => id === sought.id);
+  return sameId >= 0 ? sameId : messages.findLastIndex((m) => isSameQuestion(m, sought));
+};
+
+const insertBefore = (
+  messages: readonly ChatUiMessage[],
+  message: ChatUiMessage,
+  nextQuestions: readonly ChatUiMessage[],
+): ChatUiMessage[] => {
+  const index =
+    nextQuestions.map((next) => findShown(messages, next)).find((found) => found >= 0) ??
+    messages.length;
+  const next = messages[index];
+  const isPostdated = next !== undefined && isEarlier(next.createdAt, message.createdAt);
+  const dated = isPostdated ? { ...message, createdAt: next.createdAt } : message;
+  return [...appendMessage(messages.slice(0, index), dated), ...messages.slice(index)];
+};
+
+export const keepUnsent = (
+  loaded: readonly ChatUiMessage[],
+  current: readonly ChatUiMessage[],
+  isQueued: (id: string) => boolean,
+): ChatUiMessage[] => {
+  const unsent = current.filter(({ id, sendFailed }) => sendFailed === true || isQueued(id));
+  const last = loaded.at(-1);
+  const shown = last?.role === 'user' ? current.filter((m) => isSameQuestion(m, last)) : [];
+  const isShownAsFailed = shown.length > 0 && shown.every(({ sendFailed }) => sendFailed);
+  return unsent.reduce<ChatUiMessage[]>(
+    (messages, message) =>
+      insertBefore(
+        messages,
+        message,
+        current
+          .slice(current.indexOf(message) + 1)
+          .filter((next) => next.role === 'user' && !unsent.includes(next)),
+      ),
+    sortByTime(isShownAsFailed ? loaded.slice(0, -1) : [...loaded]),
   );
 };
 
@@ -100,88 +197,57 @@ export interface VisitSummary {
   roomsVisited: string[];
   duration: { startedAt: string; endedAt: string; minutes: number };
   messageCount: number;
-  expertiseLevel: string | null;
+  expertiseLevel: ChatUiMessageMetadata['expertiseSignal'] | null;
 }
+
+const foundPhoto = (metadata: ChatUiMessageMetadata): string | undefined => {
+  const [photo] = metadata.images ?? [];
+  return photo?.thumbnailUrl ?? photo?.url;
+};
+
+const collectArtworks = (messages: readonly ChatUiMessage[]): VisitSummary['artworks'] => {
+  const artworks = new Map<string, VisitSummary['artworks'][number]>();
+  let askedPhoto: string | undefined;
+
+  for (const { role, image, metadata } of messages) {
+    if (role === 'user') askedPhoto = image?.url;
+    if (role !== 'assistant' || !metadata?.detectedArtwork?.title) continue;
+
+    const { title, artist, room } = metadata.detectedArtwork;
+    const known = artworks.get(title);
+    artworks.set(title, {
+      title,
+      artist: known?.artist ?? artist,
+      room: known?.room ?? room,
+      imageUrl: known?.imageUrl ?? foundPhoto(metadata) ?? askedPhoto,
+    });
+  }
+  return [...artworks.values()];
+};
+
+const minutesBetween = (start: string, end: string): number =>
+  Math.max(0, Math.round((Date.parse(end) - Date.parse(start)) / 60_000));
 
 export const buildVisitSummary = (
   messages: ChatUiMessage[],
   sessionTitle: string | null,
 ): VisitSummary => {
   const sorted = sortByTime(messages);
-  const seenTitles = new Set<string>();
-  const artworks: VisitSummary['artworks'] = [];
-  const roomSet = new Set<string>();
-  let lastExpertise: string | null = null;
-  let museumName: string | null = null;
-
-  for (const msg of sorted) {
-    if (msg.role !== 'assistant' || !msg.metadata) continue;
-
-    const { detectedArtwork, expertiseSignal, images } = msg.metadata;
-
-    if (detectedArtwork?.title && !seenTitles.has(detectedArtwork.title)) {
-      seenTitles.add(detectedArtwork.title);
-      artworks.push({
-        title: detectedArtwork.title,
-        artist: detectedArtwork.artist,
-        room: detectedArtwork.room,
-        imageUrl: images?.[0]?.thumbnailUrl ?? images?.[0]?.url,
-      });
-    }
-
-    if (detectedArtwork?.room) roomSet.add(detectedArtwork.room);
-    if (detectedArtwork?.museum && !museumName) museumName = detectedArtwork.museum;
-    if (expertiseSignal) lastExpertise = expertiseSignal;
-  }
-
-  const startedAt = sorted[0]?.createdAt ?? new Date().toISOString();
-  const endedAt = sorted[sorted.length - 1]?.createdAt ?? startedAt;
-  const minutes = Math.max(
-    0,
-    Math.round((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 60_000),
+  const answers = sorted.flatMap(({ role, metadata }) =>
+    role === 'assistant' && metadata ? [metadata] : [],
   );
+  const detected = answers.flatMap(({ detectedArtwork }) => detectedArtwork ?? []);
+  const startedAt = sorted[0]?.createdAt ?? new Date().toISOString();
+  const endedAt = sorted.at(-1)?.createdAt ?? startedAt;
 
   return {
-    museumName: museumName ?? sessionTitle,
-    artworks,
-    roomsVisited: [...roomSet],
-    duration: { startedAt, endedAt, minutes },
+    museumName: detected.find(({ museum }) => museum)?.museum ?? sessionTitle,
+    artworks: collectArtworks(sorted),
+    roomsVisited: [...new Set(detected.flatMap(({ room }) => (room ? [room] : [])))],
+    duration: { startedAt, endedAt, minutes: minutesBetween(startedAt, endedAt) },
     messageCount: sorted.length,
-    expertiseLevel: lastExpertise,
+    expertiseLevel: answers.findLast((answer) => answer.expertiseSignal)?.expertiseSignal ?? null,
   };
-};
-
-export interface VisitCarnetDetail {
-  summary: VisitSummary;
-  transcript: ChatUiMessage[];
-  dateLabel: string | null;
-  durationLabel: string;
-}
-
-export interface VisitCarnetSessionInput {
-  id: string;
-  locale?: string | null;
-  museumMode?: boolean;
-  museumName?: string | null;
-  title?: string | null;
-  createdAt: string;
-  updatedAt: string;
-  intent?: 'default' | 'walk' | null;
-}
-
-export const buildVisitCarnetDetail = (
-  session: VisitCarnetSessionInput,
-  messages: ChatUiMessage[],
-  locale: string,
-): VisitCarnetDetail => {
-  const summary = buildVisitSummary(messages, session.title ?? null);
-  const transcript = sortByTime(messages);
-
-  const dateLabel = formatCarnetDate(session.updatedAt, locale);
-
-  const durationLabel = String(summary.duration.minutes);
-
-  return { summary, transcript, dateLabel, durationLabel };
 };
 
 export interface BuildOptimisticMessageParams {
@@ -204,6 +270,7 @@ export const buildOptimisticMessage = (params: BuildOptimisticMessageParams): Ch
     id: params.id ?? `${String(Date.now())}-user`,
     role: 'user',
     text: trimmed || fallback,
+    ...(trimmed ? {} : { hasFallbackText: true }),
     createdAt: new Date().toISOString(),
     image: params.imageUri ? { url: params.imageUri, expiresAt: '' } : null,
   };

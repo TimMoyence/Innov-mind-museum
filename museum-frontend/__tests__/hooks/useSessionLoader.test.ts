@@ -28,7 +28,15 @@ jest.mock('@/features/chat/infrastructure/chatSessionStore', () => {
     (selector: (state: { sessions: typeof mockStoreSessions; setSession: jest.Mock }) => unknown) =>
       selector({ sessions: mockStoreSessions, setSession: mockSetSession }),
     {
-      getState: () => ({ sessions: mockStoreSessions, setSession: mockSetSession }),
+      getState: () => ({
+        sessions: mockStoreSessions,
+        setSession: mockSetSession,
+        clearSession: (id: string) => {
+          mockStoreSessions = Object.fromEntries(
+            Object.entries(mockStoreSessions).filter(([key]) => key !== id),
+          );
+        },
+      }),
     },
   );
   return { useChatSessionStore: hook };
@@ -41,11 +49,12 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 const SESSION_ID = 'loader-session-1';
+const idle = { isSending: false, isSendingRef: { current: false }, isQueued: () => false };
 
 const renderLoader = (sessionId = SESSION_ID) => {
   const { result } = renderHook(() => {
     const [messages, setMessages] = useState<ChatUiMessage[]>([]);
-    const loader = useSessionLoader(sessionId, setMessages);
+    const loader = useSessionLoader({ sessionId, setMessages, ...idle });
     return { messages, ...loader };
   });
   return result;
@@ -148,6 +157,7 @@ describe('useSessionLoader', () => {
       expect.any(Array),
       'My Title',
       'Louvre',
+      false,
     );
   });
 
@@ -315,6 +325,34 @@ describe('useSessionLoader', () => {
     expect(result.current.error).toBe('Network unavailable. Check your connection and try again.');
   });
 
+  it('shows nothing of a conversation the server no longer has, and forgets its copy', async () => {
+    mockStoreSessions[SESSION_ID] = {
+      messages: [
+        {
+          id: 'cached-msg-1',
+          role: 'user',
+          text: 'Hi',
+          imageRef: null,
+          createdAt: '2025-01-01T00:01:00Z',
+          metadata: null,
+        },
+      ],
+      title: 'Cached Title',
+      museumName: 'Cached Museum',
+      updatedAt: Date.now(),
+    };
+    mockGetSession.mockRejectedValue(makeAppError({ kind: 'NotFound' }));
+
+    const result = renderLoader();
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    expect(result.current).toMatchObject({ messages: [], sessionTitle: null, museumName: null });
+    expect(result.current.error).not.toBeNull();
+    expect(mockStoreSessions).toEqual({});
+  });
+
   it('leaves messages empty when API fails and no cache entry exists', async () => {
     mockGetSession.mockRejectedValue(new Error('API down'));
 
@@ -349,7 +387,9 @@ describe('useSessionLoader', () => {
       const deferred = createDeferred<ReturnType<typeof makeGetSessionResponse>>();
       mockGetSession.mockImplementationOnce(() => deferred.promise);
 
-      const { unmount } = renderHook(() => useSessionLoader(SESSION_ID, setMessagesSpy));
+      const { unmount } = renderHook(() =>
+        useSessionLoader({ sessionId: SESSION_ID, setMessages: setMessagesSpy, ...idle }),
+      );
 
       unmount();
 
@@ -378,6 +418,7 @@ describe('useSessionLoader', () => {
         expect.any(Array),
         'Resolved-after-unmount',
         'Stale',
+        false,
       );
     });
 
@@ -389,7 +430,8 @@ describe('useSessionLoader', () => {
       mockGetSession.mockImplementationOnce(() => deferB.promise);
 
       const { result, rerender } = renderHook(
-        ({ sessionId }: { sessionId: string }) => useSessionLoader(sessionId, setMessagesSpy),
+        ({ sessionId }: { sessionId: string }) =>
+          useSessionLoader({ sessionId, setMessages: setMessagesSpy, ...idle }),
         { initialProps: { sessionId: 'session-A' } },
       );
 
@@ -448,7 +490,9 @@ describe('useSessionLoader', () => {
       const deferred = createDeferred<ReturnType<typeof makeGetSessionResponse>>();
       mockGetSession.mockImplementationOnce(() => deferred.promise);
 
-      const { unmount } = renderHook(() => useSessionLoader(SESSION_ID, setMessagesSpy));
+      const { unmount } = renderHook(() =>
+        useSessionLoader({ sessionId: SESSION_ID, setMessages: setMessagesSpy, ...idle }),
+      );
       unmount();
 
       const Sentry = require('@sentry/react-native') as { captureException: jest.Mock };

@@ -1,84 +1,72 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import i18n from 'i18next';
 
-import { chatApi, mapSessionsToDashboardCards } from '@/features/chat';
+import { chatApi, mapSessionsToDashboardCards, type DashboardSessionCard } from '@/features/chat';
 import { useConversationsStore } from '@/features/conversation/infrastructure/conversationsStore';
+import { watchSession } from '@/features/settings/infrastructure/accountPreference';
 import { getErrorMessage } from '@/shared/lib/errors';
+
+const PAGE_SIZE = 50;
 
 export function useConversationsData() {
   const setItems = useConversationsStore((s) => s.setItems);
-  const appendItems = useConversationsStore((s) => s.appendItems);
-  const clearItems = useConversationsStore((s) => s.clearItems);
   const migrateLegacy = useConversationsStore((s) => s.migrateLegacySavedSessions);
-
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const isLoadingMoreRef = useRef(false);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const readingRef = useRef<symbol | null>(null);
 
   useEffect(() => {
     void migrateLegacy();
   }, [migrateLegacy]);
 
-  const loadDashboard = useCallback(
-    async (isManualRefresh = false) => {
-      if (isManualRefresh) {
-        setIsRefreshing(true);
-      } else {
-        setIsLoading(true);
-      }
-      setError(null);
+  const load = useCallback(async () => {
+    const reading = Symbol('reading');
+    readingRef.current = reading;
+    setIsLoading(true);
+    const isSameSession = watchSession();
+    const isCurrent = () => readingRef.current === reading && isSameSession();
+    const former = useConversationsStore.getState().items;
+    const fresh = new Map<string, DashboardSessionCard>();
 
-      try {
-        const locale = i18n.language;
-        const response = await chatApi.listSessions({ limit: 20 });
-        const mapped = mapSessionsToDashboardCards(response.sessions, locale);
-        setItems(mapped);
-        setNextCursor(response.page.nextCursor);
-        setHasMore(response.page.hasMore);
-      } catch (loadError) {
-        setError(getErrorMessage(loadError));
-        clearItems();
-      } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
-      }
-    },
-    [setItems, clearItems],
+    try {
+      let cursor: string | null = null;
+      do {
+        const { sessions, page } = await chatApi.listSessions({
+          limit: PAGE_SIZE,
+          ...(cursor ? { cursor } : {}),
+        });
+        if (!isCurrent()) return;
+        for (const card of mapSessionsToDashboardCards(sessions, i18n.language)) {
+          fresh.set(card.id, card);
+        }
+        cursor = page.hasMore ? page.nextCursor : null;
+        const awaited = cursor ? former.filter(({ id }) => !fresh.has(id)) : [];
+        setItems([...fresh.values(), ...awaited]);
+      } while (cursor);
+      setError(null);
+    } catch (loadError) {
+      if (!isCurrent()) return;
+      setError(getErrorMessage(loadError));
+    }
+    setIsLoading(false);
+    setIsRefreshing(false);
+  }, [setItems]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+      return () => {
+        readingRef.current = null;
+      };
+    }, [load]),
   );
 
-  const loadMore = useCallback(async () => {
-    if (!hasMore || !nextCursor || isLoadingMoreRef.current) return;
-    isLoadingMoreRef.current = true;
-    setIsLoadingMore(true);
-    try {
-      const locale = i18n.language;
-      const response = await chatApi.listSessions({ limit: 20, cursor: nextCursor });
-      const mapped = mapSessionsToDashboardCards(response.sessions, locale);
-      appendItems(mapped);
-      setNextCursor(response.page.nextCursor);
-      setHasMore(response.page.hasMore);
-    } catch {
-    } finally {
-      isLoadingMoreRef.current = false;
-      setIsLoadingMore(false);
-    }
-  }, [hasMore, nextCursor, appendItems]);
+  const refresh = useCallback(() => {
+    setIsRefreshing(true);
+    void load();
+  }, [load]);
 
-  useEffect(() => {
-    void loadDashboard();
-  }, [loadDashboard]);
-
-  return {
-    isLoading,
-    isRefreshing,
-    isLoadingMore,
-    error,
-    setError,
-    loadDashboard,
-    loadMore,
-  };
+  return { isLoading, isRefreshing, error, refresh };
 }

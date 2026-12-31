@@ -109,7 +109,6 @@ describe('LangChainChatOrchestrator — uncovered branches', () => {
       const structuredInvoke = jest.fn().mockResolvedValue({
         text: 'A masterpiece by Monet.',
         deeperContext: null,
-        openQuestion: null,
         imageDescription: null,
         suggestedImages: null,
         detectedArtwork: null,
@@ -261,7 +260,6 @@ describe('LangChainChatOrchestrator — uncovered branches', () => {
       const structuredInvoke = jest.fn().mockResolvedValue({
         text: 'This is an Impressionist painting.',
         deeperContext: 'The light play is characteristic of Monet.',
-        openQuestion: null,
         imageDescription: null,
         suggestedImages: null,
         detectedArtwork: null,

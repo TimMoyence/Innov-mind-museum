@@ -1069,7 +1069,10 @@ export interface paths {
     post?: never;
     delete: {
       parameters: {
-        query?: never;
+        query?: {
+          /** @description true: a conversation with messages is archived, hidden from its owner and kept in the database */
+          archive?: boolean;
+        };
         header?: never;
         path: {
           id: string;
@@ -1078,7 +1081,7 @@ export interface paths {
       };
       requestBody?: never;
       responses: {
-        /** @description Delete if empty */
+        /** @description deleted is false when the conversation has messages and archive is not true */
         200: {
           headers: {
             [name: string]: unknown;
@@ -1150,61 +1153,6 @@ export interface paths {
         401: components['responses']['Unauthorized'];
         404: components['responses']['NotFound'];
         409: components['responses']['Conflict'];
-        429: components['responses']['TooManyRequests'];
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/chat/sessions/{id}/messages/stream': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Post a text message and receive the assistant response as an SSE stream */
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          id: string;
-        };
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': {
-            text?: string;
-            context?: {
-              location?: string;
-              museumMode?: boolean;
-              /** @enum {string} */
-              guideLevel?: 'beginner' | 'intermediate' | 'expert';
-              locale?: string;
-            };
-          };
-        };
-      };
-      responses: {
-        /** @description SSE stream of token, guardrail, done, and error events */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'text/event-stream': string;
-          };
-        };
-        400: components['responses']['BadRequest'];
-        401: components['responses']['Unauthorized'];
-        404: components['responses']['NotFound'];
         429: components['responses']['TooManyRequests'];
       };
     };
@@ -3132,6 +3080,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/site/questions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask a free question about an artwork of the website tour
+     * @description Public endpoint (no auth). Three questions per address (IPv6 /64) and per UTC day, within a daily budget reserved for the website. The question is never stored. A guardrail refusal and an AI failure count; a malformed request does not.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            artwork:
+              | 'liberty-leading-the-people'
+              | 'arnolfini-portrait'
+              | 'night-watch'
+              | 'wanderer-above-the-sea-of-fog'
+              | 'birth-of-venus'
+              | 'garden-of-earthly-delights';
+            question: string;
+            /** @enum {string} */
+            locale: 'fr' | 'en';
+            /**
+             * @description Agreement to send the question to the AI provider.
+             * @enum {boolean}
+             */
+            consent: true;
+          };
+        };
+      };
+      responses: {
+        /** @description Answer, or guardrail refusal in the requested language */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              text: string;
+              sources: {
+                title: string;
+                /** Format: uri */
+                url: string;
+              }[];
+              remaining: number;
+            };
+          };
+        };
+        400: components['responses']['BadRequest'];
+        429: components['responses']['TooManyRequests'];
+        500: components['responses']['InternalError'];
+        /** @description SITE_QUESTIONS_CLOSED: live questions are closed (daily budget reached, counter unavailable or AI stopped). Any other code: the AI failed, the visitor may retry. */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/support/contact': {
     parameters: {
       query?: never;
@@ -4313,9 +4341,8 @@ export interface components {
           confidence?: number;
         }[];
         deeperContext?: string;
-        openQuestion?: string;
         imageDescription?: string;
-        /** @description Enriched images from external sources (Wikidata, Unsplash, Wikimedia Commons, Musaium curated catalogue). C2 v2 (2026-05) adds rationale + commons/musaium sources. */
+        /** @description At most one image, whose original caption names the subject of the answer (Wikidata, Unsplash, Wikimedia Commons or the Musaium catalogue). */
         images?: {
           /**
            * Format: uri
@@ -4324,10 +4351,10 @@ export interface components {
           url: string;
           /**
            * Format: uri
-           * @description Thumbnail URL (~300px)
+           * @description Thumbnail URL (960 px wide)
            */
           thumbnailUrl: string;
-          /** @description Image description (LLM-authored when source != unsplash) */
+          /** @description Title written by the assistant, in the language of the reply */
           caption: string;
           /** @description LLM-authored 1-sentence explanation shown under the carousel thumb. Empty string when the v1 path was used (FE falls back to the i18n string `chat.enrichment.rationale_fallback`). */
           rationale: string;
@@ -4338,19 +4365,15 @@ export interface components {
           source: 'wikidata' | 'unsplash' | 'commons' | 'musaium';
           /** @description Relevance score */
           score: number;
-          /** @description Photo credit (required for Unsplash) */
+          /** @description Photo author, or the credit line Unsplash requires */
           attribution?: string;
-        }[];
-        /** @description LLM-suggested image search queries (v2 — adds rationale + caption authored by the LLM) */
-        suggestedImages?: {
-          /** @description Search term for image lookup */
-          query: string;
-          /** @description What the image should depict */
-          description: string;
-          /** @description 1-sentence LLM-authored explanation shown under the carousel thumb */
-          rationale: string;
-          /** @description <=8-word LLM-authored title for the thumb */
-          caption: string;
+          /** @description License short name, e.g. CC BY-SA 4.0 */
+          license?: string;
+          /**
+           * Format: uri
+           * @description Page of the photo on Wikimedia Commons, with its author and license
+           */
+          pageUrl?: string;
         }[];
       } & {
         [key: string]: unknown;

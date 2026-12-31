@@ -85,7 +85,7 @@ const seedMuseumEntry = async (
   return { input, payload };
 };
 
-describe('I-FIX1 — POST /admin/museums/:id/cache/purge invalidates llm:v4:* namespace (R-IFIX1)', () => {
+describe('I-FIX1 — POST /admin/museums/:id/cache/purge invalidates llm:v5:* namespace (R-IFIX1)', () => {
   let memory: MemoryCacheService;
 
   beforeEach(() => {
@@ -124,7 +124,7 @@ describe('I-FIX1 — POST /admin/museums/:id/cache/purge invalidates llm:v4:* na
     expect(postPersonalized.hit).toBe(false);
   });
 
-  it('R-IFIX1a — delByPrefix is called with BOTH llm:v4:museum-mode:42: AND llm:v4:personalized:42: (correct namespace)', async () => {
+  it('R-IFIX1a — delByPrefix is called with BOTH llm:v5:museum-mode:42: AND llm:v5:personalized:42: (correct namespace)', async () => {
     const { cache, delByPrefixSpy } = wrapCacheWithSpy(memory);
 
     await seedMuseumEntry(cache, 42, 'museum-mode', 'q1');
@@ -138,8 +138,8 @@ describe('I-FIX1 — POST /admin/museums/:id/cache/purge invalidates llm:v4:* na
     expect(res.status).toBe(200);
 
     const prefixCalls = delByPrefixSpy.mock.calls.map((call) => call[0]);
-    expect(prefixCalls).toEqual(expect.arrayContaining(['llm:v4:museum-mode:42:']));
-    expect(prefixCalls).toEqual(expect.arrayContaining(['llm:v4:personalized:42:']));
+    expect(prefixCalls).toEqual(expect.arrayContaining(['llm:v5:museum-mode:42:']));
+    expect(prefixCalls).toEqual(expect.arrayContaining(['llm:v5:personalized:42:']));
   });
 
   it('R-IFIX1a — delByPrefix is NOT called with the legacy chat:llm:42: prefix (regression guard against the dead namespace)', async () => {

@@ -26,6 +26,7 @@ import {
   registerChatPurgeCron,
   type ChatPurgeCronHandle,
 } from '@modules/chat/jobs/chat-purge-cron.registrar';
+import { DEFAULT_CHAT_PURGE_RETENTION_DAYS } from '@modules/chat/jobs/chat-purge.job';
 import {
   registerS3OrphanPurgeCron,
   type S3OrphanPurgeCronHandle,
@@ -429,7 +430,7 @@ async function bootBackgroundJobs(
     : { handle: undefined, queue: undefined };
   const chatPurgeCron = await startRedisCron(
     registerChatPurgeCron,
-    env.chatPurgeRetentionDays,
+    DEFAULT_CHAT_PURGE_RETENTION_DAYS,
     'chat_purge_cron_boot_skipped',
   );
   const s3OrphanPurgeCron = await startRedisCron(

@@ -89,19 +89,19 @@ function RootLayout() {
 
   return (
     <GestureHandlerRootView style={layoutStyles.gestureRoot}>
-      <ErrorBoundary>
-        <PersistQueryClientProvider
-          client={queryClient}
-          persistOptions={{
-            persister: queryPersister,
-            maxAge: persistMaxAge,
-            buster: persistBuster,
-            dehydrateOptions: { shouldDehydrateQuery },
-          }}
-        >
-          <I18nProvider>
-            <PaywallProvider>
-              <ThemeProvider>
+      <ThemeProvider>
+        <ErrorBoundary>
+          <PersistQueryClientProvider
+            client={queryClient}
+            persistOptions={{
+              persister: queryPersister,
+              maxAge: persistMaxAge,
+              buster: persistBuster,
+              dehydrateOptions: { shouldDehydrateQuery },
+            }}
+          >
+            <I18nProvider>
+              <PaywallProvider>
                 <AuthProvider>
                   <ConnectivityProvider>
                     <OfflineQueueProvider>
@@ -124,14 +124,8 @@ function RootLayout() {
                               <Stack.Screen name="(stack)/confirm-email-change" />
                               <Stack.Screen name="(stack)/reset-password" />
                               <Stack.Screen name="(stack)/preferences" />
-                              <Stack.Screen name="(stack)/guided-museum-mode" />
                               <Stack.Screen name="(stack)/offline-maps" />
-                              <Stack.Screen name="(stack)/discover" />
                               <Stack.Screen name="(stack)/museum-detail" />
-                              <Stack.Screen
-                                name="(stack)/museums-picker"
-                                options={{ presentation: 'modal' }}
-                              />
                               <Stack.Screen name="(stack)/support" />
                               <Stack.Screen name="(stack)/tickets" />
                               <Stack.Screen name="(stack)/ticket-detail" />
@@ -151,11 +145,11 @@ function RootLayout() {
                     </OfflineQueueProvider>
                   </ConnectivityProvider>
                 </AuthProvider>
-              </ThemeProvider>
-            </PaywallProvider>
-          </I18nProvider>
-        </PersistQueryClientProvider>
-      </ErrorBoundary>
+              </PaywallProvider>
+            </I18nProvider>
+          </PersistQueryClientProvider>
+        </ErrorBoundary>
+      </ThemeProvider>
     </GestureHandlerRootView>
   );
 }

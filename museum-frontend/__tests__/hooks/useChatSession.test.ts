@@ -30,16 +30,14 @@ const mockGetSession = jest.fn<
   }>,
   [string]
 >();
-const mockSendMessageSmart = jest.fn();
-const mockPostMessage = jest.fn();
+const mockSendLive = jest.fn();
 const mockPostAudioMessage = jest.fn();
 const mockGetMessageImageUrl = jest.fn();
 
 jest.mock('@/features/chat/infrastructure/chatApi', () => ({
   chatApi: {
     getSession: (...args: unknown[]) => mockGetSession(args[0] as string),
-    sendMessageSmart: (...args: unknown[]) => mockSendMessageSmart(args[0]),
-    postMessage: (...args: unknown[]) => mockPostMessage(args[0]),
+    postMessage: (...args: unknown[]) => mockSendLive(args[0]),
     postAudioMessage: (...args: unknown[]) => mockPostAudioMessage(args[0]),
     getMessageImageUrl: (...args: unknown[]) => mockGetMessageImageUrl(args[0]),
   },
@@ -107,6 +105,7 @@ const mockPeek = jest
 let mockIsOffline = false;
 let mockPendingCount = 0;
 
+const mockIsQueued = () => false;
 jest.mock('@/features/chat/application/useOfflineQueue', () => ({
   useOfflineQueue: () => ({
     isOffline: mockIsOffline,
@@ -114,6 +113,7 @@ jest.mock('@/features/chat/application/useOfflineQueue', () => ({
     dequeue: mockDequeue,
     peek: mockPeek,
     pendingCount: mockPendingCount,
+    isQueued: mockIsQueued,
   }),
 }));
 
@@ -195,8 +195,8 @@ describe('useChatSession', () => {
     expect(result.current.museumName).toBe('Louvre');
   });
 
-  it('sendMessage() with text adds an optimistic message and calls chatApi.sendMessageSmart', async () => {
-    mockSendMessageSmart.mockResolvedValue({
+  it('sendMessage() with text adds an optimistic message and calls chatApi.postMessage', async () => {
+    mockSendLive.mockResolvedValue({
       message: {
         id: 'resp-1',
         role: 'assistant',
@@ -218,9 +218,9 @@ describe('useChatSession', () => {
     });
 
     expect(sendResult).toBe(true);
-    expect(mockSendMessageSmart).toHaveBeenCalledTimes(1);
+    expect(mockSendLive).toHaveBeenCalledTimes(1);
 
-    const callArgs = mockSendMessageSmart.mock.calls[0][0] as Record<string, unknown>;
+    const callArgs = mockSendLive.mock.calls[0][0] as Record<string, unknown>;
     expect(callArgs.sessionId).toBe(SESSION_ID);
     expect(callArgs.text).toBe('Hi there');
     expect(callArgs.locale).toBe('en-US');
@@ -250,7 +250,7 @@ describe('useChatSession', () => {
         text: 'Offline msg',
       }),
     );
-    expect(mockSendMessageSmart).not.toHaveBeenCalled();
+    expect(mockSendLive).not.toHaveBeenCalled();
 
     const offlineMsg = result.current.messages.find((m: ChatUiMessage) => m.id === 'queued-1');
     expect(offlineMsg).toBeDefined();
@@ -315,6 +315,7 @@ describe('useChatSession', () => {
       ]),
       'Test Session',
       'Louvre',
+      false,
     );
   });
 
@@ -331,11 +332,11 @@ describe('useChatSession', () => {
     });
 
     expect(sendResult).toBe(false);
-    expect(mockSendMessageSmart).not.toHaveBeenCalled();
+    expect(mockSendLive).not.toHaveBeenCalled();
   });
 
   it('sets error when sendMessage() API call fails', async () => {
-    mockSendMessageSmart.mockRejectedValue(
+    mockSendLive.mockRejectedValue(
       makeAppError({ kind: 'Unknown', message: 'Unexpected server error', status: 500 }),
     );
 
@@ -391,7 +392,7 @@ describe('useChatSession', () => {
     const callArgs = mockPostAudioMessage.mock.calls[0][0] as Record<string, unknown>;
     expect(callArgs.sessionId).toBe(SESSION_ID);
     expect(callArgs.audioUri).toBe('file://voice.m4a');
-    expect(mockSendMessageSmart).not.toHaveBeenCalled();
+    expect(mockSendLive).not.toHaveBeenCalled();
 
     const assistantMsg = result.current.messages.find(
       (m: ChatUiMessage) => m.id === 'audio-resp-1',
@@ -459,7 +460,7 @@ describe('useChatSession', () => {
   });
 
   it('sendMessage() with imageUri adds optimistic message with [Image sent] text', async () => {
-    mockSendMessageSmart.mockResolvedValue({
+    mockSendLive.mockResolvedValue({
       message: {
         id: 'img-resp-1',
         role: 'assistant',
@@ -479,13 +480,13 @@ describe('useChatSession', () => {
       await result.current.sendMessage({ imageUri: 'file://photo.jpg' });
     });
 
-    expect(mockSendMessageSmart).toHaveBeenCalledTimes(1);
-    const callArgs = mockSendMessageSmart.mock.calls[0][0] as Record<string, unknown>;
+    expect(mockSendLive).toHaveBeenCalledTimes(1);
+    const callArgs = mockSendLive.mock.calls[0][0] as Record<string, unknown>;
     expect(callArgs.imageUri).toBe('file://photo.jpg');
   });
 
   it('marks optimistic message as sendFailed when API call throws', async () => {
-    mockSendMessageSmart.mockRejectedValue(new Error('Network error'));
+    mockSendLive.mockRejectedValue(new Error('Network error'));
 
     const { result } = renderHook(() => useChatSession(SESSION_ID));
 
@@ -503,7 +504,7 @@ describe('useChatSession', () => {
   });
 
   it('removes streaming placeholder on send failure', async () => {
-    mockSendMessageSmart.mockRejectedValue(new Error('Network error'));
+    mockSendLive.mockRejectedValue(new Error('Network error'));
 
     const { result } = renderHook(() => useChatSession(SESSION_ID));
 
@@ -522,7 +523,7 @@ describe('useChatSession', () => {
   });
 
   it('retryMessage() removes the failed message and re-sends', async () => {
-    mockSendMessageSmart.mockRejectedValueOnce(new Error('Temp error'));
+    mockSendLive.mockRejectedValueOnce(new Error('Temp error'));
 
     const { result } = renderHook(() => useChatSession(SESSION_ID));
 
@@ -537,7 +538,7 @@ describe('useChatSession', () => {
     const failedMsg = result.current.messages.find((m: ChatUiMessage) => m.sendFailed === true);
     expect(failedMsg).toBeDefined();
 
-    mockSendMessageSmart.mockResolvedValueOnce({
+    mockSendLive.mockResolvedValueOnce({
       message: {
         id: 'retry-resp',
         role: 'assistant',
@@ -553,10 +554,10 @@ describe('useChatSession', () => {
     });
 
     await waitFor(() => {
-      expect(mockSendMessageSmart).toHaveBeenCalledTimes(2);
+      expect(mockSendLive).toHaveBeenCalledTimes(2);
     });
 
-    const retryArgs = mockSendMessageSmart.mock.calls[1][0] as Record<string, unknown>;
+    const retryArgs = mockSendLive.mock.calls[1][0] as Record<string, unknown>;
     expect(retryArgs.text).toBe('retry me');
   });
 
@@ -634,7 +635,7 @@ describe('useChatSession', () => {
   it('calls incrementCompletedSessions on 3rd successful send', async () => {
     const { incrementCompletedSessions } = require('@/shared/infrastructure/inAppReview');
 
-    mockSendMessageSmart.mockResolvedValue({
+    mockSendLive.mockResolvedValue({
       message: {
         id: 'resp',
         role: 'assistant',
@@ -675,7 +676,7 @@ describe('useChatSession', () => {
   });
 
   it('sendMessage() with imageUri keeps optimistic local file:// preview and does not reload the session', async () => {
-    mockSendMessageSmart.mockImplementation(() => {
+    mockSendLive.mockImplementation(() => {
       return Promise.resolve({
         sessionId: SESSION_ID,
         message: {
@@ -705,7 +706,7 @@ describe('useChatSession', () => {
       });
     });
 
-    expect(mockSendMessageSmart).toHaveBeenCalledTimes(1);
+    expect(mockSendLive).toHaveBeenCalledTimes(1);
 
     expect(mockGetSession).toHaveBeenCalledTimes(initialGetSessionCalls);
 
@@ -716,82 +717,6 @@ describe('useChatSession', () => {
 
     const assistantMsg = result.current.messages.find((m) => m.id === 'img-server-resp');
     expect(assistantMsg?.text).toBe('This is a beautiful painting');
-  });
-
-  it('sendMessage() with streaming invokes onToken and onDone to build assistant message', async () => {
-    mockSendMessageSmart.mockImplementation(
-      (params: {
-        onToken?: (text: string) => void;
-        onDone?: (payload: {
-          messageId: string;
-          createdAt: string;
-          metadata: Record<string, unknown>;
-        }) => void;
-      }) => {
-        params.onToken?.('Hello ');
-        params.onToken?.('world!');
-        params.onDone?.({
-          messageId: 'streamed-msg-1',
-          createdAt: new Date().toISOString(),
-          metadata: { detectedArtwork: { title: 'Mona Lisa' } },
-        });
-        return Promise.resolve(null);
-      },
-    );
-
-    const { result } = renderHook(() => useChatSession(SESSION_ID));
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    await act(async () => {
-      await result.current.sendMessage({ text: 'Tell me about this' });
-    });
-
-    const streamedMsg = result.current.messages.find(
-      (m: ChatUiMessage) => m.id === 'streamed-msg-1',
-    );
-    expect(streamedMsg).toBeDefined();
-    expect(streamedMsg?.role).toBe('assistant');
-    expect(streamedMsg?.text).toBe('Hello world!');
-  });
-
-  it('sendMessage() with streaming invokes onGuardrail to set guardrail text', async () => {
-    mockSendMessageSmart.mockImplementation(
-      (params: {
-        onGuardrail?: (text: string, reason: string) => void;
-        onDone?: (payload: {
-          messageId: string;
-          createdAt: string;
-          metadata: Record<string, unknown>;
-        }) => void;
-      }) => {
-        params.onGuardrail?.('This topic is off-limits.', 'not_art');
-        params.onDone?.({
-          messageId: 'guardrail-msg',
-          createdAt: new Date().toISOString(),
-          metadata: {},
-        });
-        return Promise.resolve(null);
-      },
-    );
-
-    const { result } = renderHook(() => useChatSession(SESSION_ID));
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    await act(async () => {
-      await result.current.sendMessage({ text: 'Off topic question' });
-    });
-
-    const guardrailMsg = result.current.messages.find(
-      (m: ChatUiMessage) => m.id === 'guardrail-msg',
-    );
-    expect(guardrailMsg).toBeDefined();
-    expect(guardrailMsg?.text).toBe('This topic is off-limits.');
   });
 
   it('calls incrementCompletedSessions on 3rd successful audio send', async () => {
@@ -840,7 +765,7 @@ describe('useChatSession', () => {
     expect(result.current.error).toBeTruthy();
   });
 
-  it('postAudioMessage error sets error string and resets isSending/isStreaming', async () => {
+  it('postAudioMessage error sets error string and resets isSending', async () => {
     mockPostAudioMessage.mockRejectedValue(
       makeAppError({ kind: 'Validation', status: 400, message: 'Audio codec unsupported' }),
     );
@@ -858,7 +783,6 @@ describe('useChatSession', () => {
     expect(sendResult).toBe(false);
     expect(result.current.error).toBe('Please review your input and try again.');
     expect(result.current.isSending).toBe(false);
-    expect(result.current.isStreaming).toBe(false);
     const streamingMsgs = result.current.messages.filter((m: ChatUiMessage) =>
       m.id.endsWith('-streaming'),
     );
@@ -866,7 +790,7 @@ describe('useChatSession', () => {
   });
 
   it('empty final text on the live sync transport leaves no bubble and no -streaming placeholder', async () => {
-    mockSendMessageSmart.mockResolvedValue(
+    mockSendLive.mockResolvedValue(
       makePostMessageResponse({
         sessionId: SESSION_ID,
         message: {
@@ -903,7 +827,7 @@ describe('useChatSession', () => {
   });
 
   it('sets a string error when catch receives a non-Error thrown value', async () => {
-    mockSendMessageSmart.mockRejectedValue('plain string error');
+    mockSendLive.mockRejectedValue('plain string error');
 
     const { result } = renderHook(() => useChatSession(SESSION_ID));
 
@@ -920,7 +844,7 @@ describe('useChatSession', () => {
   });
 
   it('sending with an image does not trigger an extra getSession reload (no reload-error surface)', async () => {
-    mockSendMessageSmart.mockResolvedValue({
+    mockSendLive.mockResolvedValue({
       sessionId: SESSION_ID,
       message: {
         id: 'img-resp-2',
@@ -956,7 +880,7 @@ describe('useChatSession', () => {
     const { incrementCompletedSessions } = require('@/shared/infrastructure/inAppReview');
     incrementCompletedSessions.mockClear();
 
-    mockSendMessageSmart
+    mockSendLive
       .mockResolvedValueOnce({
         message: {
           id: 'r1',
@@ -1023,7 +947,7 @@ describe('useChatSession', () => {
       });
 
       expect(sendResult).toBe(true);
-      expect(mockSendMessageSmart).not.toHaveBeenCalled();
+      expect(mockSendLive).not.toHaveBeenCalled();
 
       expect(result.current.messages).toHaveLength(2);
       const assistantMsg = result.current.messages.find(
@@ -1052,14 +976,14 @@ describe('useChatSession', () => {
 
       expect(sendResult).toBe(true);
       expect(mockEnqueue).toHaveBeenCalledTimes(1);
-      expect(mockSendMessageSmart).not.toHaveBeenCalled();
+      expect(mockSendLive).not.toHaveBeenCalled();
     });
 
     it('calls API with lowDataMode flag in low-data mode on cache miss + online', async () => {
       mockIsLowData = true;
       mockGetSession.mockResolvedValue(emptySessionResponse());
       mockCacheLookup.mockReturnValue(null);
-      mockSendMessageSmart.mockResolvedValue({
+      mockSendLive.mockResolvedValue({
         message: {
           id: 'resp-low',
           role: 'assistant',
@@ -1079,15 +1003,15 @@ describe('useChatSession', () => {
         await result.current.sendMessage({ text: 'What is this?' });
       });
 
-      expect(mockSendMessageSmart).toHaveBeenCalledTimes(1);
-      const callArgs = mockSendMessageSmart.mock.calls[0][0] as Record<string, unknown>;
+      expect(mockSendLive).toHaveBeenCalledTimes(1);
+      const callArgs = mockSendLive.mock.calls[0][0] as Record<string, unknown>;
       expect(callArgs.lowDataMode).toBe(true);
     });
 
     it('does not lookup cache in normal mode (always API)', async () => {
       mockIsLowData = false;
       mockGetSession.mockResolvedValue(emptySessionResponse());
-      mockSendMessageSmart.mockResolvedValue({
+      mockSendLive.mockResolvedValue({
         message: {
           id: 'resp-normal',
           role: 'assistant',
@@ -1108,8 +1032,8 @@ describe('useChatSession', () => {
       });
 
       expect(mockCacheLookup).not.toHaveBeenCalled();
-      expect(mockSendMessageSmart).toHaveBeenCalledTimes(1);
-      const callArgs = mockSendMessageSmart.mock.calls[0][0] as Record<string, unknown>;
+      expect(mockSendLive).toHaveBeenCalledTimes(1);
+      const callArgs = mockSendLive.mock.calls[0][0] as Record<string, unknown>;
       expect(callArgs.lowDataMode).toBe(false);
     });
 
@@ -1117,7 +1041,7 @@ describe('useChatSession', () => {
       mockIsLowData = true;
       mockGetSession.mockResolvedValue(emptySessionResponse());
       mockCacheLookup.mockReturnValue(null);
-      mockSendMessageSmart.mockResolvedValue({
+      mockSendLive.mockResolvedValue({
         message: {
           id: 'resp-store',
           role: 'assistant',
@@ -1153,7 +1077,7 @@ describe('useChatSession', () => {
   describe('text-only sync finalize (P0-FA1 empty bubble)', () => {
     it('TR.1 — text-only success replaces the placeholder with the API answer text (R1)', async () => {
       const answer = 'The Mona Lisa was painted by Leonardo.';
-      mockSendMessageSmart.mockResolvedValue(
+      mockSendLive.mockResolvedValue(
         makePostMessageResponse({
           sessionId: SESSION_ID,
           message: {
@@ -1192,7 +1116,7 @@ describe('useChatSession', () => {
     });
 
     it('TR.2 — text-only finalize sets the server id and drops the -streaming id (R2)', async () => {
-      mockSendMessageSmart.mockResolvedValue(
+      mockSendLive.mockResolvedValue(
         makePostMessageResponse({
           sessionId: SESSION_ID,
           message: {
@@ -1224,7 +1148,7 @@ describe('useChatSession', () => {
     });
 
     it('TR.3 — text-only carries metadata and suggestions onto the bubble (R3)', async () => {
-      mockSendMessageSmart.mockResolvedValue(
+      mockSendLive.mockResolvedValue(
         makePostMessageResponse({
           sessionId: SESSION_ID,
           message: {
@@ -1256,7 +1180,7 @@ describe('useChatSession', () => {
 
     it('TR.4 — text-only guardrail/refusal text renders, never blank (R5)', async () => {
       const refusal = 'I can only discuss art and the works around you.';
-      mockSendMessageSmart.mockResolvedValue(
+      mockSendLive.mockResolvedValue(
         makePostMessageResponse({
           sessionId: SESSION_ID,
           message: {
@@ -1290,7 +1214,7 @@ describe('useChatSession', () => {
     });
 
     it('TR.5 — streaming state cleared after text-only finalize (R7)', async () => {
-      mockSendMessageSmart.mockResolvedValue(
+      mockSendLive.mockResolvedValue(
         makePostMessageResponse({
           sessionId: SESSION_ID,
           message: {
@@ -1312,8 +1236,6 @@ describe('useChatSession', () => {
         await result.current.sendMessage({ text: 'Anything else?' });
       });
 
-      expect(result.current.isStreaming).toBe(false);
-
       const streamingIds = result.current.messages.filter((m: ChatUiMessage) =>
         m.id.endsWith('-streaming'),
       );
@@ -1321,7 +1243,7 @@ describe('useChatSession', () => {
     });
 
     it('TR.6 — text-only send failure removes placeholder and marks user message failed (R6 pin, expected GREEN on current code)', async () => {
-      mockSendMessageSmart.mockRejectedValue(new Error('Network down'));
+      mockSendLive.mockRejectedValue(new Error('Network down'));
 
       const { result } = renderHook(() => useChatSession(SESSION_ID));
 

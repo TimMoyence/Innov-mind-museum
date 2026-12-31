@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/react-native';
 
 import { watchSession } from '@/features/settings/infrastructure/accountPreference';
 import type { components } from '@/shared/api/generated/openapi';
+import type { AppError } from '@/shared/types/AppError';
 import type { QuotaInfo } from '@/shared/types/quota-info';
 
 import { resolveInitialApiBaseUrl } from './apiConfig';
@@ -172,6 +173,51 @@ const emitHttpBreadcrumb = (
   } catch {}
 };
 
+const notifyPaywall = (data: unknown): void => {
+  const body = data as Partial<QuotaExceededError> | undefined;
+  if (body?.code !== 'QUOTA_EXCEEDED') return;
+  paywallHandler?.({
+    tier: body.tier ?? 'free',
+    currentCount: body.currentCount ?? 0,
+    limit: body.limit ?? 0,
+    resetAt: body.resetAt ?? '',
+  });
+};
+
+const canRefreshAuth = (config: HttpRequestConfig): boolean =>
+  authRefreshHandler !== null &&
+  config.requiresAuth !== false &&
+  !config._retriedAfterAuthRefresh &&
+  !requestUrlOf(config.url).includes('/api/auth/refresh') &&
+  Boolean(config._isSameSession?.());
+
+const retryDelayMs = (
+  status: number | undefined,
+  retryCount: number,
+  response: unknown,
+): number => {
+  if (status !== 429) return 150 * (retryCount + 1);
+  const { headers } = response as { headers?: Record<string, string> };
+  const asked = Number(headers?.['retry-after'] ?? headers?.['Retry-After']);
+  return asked > 0 && Number.isFinite(asked) ? asked * 1000 : 1000 * 2 ** retryCount;
+};
+
+const isRetryDue = (status: number | undefined, retryCount: number, mapped: AppError): boolean => {
+  if (isDailyLimitError(mapped)) return false;
+  if (status === 429) return retryCount < 3;
+  return (!status || status >= 500) && retryCount < 2;
+};
+
+const refreshAuthOf = async (request: HttpRequestConfig): Promise<boolean> => {
+  if (!canRefreshAuth(request)) return false;
+  const refreshed = await runAuthRefresh();
+  if (refreshed.kind !== 'success' || !request._isSameSession?.()) return false;
+  request._retriedAfterAuthRefresh = true;
+  const headers = request.headers as Record<string, unknown> | undefined;
+  request.headers = { ...headers, Authorization: `Bearer ${refreshed.accessToken}` };
+  return true;
+};
+
 httpClient.interceptors.response.use(
   (response) => {
     if (__DEV__) {
@@ -189,84 +235,28 @@ httpClient.interceptors.response.use(
     return response;
   },
   async (error: unknown) => {
-    const axiosError = toAxiosLikeError(error);
-    const config = (axiosError?.config ?? {}) as HttpRequestConfig;
-    const status = axiosError?.response?.status;
+    const { config: request, response, code } = toAxiosLikeError(error) ?? {};
+    const config = (request ?? {}) as HttpRequestConfig;
+    const status = response?.status;
 
     recordHttpQualitySample(
       config,
-      axiosError?.response
-        ? { ok: true, timedOut: false }
-        : { ok: false, timedOut: axiosError?.code === 'ECONNABORTED' },
+      response ? { ok: true, timedOut: false } : { ok: false, timedOut: code === 'ECONNABORTED' },
     );
 
-    const requestUrl = requestUrlOf(config.url);
-    const isAuthRefreshRequest = requestUrl.includes('/api/auth/refresh');
-    const isAuthRequired = config.requiresAuth !== false;
+    if (status === 402) notifyPaywall(response?.data);
 
-    if (status === 402) {
-      const body = axiosError?.response?.data as Partial<QuotaExceededError> | undefined;
-      if (body?.code === 'QUOTA_EXCEEDED' && paywallHandler) {
-        paywallHandler({
-          tier: body.tier ?? 'free',
-          currentCount: body.currentCount ?? 0,
-          limit: body.limit ?? 0,
-          resetAt: body.resetAt ?? '',
-        });
-      }
-    }
-
-    if (
-      status === 401 &&
-      isAuthRequired &&
-      !isAuthRefreshRequest &&
-      !config._retriedAfterAuthRefresh &&
-      config._isSameSession?.() &&
-      authRefreshHandler &&
-      axiosError?.config
-    ) {
-      const refreshResult = await runAuthRefresh();
-      if (refreshResult.kind === 'success' && config._isSameSession()) {
-        config._retriedAfterAuthRefresh = true;
-        const headers = (axiosError.config.headers ?? {}) as Record<string, unknown>;
-        axiosError.config.headers = {
-          ...headers,
-          Authorization: `Bearer ${refreshResult.accessToken}`,
-        };
-        return await httpClient.request(axiosError.config as AxiosRequestConfig);
-      }
+    if (request && status === 401 && (await refreshAuthOf(config))) {
+      return await httpClient.request(config as AxiosRequestConfig);
     }
 
     const mapped = mapAxiosError(error);
-    const is429 = status === 429;
-    const retryable =
-      !isDailyLimitError(mapped) &&
-      (!status || status >= 500 || axiosError.code === 'ECONNABORTED' || is429);
     const retryCount = config._retryCount ?? 0;
-    const maxRetries = is429 ? 3 : 2;
 
-    if (retryable && retryCount < maxRetries && axiosError?.config) {
+    if (request && isRetryDue(status, retryCount, mapped)) {
       config._retryCount = retryCount + 1;
-
-      let delayMs: number;
-      if (is429) {
-        const responseHeaders = (
-          axiosError.response as { headers?: Record<string, string> } | undefined
-        )?.headers;
-        const retryAfterValue =
-          responseHeaders?.['retry-after'] ?? responseHeaders?.['Retry-After'];
-        if (retryAfterValue) {
-          const parsed = Number(retryAfterValue);
-          delayMs = Number.isFinite(parsed) && parsed > 0 ? parsed * 1000 : 1000 * 2 ** retryCount;
-        } else {
-          delayMs = 1000 * 2 ** retryCount;
-        }
-      } else {
-        delayMs = 150 * (retryCount + 1);
-      }
-
-      await wait(delayMs);
-      return httpClient.request(axiosError.config as AxiosRequestConfig);
+      await wait(retryDelayMs(status, retryCount, response));
+      return httpClient.request(config as AxiosRequestConfig);
     }
 
     emitHttpBreadcrumb(config, status, status && status >= 500 ? 'error' : 'warning');

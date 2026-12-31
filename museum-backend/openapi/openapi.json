@@ -443,15 +443,12 @@
               "deeperContext": {
                 "type": "string"
               },
-              "openQuestion": {
-                "type": "string"
-              },
               "imageDescription": {
                 "type": "string"
               },
               "images": {
                 "type": "array",
-                "description": "Enriched images from external sources (Wikidata, Unsplash, Wikimedia Commons, Musaium curated catalogue). C2 v2 (2026-05) adds rationale + commons/musaium sources.",
+                "description": "At most one image, whose original caption names the subject of the answer (Wikidata, Unsplash, Wikimedia Commons or the Musaium catalogue).",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -463,11 +460,11 @@
                     "thumbnailUrl": {
                       "type": "string",
                       "format": "uri",
-                      "description": "Thumbnail URL (~300px)"
+                      "description": "Thumbnail URL (960 px wide)"
                     },
                     "caption": {
                       "type": "string",
-                      "description": "Image description (LLM-authored when source != unsplash)"
+                      "description": "Title written by the assistant, in the language of the reply"
                     },
                     "rationale": {
                       "type": "string",
@@ -486,38 +483,19 @@
                     },
                     "attribution": {
                       "type": "string",
-                      "description": "Photo credit (required for Unsplash)"
+                      "description": "Photo author, or the credit line Unsplash requires"
+                    },
+                    "license": {
+                      "type": "string",
+                      "description": "License short name, e.g. CC BY-SA 4.0"
+                    },
+                    "pageUrl": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "Page of the photo on Wikimedia Commons, with its author and license"
                     }
                   },
                   "required": ["url", "thumbnailUrl", "caption", "rationale", "source", "score"]
-                }
-              },
-              "suggestedImages": {
-                "type": "array",
-                "description": "LLM-suggested image search queries (v2 — adds rationale + caption authored by the LLM)",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "query": {
-                      "type": "string",
-                      "description": "Search term for image lookup"
-                    },
-                    "description": {
-                      "type": "string",
-                      "description": "What the image should depict"
-                    },
-                    "rationale": {
-                      "type": "string",
-                      "minLength": 1,
-                      "description": "1-sentence LLM-authored explanation shown under the carousel thumb"
-                    },
-                    "caption": {
-                      "type": "string",
-                      "minLength": 1,
-                      "description": "<=8-word LLM-authored title for the thumb"
-                    }
-                  },
-                  "required": ["query", "description", "rationale", "caption"]
                 }
               }
             },
@@ -3701,11 +3679,20 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "in": "query",
+            "name": "archive",
+            "description": "true: a conversation with messages is archived, hidden from its owner and kept in the database",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Delete if empty",
+            "description": "deleted is false when the conversation has messages and archive is not true",
             "content": {
               "application/json": {
                 "schema": {
@@ -3822,86 +3809,6 @@
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          }
-        }
-      }
-    },
-    "/api/chat/sessions/{id}/messages/stream": {
-      "post": {
-        "tags": ["Chat"],
-        "summary": "Post a text message and receive the assistant response as an SSE stream",
-        "x-feature-flag": "streaming",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string"
-                  },
-                  "context": {
-                    "type": "object",
-                    "properties": {
-                      "location": {
-                        "type": "string"
-                      },
-                      "museumMode": {
-                        "type": "boolean"
-                      },
-                      "guideLevel": {
-                        "type": "string",
-                        "enum": ["beginner", "intermediate", "expert"]
-                      },
-                      "locale": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "SSE stream of token, guardrail, done, and error events",
-            "content": {
-              "text/event-stream": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -6513,6 +6420,110 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/site/questions": {
+      "post": {
+        "tags": ["Site"],
+        "summary": "Ask a free question about an artwork of the website tour",
+        "description": "Public endpoint (no auth). Three questions per address (IPv6 /64) and per UTC day, within a daily budget reserved for the website. The question is never stored. A guardrail refusal and an AI failure count; a malformed request does not.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["artwork", "question", "locale", "consent"],
+                "properties": {
+                  "artwork": {
+                    "type": "string",
+                    "enum": [
+                      "liberty-leading-the-people",
+                      "arnolfini-portrait",
+                      "night-watch",
+                      "wanderer-above-the-sea-of-fog",
+                      "birth-of-venus",
+                      "garden-of-earthly-delights"
+                    ]
+                  },
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "locale": {
+                    "type": "string",
+                    "enum": ["fr", "en"]
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "enum": [true],
+                    "description": "Agreement to send the question to the AI provider."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer, or guardrail refusal in the requested language",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["text", "sources", "remaining"],
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["title", "url"],
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string",
+                            "format": "uri"
+                          }
+                        }
+                      }
+                    },
+                    "remaining": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "description": "SITE_QUESTIONS_CLOSED: live questions are closed (daily budget reached, counter unavailable or AI stopped). Any other code: the AI failed, the visitor may retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }

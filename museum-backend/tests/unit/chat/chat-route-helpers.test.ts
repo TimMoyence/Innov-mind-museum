@@ -37,6 +37,7 @@ jest.mock('@src/config/env', () => ({
       timeoutMs: 1500,
       judgeTimeoutMs: 1500,
     },
+    imageEnrichment: { fetchTimeoutMs: 3000 },
     upload: {
       allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
       allowedAudioMimeTypes: ['audio/mp4', 'audio/mpeg', 'audio/webm', 'audio/wav', 'audio/x-m4a'],

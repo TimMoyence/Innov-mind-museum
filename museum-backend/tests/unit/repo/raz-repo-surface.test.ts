@@ -58,7 +58,6 @@ describe('RAZ-M3-DOCS', () => {
       'ci-cd-mobile.yml',
       'ci-cd-web.yml',
       'codeql.yml',
-      'deploy-privacy-policy.yml',
       'recall-e2e.yml',
     ]);
   });

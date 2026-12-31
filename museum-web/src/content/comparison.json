@@ -1,0 +1,34 @@
+{
+  "fr": {
+    "matches": [
+      {
+        "artworkId": "night-watch"
+      },
+      {
+        "artworkId": "liberty-leading-the-people"
+      },
+      {
+        "artworkId": "las-meninas"
+      },
+      {
+        "artworkId": "fighting-temeraire"
+      }
+    ]
+  },
+  "en": {
+    "matches": [
+      {
+        "artworkId": "night-watch"
+      },
+      {
+        "artworkId": "liberty-leading-the-people"
+      },
+      {
+        "artworkId": "las-meninas"
+      },
+      {
+        "artworkId": "fighting-temeraire"
+      }
+    ]
+  }
+}

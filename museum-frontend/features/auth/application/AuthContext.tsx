@@ -19,6 +19,7 @@ import {
 } from '@/features/auth/infrastructure/biometricStore';
 import { AUTH_ROUTE } from '@/features/auth/routes';
 import { useChatLocalCacheStore } from '@/features/chat/application/chatLocalCache';
+import { forgetOpeningQuestion } from '@/features/chat/application/openingQuestion';
 import { clearConsentAcceptedFlag } from '@/features/chat/application/useAiConsent';
 import { clearDailyArtStorage } from '@/features/daily-art/application/logoutCleanup';
 import {
@@ -107,6 +108,7 @@ const clearPersistedTokens = async (): Promise<void> => {
 
 const clearPerUserFeatureStorage = async (): Promise<void> => {
   forgetAcceptedPreferences();
+  forgetOpeningQuestion();
   const results = await Promise.allSettled([
     useChatLocalCacheStore.getState().clearAll(),
     clearDailyArtStorage(),

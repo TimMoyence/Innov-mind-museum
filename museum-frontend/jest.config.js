@@ -5,6 +5,7 @@ module.exports = {
   setupFiles: ['<rootDir>/__tests__/helpers/setup-axios-streams.ts'],
   setupFilesAfterEnv: [
     '<rootDir>/__tests__/helpers/setup-netinfo-mock.ts',
+    '<rootDir>/__tests__/helpers/setup-navigation-mock.ts',
     '<rootDir>/__tests__/helpers/setup-webview-mock.ts',
   ],
   testMatch: ['<rootDir>/__tests__/**/*.test.{ts,tsx}'],

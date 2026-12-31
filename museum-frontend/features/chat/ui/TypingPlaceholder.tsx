@@ -52,35 +52,6 @@ function AnimatedDot({ delay, color, reduceMotion }: AnimatedDotProps): ReactEle
   return <Animated.View style={[styles.dot, { backgroundColor: color }, style]} />;
 }
 
-interface SkeletonBubbleProps {
-  color: string;
-  reduceMotion: boolean;
-}
-
-function SkeletonBubble({ color, reduceMotion }: SkeletonBubbleProps): ReactElement {
-  const opacity = useSharedValue(reduceMotion ? 0.5 : 0.3);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      opacity.value = 0.5;
-      return;
-    }
-    opacity.value = withRepeat(
-      withSequence(
-        withTiming(0.6, { duration: 700, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0.3, { duration: 700, easing: Easing.inOut(Easing.ease) }),
-      ),
-      -1,
-    );
-    return () => {
-      cancelAnimation(opacity);
-    };
-  }, [opacity, reduceMotion]);
-
-  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  return <Animated.View style={[styles.skeleton, { backgroundColor: color }, style]} />;
-}
-
 export interface TypingPlaceholderProps {
   visible: boolean;
   testID?: string;
@@ -103,7 +74,6 @@ export function TypingPlaceholder({
       accessibilityLiveRegion="polite"
       accessibilityLabel={t('chat.typing.label')}
     >
-      <SkeletonBubble color={theme.surface} reduceMotion={reduceMotion} />
       <View style={styles.dotsRow}>
         <AnimatedDot delay={0} color={theme.textSecondary} reduceMotion={reduceMotion} />
         <AnimatedDot delay={DOT_STAGGER} color={theme.textSecondary} reduceMotion={reduceMotion} />
@@ -119,8 +89,7 @@ export function TypingPlaceholder({
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: 16, paddingVertical: 8, gap: 8 },
-  skeleton: { width: '70%', height: 60, borderRadius: 16 },
+  container: { paddingVertical: 8 },
   dotsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   label: { fontSize: 13, marginStart: 8 },

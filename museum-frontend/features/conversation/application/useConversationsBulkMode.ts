@@ -3,14 +3,7 @@ import * as Haptics from 'expo-haptics';
 
 import type { DashboardSessionCard } from '@/features/chat';
 
-export function useConversationsBulkMode(visibleItemsDeps: {
-  items: DashboardSessionCard[];
-  isSavedOnly: boolean;
-  savedSessionIds: string[];
-  sortMode: string;
-  searchQuery: string;
-  getVisibleItems: () => DashboardSessionCard[];
-}) {
+export function useConversationsBulkMode(visibleItems: DashboardSessionCard[]) {
   const [editMode, setEditMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState(new Set<string>());
 
@@ -36,11 +29,10 @@ export function useConversationsBulkMode(visibleItemsDeps: {
     });
   }, []);
 
-  const { getVisibleItems } = visibleItemsDeps;
   const selectAll = useCallback(() => {
     void Haptics.selectionAsync();
-    setSelectedIds(new Set(getVisibleItems().map((item) => item.id)));
-  }, [getVisibleItems]);
+    setSelectedIds(new Set(visibleItems.map((item) => item.id)));
+  }, [visibleItems]);
 
   const resetSelection = useCallback(() => {
     setSelectedIds(new Set());

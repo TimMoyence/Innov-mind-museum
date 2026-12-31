@@ -17,20 +17,6 @@ jest.mock('@/features/chat/ui/ArtworkCard', () => {
   };
 });
 
-jest.mock('@/features/chat/ui/ImageCarousel', () => {
-  const { View } = require('react-native');
-  return {
-    ImageCarousel: () => <View testID="image-carousel" />,
-  };
-});
-
-jest.mock('@/features/chat/ui/ImageCarouselSkeleton', () => {
-  const { View } = require('react-native');
-  return {
-    ImageCarouselSkeleton: () => <View testID="image-carousel-skeleton" />,
-  };
-});
-
 jest.mock('@/features/chat/ui/ImageFullscreenModal', () => {
   const { View } = require('react-native');
   return {
@@ -54,7 +40,6 @@ import { ChatMessageBubble } from '@/features/chat/ui/ChatMessageBubble';
 const baseProps = {
   locale: 'fr-FR',
   onImageError: jest.fn(),
-  onReport: jest.fn(),
 };
 
 describe('ChatMessageBubble — C3 compare integration (T8.5)', () => {
@@ -97,7 +82,7 @@ describe('ChatMessageBubble — C3 compare integration (T8.5)', () => {
       },
     );
 
-    render(<ChatMessageBubble {...baseProps} message={message} isStreaming={false} />);
+    render(<ChatMessageBubble {...baseProps} message={message} />);
 
     expect(screen.queryByTestId('image-compare-carousel')).toBeTruthy();
     expect(screen.getByTestId('image-compare-carousel-count').props.children).toBe('2');
@@ -106,7 +91,7 @@ describe('ChatMessageBubble — C3 compare integration (T8.5)', () => {
   it('does NOT render ImageCompareCarousel when compareResults metadata is absent', () => {
     const message = makeAssistantMessage({}, {});
 
-    render(<ChatMessageBubble {...baseProps} message={message} isStreaming={false} />);
+    render(<ChatMessageBubble {...baseProps} message={message} />);
 
     expect(screen.queryByTestId('image-compare-carousel')).toBeNull();
   });
@@ -126,7 +111,7 @@ describe('ChatMessageBubble — C3 compare integration (T8.5)', () => {
       },
     );
 
-    render(<ChatMessageBubble {...baseProps} message={message} isStreaming={false} />);
+    render(<ChatMessageBubble {...baseProps} message={message} />);
 
     expect(screen.queryByTestId('image-compare-carousel')).toBeTruthy();
     expect(screen.getByTestId('image-compare-carousel-count').props.children).toBe('0');

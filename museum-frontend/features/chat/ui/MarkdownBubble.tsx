@@ -21,8 +21,8 @@ export const MarkdownBubble = ({ text, onLinkPress }: MarkdownBubbleProps) => {
     (): Record<string, TextStyle> => ({
       body: {
         color: theme.textPrimary,
-        fontSize: semantic.chat.fontSizeSmall,
-        lineHeight: semantic.modal.padding,
+        fontSize: fontSize['lg-'],
+        lineHeight: fontSize['lg-'] * 1.5,
       },
       strong: {
         fontWeight: '700',
@@ -41,16 +41,16 @@ export const MarkdownBubble = ({ text, onLinkPress }: MarkdownBubbleProps) => {
       },
       paragraph: {
         marginTop: 0,
-        marginBottom: semantic.card.gapTiny,
+        marginBottom: space['2'],
       },
       heading1: {
-        fontSize: fontSize.lg,
+        fontSize: fontSize.xl,
         fontWeight: '700',
         color: theme.textPrimary,
         marginBottom: semantic.card.gapTiny,
       },
       heading2: {
-        fontSize: fontSize.base,
+        fontSize: fontSize.lg,
         fontWeight: '700',
         color: theme.textPrimary,
         marginBottom: semantic.card.gapTiny,

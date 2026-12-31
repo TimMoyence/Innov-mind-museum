@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { clearConsentAcceptedFlag } from '@/features/chat/application/useAiConsent';
@@ -8,22 +8,22 @@ import { useLatestSaveOutcome } from '@/features/settings/application/useLatestS
 import { settleWrite } from '@/features/settings/infrastructure/accountPreference';
 import { SaveRefusalNotice } from '@/features/settings/ui/SaveRefusalNotice';
 import {
+  GEO_SCOPES,
   REQUIRED_CONSENT_SCOPE,
   THIRD_PARTY_AI_SCOPES,
   type ThirdPartyAiScope,
 } from '@/features/chat/domain/consentScopes';
 import { formatAppDate } from '@/shared/lib/formatDate';
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { SwitchRow } from '@/shared/ui/SwitchRow';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space } from '@/shared/ui/tokens';
+import { semantic } from '@/shared/ui/tokens';
 
 interface ScopeConsent {
   scope: ThirdPartyAiScope;
   granted: boolean;
   grantedAt: string | null;
 }
-
-const GEO_SCOPES: readonly ThirdPartyAiScope[] = ['location_to_llm', 'location_coarse_to_llm'];
 
 const isThirdPartyAiScope = (scope: string): scope is ThirdPartyAiScope =>
   (THIRD_PARTY_AI_SCOPES as readonly string[]).includes(scope);
@@ -66,7 +66,9 @@ export const SettingsAiConsentCard = () => {
 
   const grantedOn = (row: ScopeConsent): string | null =>
     row.granted && row.grantedAt
-      ? formatAppDate(row.grantedAt, i18n.language, { dateStyle: 'medium' })
+      ? t('settings.ai_consent_granted_on', {
+          date: formatAppDate(row.grantedAt, i18n.language, { dateStyle: 'medium' }),
+        })
       : null;
 
   const onToggle = useCallback(
@@ -117,10 +119,7 @@ export const SettingsAiConsentCard = () => {
   );
 
   return (
-    <GlassCard style={styles.card} intensity={56}>
-      <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-        {t('settings.ai_consent_title')}
-      </Text>
+    <GlassCard title={t('settings.ai_consent_title')}>
       <Text style={[styles.cardHint, { color: theme.textSecondary }]}>
         {t('ai_disclosure.chat_footer')}
       </Text>
@@ -132,29 +131,14 @@ export const SettingsAiConsentCard = () => {
         <ActivityIndicator color={theme.primary} />
       ) : (
         rows.map((row) => (
-          <View key={row.scope} style={styles.row}>
-            <View style={styles.info}>
-              <Text style={[styles.label, { color: theme.textPrimary }]}>
-                {t(`settings.ai_consent_scope.${row.scope}`)}
-              </Text>
-              {grantedOn(row) ? (
-                <Text style={[styles.hint, { color: theme.textSecondary }]}>
-                  {t('settings.ai_consent_granted_on', { date: grantedOn(row) })}
-                </Text>
-              ) : null}
-            </View>
-            {pendingScope === row.scope ? (
-              <ActivityIndicator color={theme.primary} />
-            ) : (
-              <Switch
-                value={row.granted}
-                onValueChange={(v) => void onToggle(row.scope, v)}
-                trackColor={{ false: theme.cardBorder, true: theme.primary }}
-                accessibilityRole="switch"
-                accessibilityLabel={t(`settings.ai_consent_scope.${row.scope}`)}
-              />
-            )}
-          </View>
+          <SwitchRow
+            key={row.scope}
+            label={t(`settings.ai_consent_scope.${row.scope}`)}
+            hint={grantedOn(row)}
+            value={row.granted}
+            onChange={(granted) => void onToggle(row.scope, granted)}
+            isBusy={pendingScope === row.scope}
+          />
         ))
       )}
       <SaveRefusalNotice refusal={refusal} />
@@ -162,33 +146,4 @@ export const SettingsAiConsentCard = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  card: {
-    padding: semantic.card.padding,
-    gap: semantic.form.gap,
-  },
-  cardTitle: {
-    fontWeight: '700',
-    fontSize: semantic.card.titleSize,
-  },
-  cardHint: {
-    fontSize: semantic.card.captionSize,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space['2.5'],
-  },
-  info: {
-    flex: 1,
-    gap: space['0.5'],
-  },
-  label: {
-    fontWeight: '600',
-    fontSize: semantic.card.bodySize,
-  },
-  hint: {
-    fontSize: semantic.card.captionSize,
-  },
-});
+const styles = StyleSheet.create({ cardHint: { fontSize: semantic.form.labelSize } });

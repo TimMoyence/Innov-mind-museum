@@ -8,11 +8,6 @@ vi.mock('@/lib/i18n', () => ({
   locales: ['fr', 'en'] as const,
 }));
 
-vi.mock('@/lib/seo', () => ({
-  getAlternates: vi.fn(() => ({})),
-  getOpenGraph: vi.fn(() => ({})),
-}));
-
 import { getDictionary } from '@/lib/i18n';
 import SupportPage from '../page';
 

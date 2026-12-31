@@ -4,7 +4,6 @@ import { useAutoPreCachePreference } from '@/features/settings/application/useAu
 import { reportError } from '@/shared/observability/errorReporting';
 
 import { type CityId, CITY_CATALOG } from '../infrastructure/cityCatalog';
-import { OFFLINE_STYLE_URL } from '../infrastructure/mapStyleUrl';
 import { offlinePackManager } from '../infrastructure/offlinePackManager';
 import { haversineDistanceMeters } from './haversine';
 
@@ -39,7 +38,6 @@ export const useGeofencePreCache = ({ latitude, longitude }: UseGeofencePreCache
           await offlinePackManager.downloadPack({
             cityId: city.id,
             bounds: city.bounds,
-            mapStyleUrl: OFFLINE_STYLE_URL,
           });
         } catch (error) {
           reportError(error, {

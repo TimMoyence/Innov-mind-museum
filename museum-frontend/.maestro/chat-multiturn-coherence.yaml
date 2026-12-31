@@ -24,8 +24,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'send-button'
 - assertVisible: 'Which art movement did he help to found?'
-- waitForAnimationToEnd:
-    timeout: 40000
+- runFlow:
+    file: helpers/question-answered.yaml
 
 - tapOn:
     id: 'chat-input'
@@ -35,8 +35,8 @@ appId: com.musaium.mobile.preview
 - tapOn:
     id: 'send-button'
 - assertVisible: 'Name one of his most famous paintings.'
-- waitForAnimationToEnd:
-    timeout: 40000
+- runFlow:
+    file: helpers/question-answered.yaml
 
 - assertVisible:
     id: 'chat-bubble-assistant'

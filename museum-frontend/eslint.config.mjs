@@ -124,6 +124,15 @@ export default tseslint.config(
   },
 
   {
+    files: ['app/**/*.{ts,tsx}', 'features/**/*.{ts,tsx}', 'shared/**/*.{ts,tsx}'],
+    rules: {
+      complexity: ['error', 16],
+      'max-lines': ['error', 340],
+      'max-lines-per-function': ['error', { max: 226, skipBlankLines: true, skipComments: true }],
+    },
+  },
+
+  {
     files: ['app/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [

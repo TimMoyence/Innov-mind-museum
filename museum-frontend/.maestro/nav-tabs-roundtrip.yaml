@@ -1,75 +1,40 @@
 appId: com.musaium.mobile.preview
 ---
-- launchApp:
-    clearState: true
-
-- extendedWaitUntil:
-    visible:
-      text: 'Bon retour|Welcome back|Pas de compte|Sign up'
-    timeout: 40000
-
-- extendedWaitUntil:
-    visible:
-      id: 'analytics-consent-banner'
-    timeout: 15000
-- tapOn:
-    id: 'analytics-consent-decline'
-
-- tapOn:
-    id: 'email-input'
-- inputText: 'e2e-test-login@test.musaium.dev'
-- tapOn:
-    id: 'password-input'
-- inputText: 'TestPassword123!'
-- hideKeyboard
-- tapOn:
-    id: 'auth-submit'
-
 - runFlow:
-    file: helpers/dismiss-save-password.yaml
-- tapOn:
-    id: 'analytics-consent-decline'
-    optional: true
-- tapOn:
-    text: 'Passer|Skip'
-    optional: true
-
-- extendedWaitUntil:
-    visible:
-      text: 'Votre compagnon de musée|Your museum companion'
-    timeout: 40000
-
-- tapOn:
-    text: '.*(Tableau de bord|Dashboard).*'
-- extendedWaitUntil:
-    visible:
-      text: 'Commencer une nouvelle conversation|Start a new conversation'
-    timeout: 15000
-
+    file: helpers/signed-in.yaml
 - tapOn:
     text: '.*(Musées|Museums).*'
 - extendedWaitUntil:
     visible:
       text: 'Musées à proximité|Nearby Museums'
     timeout: 15000
-
 - tapOn:
-    text: '.*(Accueil|Home).*'
+    text: '.*(Carnet|Notebook).*'
 - extendedWaitUntil:
     visible:
-      text: 'Votre compagnon de musée|Your museum companion'
+      id: 'conversation-list'
     timeout: 15000
-
 - tapOn:
-    text: '.*(Tableau de bord|Dashboard).*'
+    text: 'Musaium.*'
 - extendedWaitUntil:
     visible:
-      text: 'Commencer une nouvelle conversation|Start a new conversation'
+      text: 'Que regardez-vous.*|What are you looking at.*'
     timeout: 15000
-
 - tapOn:
-    text: '.*(Accueil|Home).*'
+    text: '.*(Musées|Museums).*'
 - extendedWaitUntil:
     visible:
-      text: 'Votre compagnon de musée|Your museum companion'
+      text: 'Musées à proximité|Nearby Museums'
+    timeout: 15000
+- tapOn:
+    text: '.*(Carnet|Notebook).*'
+- extendedWaitUntil:
+    visible:
+      id: 'conversation-list'
+    timeout: 15000
+- tapOn:
+    text: 'Musaium.*'
+- extendedWaitUntil:
+    visible:
+      text: 'Que regardez-vous.*|What are you looking at.*'
     timeout: 15000

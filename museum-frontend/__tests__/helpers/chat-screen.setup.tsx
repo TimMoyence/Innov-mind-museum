@@ -24,7 +24,6 @@ mockExpoRouter.useLocalSearchParams = () => ({ sessionId: 'test-session-123' });
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({
     setOptions: jest.fn(),
-    canGoBack: () => true,
     addListener: jest.fn(() => jest.fn()),
   }),
   useFocusEffect: (effect: ReactTypes.EffectCallback) => {
@@ -40,13 +39,11 @@ jest.mock('@/features/chat/application/useChatSession', () => ({
 
 jest.mock('@/features/chat/application/useAudioRecorder', () => ({
   useAudioRecorder: () => ({
-    isRecording: false,
-    recordedAudioUri: null,
-    recordedAudioBlob: null,
-    isPlayingAudio: false,
-    toggleRecording: jest.fn(),
-    playRecordedAudio: jest.fn(),
-    clearRecordedAudio: jest.fn(),
+    phase: 'idle',
+    readStatus: jest.fn(),
+    startRecording: jest.fn(async () => {}),
+    finishRecording: jest.fn(),
+    cancelRecording: jest.fn(),
   }),
 }));
 
@@ -56,11 +53,8 @@ jest.mock('@/features/chat/application/useImagePicker', () => ({
     onPickImage: jest.fn(),
     onTakePicture: jest.fn(),
     clearSelectedImage: jest.fn(),
+    setSelectedImage: jest.fn(),
   }),
-}));
-
-jest.mock('@/features/chat/application/useAutoTts', () => ({
-  useAutoTts: () => ({ stopAutoPlay: jest.fn() }),
 }));
 
 jest.mock('@/features/settings/application/useAudioDescriptionMode', () => ({
@@ -117,7 +111,6 @@ export function defaultChatSession() {
     isEmpty: true,
     isLoading: false,
     isSending: false,
-    isStreaming: false,
     isOffline: false,
     pendingCount: 0,
     error: null,

@@ -1,52 +1,20 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { registerUser, loginUser, authHeaders, BASE_URL } from './helpers/auth.js';
+import { authHeaders, ownSession, requireSessions, BASE_URL } from './helpers/auth.js';
 
 export const options = {
   vus: 5,
   duration: '2m',
   thresholds: {
+    checks: ['rate>=0.99'],
     http_req_duration: ['p(95)<2000'],
   },
 };
 
-export function setup() {
-  const users = [];
-  for (let i = 0; i < 5; i++) {
-    const email = `chatvu${i}_${Date.now()}@loadtest.com`;
-    const password = 'LoadTest123!';
+requireSessions(options.vus);
 
-    const regRes = registerUser(email, password);
-    if (regRes.status !== 201) {
-      console.warn(`Setup: registration failed for ${email}: ${regRes.status}`);
-      continue;
-    }
-
-    const loginData = loginUser(email, password);
-    if (!loginData) {
-      console.warn(`Setup: login failed for ${email}`);
-      continue;
-    }
-
-    users.push({
-      email,
-      accessToken: loginData.accessToken,
-      refreshToken: loginData.refreshToken,
-    });
-
-    sleep(0.5);
-  }
-
-  if (users.length === 0) {
-    throw new Error('Setup failed: no users could be created');
-  }
-
-  return { users };
-}
-
-export default function (data) {
-  const user = data.users[__VU % data.users.length];
-  const hdrs = authHeaders(user.accessToken);
+export default function () {
+  const hdrs = authHeaders(ownSession().accessToken);
 
   const createRes = http.post(
     `${BASE_URL}/api/chat/sessions`,
@@ -62,8 +30,7 @@ export default function (data) {
     return;
   }
 
-  const session = JSON.parse(createRes.body);
-  const sessionId = session.id || session.sessionId;
+  const sessionId = JSON.parse(createRes.body).session.id;
 
   sleep(0.5);
 
@@ -92,7 +59,7 @@ export default function (data) {
     'list contains sessions': (r) => {
       if (r.status !== 200) return false;
       const body = JSON.parse(r.body);
-      return Array.isArray(body) || (body.sessions && body.sessions.length > 0);
+      return body.sessions.length > 0;
     },
   });
 

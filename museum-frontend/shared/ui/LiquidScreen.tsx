@@ -1,73 +1,64 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import {
-  Image,
-  type ImageSourcePropType,
-  type StyleProp,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { type ResponsiveBackground, viewportConfig } from './liquidTheme';
+import { KeyboardPage } from './KeyboardPage';
+import { ScreenHeader } from './ScreenHeader';
 import { useTheme } from './ThemeContext';
+import { semantic } from './tokens';
 
 interface LiquidScreenProps {
   children: ReactNode;
-  background: ImageSourcePropType | ResponsiveBackground;
+  title?: string;
+  isTab?: boolean;
+  scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
 }
 
-const isResponsiveBackground = (
-  value: ImageSourcePropType | ResponsiveBackground,
-): value is ResponsiveBackground => {
-  return (
-    typeof value === 'object' && !Array.isArray(value) && 'mobile' in value && 'desktop' in value
-  );
-};
-
-export const LiquidScreen = ({ children, background, contentStyle }: LiquidScreenProps) => {
+export const LiquidScreen = ({
+  children,
+  title,
+  isTab,
+  scroll,
+  contentStyle,
+}: LiquidScreenProps) => {
   const { theme } = useTheme();
-  const { width, height } = useWindowDimensions();
-  const isDesktop = width >= viewportConfig.desktopBreakpoint;
-  const imageSource = isResponsiveBackground(background)
-    ? isDesktop
-      ? background.desktop
-      : background.mobile
-    : background;
-
-  const backgroundOpacity = isDesktop
-    ? viewportConfig.desktopBackgroundOpacity
-    : viewportConfig.mobileBackgroundOpacity;
-  const resizeMode = isDesktop ? viewportConfig.desktopResizeMode : viewportConfig.mobileResizeMode;
+  const insets = useSafeAreaInsets();
+  const body = scroll ? (
+    <ScrollView
+      contentContainerStyle={[
+        styles.scroll,
+        { paddingBottom: insets.bottom + semantic.screen.padding },
+      ]}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    children
+  );
 
   return (
-    <View
-      style={[
-        styles.container,
-        { minHeight: height, height, backgroundColor: theme.pageGradient[0] },
-      ]}
-    >
-      <LinearGradient
-        colors={theme.pageGradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <Image
-        source={imageSource}
-        resizeMode={resizeMode}
-        style={[styles.backgroundImage, { opacity: backgroundOpacity }]}
-      />
-      <LinearGradient
-        colors={theme.pageVeil ?? [theme.overlay, theme.surface, theme.surface]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={[styles.content, isDesktop && styles.desktopContent, contentStyle]}>
-        {children}
+    <View style={[styles.container, { backgroundColor: theme.pageGradient[0] }]}>
+      <View
+        style={[
+          styles.content,
+          title !== undefined && [
+            styles.page,
+            { paddingTop: insets.top + semantic.screen.gapSmall },
+          ],
+          contentStyle,
+        ]}
+      >
+        {title === undefined ? null : <ScreenHeader title={title} isTab={isTab} />}
+        {isTab || (scroll && Platform.OS === 'android') ? (
+          <KeyboardPage style={isTab ? styles.tab : undefined}>{body}</KeyboardPage>
+        ) : (
+          body
+        )}
       </View>
     </View>
   );
@@ -76,18 +67,14 @@ export const LiquidScreen = ({ children, background, contentStyle }: LiquidScree
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    width: '100%',
-    overflow: 'hidden',
   },
   content: {
     flex: 1,
     width: '100%',
+    maxWidth: 1180,
     alignSelf: 'center',
   },
-  desktopContent: {
-    maxWidth: viewportConfig.desktopMaxContentWidth,
-  },
-  backgroundImage: {
-    ...StyleSheet.absoluteFill,
-  },
+  page: { paddingHorizontal: semantic.card.paddingLarge },
+  tab: { gap: semantic.card.gapSmall },
+  scroll: { gap: semantic.screen.gapSmall },
 });

@@ -35,7 +35,7 @@ import type { CacheService } from '@shared/cache/cache.port';
 import type { LlmJudgeFn } from '@modules/chat/useCase/guardrail/guardrail-evaluation.types';
 import type { IGuardrailFrictionStore } from '@modules/chat/useCase/guardrail/guardrail-friction.store';
 
-class InMemoryChatRepository implements ChatRepository {
+export class InMemoryChatRepository implements ChatRepository {
   private readonly sessions = new Map<string, ChatSession>();
   private readonly messages = new Map<string, ChatMessage[]>();
   private readonly artworkMatches: PersistArtworkMatchInput[] = [];
@@ -131,6 +131,11 @@ class InMemoryChatRepository implements ChatRepository {
     return true;
   }
 
+  async archiveSession(sessionId: string): Promise<void> {
+    const session = this.sessions.get(sessionId);
+    if (session) session.archivedAt = new Date();
+  }
+
   async persistMessage(input: PersistMessageInput): Promise<ChatMessage> {
     const row = {
       id: randomUUID(),
@@ -194,6 +199,14 @@ class InMemoryChatRepository implements ChatRepository {
       hasMore: list.length > limit,
       nextCursor: null,
     };
+  }
+
+  async findLookedAtMessage(sessionId: string): Promise<ChatMessage | null> {
+    const looks = ({ role, imageRef, metadata }: ChatMessage) =>
+      (role === 'user' && imageRef) ||
+      (metadata?.detectedArtwork as { title?: string } | undefined)?.title ||
+      metadata?.compareResults;
+    return (this.messages.get(sessionId) ?? []).findLast(looks) ?? null;
   }
 
   async listSessionHistory(sessionId: string, limit: number): Promise<ChatMessage[]> {
@@ -352,7 +365,7 @@ class InMemoryChatRepository implements ChatRepository {
   async listSessions(params: ListSessionsParams): Promise<ChatSessionsPage> {
     const limit = Math.max(1, Math.min(params.limit, 50));
     let sessions = [...this.sessions.values()]
-      .filter((session) => session.user?.id === params.userId)
+      .filter((session) => session.user?.id === params.userId && !session.archivedAt)
       .sort((left, right) => {
         const byTime = right.updatedAt.getTime() - left.updatedAt.getTime();
         if (byTime !== 0) return byTime;
@@ -436,6 +449,7 @@ class FakeOrchestrator implements ChatOrchestrator {
 }
 
 interface BuildChatTestServiceOptions {
+  repository?: ChatRepository;
   orchestrator?: ChatOrchestrator;
   audioTranscriber?: AudioTranscriber;
   tts?: TextToSpeechService;
@@ -466,7 +480,7 @@ export function buildChatTestService(
   if (isOptions) {
     const opts = arg1;
     return new ChatService({
-      repository: new InMemoryChatRepository(),
+      repository: opts.repository ?? new InMemoryChatRepository(),
       orchestrator: opts.orchestrator ?? new FakeOrchestrator(),
       imageStorage: new LocalImageStorage(),
       audioTranscriber: opts.audioTranscriber,

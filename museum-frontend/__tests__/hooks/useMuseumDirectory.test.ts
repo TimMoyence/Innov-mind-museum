@@ -89,7 +89,7 @@ describe('useMuseumDirectory', () => {
       expect.objectContaining({
         lat: userLocation.latitude,
         lng: userLocation.longitude,
-        radius: 3_000,
+        radius: 5_000,
       }),
     );
   });
@@ -212,7 +212,7 @@ describe('useMuseumDirectory', () => {
     });
 
     expect(mockSearchMuseums).toHaveBeenCalledWith(
-      expect.objectContaining({ lat: 48.8566, lng: 2.3522, radius: 3_000 }),
+      expect.objectContaining({ lat: 48.8566, lng: 2.3522, radius: 5_000 }),
     );
   });
 
@@ -298,7 +298,7 @@ describe('useMuseumDirectory', () => {
       });
 
       await waitFor(() => {
-        expect(result.current.museums.length).toBeGreaterThan(0);
+        expect(result.current.museums[0]?.name).toBe('Versailles');
       });
 
       expect(mockSearchMuseums).toHaveBeenCalledWith({ bbox });
@@ -368,7 +368,7 @@ describe('useMuseumDirectory', () => {
 
         const lastCall = mockSearchMuseums.mock.calls[mockSearchMuseums.mock.calls.length - 1][0];
         expect(lastCall).toEqual(
-          expect.objectContaining({ q: 'Louvre', lat: userLat, lng: userLng, radius: 3_000 }),
+          expect.objectContaining({ q: 'Louvre', lat: userLat, lng: userLng, radius: 5_000 }),
         );
       } finally {
         jest.useRealTimers();

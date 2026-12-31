@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData } from '@tanstack/react-query';
 
 import { useAppQuery } from '@/shared/data/useAppQuery';
+import type { AppError } from '@/shared/types/AppError';
 
-import type { MuseumDirectoryEntry } from '../infrastructure/museumApi';
-import type { MuseumSearchEntry } from '../infrastructure/museumApi';
+import type { MuseumDirectoryEntry, MuseumSearchEntry } from '../infrastructure/museumApi';
 import { museumApi } from '../infrastructure/museumApi';
 
 export type { MuseumCategory } from '../infrastructure/museumApi';
 
-export interface MuseumWithDistance extends MuseumDirectoryEntry {
+export interface MuseumWithDistance
+  extends MuseumDirectoryEntry, Pick<MuseumSearchEntry, 'imageUrl' | 'website' | 'phone'> {
   distanceMeters: number | null;
   source: 'local' | 'osm';
 }
@@ -19,186 +20,141 @@ export type MapBoundingBox = [number, number, number, number];
 interface UseMuseumDirectoryResult {
   museums: MuseumWithDistance[];
   isLoading: boolean;
+  loadError: AppError | null;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   refresh: () => void;
+  retry: () => void;
   searchInBounds: (bbox: MapBoundingBox) => void;
 }
 
-const DEFAULT_RADIUS_METERS = 3_000;
+const RADIUS_METERS = 5_000;
 const STALE_TIME_MS = 5 * 60_000;
 const GC_TIME_MS = 30 * 60_000;
 const SEARCH_DEBOUNCE_MS = 500;
 const MIN_SEARCH_CHARS = 2;
 const COORD_KEY_PRECISION = 100;
 
-const roundCoord = (value: number | null): number | null =>
-  value === null ? null : Math.round(value * COORD_KEY_PRECISION) / COORD_KEY_PRECISION;
+const roundCoord = (value: number): number =>
+  Math.round(value * COORD_KEY_PRECISION) / COORD_KEY_PRECISION;
 
-const mapSearchEntryToMuseumWithDistance = (
+const fromSearch = (
   entry: MuseumSearchEntry,
   index: number,
-): MuseumWithDistance => ({
-  id: -(index + 1),
+): Omit<MuseumWithDistance, 'distanceMeters'> => ({
+  id: entry.id ?? -(index + 1),
   name: entry.name,
   slug: '',
-  address: entry.address,
-  description: null,
+  address: entry.address ?? null,
+  description: entry.description ?? null,
   latitude: entry.latitude,
   longitude: entry.longitude,
-  distanceMeters: Math.round(entry.distance),
   source: entry.source,
   museumType: entry.museumType,
+  imageUrl: entry.imageUrl,
+  website: entry.website,
+  phone: entry.phone,
 });
 
-const mapDirectoryEntryToMuseumWithDistance = (
-  museum: MuseumDirectoryEntry,
-): MuseumWithDistance => ({
-  ...museum,
-  distanceMeters: null,
-  source: 'local' as const,
-});
+const searchMuseums = async (
+  params: Parameters<typeof museumApi.searchMuseums>[0],
+  signal: AbortSignal,
+): Promise<MuseumWithDistance[]> => {
+  const { museums } = await museumApi.searchMuseums(params, { signal });
+  const isFromVisitor = params.lat !== undefined;
+  return museums.map((entry, index) => ({
+    ...fromSearch(entry, index),
+    distanceMeters: isFromVisitor ? Math.round(entry.distance) : null,
+  }));
+};
+
+const listDirectory = async (signal: AbortSignal): Promise<MuseumWithDistance[]> => {
+  const entries = await museumApi.listMuseumDirectory({ signal });
+  return entries.map((museum) => ({ ...museum, distanceMeters: null, source: 'local' }));
+};
+
+const byDistanceThenName = (a: MuseumWithDistance, b: MuseumWithDistance): number =>
+  a.distanceMeters === b.distanceMeters
+    ? a.name.localeCompare(b.name)
+    : (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity);
 
 export const useMuseumDirectory = (
   userLatitude: number | null,
   userLongitude: number | null,
 ): UseMuseumDirectoryResult => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [bboxResults, setBboxResults] = useState<MuseumWithDistance[] | null>(null);
-  const [isBboxLoading, setIsBboxLoading] = useState(false);
+  const [debouncedWords, setDebouncedWords] = useState('');
+  const [bbox, setBbox] = useState<MapBoundingBox | null>(null);
 
-  const hasCoords = userLatitude !== null && userLongitude !== null;
-  const roundedLat = roundCoord(userLatitude);
-  const roundedLng = roundCoord(userLongitude);
+  const typed = searchQuery.trim();
+  const isSearchable = typed.length >= MIN_SEARCH_CHARS;
+  useEffect(() => {
+    if (!isSearchable) return undefined;
+    const timer = setTimeout(() => {
+      setDebouncedWords(typed);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [isSearchable, typed]);
+  const words = isSearchable ? debouncedWords : '';
 
-  const nearQueryKey = useMemo(() => {
-    if (hasCoords) {
-      return ['museums', 'near', roundedLat, roundedLng] as const;
-    }
-    return ['museums', 'directory'] as const;
-  }, [hasCoords, roundedLat, roundedLng]);
+  const around =
+    userLatitude !== null && userLongitude !== null
+      ? { lat: userLatitude, lng: userLongitude, radius: RADIUS_METERS }
+      : null;
+  const place = around ? [roundCoord(around.lat), roundCoord(around.lng)] : [];
+  const asked = bbox ? { bbox } : words ? { q: words, ...around } : null;
 
-  const museumsQuery = useAppQuery<MuseumWithDistance[]>({
-    queryKey: nearQueryKey,
-    queryFn: async ({ signal }) => {
-      if (userLatitude !== null && userLongitude !== null) {
-        try {
-          const { museums } = await museumApi.searchMuseums(
-            {
-              lat: userLatitude,
-              lng: userLongitude,
-              radius: DEFAULT_RADIUS_METERS,
-            },
-            { signal },
-          );
-          return museums.map(mapSearchEntryToMuseumWithDistance);
-        } catch {
-          const entries = await museumApi.listMuseumDirectory({ signal });
-          return entries.map(mapDirectoryEntryToMuseumWithDistance);
-        }
-      }
-
-      const entries = await museumApi.listMuseumDirectory({ signal });
-      return entries.map(mapDirectoryEntryToMuseumWithDistance);
+  const query = useAppQuery<MuseumWithDistance[]>({
+    queryKey: bbox
+      ? ['museums', 'area', ...bbox]
+      : words
+        ? ['museums', 'search', words, ...place]
+        : ['museums', around ? 'near' : 'directory', ...place],
+    queryFn: ({ signal }) => {
+      if (asked) return searchMuseums(asked, signal);
+      if (around) return searchMuseums(around, signal).catch(() => listDirectory(signal));
+      return listDirectory(signal);
     },
     staleTime: STALE_TIME_MS,
     gcTime: GC_TIME_MS,
     refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    networkMode: 'always',
+    refetchOnReconnect: true,
     placeholderData: keepPreviousData,
   });
 
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    const trimmed = searchQuery.trim();
-    if (trimmed.length < MIN_SEARCH_CHARS) {
-      return undefined;
-    }
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    debounceTimerRef.current = setTimeout(() => {
-      setDebouncedQuery(trimmed);
-    }, SEARCH_DEBOUNCE_MS);
+  const { data } = query;
+  const museums = useMemo(() => {
+    const wanted = typed.toLowerCase();
+    return (data ?? [])
+      .filter(({ name, address }) => `${name}\n${address ?? ''}`.toLowerCase().includes(wanted))
+      .sort(byDistanceThenName);
+  }, [data, typed]);
 
-    return () => {
-      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    };
-  }, [searchQuery]);
+  const isAboutToSearch = isSearchable && typed !== words && museums.length === 0;
+  const retry = () => {
+    void query.refetch();
+  };
 
-  const effectiveSearchQuery = searchQuery.trim().length >= MIN_SEARCH_CHARS ? debouncedQuery : '';
-
-  const searchQueryResult = useAppQuery<MuseumWithDistance[]>({
-    queryKey: ['museums', 'search', effectiveSearchQuery, roundedLat, roundedLng] as const,
-    queryFn: async ({ signal }) => {
-      const { museums } = await museumApi.searchMuseums(
-        {
-          q: effectiveSearchQuery,
-          ...(userLatitude !== null && userLongitude !== null
-            ? { lat: userLatitude, lng: userLongitude, radius: DEFAULT_RADIUS_METERS }
-            : {}),
-        },
-        { signal },
-      );
-      return museums.map(mapSearchEntryToMuseumWithDistance);
+  return {
+    museums,
+    isLoading: query.isPending || isAboutToSearch || (asked !== null && query.isPlaceholderData),
+    loadError: data ? null : query.error,
+    searchQuery,
+    setSearchQuery: (next) => {
+      setBbox(null);
+      setSearchQuery(next);
     },
-    enabled: effectiveSearchQuery.length >= MIN_SEARCH_CHARS,
-    staleTime: STALE_TIME_MS,
-    gcTime: GC_TIME_MS,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-
-  const rawMuseums: MuseumWithDistance[] = useMemo(() => {
-    if (bboxResults !== null) return bboxResults;
-    if (effectiveSearchQuery.length >= MIN_SEARCH_CHARS && searchQueryResult.data) {
-      return searchQueryResult.data;
-    }
-    return museumsQuery.data ?? [];
-  }, [bboxResults, effectiveSearchQuery, searchQueryResult.data, museumsQuery.data]);
-
-  const museums = useMemo<MuseumWithDistance[]>(() => {
-    let filtered = rawMuseums;
-
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = rawMuseums.filter(
-        (m) => m.name.toLowerCase().includes(query) || m.address?.toLowerCase().includes(query),
-      );
-    }
-
-    return [...filtered].sort((a, b) => {
-      if (a.distanceMeters !== null && b.distanceMeters !== null) {
-        return a.distanceMeters - b.distanceMeters;
-      }
-      if (a.distanceMeters !== null) return -1;
-      if (b.distanceMeters !== null) return 1;
-      return a.name.localeCompare(b.name);
-    });
-  }, [rawMuseums, searchQuery]);
-
-  const refresh = useCallback(() => {
-    setBboxResults(null);
-    void museumsQuery.refetch();
-  }, [museumsQuery]);
-
-  const searchInBounds = useCallback((bbox: MapBoundingBox) => {
-    setIsBboxLoading(true);
-    void museumApi
-      .searchMuseums({ bbox })
-      .then(({ museums: results }) => {
-        setBboxResults(results.map(mapSearchEntryToMuseumWithDistance));
-      })
-      .catch(() => {
-        setBboxResults([]);
-      })
-      .finally(() => {
-        setIsBboxLoading(false);
-      });
-  }, []);
-
-  const isTextSearchActive = effectiveSearchQuery.length >= MIN_SEARCH_CHARS;
-  const isLoading =
-    isBboxLoading || (isTextSearchActive ? searchQueryResult.isPending : museumsQuery.isPending);
-
-  return { museums, isLoading, searchQuery, setSearchQuery, refresh, searchInBounds };
+    refresh: () => {
+      if (bbox) setBbox(null);
+      else retry();
+    },
+    retry,
+    searchInBounds: (area) => {
+      setSearchQuery('');
+      setBbox(area);
+    },
+  };
 };

@@ -6,8 +6,6 @@ const makeContext = () => {
   const setDailyLimitReached = jest.fn();
   const setError = jest.fn();
   const context = {
-    setIsStreaming: jest.fn(),
-    resetStreaming: jest.fn(),
     setMessages: jest.fn(),
     setDailyLimitReached,
     setError,

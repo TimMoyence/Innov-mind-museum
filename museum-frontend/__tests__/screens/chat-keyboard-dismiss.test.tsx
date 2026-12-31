@@ -6,6 +6,10 @@ import { fireEvent, render, screen } from '../helpers/render-chat-screen';
 
 import ChatSessionScreen from '@/app/(stack)/chat/[sessionId]';
 
+jest.mock('@/features/chat/ui/bottom-sheet-router/BottomSheetRouter', () => ({
+  BottomSheetRouter: () => null,
+}));
+
 const keyboardDismissalsAfterPressing = (testID: string): number => {
   const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
   render(<ChatSessionScreen />);

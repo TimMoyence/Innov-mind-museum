@@ -141,6 +141,8 @@ export interface ChatRepository {
 
   deleteSessionIfEmpty(sessionId: string): Promise<boolean>;
 
+  archiveSession(sessionId: string): Promise<void>;
+
   persistMessage(input: PersistMessageInput): Promise<ChatMessage>;
 
   persistBlockedExchange(input: {
@@ -151,6 +153,8 @@ export interface ChatRepository {
   listSessionMessages(params: ListSessionMessagesParams): Promise<SessionMessagesPage>;
 
   listSessionHistory(sessionId: string, limit: number): Promise<ChatMessage[]>;
+
+  findLookedAtMessage(sessionId: string): Promise<ChatMessage | null>;
 
   listSessions(params: ListSessionsParams): Promise<ChatSessionsPage>;
 

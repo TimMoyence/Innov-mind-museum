@@ -14,6 +14,8 @@ export interface EnrichedImage {
   source: EnrichedImageSource;
   score: number;
   attribution?: string;
+  license?: string;
+  pageUrl?: string;
 }
 
 export type ChatRole = 'user' | 'assistant' | 'system';
@@ -161,7 +163,6 @@ export interface ChatAssistantMetadata {
   citations?: string[];
   sources?: CitationSource[];
   deeperContext?: string;
-  openQuestion?: string;
   imageDescription?: string;
   images?: EnrichedImage[];
   suggestedImages?: SuggestedImage[];

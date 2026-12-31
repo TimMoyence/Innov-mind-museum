@@ -66,7 +66,7 @@ function makeProductionEnvStub(overrides: Partial<AppEnv['auth']> = {}): AppEnv 
     upload: { allowedMimeTypes: ['image/jpeg'], allowedAudioMimeTypes: ['audio/mpeg'] },
     storage: {
       driver: 'local',
-      localUploadsDir: '/tmp/uploads',
+      localUploadsDir: 'uploads',
       signedUrlTtlSeconds: 900,
       signingSecret: 'g'.repeat(32),
     },
@@ -81,7 +81,6 @@ function makeProductionEnvStub(overrides: Partial<AppEnv['auth']> = {}): AppEnv 
     freeTierMonthlySessionLimit: 3,
     overpassCacheTtlSeconds: 86400,
     overpass: { cacheTtlSeconds: 86400, negativeCacheTtlSeconds: 3600 },
-    chatPurgeRetentionDays: 180,
     s3OrphanPurgeRetentionDays: 180,
     knowledgeBase: {
       timeoutMs: 500,
@@ -113,7 +112,6 @@ function makeProductionEnvStub(overrides: Partial<AppEnv['auth']> = {}): AppEnv 
       cacheTtlMs: 3600000,
       cacheMaxEntries: 200,
       fetchTimeoutMs: 3000,
-      maxImagesPerResponse: 5,
     },
     visualSimilarity: {
       provider: 'siglip-onnx',
@@ -197,16 +195,13 @@ describe('auth: AUTH_EMAIL_SERVICE_KIND=test rejected in production', () => {
   it('validateProductionEnv throws when emailServiceKind=test', () => {
     const stub = makeProductionEnvStub({ emailServiceKind: 'test' });
 
-    const saved = {
-      JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET,
-      JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET,
-      CSRF_SECRET: process.env.CSRF_SECRET,
-      MEDIA_SIGNING_SECRET: process.env.MEDIA_SIGNING_SECRET,
-    };
-    process.env.JWT_ACCESS_SECRET = 'b'.repeat(32);
-    process.env.JWT_REFRESH_SECRET = 'c'.repeat(32);
-    process.env.CSRF_SECRET = 'f'.repeat(32);
-    process.env.MEDIA_SIGNING_SECRET = 'g'.repeat(32);
+    const environment = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      JWT_ACCESS_SECRET: 'b'.repeat(32),
+      JWT_REFRESH_SECRET: 'c'.repeat(32),
+      CSRF_SECRET: 'f'.repeat(32),
+      MEDIA_SIGNING_SECRET: 'g'.repeat(32),
+    });
 
     let threwExpected = false;
     try {
@@ -215,13 +210,7 @@ describe('auth: AUTH_EMAIL_SERVICE_KIND=test rejected in production', () => {
       const msg = (err as Error).message.toLowerCase();
       threwExpected = msg.includes('test') && msg.includes('production');
     } finally {
-      for (const [key, val] of Object.entries(saved)) {
-        if (val === undefined) {
-          delete process.env[key];
-        } else {
-          process.env[key] = val;
-        }
-      }
+      environment.restore();
     }
 
     expect(threwExpected).toBe(true);

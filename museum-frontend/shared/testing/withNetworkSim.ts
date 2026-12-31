@@ -48,5 +48,3 @@ export function withNetworkSim(profile: NetworkProfile, options: NetworkSimOptio
 
 export { FakeClock } from './fakeClock';
 export { mulberry32 } from './mulberry32';
-export { paceTokens } from './paceTokens';
-export type { PaceTokensOptions } from './paceTokens';

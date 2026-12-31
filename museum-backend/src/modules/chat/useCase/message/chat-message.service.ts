@@ -8,6 +8,7 @@ import { buildLlmCacheInput } from '@modules/chat/useCase/message/llm-cache-inpu
 import { commitAssistantResponse } from '@modules/chat/useCase/orchestration/message-commit';
 import { PrepareMessagePipeline } from '@modules/chat/useCase/orchestration/prepare-message.pipeline';
 import { ensureSessionAccess } from '@modules/chat/useCase/session/session-access';
+import { forgetSessionPages } from '@modules/chat/useCase/session/session-cache';
 import { AppError, badRequest, countedRefusal, serviceUnavailable } from '@shared/errors/app.error';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
@@ -57,7 +58,7 @@ import type { DbLookupService } from '@modules/knowledge-extraction/useCase/look
 import type { AuditService } from '@shared/audit/audit.service';
 import type { CacheService } from '@shared/cache/cache.port';
 
-const mapOrchestratorError = (err: unknown, requestId?: string): Error => {
+export const mapOrchestratorError = (err: unknown, requestId?: string): Error => {
   if (err instanceof AppError) return err;
   const candidate = err as { statusCode?: unknown; code?: unknown } | undefined;
   if (
@@ -131,6 +132,7 @@ export class ChatMessageService {
   private readonly userMemory?: UserMemoryService;
   private readonly llmCache?: LlmCacheService;
   private readonly urlHeadProbe?: UrlHeadProbe;
+  private readonly imageEnrichment?: ImageEnrichmentService;
   private readonly friction: FrictionEscalationService;
 
   constructor(deps: ChatMessageServiceDeps) {
@@ -144,6 +146,7 @@ export class ChatMessageService {
     this.llmCache = deps.llmCache;
     this.urlHeadProbe = deps.urlHeadProbe;
     this.userMemory = enrichment.userMemory;
+    this.imageEnrichment = enrichment.imageEnrichment;
 
     const imageProcessor = new ImageProcessingService({
       imageStorage: deps.imageStorage,
@@ -173,7 +176,6 @@ export class ChatMessageService {
       userMemory: enrichment.userMemory,
       knowledgeBase: enrichment.knowledgeBase,
       knowledgeRouter: enrichment.knowledgeRouter,
-      imageEnrichment: enrichment.imageEnrichment,
       webSearch: enrichment.webSearch,
       dbLookup: enrichment.dbLookup,
       extractionQueue: enrichment.extractionQueue,
@@ -194,9 +196,9 @@ export class ChatMessageService {
       {
         guardrail: this.guardrail,
         repository: this.repository,
-        cache: this.cache,
         userMemory: this.userMemory,
         urlHeadProbe: this.urlHeadProbe,
+        imageEnrichment: this.imageEnrichment,
       },
       sessionId,
       prep.session,
@@ -204,7 +206,7 @@ export class ChatMessageService {
       {
         requestedLocale: prep.requestedLocale,
         ownerId: prep.ownerId,
-        enrichedImages: prep.enrichedImages,
+        hasVisitorPhoto: prep.imageRef !== undefined,
         requestId: auditCtx?.requestId,
         ip: auditCtx?.ip,
         routerFacts: prep.routerFacts,
@@ -215,6 +217,20 @@ export class ChatMessageService {
   }
 
   async postMessage(
+    sessionId: string,
+    input: PostMessageInput,
+    requestId?: string,
+    currentUserId?: number,
+    ip?: string,
+  ): Promise<PostMessageResult> {
+    try {
+      return await this.answer(sessionId, input, requestId, currentUserId, ip);
+    } finally {
+      await forgetSessionPages(this.cache, sessionId, currentUserId);
+    }
+  }
+
+  private async answer(
     sessionId: string,
     input: PostMessageInput,
     requestId?: string,

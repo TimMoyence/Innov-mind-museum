@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
+import { TEXT_LIMITS } from '@musaium/shared/validation';
 import { Controller, type Control } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { FormInput } from '@/shared/ui/FormInput';
 
@@ -16,6 +18,8 @@ type AuthFieldProps = Omit<
 };
 
 export function AuthField({ control, name, ...input }: AuthFieldProps) {
+  const { t } = useTranslation();
+
   return (
     <Controller
       control={control}
@@ -26,7 +30,11 @@ export function AuthField({ control, name, ...input }: AuthFieldProps) {
           value={value ?? ''}
           onChangeText={onChange}
           onBlur={onBlur}
-          error={error?.message}
+          error={
+            error?.message
+              ? t(error.message as 'auth.password_length', TEXT_LIMITS.password)
+              : undefined
+          }
         />
       )}
     />

@@ -67,6 +67,14 @@ describeIntegration(
       expect(result).toBeNull();
     });
 
+    it('(b/archive) returns null for a session its owner has archived', async () => {
+      const userId = await seedUser({ email: 'archived-session@test.dev' });
+      const session = await chatRepo.createSession({ userId, museumId: 42 });
+      await chatRepo.archiveSession(session.id);
+
+      expect(await adapter.findSessionMuseum(session.id, userId)).toBeNull();
+    });
+
     it('(c) returns null for a sessionId that does not exist', async () => {
       const userId = await seedUser({ email: 'no-such-session@test.dev' });
 

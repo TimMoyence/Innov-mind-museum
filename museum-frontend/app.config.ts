@@ -66,9 +66,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       icon: BRAND_ICON,
       bundleIdentifier: variant === 'production' ? APP_IOS_BUNDLE_ID : APP_IOS_BUNDLE_ID_PREVIEW,
       associatedDomains: variant === 'production' ? ['applinks:musaium.com'] : undefined,
-      buildNumber: '93',
+      buildNumber: '97',
       usesAppleSignIn: true,
       infoPlist: {
+        CFBundleLocalizations: ['en', 'fr', 'es', 'de', 'it', 'ja', 'zh', 'ar'],
         ITSAppUsesNonExemptEncryption: false,
         NSCameraUsageDescription:
           'Musaium uses your camera so you can photograph artworks, monuments and museum exhibits — the captured image is sent to our AI assistant which identifies the piece and gives you historical and contextual information about it.',
@@ -178,6 +179,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'android.permission.ACCESS_FINE_LOCATION',
         'android.permission.ACCESS_COARSE_LOCATION',
       ],
+      blockedPermissions: [
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'com.google.android.gms.permission.AD_ID',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+      ],
       adaptiveIcon: {
         foregroundImage: BRAND_ANDROID_ADAPTIVE_FOREGROUND,
         backgroundColor: BRAND_BACKGROUND_COLOR,
@@ -195,12 +201,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         {
           android: {
             usesCleartextTraffic: variant === 'development',
-            blockedPermissions: [
-              'android.permission.READ_EXTERNAL_STORAGE',
-              'android.permission.WRITE_EXTERNAL_STORAGE',
-              'com.google.android.gms.permission.AD_ID',
-              'android.permission.SYSTEM_ALERT_WINDOW',
-            ],
           },
           ios: {
             buildReactNativeFromSource: true,

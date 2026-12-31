@@ -6,7 +6,7 @@ describe('DEFILEMENT-AVIS-IOS', () => {
     const deleteAccount = scrollTimeoutTo('auth-account-delete.yaml', 'settings-delete-account');
 
     expect(deleteAccount).toBeGreaterThanOrEqual(30000);
-    expect(scrollTimeoutTo('reviews-submit-flow.yaml', 'Ouvrir les avis')).toBeGreaterThanOrEqual(
+    expect(scrollTimeoutTo('reviews-submit-flow.yaml', 'Noter Musaium')).toBeGreaterThanOrEqual(
       deleteAccount,
     );
   });

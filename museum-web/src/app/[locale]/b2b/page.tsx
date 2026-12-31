@@ -1,9 +1,17 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 
 import { getDictionary, type Locale } from '@/lib/i18n';
-import { getAlternates, getOpenGraph } from '@/lib/seo';
+import { pageMetadata } from '@/lib/seo';
 
 import B2bContactForm from './B2bContactForm';
+
+const PAINTINGS = [
+  ['liberty-leading-the-people', '42% 30%'],
+  ['arnolfini-portrait', '50% 25%'],
+  ['birth-of-venus', '50% 20%'],
+  ['night-watch', '45% 50%'],
+];
 
 interface B2bPageProps {
   params: Promise<{ locale: string }>;
@@ -11,117 +19,91 @@ interface B2bPageProps {
 
 export async function generateMetadata({ params }: B2bPageProps): Promise<Metadata> {
   const { locale } = await params;
-  const dict = await getDictionary(locale as Locale);
-  return {
-    title: dict.landing.b2b.metadata.title,
-    description: dict.landing.b2b.metadata.description,
-    alternates: getAlternates(locale, '/b2b'),
-    openGraph: getOpenGraph(locale),
-  };
+  const { landing } = await getDictionary(locale as Locale);
+  return pageMetadata({ locale, path: '/b2b', ...landing.b2b.metadata });
 }
 
 export default async function B2bPage({ params }: B2bPageProps) {
-  const { locale } = await params;
-  const dict = await getDictionary(locale as Locale);
-  const b2b = dict.landing.b2b;
+  const locale = (await params).locale as Locale;
+  const { hero, today, next, contact } = (await getDictionary(locale)).landing.b2b;
 
   return (
-    <div className="bg-white">
-      <section
-        aria-labelledby="b2b-hero-title"
-        className="bg-gradient-to-b from-primary-50 to-white py-16 text-center sm:py-20"
-      >
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <h1
-            id="b2b-hero-title"
-            className="text-3xl font-bold tracking-tight text-text-primary sm:text-5xl"
-          >
-            {b2b.hero.title}
-          </h1>
-          <p className="mt-4 text-lg text-text-secondary sm:text-xl">{b2b.hero.subtitle}</p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <a
-              href="#contact"
-              className="inline-flex items-center justify-center rounded-lg bg-primary-500 px-6 py-3 text-base font-medium text-white shadow-sm transition-colors hover:bg-primary-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
-            >
-              {b2b.hero.ctaPrimary}
-            </a>
-            <a
-              href={`/${locale}`}
-              className="inline-flex items-center justify-center rounded-lg border border-primary-300 px-6 py-3 text-base font-medium text-primary-600 transition-colors hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
-            >
-              {b2b.hero.ctaSecondary}
-            </a>
-          </div>
+    <div className="mx-auto max-w-[96rem] px-5 lg:px-16">
+      <div className="relative isolate flex min-h-[86svh] flex-col justify-end pb-16 pt-24">
+        <Image
+          src="/images/visite/salle.webp"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="salle-fond"
+        />
+        <h1 className="titre-rue max-w-5xl">{hero.title}</h1>
+        <p className="mt-7 max-w-2xl text-xl text-text-secondary">{hero.subtitle}</p>
+        <div className="mt-9 flex flex-wrap items-center gap-6">
+          <a href="#contact" className="bouton">
+            {hero.cta}
+          </a>
+          <a href={`/${locale}`} className="lien">
+            {hero.visit}
+          </a>
         </div>
-      </section>
+      </div>
 
-      <section
-        aria-labelledby="b2b-problem-title"
-        className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16"
-      >
-        <h2 id="b2b-problem-title" className="text-2xl font-bold text-text-primary sm:text-3xl">
-          {b2b.problem.title}
+      <section aria-labelledby="aujourdhui" className="py-16">
+        <h2 id="aujourdhui" className="titre-salle max-w-3xl">
+          {today.title}
         </h2>
-        <p className="mt-4 text-base text-text-secondary sm:text-lg">{b2b.problem.body}</p>
+        <ul className="mt-14 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
+          {today.items.map(({ title, text }, index) => {
+            const [painting = '', objectPosition] = PAINTINGS[index] ?? [];
+            return (
+              <li key={title} className="lg:odd:mt-20">
+                <Image
+                  src={`/images/oeuvres/${painting}.webp`}
+                  alt=""
+                  width={480}
+                  height={600}
+                  sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 92vw"
+                  style={{ objectPosition }}
+                  className="aspect-[4/5] w-full object-cover"
+                />
+                <h3 className="mt-5 text-xl font-semibold">{title}</h3>
+                <p className="mt-2 text-text-secondary">{text}</p>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
-      <section aria-labelledby="b2b-solution-title" className="bg-primary-50/40">
-        <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-          <h2 id="b2b-solution-title" className="text-2xl font-bold text-text-primary sm:text-3xl">
-            {b2b.solution.title}
+      <section aria-labelledby="demain" className="grid gap-10 py-24 lg:grid-cols-2 lg:gap-20">
+        <div>
+          <h2 id="demain" className="titre-salle">
+            {next.title}
           </h2>
-          <p className="mt-4 text-base text-text-secondary sm:text-lg">{b2b.solution.body}</p>
+          <p className="mt-6 max-w-md text-lg text-text-secondary">{next.note}</p>
         </div>
-      </section>
-
-      <section
-        aria-labelledby="b2b-differentiators-title"
-        className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16"
-      >
-        <h2 id="b2b-differentiators-title" className="sr-only">
-          {b2b.metadata.title}
-        </h2>
-        <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {b2b.differentiators.map((d, i) => (
-            <li key={i} className="rounded-2xl border border-primary-100 bg-white p-6 shadow-sm">
-              <h3 className="text-lg font-semibold text-text-primary">{d.title}</h3>
-              <p className="mt-2 text-sm text-text-secondary">{d.description}</p>
+        <ul className="divide-y divide-primary-200 border-y border-primary-200 text-xl">
+          {next.items.map((item) => (
+            <li key={item} className="py-7">
+              {item}
             </li>
           ))}
         </ul>
       </section>
 
-      <section aria-labelledby="b2b-pricing-title" className="bg-primary-50/40">
-        <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6 sm:py-16">
-          <h2 id="b2b-pricing-title" className="text-2xl font-bold text-text-primary sm:text-3xl">
-            {b2b.pricing.title}
-          </h2>
-          <p className="mt-4 text-lg text-text-secondary">{b2b.pricing.tease}</p>
-          <div className="mt-6">
-            <a
-              href="#contact"
-              className="inline-flex items-center justify-center rounded-lg bg-primary-500 px-6 py-3 text-base font-medium text-white shadow-sm transition-colors hover:bg-primary-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
-            >
-              {b2b.pricing.contactCta}
-            </a>
-          </div>
-        </div>
-      </section>
-
       <section
         id="contact"
-        aria-labelledby="b2b-contact-title"
-        className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16"
+        aria-labelledby="contact-titre"
+        className="grid scroll-mt-20 gap-10 py-24 lg:grid-cols-2 lg:gap-20"
       >
-        <h2
-          id="b2b-contact-title"
-          className="mb-3 text-center text-2xl font-bold text-text-primary sm:text-3xl"
-        >
-          {b2b.contact.title}
-        </h2>
-        <p className="mb-8 text-center text-base text-text-secondary">{b2b.contact.subtitle}</p>
-        <B2bContactForm dict={b2b.contact} locale={locale as Locale} />
+        <div>
+          <h2 id="contact-titre" className="titre-salle">
+            {contact.title}
+          </h2>
+          <p className="mt-6 max-w-md text-lg text-text-secondary">{contact.subtitle}</p>
+        </div>
+        <B2bContactForm dict={contact} locale={locale} />
       </section>
     </div>
   );

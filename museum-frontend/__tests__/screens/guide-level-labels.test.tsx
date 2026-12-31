@@ -34,10 +34,6 @@ jest.mock('@/shared/ui/LiquidScreen', () => {
   return { LiquidScreen: View };
 });
 
-jest.mock('@/shared/ui/liquidTheme', () => ({ pickMuseumBackground: () => 0 }));
-
-jest.mock('@/shared/ui/FloatingContextMenu', () => ({ FloatingContextMenu: () => null }));
-
 jest.mock('@/features/settings/ui/ContentPreferencesCard', () => ({
   ContentPreferencesCard: () => null,
 }));

@@ -1,5 +1,5 @@
 import '../helpers/test-utils';
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, within } from '@testing-library/react-native';
 
 import { ArtworkCard } from '@/features/chat/ui/ArtworkCard';
 
@@ -27,6 +27,14 @@ describe('ArtworkCard', () => {
   it('renders museum alone without separator', () => {
     render(<ArtworkCard title="Mona Lisa" museum="Louvre" />);
     expect(screen.getByText('Louvre')).toBeTruthy();
+  });
+
+  it("une carte qui s'ouvre est annoncée par le titre et l'artiste affichés", () => {
+    render(<ArtworkCard title="Mona Lisa" artist="Vinci" artworkId="Q12418" onPress={jest.fn()} />);
+    const card = screen.getByRole('button');
+    expect(card.props.accessibilityLabel).toBeUndefined();
+    expect(within(card).getByText('Mona Lisa')).toBeTruthy();
+    expect(within(card).getByText('Vinci')).toBeTruthy();
   });
 
   it('renders high confidence badge', () => {

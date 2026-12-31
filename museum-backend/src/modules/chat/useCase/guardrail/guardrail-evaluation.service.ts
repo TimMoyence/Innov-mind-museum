@@ -166,12 +166,13 @@ export class GuardrailEvaluationService {
   async evaluateOutput(params: {
     text: string;
     metadata: ChatAssistantMetadata;
+    suggestions?: readonly string[];
     requestedLocale?: string;
     context?: GuardrailAuditContext;
   }): Promise<{ text: string; metadata: ChatAssistantMetadata; allowed: boolean }> {
-    const { text, metadata, requestedLocale, context } = params;
+    const { text, metadata, suggestions, requestedLocale, context } = params;
     const safetyDecision = evaluateAssistantOutputGuardrail({
-      text: aggregateOutputText(text, metadata),
+      text: aggregateOutputText(text, metadata, suggestions),
     });
     if (!safetyDecision.allow) {
       await this.logBlock({
@@ -180,11 +181,7 @@ export class GuardrailEvaluationService {
         fullText: text,
         context,
       });
-      return buildBlockedOutputPayload({
-        reason: safetyDecision.reason,
-        requestedLocale,
-        metadata,
-      });
+      return buildBlockedOutputPayload({ reason: safetyDecision.reason, requestedLocale });
     }
     logger.info(AUDIT_SECURITY_GUARDRAIL_PASS, { phase: 'output' });
     return { text, metadata, allowed: true };

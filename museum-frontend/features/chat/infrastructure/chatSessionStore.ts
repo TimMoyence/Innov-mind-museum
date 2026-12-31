@@ -6,6 +6,7 @@ interface PersistedSession {
   messages: ChatUiMessage[];
   title: string | null;
   museumName: string | null;
+  isWalkMode?: boolean;
   updatedAt: number;
 }
 
@@ -18,6 +19,7 @@ interface ChatSessionState {
     messages: ChatUiMessage[],
     title: string | null,
     museumName: string | null,
+    isWalkMode?: boolean,
   ) => void;
   updateMessages: (sessionId: string, messages: ChatUiMessage[]) => void;
   appendMessage: (sessionId: string, message: ChatUiMessage) => void;
@@ -39,11 +41,11 @@ const evictOldSessions = (
 export const useChatSessionStore = create<ChatSessionState>()((set) => ({
   sessions: {},
 
-  setSession: (sessionId, messages, title, museumName) => {
+  setSession: (sessionId, messages, title, museumName, isWalkMode) => {
     set((state) => ({
       sessions: evictOldSessions({
         ...state.sessions,
-        [sessionId]: { messages, title, museumName, updatedAt: Date.now() },
+        [sessionId]: { messages, title, museumName, isWalkMode, updatedAt: Date.now() },
       }),
     }));
   },

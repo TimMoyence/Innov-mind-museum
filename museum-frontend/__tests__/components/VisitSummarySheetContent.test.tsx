@@ -41,11 +41,6 @@ describe('VisitSummarySheetContent', () => {
     expect(screen.getByText('Room 711')).toBeTruthy();
   });
 
-  it('renders empty artworks message when no artworks', () => {
-    render(<VisitSummarySheetContent summary={makeSummary({ artworks: [] })} close={close} />);
-    expect(screen.getByText('visitSummary.noArtworks')).toBeTruthy();
-  });
-
   it('renders rooms visited as chips', () => {
     const summary = makeSummary({ roomsVisited: ['Room A', 'Room B'] });
     render(<VisitSummarySheetContent summary={summary} close={close} />);
@@ -55,14 +50,14 @@ describe('VisitSummarySheetContent', () => {
 
   it('renders duration and message count stats', () => {
     render(<VisitSummarySheetContent summary={makeSummary()} close={close} />);
-    expect(screen.getByText('30 min')).toBeTruthy();
-    expect(screen.getByText('12 visitSummary.messages')).toBeTruthy();
+    expect(screen.getByText('carnet.minutesShort')).toBeTruthy();
+    expect(screen.getByText('visitSummary.messages')).toBeTruthy();
   });
 
   it('renders expertise level when provided', () => {
     const summary = makeSummary({ expertiseLevel: 'expert' });
     render(<VisitSummarySheetContent summary={summary} close={close} />);
-    expect(screen.getByText('visitSummary.expertiseLevel: expert')).toBeTruthy();
+    expect(screen.getByText('guideLevel.expert')).toBeTruthy();
   });
 
   it('fires close when close button is pressed', () => {

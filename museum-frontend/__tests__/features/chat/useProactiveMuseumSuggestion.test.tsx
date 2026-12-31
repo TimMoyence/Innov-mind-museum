@@ -16,9 +16,6 @@ jest.mock('@/shared/infrastructure/storage', () => ({
 }));
 
 const mockUseLocation = jest.fn();
-jest.mock('@/features/museum/application/useLocation', () => ({
-  useLocation: () => mockUseLocation(),
-}));
 
 const mockDetectMuseum = jest.fn<Promise<unknown>, [unknown]>();
 jest.mock('@/features/museum/infrastructure/museumApi', () => ({
@@ -48,7 +45,7 @@ function grantedButNoCoords() {
     longitude: null,
     status: 'granted',
     precision: null,
-    error: null,
+    error: 'timeout',
   };
 }
 
@@ -97,7 +94,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
       mockDetectMuseum.mockResolvedValue(
         makeDetection({ museumId: null, confidence: 0, distance: null, name: null }),
       );
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
       });
@@ -114,7 +111,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
   describe('GPS permission gate', () => {
     it('returns museum=null when status !== "granted"', async () => {
       mockUseLocation.mockReturnValue(deniedLocation());
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
       });
@@ -122,9 +119,9 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
       expect(mockDetectMuseum).not.toHaveBeenCalled();
     });
 
-    it('returns museum=null when coords are still null even if granted', async () => {
+    it('returns museum=null when the granted position never came', async () => {
       mockUseLocation.mockReturnValue(grantedButNoCoords());
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
       });
@@ -138,7 +135,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
       mockDetectMuseum.mockResolvedValue(
         makeDetection({ museumId: null, confidence: 0, distance: null, name: null }),
       );
-      renderHook(() => useProactiveMuseumSuggestion());
+      renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(mockDetectMuseum).toHaveBeenCalledTimes(1);
       });
@@ -151,7 +148,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
       mockDetectMuseum.mockResolvedValue(
         makeDetection({ museumId: 7, name: 'Louvre', confidence: 1, distance: 0 }),
       );
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.museum).not.toBeNull();
       });
@@ -159,7 +156,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
         id: 7,
         name: 'Louvre',
         confidence: 1,
-        distanceMeters: 0,
+        coordinates: { lat: 48.8606, lng: 2.3376 },
       });
     });
 
@@ -167,7 +164,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
       mockDetectMuseum.mockResolvedValue(
         makeDetection({ museumId: 42, name: "Musée d'Orsay", confidence: 0.6, distance: 200 }),
       );
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.museum).not.toBeNull();
       });
@@ -179,7 +176,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
       mockDetectMuseum.mockResolvedValue(
         makeDetection({ museumId: 7, confidence: 0.5, distance: 250 }),
       );
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
       });
@@ -190,7 +187,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
       mockDetectMuseum.mockResolvedValue(
         makeDetection({ museumId: null, confidence: 0, distance: null, name: null }),
       );
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
       });
@@ -199,7 +196,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
 
     it('returns museum=null when museumId <= 0 (BE sanity guard)', async () => {
       mockDetectMuseum.mockResolvedValue(makeDetection({ museumId: 0, confidence: 0.9 }));
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
       });
@@ -215,7 +212,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
       );
       mockDetectMuseum.mockResolvedValue(makeDetection({ confidence: 0.9 }));
 
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
       });
@@ -231,7 +228,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
         makeDetection({ museumId: 7, name: 'Louvre', confidence: 0.9, distance: 50 }),
       );
 
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.museum?.id).toBe(7);
       });
@@ -239,7 +236,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
 
     it('dismiss() writes (now + 4h).toISOString() under the correct key', async () => {
       mockDetectMuseum.mockResolvedValue(makeDetection({ confidence: 0.9 }));
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.museum).not.toBeNull();
       });
@@ -261,7 +258,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
 
     it('dismiss() clears local museum optimistically', async () => {
       mockDetectMuseum.mockResolvedValue(makeDetection({ confidence: 0.9 }));
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.museum).not.toBeNull();
       });
@@ -276,7 +273,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
   describe('error tolerance', () => {
     it('does NOT throw when detectMuseum rejects — museum stays null', async () => {
       mockDetectMuseum.mockRejectedValue(new Error('Network error'));
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
       });
@@ -289,7 +286,7 @@ describe('useProactiveMuseumSuggestion (W3 — detectMuseum consumer)', () => {
         makeDetection({ museumId: 7, confidence: 0.9, distance: 50 }),
       );
 
-      const { result } = renderHook(() => useProactiveMuseumSuggestion());
+      const { result } = renderHook(() => useProactiveMuseumSuggestion(mockUseLocation()));
       await waitFor(() => {
         expect(result.current.museum?.id).toBe(7);
       });

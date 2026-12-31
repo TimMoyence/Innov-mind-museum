@@ -1,247 +1,103 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 
-import { TAB_BAR_FLOATING_GAP } from '@/app/(tabs)/_layout';
-import { useProactiveMuseumSuggestion } from '@/features/chat/application/useProactiveMuseumSuggestion';
-import { useResumableSession } from '@/features/chat/application/useResumableSession';
+import {
+  bringUnsentQuestionHome,
+  changeHomeDraft,
+  useHomeDraft,
+} from '@/features/chat/application/openingQuestion';
 import { useStartConversation } from '@/features/chat/application/useStartConversation';
-import { ConversationResumptionBanner } from '@/features/chat/ui/ConversationResumptionBanner';
-import { ProactiveMuseumBanner } from '@/features/chat/ui/ProactiveMuseumBanner';
-import { useDailyArt } from '@/features/daily-art/application/useDailyArt';
-import { DailyArtCard } from '@/features/daily-art/ui/DailyArtCard';
-import { HeroSettingsButton } from '@/features/home/ui/HeroSettingsButton';
-import { HomeIntentChips, type HomeIntent } from '@/features/home/ui/HomeIntentChips';
-import { useRuntimeSettings } from '@/features/settings/application/useRuntimeSettings';
-import { EmptyState } from '@/shared/ui/EmptyState';
+import { ChatInvite } from '@/features/chat/ui/ChatInvite';
+import { Composer } from '@/features/chat/ui/Composer';
+import { HomeCard } from '@/features/home/ui/HomeCard';
+import { useLocation } from '@/features/museum/application/useLocation';
 import { ErrorState } from '@/shared/ui/ErrorState';
-import { BrandMark } from '@/shared/ui/BrandMark';
-import { GlassCard } from '@/shared/ui/GlassCard';
+import { useKeyboardVisible } from '@/shared/ui/hooks/useKeyboardVisible';
+import { KeyboardPage } from '@/shared/ui/KeyboardPage';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
-import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space } from '@/shared/ui/tokens';
-
-const INTENT_MAP: Record<HomeIntent, 'audio' | 'camera' | 'walk'> = {
-  vocal: 'audio',
-  camera: 'camera',
-  walk: 'walk',
-};
+import { RoundButton } from '@/shared/ui/RoundButton';
+import { semantic } from '@/shared/ui/tokens';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
-  const bottomPad = tabBarHeight + TAB_BAR_FLOATING_GAP + insets.bottom;
+  const isKeyboardOpen = useKeyboardVisible();
+  const location = useLocation();
+  const draft = useHomeDraft();
   const { isCreating, error, setError, startConversation } = useStartConversation();
-  const { locale, museumMode } = useRuntimeSettings();
-  const { artwork, isLoading: isDailyArtLoading, isSaved, dismissed, save, skip } = useDailyArt();
-  const { session: resumableSession, dismiss: dismissResumption } = useResumableSession();
-  const { museum: proactiveMuseum, dismiss: dismissProactiveMuseum } =
-    useProactiveMuseumSuggestion();
 
-  const handleIntentPress = (intent: HomeIntent): void => {
-    void startConversation({ intent: INTENT_MAP[intent] });
-  };
+  useFocusEffect(bringUnsentQuestionHome);
 
-  const handleStartDefault = (): void => {
-    void startConversation({ intent: 'default' });
-  };
+  const ask = (question: string) => void startConversation({ question });
 
   return (
-    <LiquidScreen background={pickMuseumBackground(0)}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.screen,
-          {
-            paddingTop: insets.top + semantic.screen.gapSmall,
-            paddingBottom: bottomPad + semantic.screen.gap,
-          },
-        ]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <GlassCard style={styles.heroCard} intensity={62}>
-          <HeroSettingsButton />
-          <BrandMark variant="hero" />
-          <Text style={[styles.title, { color: theme.textPrimary }]}>{t('home.hero_title')}</Text>
-          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            {t('home.hero_subtitle')}
-          </Text>
-          <Text style={[styles.settingsNote, { color: theme.textTertiary }]}>
-            {t('home.settings_note', {
-              locale,
-              mode: museumMode ? t('common.on') : t('common.off'),
-            })}
-          </Text>
-        </GlassCard>
-
-        <ConversationResumptionBanner
-          session={resumableSession}
-          onResume={(id) => {
-            router.push(`/(stack)/chat/${id}`);
-          }}
-          onDismiss={() => {
-            void dismissResumption();
-          }}
-        />
-
-        <ProactiveMuseumBanner
-          museum={proactiveMuseum}
-          onStart={(m) => {
-            void startConversation({
-              intent: 'audio',
-              museumId: m.id,
-              museumName: m.name,
-              coordinates: { lat: m.latitude, lng: m.longitude },
-            });
-          }}
-          onDismiss={() => {
-            void dismissProactiveMuseum();
-          }}
-          onChooseAnother={() => {
-            router.push('/(stack)/museums-picker');
-          }}
-        />
-
-        {artwork && !dismissed && !isDailyArtLoading ? (
-          <DailyArtCard
-            artwork={artwork}
-            isSaved={isSaved}
-            onSave={() => void save()}
-            onSkip={() => void skip()}
-          />
-        ) : dismissed && !isDailyArtLoading ? (
-          <EmptyState
-            variant="dailyArt"
-            title={t('empty.dailyArt.title')}
-            description={t('empty.dailyArt.description')}
-            testID="daily-art-empty-state"
-          />
-        ) : null}
-
-        <Pressable
-          onPress={() => {
-            router.push('/(stack)/carnet');
-          }}
-          style={({ pressed }) => [
-            styles.carnetLink,
-            {
-              backgroundColor: theme.cardBackground,
-              borderColor: theme.cardBorder,
-              opacity: pressed ? 0.7 : 1,
-            },
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel={t('carnet.linkLabel')}
-          testID="home-carnet-link"
-        >
-          <Ionicons name="journal-outline" size={22} color={theme.primary} />
-          <Text style={[styles.carnetLinkText, { color: theme.textPrimary }]}>
-            {t('carnet.linkLabel')}
-          </Text>
-          <View style={styles.carnetLinkChevron}>
-            <Ionicons name="chevron-forward" size={20} color={theme.textTertiary} />
-          </View>
-        </Pressable>
-
-        <HomeIntentChips onPress={handleIntentPress} disabled={isCreating} />
-
-        {error ? (
-          <ErrorState
-            variant="inline"
-            title={error}
-            onDismiss={() => {
-              setError(null);
+    <LiquidScreen
+      contentStyle={[
+        styles.screen,
+        {
+          paddingTop: insets.top + semantic.card.gapSmall,
+          paddingBottom: semantic.card.gapSmall,
+        },
+      ]}
+    >
+      <KeyboardPage>
+        <View style={styles.settings}>
+          <RoundButton
+            testID="home-settings-button"
+            icon="settings-outline"
+            label={t('a11y.home.settings_gear')}
+            hint={t('a11y.home.settings_gear_hint')}
+            onPress={() => {
+              router.push('/(stack)/settings');
             }}
-            testID="error-notice"
           />
-        ) : null}
-
-        <Pressable
-          style={[
-            styles.primaryButton,
-            { backgroundColor: theme.primary, shadowColor: theme.shadowColor },
-          ]}
-          onPress={handleStartDefault}
-          disabled={isCreating}
-          accessibilityRole="button"
-          accessibilityLabel={t('a11y.home.start_conversation')}
-          accessibilityHint={t('a11y.home.start_conversation_hint')}
-          accessibilityState={{ disabled: isCreating }}
+        </View>
+        <ScrollView
+          contentContainerStyle={styles.invitation}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
-          {isCreating ? (
-            <ActivityIndicator color={theme.primaryContrast} />
-          ) : (
-            <Text style={[styles.primaryButtonText, { color: theme.primaryContrast }]}>
-              {t('home.start_conversation')}
-            </Text>
-          )}
-        </Pressable>
-      </ScrollView>
+          <ChatInvite
+            hasLocation={location.latitude !== null}
+            isAskDisabled={isCreating}
+            onCamera={() => void startConversation({ tool: 'camera' })}
+            onAsk={ask}
+          />
+          {error ? (
+            <ErrorState
+              title={error}
+              onDismiss={() => {
+                setError(null);
+              }}
+              testID="error-notice"
+            />
+          ) : null}
+          <HomeCard
+            isHidden={isKeyboardOpen}
+            location={location}
+            startConversation={startConversation}
+          />
+        </ScrollView>
+        <Composer
+          text={draft}
+          onChangeText={changeHomeDraft}
+          onSend={() => {
+            ask(draft.trim());
+          }}
+          isSending={isCreating}
+          onSpeak={() => void startConversation({ tool: 'audio' })}
+          onOpenAttachments={() => void startConversation({ tool: 'attach' })}
+        />
+      </KeyboardPage>
     </LiquidScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flexGrow: 1,
-    paddingHorizontal: space['5.5'],
-    justifyContent: 'center',
-    gap: semantic.screen.gap,
-  },
-  heroCard: {
-    padding: semantic.modal.padding,
-    gap: semantic.form.gap,
-  },
-  title: {
-    fontSize: space['8'],
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: semantic.section.subtitleSize,
-    lineHeight: space['6'],
-    textAlign: 'center',
-  },
-  settingsNote: {
-    fontSize: semantic.form.labelSize,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  primaryButton: {
-    marginTop: semantic.section.gapTight,
-    borderRadius: semantic.modal.radius,
-    paddingVertical: semantic.button.paddingYCompact,
-    alignItems: 'center',
-    shadowOpacity: 0.22,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 10 },
-  },
-  primaryButtonText: {
-    fontSize: semantic.button.fontSizeLarge,
-    fontWeight: '700',
-  },
-  carnetLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: semantic.card.gap,
-    paddingHorizontal: semantic.card.padding,
-    paddingVertical: semantic.card.paddingCompact,
-    borderRadius: semantic.card.radius,
-    borderWidth: semantic.input.borderWidth,
-  },
-  carnetLinkText: {
-    flex: 1,
-    fontSize: semantic.button.fontSize,
-    fontWeight: '600',
-  },
-  carnetLinkChevron: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  screen: { paddingHorizontal: semantic.screen.padding },
+  settings: { alignItems: 'flex-end' },
+  invitation: { flexGrow: 1, justifyContent: 'center', gap: semantic.screen.gapSmall },
 });

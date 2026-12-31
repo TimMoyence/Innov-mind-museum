@@ -1,0 +1,55 @@
+appId: com.musaium.mobile.preview
+---
+- setLocation:
+    latitude: 44.8378
+    longitude: -0.5792
+- runFlow:
+    file: helpers/signed-in.yaml
+
+- tapOn:
+    text: '.*(Musées|Museums).*'
+- extendedWaitUntil:
+    visible:
+      id: 'museum-card'
+    timeout: 40000
+- tapOn:
+    text: 'Rechercher des musées...|Search museums...'
+- inputText: 'Aquitaine'
+- extendedWaitUntil:
+    visible:
+      id: 'museum-card'
+      text: '.*Aquitaine.*'
+    timeout: 40000
+- tapOn:
+    id: 'museum-card'
+    index: 0
+
+- extendedWaitUntil:
+    visible:
+      id: 'museum-start-chat'
+    timeout: 40000
+- assertVisible:
+    id: 'museum-directions'
+- tapOn:
+    id: 'screen-back-button'
+- extendedWaitUntil:
+    visible:
+      id: 'museum-card'
+      text: '.*Aquitaine.*'
+    timeout: 15000
+
+- tapOn:
+    id: 'museum-card'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'museum-start-chat'
+    timeout: 40000
+- tapOn:
+    id: 'museum-start-chat'
+- runFlow:
+    file: helpers/accept-ai.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'chat-input'
+    timeout: 40000

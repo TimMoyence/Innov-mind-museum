@@ -1,13 +1,16 @@
 appId: com.musaium.mobile.preview
 ---
 - launchApp:
-    clearState: false
+    clearState: true
 
-- waitForAnimationToEnd
-
+- extendedWaitUntil:
+    visible:
+      id: 'analytics-consent-banner'
+    timeout: 15000
 - tapOn:
     id: 'analytics-consent-decline'
-    optional: true
+
+- stopApp
 
 - runFlow:
     file: helpers/open-link.yaml
@@ -20,9 +23,7 @@ appId: com.musaium.mobile.preview
     visible:
       id: 'confirm-email-change-success'
     timeout: 40000
-    optional: true
 - tapOn:
     id: 'confirm-email-change-cta'
-    optional: true
 - waitForAnimationToEnd:
     timeout: 10000

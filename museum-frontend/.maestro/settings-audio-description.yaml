@@ -1,43 +1,16 @@
 appId: com.musaium.mobile.preview
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: 'Bon retour|Welcome back|Pas de compte|Sign up'
-    timeout: 40000
-- extendedWaitUntil:
-    visible:
-      id: 'analytics-consent-banner'
-    timeout: 15000
-- tapOn:
-    id: 'analytics-consent-decline'
-- tapOn:
-    id: 'email-input'
-- inputText: 'e2e-test-login@test.musaium.dev'
-- tapOn:
-    id: 'password-input'
-- inputText: 'TestPassword123!'
-- hideKeyboard
-- tapOn:
-    id: 'auth-submit'
 - runFlow:
-    file: helpers/dismiss-save-password.yaml
+    file: helpers/first-launch.yaml
+- runFlow:
+    file: helpers/sign-in.yaml
 - tapOn:
-    text: 'Passer|Skip'
-    optional: true
+    id: 'home-settings-button'
 - extendedWaitUntil:
     visible:
-      text: 'Votre compagnon de musée|Your museum companion'
-    timeout: 40000
-
-- tapOn:
-    id: 'hero-settings-button'
-- extendedWaitUntil:
-    visible:
+      id: 'screen-header-title'
       text: 'Paramètres|Settings'
     timeout: 40000
-
 - scrollUntilVisible:
     element:
       text: 'Audiodescription|Audio Description'
@@ -46,25 +19,14 @@ appId: com.musaium.mobile.preview
     visibilityPercentage: 50
 - assertVisible:
     text: 'Accessibilité|Accessibility'
-- assertVisible:
-    text: 'Audiodescription|Audio Description'
-
 - tapOn:
     text: 'Audiodescription|Audio Description'
 - waitForAnimationToEnd
-
 - assertVisible:
     text: 'Audiodescription|Audio Description'
-
-- scrollUntilVisible:
-    element:
-      text: "Retourner à l'écran d'accueil|Return to home screen"
-    direction: DOWN
-    timeout: 60000
-    visibilityPercentage: 40
 - tapOn:
-    text: "Retourner à l'écran d'accueil|Return to home screen"
+    id: 'screen-back-button'
 - extendedWaitUntil:
     visible:
-      text: 'Votre compagnon de musée|Your museum companion'
+      text: 'Que regardez-vous.*|What are you looking at.*'
     timeout: 40000

@@ -1,15 +1,5 @@
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Share, Text } from 'react-native';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { useBiometricAuth } from '@/features/auth/application/useBiometricAuth';
@@ -17,357 +7,138 @@ import { useMe } from '@/features/auth/application/useMe';
 import { useRuntimeSettings } from '@/features/settings/application/useRuntimeSettings';
 import { useSettingsActions } from '@/features/settings/application/useSettingsActions';
 import { CurrentPreferencesCard } from '@/features/settings/ui/CurrentPreferencesCard';
-import { SettingsThemeCard } from '@/features/settings/ui/SettingsThemeCard';
-import { SettingsSecurityCard } from '@/features/settings/ui/SettingsSecurityCard';
+import { DataModeSettingsSection } from '@/features/settings/ui/DataModeSettingsSection';
+import { SettingsAccessibilityCard } from '@/features/settings/ui/SettingsAccessibilityCard';
 import { SettingsAiConsentCard } from '@/features/settings/ui/SettingsAiConsentCard';
 import { SettingsPrivacyCard } from '@/features/settings/ui/SettingsPrivacyCard';
-import { SettingsAccessibilityCard } from '@/features/settings/ui/SettingsAccessibilityCard';
-import { DataModeSettingsSection } from '@/features/settings/ui/DataModeSettingsSection';
-import { SettingsComplianceLinks } from '@/features/settings/ui/SettingsComplianceLinks';
-import { SettingsDangerZone } from '@/features/settings/ui/SettingsDangerZone';
 import { VoicePreferenceSection } from '@/features/settings/ui/VoicePreferenceSection';
-import { FloatingContextMenu } from '@/shared/ui/FloatingContextMenu';
+import { ChoicePills } from '@/shared/ui/ChoicePills';
 import { GlassCard } from '@/shared/ui/GlassCard';
-import { semantic, space, fontSize } from '@/shared/ui/tokens';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
+import { SwitchRow } from '@/shared/ui/SwitchRow';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
 const APP_SHARE_URL = 'https://musaium.com';
 
-type SettingsRoute =
-  | '/(stack)/preferences'
-  | '/(stack)/privacy'
-  | '/(stack)/terms'
-  | '/(stack)/support'
-  | '/(stack)/guided-museum-mode'
-  | '/(stack)/offline-maps'
-  | '/(stack)/onboarding'
-  | '/(stack)/reviews'
-  | '/(tabs)/home';
+type Page = Extract<Parameters<typeof router.push>[0], string>;
+
+const PageLink = ({
+  label,
+  page,
+  role = 'link',
+}: {
+  label: string;
+  page: Page;
+  role?: 'link' | 'button';
+}) => (
+  <LiquidButton
+    variant="secondary"
+    accessibilityRole={role}
+    label={label}
+    onPress={() => {
+      router.push(page);
+    }}
+  />
+);
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const { locale, museumMode, guideLevel, isLoading: isLoadingPrefs } = useRuntimeSettings();
+  const preferences = useRuntimeSettings();
   const { data: profile } = useMe();
   const { theme, mode, setMode } = useTheme();
-  const {
-    isAvailable: biometricAvailable,
-    isEnabled: biometricEnabled,
-    biometricLabel,
-    enable: enableBiometric,
-    disable: disableBiometric,
-    isChecking: isBiometricChecking,
-  } = useBiometricAuth();
-
-  const {
-    isSigningOut,
-    isDeletingAccount,
-    isExporting,
-    onToggleBiometric,
-    onExportData,
-    onLogout,
-    onDeleteAccount,
-  } = useSettingsActions();
-
-  const open = (path: SettingsRoute) => {
-    router.push(path);
-  };
-
-  const onInviteFriend = () => {
-    void Share.share({ message: t('settings.inviteMessage'), url: APP_SHARE_URL });
-  };
+  const biometric = useBiometricAuth();
+  const actions = useSettingsActions();
 
   return (
-    <LiquidScreen
-      background={pickMuseumBackground(4)}
-      contentStyle={[styles.screen, { paddingTop: insets.top + 8 }]}
-    >
-      <View style={styles.menuWrap}>
-        <FloatingContextMenu
-          scrollable
-          actions={[
-            {
-              id: 'prefs',
-              icon: 'options-outline',
-              label: t('settings.preferences'),
-              onPress: () => {
-                open('/(stack)/preferences');
-              },
-            },
-            {
-              id: 'privacy',
-              icon: 'shield-checkmark-outline',
-              label: t('settings.privacy_short'),
-              onPress: () => {
-                open('/(stack)/privacy');
-              },
-            },
-            {
-              id: 'support',
-              icon: 'headset-outline',
-              label: t('settings.support'),
-              onPress: () => {
-                open('/(stack)/support');
-              },
-            },
+    <LiquidScreen title={t('settings.title')} scroll>
+      <CurrentPreferencesCard
+        {...preferences}
+        onOpenPreferences={() => {
+          router.push('/(stack)/preferences');
+        }}
+      />
+
+      <GlassCard title={t('settings.appearance')}>
+        <ChoicePills
+          choices={[
+            { value: 'system', label: t('settings.theme_system') },
+            { value: 'light', label: t('settings.theme_light') },
+            { value: 'dark', label: t('settings.theme_dark') },
           ]}
+          selected={mode}
+          onSelect={setMode}
         />
-      </View>
+      </GlassCard>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <GlassCard style={styles.heroCard} intensity={60}>
-          <Text style={[styles.title, { color: theme.textPrimary }]}>{t('settings.title')}</Text>
-          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            {t('settings.subtitle')}
-          </Text>
-          <Text style={[styles.buildNotice, { color: theme.primary }]}>
-            {t('settings.env_note')}
-          </Text>
-        </GlassCard>
+      <VoicePreferenceSection currentVoice={profile?.user.ttsVoice ?? null} />
+      <SettingsAccessibilityCard />
+      <DataModeSettingsSection />
+      <PageLink label={t('offlineMaps.title')} page="/(stack)/offline-maps" />
 
-        <SettingsThemeCard mode={mode} onSetMode={setMode} />
+      <SettingsPrivacyCard />
+      <SettingsAiConsentCard />
 
-        <SettingsSecurityCard
-          biometricAvailable={biometricAvailable}
-          biometricEnabled={biometricEnabled}
-          biometricLabel={biometricLabel}
-          isBiometricChecking={isBiometricChecking}
-          onToggleBiometric={(v) => void onToggleBiometric(v, enableBiometric, disableBiometric)}
+      <GlassCard title={t('settings.security')}>
+        <SwitchRow
+          label={t('settings.biometric_lock')}
+          hint={biometric.isAvailable ? biometric.biometricLabel : t('biometric.not_available')}
+          value={biometric.isEnabled}
+          onChange={(value) =>
+            void actions.onToggleBiometric(value, biometric.enable, biometric.disable)
+          }
+          isDisabled={!biometric.isAvailable || biometric.isChecking}
         />
-
-        <CurrentPreferencesCard
-          locale={locale}
-          museumMode={museumMode}
-          guideLevel={guideLevel}
-          isLoading={isLoadingPrefs}
-          onOpenPreferences={() => {
-            open('/(stack)/preferences');
-          }}
+        <PageLink
+          role="button"
+          label={t('settings.change_password')}
+          page="/(stack)/change-password"
         />
+        <PageLink role="button" label={t('settings.change_email')} page="/(stack)/change-email" />
+      </GlassCard>
 
-        <GlassCard style={styles.card} intensity={52}>
-          <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-            {t('settings.guided_experience_title')}
-          </Text>
-          <Text style={[styles.cardBody, { color: theme.textSecondary }]}>
-            {t('settings.guided_experience_subtitle')}
-          </Text>
-          <Pressable
-            style={[
-              styles.secondaryButton,
-              { borderColor: theme.cardBorder, backgroundColor: theme.surface },
-            ]}
-            onPress={() => {
-              open('/(stack)/guided-museum-mode');
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('a11y.settings.guided_mode')}
-          >
-            <Text style={[styles.secondaryButtonText, { color: theme.textPrimary }]}>
-              {t('settings.guided_mode_info')}
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[
-              styles.secondaryButton,
-              { borderColor: theme.cardBorder, backgroundColor: theme.surface },
-            ]}
-            onPress={() => {
-              open('/(stack)/offline-maps');
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('offlineMaps.title')}
-          >
-            <Text style={[styles.secondaryButtonText, { color: theme.textPrimary }]}>
-              {t('offlineMaps.open_cta')}
-            </Text>
-          </Pressable>
-        </GlassCard>
-
-        <SettingsPrivacyCard />
-
-        <SettingsAiConsentCard />
-
-        <SettingsAccessibilityCard />
-
-        <VoicePreferenceSection currentVoice={profile?.user.ttsVoice ?? null} />
-
-        <DataModeSettingsSection />
-
-        <SettingsComplianceLinks
-          onNavigate={open}
-          onExportData={() => void onExportData()}
-          isExporting={isExporting}
+      <GlassCard title={t('settings.compliance_title')}>
+        <PageLink label={t('settings.onboarding_help')} page="/(stack)/onboarding" />
+        <PageLink label={t('settings.support')} page="/(stack)/support" />
+        <PageLink label={t('settings.rate_musaium')} page="/(stack)/reviews" />
+        <PageLink label={t('settings.terms_of_service')} page="/(stack)/terms" />
+        <PageLink label={t('settings.privacy_short')} page="/(stack)/privacy" />
+        <LiquidButton
+          variant="secondary"
+          label={t('settings.export_data')}
+          loading={actions.isExporting}
+          onPress={actions.onExportData}
         />
+      </GlassCard>
 
-        <GlassCard style={styles.card} intensity={52}>
-          <Pressable
-            testID="settings-invite-friend"
-            style={styles.inviteRow}
-            onPress={onInviteFriend}
-            accessibilityRole="button"
-            accessibilityLabel={t('settings.inviteFriend')}
-          >
-            <Ionicons name="person-add-outline" size={fontSize.xl} color={theme.primary} />
-            <Text style={[styles.inviteLabel, { color: theme.textPrimary }]}>
-              {t('settings.inviteFriend')}
-            </Text>
-          </Pressable>
-        </GlassCard>
+      <LiquidButton
+        testID="settings-invite-friend"
+        variant="secondary"
+        iconName="person-add-outline"
+        label={t('settings.inviteFriend')}
+        onPress={() => {
+          void Share.share({ message: t('settings.inviteMessage'), url: APP_SHARE_URL });
+        }}
+      />
+      <LiquidButton
+        variant="secondary"
+        label={t('settings.sign_out')}
+        accessibilityHint={t('a11y.settings.sign_out_hint')}
+        loading={actions.isSigningOut}
+        onPress={actions.onLogout}
+      />
 
-        <Pressable
-          style={[styles.primaryButton, { backgroundColor: theme.primary }]}
-          onPress={() => {
-            open('/(stack)/reviews');
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={t('a11y.settings.rate_musaium')}
-        >
-          <Text style={[styles.primaryButtonText, { color: theme.primaryContrast }]}>
-            {t('settings.rate_musaium')}
-          </Text>
-        </Pressable>
-
-        <SettingsDangerZone
-          onDeleteAccount={onDeleteAccount}
-          isDeletingAccount={isDeletingAccount}
+      <GlassCard title={t('settings.danger_zone')}>
+        <Text style={{ color: theme.textSecondary }}>{t('settings.danger_zone_desc')}</Text>
+        <LiquidButton
+          testID="settings-delete-account"
+          variant="destructive"
+          label={t('settings.delete_account')}
+          accessibilityHint={t('a11y.settings.delete_account_hint')}
+          loading={actions.isDeletingAccount}
+          onPress={actions.onDeleteAccount}
         />
-
-        <View style={styles.footerRow}>
-          <Pressable
-            style={[
-              styles.secondaryButton,
-              { borderColor: theme.cardBorder, backgroundColor: theme.surface },
-            ]}
-            onPress={() => {
-              open('/(tabs)/home');
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('a11y.settings.back_home')}
-          >
-            <Text style={[styles.secondaryButtonText, { color: theme.textPrimary }]}>
-              {t('settings.back_to_home')}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            style={[
-              styles.logoutButton,
-              { borderColor: theme.error, backgroundColor: theme.errorBackground },
-            ]}
-            onPress={() => void onLogout()}
-            disabled={isSigningOut}
-            accessibilityRole="button"
-            accessibilityLabel={t('a11y.settings.sign_out')}
-            accessibilityHint={t('a11y.settings.sign_out_hint')}
-            accessibilityState={{ disabled: isSigningOut }}
-          >
-            {isSigningOut ? (
-              <ActivityIndicator color={theme.error} />
-            ) : (
-              <Text style={[styles.logoutButtonText, { color: theme.error }]}>
-                {t('settings.sign_out')}
-              </Text>
-            )}
-          </Pressable>
-        </View>
-      </ScrollView>
+      </GlassCard>
     </LiquidScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    paddingHorizontal: semantic.card.paddingLarge,
-    paddingBottom: semantic.card.padding,
-  },
-  menuWrap: {
-    alignItems: 'center',
-    marginBottom: space['2.5'],
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    gap: semantic.screen.gapSmall,
-    paddingBottom: space['5.5'],
-  },
-  heroCard: {
-    padding: semantic.card.paddingLarge,
-    gap: semantic.card.gapSmall,
-  },
-  title: {
-    fontSize: fontSize['3xl'],
-    fontWeight: '700',
-  },
-  subtitle: {
-    lineHeight: space['5'],
-    fontSize: fontSize.sm,
-  },
-  buildNotice: {
-    fontSize: fontSize.xs,
-    fontWeight: '700',
-    lineHeight: semantic.card.paddingLarge,
-  },
-  card: {
-    padding: semantic.card.padding,
-    gap: space['2.5'],
-  },
-  inviteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space['3'],
-  },
-  inviteLabel: {
-    fontWeight: '700',
-    fontSize: semantic.form.labelSize,
-  },
-  cardTitle: {
-    fontWeight: '700',
-    fontSize: fontSize['lg-'],
-  },
-  cardBody: {
-    lineHeight: space['5'],
-    fontSize: semantic.form.labelSize,
-  },
-  primaryButton: {
-    marginTop: space['0.5'],
-    borderRadius: semantic.button.radiusSmall,
-    alignItems: 'center',
-    paddingVertical: semantic.button.paddingY,
-  },
-  primaryButtonText: {
-    fontWeight: '700',
-    fontSize: semantic.button.fontSize,
-  },
-  secondaryButton: {
-    borderRadius: semantic.button.radiusSmall,
-    borderWidth: semantic.input.borderWidth,
-    paddingVertical: semantic.button.paddingY,
-    alignItems: 'center',
-    paddingHorizontal: semantic.card.paddingCompact,
-  },
-  secondaryButtonText: {
-    fontWeight: '700',
-    fontSize: semantic.button.fontSize,
-  },
-  footerRow: {
-    gap: space['2.5'],
-  },
-  logoutButton: {
-    borderRadius: semantic.button.radiusSmall,
-    borderWidth: semantic.input.borderWidth,
-    paddingVertical: semantic.button.paddingY,
-    alignItems: 'center',
-  },
-  logoutButtonText: {
-    fontWeight: '700',
-    fontSize: fontSize['base-'],
-  },
-});

@@ -24,6 +24,7 @@ const mockCleanupOfflineImage = jest.fn();
 const mockCleanupOfflineImages = jest.fn();
 
 jest.mock('@/features/chat/application/offlineImageStorage', () => ({
+  purgeViewedPhotos: jest.fn(),
   persistOfflineImage: (...args: unknown[]) => mockPersistOfflineImage(...(args as [string])),
   cleanupOfflineImage: (...args: unknown[]) => mockCleanupOfflineImage(...(args as [string])),
   cleanupOfflineImages: (...args: unknown[]) => mockCleanupOfflineImages(...(args as [string[]])),

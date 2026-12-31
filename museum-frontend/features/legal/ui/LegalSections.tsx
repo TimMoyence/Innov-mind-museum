@@ -1,9 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { TextLines } from '@/shared/ui/TextLines';
 import { useTheme } from '@/shared/ui/ThemeContext';
-
-import { legalScreenStyles } from './legal.styles';
+import { semantic, space } from '@/shared/ui/tokens';
 
 interface LegalSection {
   id: string;
@@ -11,28 +11,26 @@ interface LegalSection {
   paragraphs: readonly string[];
 }
 
-const styles = StyleSheet.create(legalScreenStyles);
-
 export const LegalSections = ({ sections }: { sections: readonly LegalSection[] }) => {
   const { theme } = useTheme();
 
   return (
     <>
       {sections.map((section) => (
-        <GlassCard key={section.id} style={styles.sectionCard} intensity={52}>
-          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{section.title}</Text>
-          <View style={styles.paragraphGroup}>
-            {section.paragraphs.map((paragraph, index) => (
-              <Text
-                key={`${section.id}-${String(index)}`}
-                style={[styles.paragraph, { color: theme.textSecondary }]}
-              >
-                {paragraph}
-              </Text>
-            ))}
-          </View>
+        <GlassCard key={section.id} title={section.title}>
+          <TextLines
+            lines={section.paragraphs}
+            style={[styles.paragraph, { color: theme.textSecondary }]}
+          />
         </GlassCard>
       ))}
     </>
   );
 };
+
+const styles = StyleSheet.create({
+  paragraph: {
+    fontSize: semantic.form.labelSize,
+    lineHeight: space['5'],
+  },
+});

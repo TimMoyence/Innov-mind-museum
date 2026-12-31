@@ -1,0 +1,26 @@
+appId: com.musaium.mobile.preview
+---
+- runFlow:
+    file: enter-credentials.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Que regardez-vous.*|What are you looking at.*|Passer l'introduction|Skip onboarding|Plus tard|Later"
+    timeout: 40000
+- runFlow:
+    when:
+      visible:
+        id: 'biometric-setup-skip'
+    commands:
+      - tapOn:
+          id: 'biometric-setup-skip'
+- runFlow:
+    when:
+      visible:
+        text: "Passer l'introduction|Skip onboarding"
+    commands:
+      - tapOn:
+          text: "Passer l'introduction|Skip onboarding"
+- extendedWaitUntil:
+    visible:
+      text: 'Que regardez-vous.*|What are you looking at.*'
+    timeout: 40000

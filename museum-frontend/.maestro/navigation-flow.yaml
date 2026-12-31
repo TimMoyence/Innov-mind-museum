@@ -1,107 +1,56 @@
 appId: com.musaium.mobile.preview
 ---
-- launchApp:
-    clearState: true
-
-- extendedWaitUntil:
-    visible:
-      text: 'Bon retour|Welcome back|Pas de compte|Sign up'
-    timeout: 40000
-
-- extendedWaitUntil:
-    visible:
-      id: 'analytics-consent-banner'
-    timeout: 15000
-- tapOn:
-    id: 'analytics-consent-decline'
-
-- tapOn:
-    id: 'email-input'
-- inputText: 'e2e-test-login@test.musaium.dev'
-- tapOn:
-    id: 'password-input'
-- inputText: 'TestPassword123!'
-- hideKeyboard
-- tapOn:
-    id: 'auth-submit'
-
-- waitForAnimationToEnd:
-    timeout: 5000
 - runFlow:
-    file: helpers/dismiss-save-password.yaml
+    file: helpers/signed-in.yaml
 - tapOn:
-    id: 'analytics-consent-decline'
-    optional: true
-- tapOn:
-    text: 'Passer|Skip'
-    optional: true
-
+    id: 'home-settings-button'
 - extendedWaitUntil:
     visible:
-      text: 'Votre compagnon de musée|Your museum companion'
-    timeout: 40000
-- tapOn:
-    text: 'Plus tard|Not Now'
-    optional: true
-
-- tapOn:
-    text: '.*(Tableau de bord|Dashboard).*'
-- extendedWaitUntil:
-    visible:
-      text: 'Tableau de bord|Dashboard'
-    timeout: 15000
-
-- tapOn:
-    text: '.*(Musées|Museums).*'
-- extendedWaitUntil:
-    visible:
-      text: 'Musées à proximité|Nearby Museums'
-    timeout: 15000
-
-- tapOn:
-    text: '.*(Accueil|Home).*'
-- extendedWaitUntil:
-    visible:
-      text: 'Votre compagnon de musée|Your museum companion'
-    timeout: 15000
-
-- tapOn:
-    id: 'hero-settings-button'
-- extendedWaitUntil:
-    visible:
+      id: 'screen-header-title'
       text: 'Paramètres|Settings'
-    timeout: 15000
-
+    timeout: 40000
 - scrollUntilVisible:
     element:
       text: 'Ouvrir les préférences|Open Preferences'
     direction: DOWN
     timeout: 60000
-
 - tapOn:
     text: 'Ouvrir les préférences|Open Preferences'
 - extendedWaitUntil:
     visible:
+      id: 'screen-header-title'
       text: 'Préférences|Preferences'
     timeout: 15000
-
 - tapOn:
-    text: 'Paramètres|Settings'
-- scrollUntilVisible:
-    element:
-      text: 'Ouvrir les préférences|Open Preferences'
-    direction: DOWN
-    timeout: 60000
-
-- scrollUntilVisible:
-    element:
-      text: "Return to home screen|Retourner à l'écran d'accueil"
-    direction: DOWN
-    timeout: 60000
-    visibilityPercentage: 1
-- tapOn:
-    text: "Return to home screen|Retourner à l'écran d'accueil"
+    id: 'screen-back-button'
 - extendedWaitUntil:
     visible:
-      text: 'Votre compagnon de musée|Your museum companion'
+      id: 'screen-header-title'
+      text: 'Paramètres|Settings'
+    timeout: 15000
+- tapOn:
+    id: 'screen-back-button'
+- extendedWaitUntil:
+    visible:
+      text: 'Que regardez-vous.*|What are you looking at.*'
+    timeout: 15000
+- tapOn:
+    text: '.*(Musées|Museums).*'
+- extendedWaitUntil:
+    visible:
+      id: 'museums-walk-button'
+    timeout: 15000
+- tapOn:
+    id: 'museums-walk-button'
+- runFlow:
+    file: helpers/accept-ai.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'walk-mode-banner'
+    timeout: 40000
+- tapOn:
+    id: 'chat-back-button'
+- extendedWaitUntil:
+    visible:
+      id: 'museums-walk-button'
     timeout: 15000

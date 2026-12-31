@@ -104,6 +104,7 @@ interface BootArgs {
   unsplashClient: ImageSourceClient | undefined;
   commonsClient: ImageSourceClient | undefined;
   musaiumClient: ImageSourceClient | undefined;
+  wikidataClient: ImageSourceClient | undefined;
   knowledgeBaseProvider: KnowledgeBaseProvider | undefined;
   orchestrator: ChatOrchestrator;
 }
@@ -207,18 +208,6 @@ async function bootHarnessWithMockedEnrichment(args: BootArgs): Promise<BootedHa
   const { buildChatService } = await import('@modules/chat');
   buildChatService(AppDataSource);
 
-  const imageEnrichment = new ImageEnrichmentService(
-    args.unsplashClient,
-    {
-      cacheTtlMs: 60_000,
-      cacheMaxEntries: 100,
-      fetchTimeoutMs: 5_000,
-      maxImagesPerResponse: 5,
-    },
-    args.commonsClient,
-    args.musaiumClient,
-  );
-
   const knowledgeBase = args.knowledgeBaseProvider
     ? new KnowledgeBaseService(args.knowledgeBaseProvider, {
         timeoutMs: 5_000,
@@ -226,6 +215,14 @@ async function bootHarnessWithMockedEnrichment(args: BootArgs): Promise<BootedHa
         cacheMaxEntries: 50,
       })
     : undefined;
+
+  const imageEnrichment = new ImageEnrichmentService(
+    args.unsplashClient,
+    { cacheTtlMs: 60_000, cacheMaxEntries: 100, fetchTimeoutMs: 5_000 },
+    args.commonsClient,
+    args.musaiumClient,
+    args.wikidataClient,
+  );
 
   const chatService = new ChatService({
     repository: new TypeOrmChatRepository(AppDataSource),
@@ -354,7 +351,6 @@ interface AssistantTurnResponse {
     message: { id: string; role: string; text: string };
     metadata: {
       images?: EnrichedImage[];
-      suggestedImages?: { query: string; rationale: string; caption: string }[];
       [k: string]: unknown;
     };
   };
@@ -421,6 +417,12 @@ describeE2E('POST /sessions/:id/messages — C2 v2 enrichment (PG testcontainer)
           unsplashClient,
           commonsClient,
           musaiumClient,
+          wikidataClient: makeQueryAwareImageSourceClient(
+            makeUnsplashPhoto({
+              url: 'https://wikidata.test/source-wikidata.jpg',
+              caption: 'Water Lilies, painting by Claude Monet',
+            }),
+          ),
           knowledgeBaseProvider,
           orchestrator,
         });
@@ -431,53 +433,26 @@ describeE2E('POST /sessions/:id/messages — C2 v2 enrichment (PG testcontainer)
       await booted?.stop();
     });
 
-    it('returns ≥2 images from ≥2 distinct sources with non-empty caption + rationale on the second turn', async () => {
+    it('returns one image of the answer subject, and never sends its search subject', async () => {
       const visitor = await registerAndLoginVisitor(booted);
       const sessionId = await createSession(booted, visitor.token);
 
-      const t1 = await postUserMessage(
+      const turn = await postUserMessage(
         booted,
         sessionId,
         visitor.token,
         "Compare Monet's Water Lilies to Manet's Olympia",
       );
-      expect(t1.status).toBe(201);
-      expect(t1.body.metadata.suggestedImages).toBeDefined();
-      expect(t1.body.metadata.suggestedImages?.length).toBeGreaterThanOrEqual(2);
 
-      const t2 = await postUserMessage(
-        booted,
-        sessionId,
-        visitor.token,
-        'Tell me more about the brushwork.',
-      );
-
-      expect(t2.status).toBe(201);
-      const images = t2.body.metadata.images;
-      expect(Array.isArray(images)).toBe(true);
-      expect(images!.length).toBeGreaterThanOrEqual(2);
-
-      const allowed: ReadonlySet<EnrichedImage['source']> = new Set([
-        'wikidata',
-        'unsplash',
-        'commons',
-        'musaium',
+      expect(turn.status).toBe(201);
+      expect(turn.body.metadata).not.toHaveProperty('suggestedImages');
+      expect(turn.body.metadata.images).toEqual([
+        expect.objectContaining({
+          source: 'musaium',
+          caption: 'Water Lilies by Monet',
+          rationale: 'Shows the impressionist brushwork central to the answer.',
+        }),
       ]);
-      for (const img of images!) {
-        expect(allowed.has(img.source)).toBe(true);
-        expect(typeof img.caption).toBe('string');
-        expect(img.caption.length).toBeGreaterThan(0);
-        expect(typeof img.rationale).toBe('string');
-      }
-
-      const fanOutImages = images!.filter((img) => img.source !== 'wikidata');
-      expect(fanOutImages.length).toBeGreaterThanOrEqual(1);
-      for (const img of fanOutImages) {
-        expect(img.rationale.length).toBeGreaterThan(0);
-      }
-
-      const sourcesPresent = new Set(images!.map((img) => img.source));
-      expect(sourcesPresent.size).toBeGreaterThanOrEqual(2);
     });
   });
 });

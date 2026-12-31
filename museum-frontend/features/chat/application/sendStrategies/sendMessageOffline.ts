@@ -1,4 +1,4 @@
-import { buildOptimisticMessage, sortByTime } from '../chatSessionLogic.pure';
+import { appendMessage, buildOptimisticMessage } from '../chatSessionLogic.pure';
 import type { SendMessageContext, SendResult } from './sendStrategy.types';
 
 export const sendMessageOffline = async (
@@ -18,6 +18,6 @@ export const sendMessageOffline = async (
     id: queued.id,
     imageFallbackLabel: context.imageFallbackLabel,
   });
-  context.setMessages((prev) => sortByTime([...prev, offlineMessage]));
+  context.setMessages((prev) => appendMessage(prev, offlineMessage));
   return true;
 };

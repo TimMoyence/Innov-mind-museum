@@ -1,11 +1,11 @@
 import { useCallback } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/shared/ui/EmptyState';
-import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic, space, fontSize } from '@/shared/ui/tokens';
+import { SearchField } from '@/shared/ui/SearchField';
+import { semantic, space } from '@/shared/ui/tokens';
 import { SkeletonConversationCard } from '@/shared/ui/SkeletonConversationCard';
 import type { MuseumWithDistance } from '../application/useMuseumDirectory';
 import { MuseumCard } from './MuseumCard';
@@ -17,8 +17,7 @@ interface MuseumDirectoryListProps {
   onSearchChange: (query: string) => void;
   onMuseumPress: (museum: MuseumWithDistance) => void;
   onRefresh: () => void;
-  isRefreshing?: boolean;
-  onRefreshAction?: () => void;
+  isUnknown?: boolean;
 }
 
 export const MuseumDirectoryList = ({
@@ -28,11 +27,9 @@ export const MuseumDirectoryList = ({
   onSearchChange,
   onMuseumPress,
   onRefresh,
-  isRefreshing = false,
-  onRefreshAction,
+  isUnknown = false,
 }: MuseumDirectoryListProps) => {
   const { t } = useTranslation();
-  const { theme } = useTheme();
 
   const renderItem = useCallback(
     ({ item }: { item: MuseumWithDistance }) => (
@@ -43,24 +40,12 @@ export const MuseumDirectoryList = ({
 
   return (
     <>
-      <View
-        style={[
-          styles.searchBar,
-          { borderColor: theme.cardBorder, backgroundColor: theme.surface },
-        ]}
-      >
-        <TextInput
-          style={[styles.searchInput, { color: theme.textPrimary }]}
-          placeholder={t('museumDirectory.search_placeholder')}
-          placeholderTextColor={theme.textSecondary}
-          value={searchQuery}
-          onChangeText={onSearchChange}
-          autoCapitalize="none"
-          autoCorrect={false}
-          clearButtonMode="while-editing"
-          accessibilityLabel={t('a11y.museum.search_input')}
-        />
-      </View>
+      <SearchField
+        value={searchQuery}
+        onChangeText={onSearchChange}
+        placeholder={t('museumDirectory.search_placeholder')}
+        label={t('a11y.museum.search_input')}
+      />
 
       {isLoading ? (
         <View
@@ -78,24 +63,18 @@ export const MuseumDirectoryList = ({
           keyExtractor={(item) => String(item.id)}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
-          refreshing={isRefreshing}
+          keyboardShouldPersistTaps="handled"
+          refreshing={false}
           onRefresh={onRefresh}
           ListEmptyComponent={
-            <EmptyState
-              variant="museums"
-              title={t('empty.museums.title')}
-              description={t('empty.museums.description')}
-              primaryAction={
-                onRefreshAction !== undefined
-                  ? {
-                      label: t('empty.museums.actionLabel'),
-                      onPress: onRefreshAction,
-                      iconName: 'refresh-outline',
-                    }
-                  : undefined
-              }
-              testID="museums-empty-state"
-            />
+            isUnknown ? null : (
+              <EmptyState
+                variant="museums"
+                title={t('empty.museums.title')}
+                description={t('empty.museums.description')}
+                testID="museums-empty-state"
+              />
+            )
           }
           ItemSeparatorComponent={ItemSeparator}
         />
@@ -108,21 +87,12 @@ const separatorStyle = { height: space['2.5'] } as const;
 const ItemSeparator = () => <View style={separatorStyle} />;
 
 const styles = StyleSheet.create({
-  searchBar: {
-    marginBottom: semantic.screen.gapSmall,
-    borderRadius: semantic.input.radius,
-    borderWidth: semantic.input.borderWidth,
-    paddingHorizontal: space['3.5'],
-    paddingVertical: semantic.list.itemPaddingYCompact,
-  },
-  searchInput: {
-    fontSize: fontSize.base,
-  },
   skeletonList: {
     marginTop: semantic.screen.gap,
     paddingBottom: semantic.screen.paddingLarge,
   },
   listContent: {
+    paddingTop: semantic.screen.gapSmall,
     paddingBottom: semantic.screen.paddingLarge,
   },
 });

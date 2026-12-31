@@ -136,6 +136,17 @@ describe('GetMessageExplanationUseCase', () => {
     ).rejects.toBeInstanceOf(MessageNotFoundForExplanationError);
   });
 
+  it('throws MessageNotFoundForExplanationError (mapped to 404) when its conversation is archived', async () => {
+    const message = buildAssistantBlockedMessage({ blocked: true, guardrailReason: 'pii' });
+    message.session.archivedAt = decisionAt;
+    const { repository } = makeRepository({ message, session: message.session });
+    const useCase = new GetMessageExplanationUseCase({ repository });
+
+    await expect(
+      useCase.execute({ messageId: message.id, userId: 42, locale: 'en' }),
+    ).rejects.toBeInstanceOf(MessageNotFoundForExplanationError);
+  });
+
   it('throws MessageNotFoundForExplanationError when the message id does not exist', async () => {
     const { repository } = makeRepository(null);
     const useCase = new GetMessageExplanationUseCase({ repository });

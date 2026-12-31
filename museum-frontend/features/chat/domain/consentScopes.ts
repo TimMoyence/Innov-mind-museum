@@ -17,4 +17,9 @@ export type ThirdPartyAiScope = (typeof THIRD_PARTY_AI_SCOPES)[number];
 
 export const REQUIRED_CONSENT_SCOPE: ThirdPartyAiScope = 'third_party_ai_text_openai';
 
+export const GEO_SCOPES: readonly ThirdPartyAiScope[] = [
+  'location_to_llm',
+  'location_coarse_to_llm',
+];
+
 export const CONSENT_POLICY_VERSION = '2026-06-01';

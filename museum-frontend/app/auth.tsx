@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Keyboard, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +13,7 @@ import { useEmailPasswordAuth } from '@/features/auth/application/useEmailPasswo
 import { useFaceIdSessionRestore } from '@/features/auth/application/useFaceIdSessionRestore';
 import { useForgotPassword } from '@/features/auth/application/useForgotPassword';
 import { useSocialLogin } from '@/features/auth/application/useSocialLogin';
-import { AuthActionMenu } from '@/features/auth/ui/AuthActionMenu';
+import { ONBOARDING_ROUTE } from '@/features/auth/routes';
 import { AuthHeader } from '@/features/auth/ui/AuthHeader';
 import { AuthModeSwitchButton } from '@/features/auth/ui/AuthModeSwitchButton';
 import { AuthSeparator } from '@/features/auth/ui/AuthSeparator';
@@ -31,9 +30,15 @@ import {
 import { authStyles as styles } from '@/features/auth/ui/authStyles';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
+import { KeyboardPage } from '@/shared/ui/KeyboardPage';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
+
+const openPage = (page: Extract<Parameters<typeof router.push>[0], string>) => () => {
+  Keyboard.dismiss();
+  router.push(page);
+};
 
 export default function AuthScreen() {
   const { t } = useTranslation();
@@ -120,11 +125,10 @@ export default function AuthScreen() {
     onRegistrationComplete,
   });
 
-  const isLoading = emailPasswordAuth.isPending || forgot.isPending || social.isPending;
-  const errorMessage =
-    emailPasswordAuth.errorMessage ?? forgot.errorMessage ?? social.errorMessage ?? null;
-  const infoMessage =
-    emailPasswordAuth.infoMessage ?? forgot.infoMessage ?? social.infoMessage ?? null;
+  const attempts = [emailPasswordAuth, forgot, social];
+  const isLoading = attempts.some(({ isPending }) => isPending);
+  const errorMessage = attempts.find((attempt) => attempt.errorMessage !== null)?.errorMessage;
+  const infoMessage = attempts.find((attempt) => attempt.infoMessage !== null)?.infoMessage;
 
   const { handleAppleSignIn, handleGoogleSignIn, isSocialLoading, appleAuthAvailable } = social;
   const { handleForgotPassword } = forgot;
@@ -138,11 +142,9 @@ export default function AuthScreen() {
     void handleSubmit(() => handleRegister())();
   }, [handleSubmit, handleRegister]);
 
-  const handleDismissError = useCallback(() => {
-    emailPasswordAuth.clearError();
-    forgot.clearError();
-    social.clearError();
-  }, [emailPasswordAuth, forgot, social]);
+  const handleDismissError = () => {
+    for (const { clearError } of attempts) clearError();
+  };
 
   const toggleAuthMode = () => {
     if (isLoading || isSocialLoading) {
@@ -155,28 +157,19 @@ export default function AuthScreen() {
   const asyncBusy = isLoading || isSocialLoading;
 
   return (
-    <LiquidScreen
-      background={pickMuseumBackground(1)}
-      contentStyle={[styles.screen, { paddingTop: insets.top + 12 }]}
-    >
-      <AuthActionMenu onToggleMode={toggleAuthMode} onForgotPassword={handleForgotPassword} />
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.flex}
-      >
+    <LiquidScreen contentStyle={[styles.screen, { paddingTop: insets.top + 12 }]}>
+      <KeyboardPage>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <GlassCard style={styles.panel} intensity={66}>
+          <GlassCard style={styles.panel}>
             <AuthHeader isLogin={isLogin} />
 
             <View style={styles.form}>
               {errorMessage ? (
                 <ErrorState
-                  variant="inline"
                   title={t('common.error')}
                   description={errorMessage}
                   onDismiss={handleDismissError}
@@ -188,30 +181,13 @@ export default function AuthScreen() {
               ) : null}
 
               {isLogin && faceIdRestore.canRestore ? (
-                <Pressable
+                <LiquidButton
                   testID="auth-face-id-button"
-                  onPress={() => {
-                    void handleFaceIdRestore();
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t('biometric.continue_with')} ${faceIdRestore.biometricLabel}`}
+                  iconName="finger-print"
+                  label={`${t('biometric.continue_with')} ${faceIdRestore.biometricLabel}`}
                   disabled={asyncBusy}
-                  style={[
-                    styles.faceIdButton,
-                    { backgroundColor: theme.primary },
-                    asyncBusy && styles.faceIdButtonDisabled,
-                  ]}
-                >
-                  <Ionicons
-                    name="finger-print"
-                    size={20}
-                    color={theme.primaryContrast}
-                    style={styles.faceIdButtonIcon}
-                  />
-                  <Text style={[styles.faceIdButtonLabel, { color: theme.primaryContrast }]}>
-                    {`${t('biometric.continue_with')} ${faceIdRestore.biometricLabel}`}
-                  </Text>
-                </Pressable>
+                  onPress={handleFaceIdRestore}
+                />
               ) : null}
 
               {isLogin ? (
@@ -228,12 +204,8 @@ export default function AuthScreen() {
                   isLoading={isLoading}
                   isSocialLoading={isSocialLoading}
                   onSubmit={onRegisterSubmit}
-                  onOpenTerms={() => {
-                    router.push('/(stack)/terms');
-                  }}
-                  onOpenPrivacy={() => {
-                    router.push('/(stack)/privacy');
-                  }}
+                  onOpenTerms={openPage('/(stack)/terms')}
+                  onOpenPrivacy={openPage('/(stack)/privacy')}
                 />
               )}
 
@@ -241,6 +213,14 @@ export default function AuthScreen() {
                 isLogin={isLogin}
                 disabled={asyncBusy}
                 onPress={toggleAuthMode}
+              />
+
+              <LiquidButton
+                variant="secondary"
+                size="sm"
+                iconName="sparkles-outline"
+                label={t('auth.badge_guide')}
+                onPress={openPage(ONBOARDING_ROUTE)}
               />
 
               <AuthSeparator />
@@ -262,7 +242,7 @@ export default function AuthScreen() {
             </View>
           </GlassCard>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardPage>
 
       <BiometricSetupSheet
         visible={showBiometricSheet}

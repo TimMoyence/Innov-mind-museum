@@ -47,6 +47,7 @@ const makeRepo = (
       hasMore: false,
     } satisfies SessionMessagesPage),
     listSessionHistory: jest.fn().mockResolvedValue([]),
+    findLookedAtMessage: jest.fn().mockResolvedValue(null),
     listSessions: jest.fn().mockResolvedValue({
       sessions: [],
       nextCursor: null,
@@ -736,15 +737,14 @@ describe('ChatMessageService', () => {
     it('calls knowledge base with detected artwork title from history', async () => {
       const mockKB = makeMockKnowledgeBase();
       const repo = makeRepo();
-      repo.listSessionHistory.mockResolvedValue([
+      repo.findLookedAtMessage.mockResolvedValue(
         makeMessage({
           role: 'assistant',
           metadata: {
             detectedArtwork: { title: 'Water Lilies', artist: 'Monet' },
           } as Record<string, unknown>,
         }),
-        makeMessage({ role: 'user', text: 'Tell me more about this painting' }),
-      ]);
+      );
       const { service } = buildService({
         repository: repo,
         enrichment: { knowledgeBase: mockKB },
@@ -800,14 +800,14 @@ describe('ChatMessageService', () => {
         lookup: jest.fn().mockRejectedValue(new Error('KB down')),
       });
       const repo = makeRepo();
-      repo.listSessionHistory.mockResolvedValue([
+      repo.findLookedAtMessage.mockResolvedValue(
         makeMessage({
           role: 'assistant',
           metadata: {
             detectedArtwork: { title: 'Starry Night' },
           } as Record<string, unknown>,
         }),
-      ]);
+      );
       const { service, orchestrator } = buildService({
         repository: repo,
         enrichment: { knowledgeBase: mockKB },
@@ -1038,7 +1038,7 @@ describe('ChatMessageService', () => {
   describe('F1 — LLM cache input propagates voiceMode (C9.10)', () => {
     const makeLlmCacheMock = (): jest.Mocked<LlmCacheService> => ({
       classify: jest.fn().mockReturnValue('generic'),
-      computeKey: jest.fn().mockReturnValue('llm:v4:generic:none:anon:deadbeef'),
+      computeKey: jest.fn().mockReturnValue('llm:v5:generic:none:anon:deadbeef'),
       lookup: jest.fn().mockResolvedValue({ hit: false, value: null, contextClass: 'generic' }),
       store: jest.fn().mockResolvedValue(undefined),
       invalidateMuseum: jest.fn().mockResolvedValue(undefined),

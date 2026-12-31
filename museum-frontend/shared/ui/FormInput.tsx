@@ -51,7 +51,10 @@ const VARIANT_DEFAULTS: Record<FormInputVariant, VariantDefaults> = {
 
 interface FormInputProps {
   icon: IoniconsName;
-  placeholder: string;
+  label?: string;
+  placeholder?: string;
+  multiline?: boolean;
+  editable?: boolean;
   value: string;
   onChangeText: (text: string) => void;
   variant?: FormInputVariant;
@@ -69,7 +72,10 @@ interface FormInputProps {
 
 export function FormInput({
   icon,
+  label,
   placeholder,
+  multiline,
+  editable,
   value,
   onChangeText,
   variant = 'text',
@@ -92,6 +98,7 @@ export function FormInput({
 
   return (
     <View style={styles.wrapper}>
+      {label ? <Text style={[styles.label, { color: theme.textPrimary }]}>{label}</Text> : null}
       <View
         style={[
           styles.inputShell,
@@ -100,7 +107,9 @@ export function FormInput({
       >
         <Ionicons name={icon} size={20} color={theme.textSecondary} />
         <TextInput
-          style={[styles.input, { color: theme.textPrimary }]}
+          style={[styles.input, multiline && styles.multiline, { color: theme.textPrimary }]}
+          multiline={multiline}
+          editable={editable}
           placeholder={placeholder}
           placeholderTextColor={theme.placeholderText}
           value={value}
@@ -108,11 +117,12 @@ export function FormInput({
           onBlur={onBlur}
           secureTextEntry={secureTextEntry ?? defaults.secureTextEntry}
           autoCapitalize={autoCapitalize ?? defaults.autoCapitalize}
+          autoCorrect={variant === 'text' ? undefined : false}
           keyboardType={keyboardType ?? defaults.keyboardType}
           autoComplete={autoComplete ?? defaults.autoComplete}
           textContentType={textContentType ?? defaults.textContentType}
           testID={testID}
-          accessibilityLabel={accessibilityLabel ?? placeholder}
+          accessibilityLabel={accessibilityLabel ?? label ?? placeholder}
         />
       </View>
       {error ? (
@@ -146,6 +156,14 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     paddingVertical: space['2'],
+  },
+  multiline: {
+    minHeight: space['20'],
+    textAlignVertical: 'top',
+  },
+  label: {
+    fontSize: semantic.form.labelSize,
+    fontWeight: '600',
   },
   errorText: {
     fontSize: 13,

@@ -31,4 +31,12 @@ describe('ImageSection a11y (C-03)', () => {
     }
     expect(tree.props.accessibilityRole).toBe('image');
   });
+
+  it('keeps the photo stored under its message, whatever its signed address', () => {
+    render(<ImageSection {...defaultProps} url="https://example.test/signed-1.jpg" />);
+
+    expect(screen.getByLabelText('a11y.chat.attached_image').props.source).toEqual([
+      { uri: 'https://example.test/signed-1.jpg', cacheKey: 'msg-1' },
+    ]);
+  });
 });

@@ -3,34 +3,32 @@ import { storage } from '@/shared/infrastructure/storage';
 const STORAGE_KEY = 'museum.lastKnownPosition.v1';
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-interface StoredPosition {
-  latitude: number;
-  longitude: number;
-  storedAt: number;
-}
-
 export interface CachedPosition {
   latitude: number;
   longitude: number;
   storedAt: number;
 }
 
+let known: CachedPosition | null = null;
+
 export const locationCache = {
+  known: () => known,
+
   async save(coords: { latitude: number; longitude: number }): Promise<void> {
-    const payload: StoredPosition = {
+    known = {
       latitude: coords.latitude,
       longitude: coords.longitude,
       storedAt: Date.now(),
     };
     try {
-      await storage.setJSON(STORAGE_KEY, payload);
+      await storage.setJSON(STORAGE_KEY, known);
     } catch {}
   },
 
   async load(): Promise<CachedPosition | null> {
-    let raw: StoredPosition | null;
+    let raw: CachedPosition | null;
     try {
-      raw = await storage.getJSON<StoredPosition>(STORAGE_KEY);
+      raw = await storage.getJSON<CachedPosition>(STORAGE_KEY);
     } catch {
       return null;
     }
@@ -43,10 +41,12 @@ export const locationCache = {
       return null;
     }
     if (Date.now() - raw.storedAt > TTL_MS) return null;
+    known = raw;
     return raw;
   },
 
   async clear(): Promise<void> {
+    known = null;
     try {
       await storage.removeItem(STORAGE_KEY);
     } catch {}

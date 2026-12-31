@@ -25,22 +25,6 @@ jest.mock('@sentry/react-native', () => ({
   captureException: jest.fn(),
 }));
 
-jest.mock('@/features/museum/application/useLocation', () => ({
-  useLocation: () => ({
-    latitude: null,
-    longitude: null,
-    status: 'idle',
-    precision: null,
-    error: null,
-  }),
-}));
-
-jest.mock('@/features/museum/infrastructure/museumApi', () => ({
-  museumApi: {
-    detectMuseum: jest.fn(),
-  },
-}));
-
 const WALK_COMPOSER_ROUTE = '/(stack)/walk-composer';
 
 describe('useStartConversation — walk intent', () => {
@@ -57,7 +41,6 @@ describe('useStartConversation — walk intent', () => {
     await act(async () => {
       await result.current.startConversation({
         intent: 'walk',
-        skipSettings: true,
         museumId: 42,
         coordinates: { lat: 48.8584, lng: 2.2945 },
         museumMode: true,
@@ -74,7 +57,7 @@ describe('useStartConversation — walk intent', () => {
     );
   });
 
-  it('navigates to /chat/[id]?intent=walk after session creation', async () => {
+  it('opens the walk by its conversation alone, without a hint in the address', async () => {
     const sessionResponse = makeCreateSessionResponse();
     const sessionId = sessionResponse.session.id;
     mockCreateSession.mockResolvedValueOnce(sessionResponse);
@@ -82,11 +65,11 @@ describe('useStartConversation — walk intent', () => {
     const { result } = renderHook(() => useStartConversation());
 
     await act(async () => {
-      await result.current.startConversation({ intent: 'walk', skipSettings: true });
+      await result.current.startConversation({ intent: 'walk' });
     });
 
     expect(router.push).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledWith(`/(stack)/chat/${sessionId}?intent=walk`);
+    expect(router.push).toHaveBeenCalledWith(`/(stack)/chat/${sessionId}`);
   });
 
   it('does NOT push the deprecated WALK_COMPOSER_ROUTE', async () => {
@@ -96,7 +79,7 @@ describe('useStartConversation — walk intent', () => {
     const { result } = renderHook(() => useStartConversation());
 
     await act(async () => {
-      await result.current.startConversation({ intent: 'walk', skipSettings: true });
+      await result.current.startConversation({ intent: 'walk' });
     });
 
     expect(router.push).toHaveBeenCalled();
@@ -112,7 +95,7 @@ describe('useStartConversation — walk intent', () => {
     const { result } = renderHook(() => useStartConversation());
 
     await act(async () => {
-      await result.current.startConversation({ intent: 'default', skipSettings: true });
+      await result.current.startConversation({ intent: 'default' });
     });
 
     expect(router.push).toHaveBeenCalledTimes(1);

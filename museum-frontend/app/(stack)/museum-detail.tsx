@@ -1,215 +1,192 @@
-import { useMemo } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { type ComponentProps, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { isHttpsUrl } from '@musaium/shared/museum';
 import { useTranslation } from 'react-i18next';
 
 import { useStartConversation } from '@/features/chat/application/useStartConversation';
 import { formatDistance } from '@/features/museum/application/formatDistance';
-import { formatOpeningHours } from '@/features/museum/application/opening-hours.formatter';
 import { openInNativeMaps } from '@/features/museum/application/openInNativeMaps';
 import { useBrandedTheme } from '@/features/museum/application/useBrandedTheme';
 import { useMuseumBranding } from '@/features/museum/application/useMuseumBranding';
+import type { MuseumCategory } from '@/features/museum/application/useMuseumDirectory';
 import { useMuseumEnrichment } from '@/features/museum/application/useMuseumEnrichment';
 import { MuseumDetailEnrichment } from '@/features/museum/ui/MuseumDetailEnrichment';
 import { MuseumLogo } from '@/features/museum/ui/MuseumLogo';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { styles } from './_styles/museum-detail';
+import { fontSize, radius, semantic, space } from '@/shared/ui/tokens';
+
+const toNumber = (param = ''): number | undefined =>
+  param.trim() !== '' && Number.isFinite(Number(param)) ? Number(param) : undefined;
+
+interface BadgeProps {
+  icon: ComponentProps<typeof Ionicons>['name'];
+  color: string;
+  label: string;
+}
+
+const Badge = ({ icon, color, label }: BadgeProps) => (
+  <View style={[styles.badge, { backgroundColor: `${color}1A` }]}>
+    <Ionicons name={icon} size={14} color={color} />
+    <Text style={[styles.badgeText, { color }]}>{label}</Text>
+  </View>
+);
+
+interface PlaceCardProps {
+  name: string;
+  logoUrl?: string;
+  type?: MuseumCategory;
+  address?: string;
+  distance?: number;
+}
+
+const PlaceCard = ({ name, logoUrl, type, address, distance }: PlaceCardProps) => {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  return (
+    <GlassCard style={styles.place}>
+      <MuseumLogo logoUrl={logoUrl} museumName={name} />
+      {type ? (
+        <Badge
+          icon="business-outline"
+          color={theme.primary}
+          label={t(`museumDirectory.category.${type}`)}
+        />
+      ) : null}
+      {address ? (
+        <Text style={[styles.address, { color: theme.textSecondary }]}>{address}</Text>
+      ) : null}
+      {distance !== undefined ? (
+        <Badge icon="navigate-outline" color={theme.primary} label={formatDistance(distance, t)} />
+      ) : null}
+    </GlassCard>
+  );
+};
 
 export default function MuseumDetailScreen() {
   const { t, i18n } = useTranslation();
-  const insets = useSafeAreaInsets();
   const { theme: appTheme } = useTheme();
-
   const params = useLocalSearchParams<{
-    id: string;
-    name: string;
-    slug: string;
-    address: string;
-    description: string;
-    latitude: string;
-    longitude: string;
-    distanceMeters: string;
+    id?: string;
+    name?: string;
+    address?: string;
+    description?: string;
+    latitude?: string;
+    longitude?: string;
+    distanceMeters?: string;
+    museumType?: MuseumCategory;
+    imageUrl?: string;
+    website?: string;
+    phone?: string;
   }>();
+  const { name = '' } = params;
 
-  const parsedDistanceMeters = params.distanceMeters ? Number(params.distanceMeters) : NaN;
-  const hasDistance = !Number.isNaN(parsedDistanceMeters);
+  const id = toNumber(params.id) ?? 0;
+  const museumId = id > 0 ? id : null;
+  const lat = toNumber(params.latitude);
+  const lng = toNumber(params.longitude);
+  const coordinates = lat !== undefined && lng !== undefined ? { lat, lng } : undefined;
 
   const { isCreating, error, setError, startConversation } = useStartConversation();
-
-  const hasCoordinates = Boolean(params.latitude && params.longitude);
-
-  const parsedMuseumId = params.id ? parseInt(params.id, 10) : NaN;
-  const enrichmentMuseumId =
-    Number.isFinite(parsedMuseumId) && parsedMuseumId > 0 ? parsedMuseumId : null;
-  const enrichment = useMuseumEnrichment(enrichmentMuseumId, i18n.language);
-  const enriched = enrichment.data;
-
-  const { branding } = useMuseumBranding(enrichmentMuseumId);
+  const enrichment = useMuseumEnrichment(museumId, i18n.language);
+  const { branding } = useMuseumBranding(museumId);
   const theme = useBrandedTheme(appTheme, branding);
+  const tint = branding.primaryColor ? theme : undefined;
 
-  const hoursDisplay = useMemo(
-    () => (enriched ? formatOpeningHours(enriched.openingHours, t) : null),
-    [enriched, t],
-  );
-
-  const hasRichContent =
-    enriched !== null &&
-    (enriched.imageUrl !== null ||
-      enriched.summary !== null ||
-      enriched.website !== null ||
-      enriched.phone !== null ||
-      hoursDisplay !== null);
-  const showEnrichmentLoader = enrichment.status === 'loading' && !enriched;
-  const showEmptyEnrichment = enrichment.status === 'ready' && enriched !== null && !hasRichContent;
-  const showErrorAsEmpty = enrichment.status === 'error' && !hasRichContent;
-
-  const handleOpenInMaps = () => {
-    openInNativeMaps({
-      latitude: params.latitude,
-      longitude: params.longitude,
-      name: params.name,
-    });
-  };
-
-  const handleStartChat = () => {
-    const lat = params.latitude ? Number(params.latitude) : undefined;
-    const lng = params.longitude ? Number(params.longitude) : undefined;
-    const coordinates =
-      lat != null && lng != null && !Number.isNaN(lat) && !Number.isNaN(lng)
-        ? { lat, lng }
-        : undefined;
-
-    void startConversation({
-      museumMode: true,
-      museumId: Number.isFinite(parsedMuseumId) && parsedMuseumId > 0 ? parsedMuseumId : undefined,
-      museumName: params.name || undefined,
-      museumAddress: params.address || undefined,
-      coordinates,
-      skipSettings: true,
-    });
-  };
+  const photo = enrichment.data?.imageUrl ?? params.imageUrl ?? '';
+  const [brokenPhoto, setBrokenPhoto] = useState<string>();
+  const hasPhoto = isHttpsUrl(photo) && photo !== brokenPhoto;
 
   return (
-    <LiquidScreen
-      background={pickMuseumBackground(5)}
-      contentStyle={[styles.screen, { paddingTop: insets.top + 8 }]}
-    >
-      <Pressable
-        style={styles.backButton}
-        onPress={() => {
-          router.back();
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={t('common.back')}
-      >
-        <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
-      </Pressable>
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <GlassCard style={styles.heroCard} intensity={60}>
-          <MuseumLogo logoUrl={branding.logoUrl} museumName={params.name} style={styles.heroIcon} />
-          <Text style={[styles.title, { color: theme.textPrimary }]}>{params.name}</Text>
-
-          {params.address ? (
-            <View style={styles.infoRow}>
-              <Ionicons name="location-outline" size={16} color={theme.textSecondary} />
-              <Text style={[styles.infoText, { color: theme.textSecondary }]}>
-                {params.address}
-              </Text>
-            </View>
-          ) : null}
-
-          {hasDistance ? (
-            <View style={[styles.distanceBadge, { backgroundColor: theme.primary + '1A' }]}>
-              <Ionicons name="navigate-outline" size={14} color={theme.primary} />
-              <Text style={[styles.distanceText, { color: theme.primary }]}>
-                {formatDistance(parsedDistanceMeters, t)}
-              </Text>
-            </View>
-          ) : null}
-
-          {hasCoordinates ? (
-            <Pressable
-              style={[
-                styles.mapsButton,
-                { borderColor: theme.inputBorder, backgroundColor: theme.surface },
-              ]}
-              onPress={handleOpenInMaps}
-              accessibilityRole="button"
-              accessibilityLabel={t('museumDirectory.open_in_maps')}
-            >
-              <Ionicons name="navigate-outline" size={16} color={theme.primary} />
-              <Text style={[styles.mapsButtonText, { color: theme.primary }]}>
-                {t('museumDirectory.open_in_maps')}
-              </Text>
-            </Pressable>
-          ) : null}
-        </GlassCard>
-
-        {params.description ? (
-          <GlassCard style={styles.descCard} intensity={52}>
-            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-              {t('museumDirectory.detail_title')}
-            </Text>
-            <Text style={[styles.description, { color: theme.textSecondary }]}>
-              {params.description}
-            </Text>
-          </GlassCard>
-        ) : null}
-
-        <MuseumDetailEnrichment
-          museumName={params.name}
-          enriched={enriched}
-          hoursDisplay={hoursDisplay}
-          showEnrichmentLoader={showEnrichmentLoader}
-          showEmptyEnrichment={showEmptyEnrichment}
-          showErrorAsEmpty={showErrorAsEmpty}
-          styles={styles}
+    <LiquidScreen title={name || t('museumDirectory.detail_title')} scroll>
+      <LiquidButton
+        iconName="chatbubble-outline"
+        label={t('museumDirectory.start_chat')}
+        testID="museum-start-chat"
+        tint={tint}
+        loading={isCreating}
+        onPress={() =>
+          startConversation({
+            museumMode: true,
+            museumId: museumId ?? undefined,
+            museumName: name || undefined,
+            museumAddress: params.address,
+            coordinates,
+          })
+        }
+      />
+      {coordinates ? (
+        <LiquidButton
+          variant="secondary"
+          iconName="navigate-outline"
+          label={t('museumDirectory.open_in_maps')}
+          testID="museum-directions"
+          tint={tint}
+          onPress={() => {
+            openInNativeMaps(coordinates);
+          }}
         />
+      ) : null}
+      {error ? (
+        <ErrorState
+          title={error}
+          onDismiss={() => {
+            setError(null);
+          }}
+          testID="error-notice"
+        />
+      ) : null}
 
-        {error ? (
-          <ErrorState
-            variant="inline"
-            title={error}
-            onDismiss={() => {
-              setError(null);
-            }}
-            testID="error-notice"
-          />
-        ) : null}
+      {hasPhoto ? (
+        <Image
+          source={{ uri: photo }}
+          style={[styles.photo, { backgroundColor: theme.surface }]}
+          contentPosition="top"
+          onError={() => {
+            setBrokenPhoto(photo);
+          }}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={name}
+        />
+      ) : null}
 
-        <Pressable
-          style={[
-            styles.primaryButton,
-            { backgroundColor: theme.primary, shadowColor: theme.shadowColor },
-          ]}
-          onPress={handleStartChat}
-          disabled={isCreating}
-          accessibilityRole="button"
-          accessibilityLabel={t('museumDirectory.start_chat')}
-        >
-          {isCreating ? (
-            <ActivityIndicator color={theme.primaryContrast} />
-          ) : (
-            <>
-              <Ionicons name="chatbubble-outline" size={18} color={theme.primaryContrast} />
-              <Text style={[styles.primaryButtonText, { color: theme.primaryContrast }]}>
-                {t('museumDirectory.start_chat')}
-              </Text>
-            </>
-          )}
-        </Pressable>
-      </ScrollView>
+      <PlaceCard
+        name={name}
+        logoUrl={branding.logoUrl}
+        type={params.museumType}
+        address={params.address}
+        distance={toNumber(params.distanceMeters)}
+      />
+
+      <MuseumDetailEnrichment
+        enrichment={enrichment}
+        hasPhoto={hasPhoto}
+        description={params.description}
+        website={params.website}
+        phone={params.phone}
+      />
     </LiquidScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  photo: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg },
+  place: { alignItems: 'center' },
+  address: { fontSize: fontSize.sm, lineHeight: space['5'], textAlign: 'center' },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: semantic.card.gapTiny,
+    paddingHorizontal: space['2.5'],
+    paddingVertical: space['1'],
+    borderRadius: radius.DEFAULT,
+  },
+  badgeText: { fontSize: semantic.form.labelSize, fontWeight: '700' },
+});

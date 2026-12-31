@@ -6,11 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { ChatUiMessage } from './useChatSession';
 
-interface UseMessageActionsOptions {
-  onReport: (messageId: string) => void;
-}
-
-export const useMessageActions = ({ onReport }: UseMessageActionsOptions) => {
+export const useMessageActions = () => {
   const { t } = useTranslation();
 
   const copyText = useCallback(
@@ -33,12 +29,5 @@ export const useMessageActions = ({ onReport }: UseMessageActionsOptions) => {
     [t],
   );
 
-  const reportMessage = useCallback(
-    (messageId: string) => {
-      onReport(messageId);
-    },
-    [onReport],
-  );
-
-  return { copyText, shareText, reportMessage };
+  return { copyText, shareText };
 };

@@ -1,5 +1,6 @@
 import { render, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
+import { StyleSheet } from 'react-native';
 import { LiquidButton } from '@/shared/ui/LiquidButton';
 
 jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn().mockResolvedValue(undefined) }));
@@ -12,7 +13,7 @@ describe('LiquidButton', () => {
     expect(screen.getByText('Sign in')).toBeTruthy();
   });
 
-  it('renders leading icon when iconName + iconPosition=leading', () => {
+  it('renders the icon next to the label', () => {
     render(<LiquidButton label="Open" onPress={() => {}} iconName="open-outline" />);
     expect(screen.getByText('Open')).toBeTruthy();
   });
@@ -60,5 +61,14 @@ describe('LiquidButton', () => {
     fireEvent.press(screen.getByTestId('btn'));
     expect(onPress).not.toHaveBeenCalled();
     expect(screen.getByTestId('btn').props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('LIS-2 · un bouton inactif garde sa couleur, atténuée', () => {
+    const styleOf = (disabled: boolean) => {
+      render(<LiquidButton label="Tap" onPress={jest.fn()} disabled={disabled} testID="btn" />);
+      return StyleSheet.flatten(screen.getByTestId('btn').props.style as object);
+    };
+
+    expect(styleOf(true)).toEqual({ ...styleOf(false), opacity: 0.6 });
   });
 });

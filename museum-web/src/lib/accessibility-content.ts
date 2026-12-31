@@ -14,7 +14,7 @@ export interface AccessibilityContent {
 const en: AccessibilityContent = {
   title: 'Accessibility Statement',
   version: 'v0.2',
-  lastUpdated: '2026-05-14',
+  lastUpdated: '2026-12-30',
   sections: [
     {
       id: 'status',
@@ -30,7 +30,7 @@ const en: AccessibilityContent = {
       title: '2. Scope',
       paragraphs: [
         'This statement covers the Musaium web surface (musaium.com — landing pages, support, privacy, accessibility, password reset, email verification) and the public-facing admin gate (/{locale}/admin/login).',
-        'The Musaium mobile application (iOS + Android, com.musaium.mobile) is NOT covered by the current automated audit. A separate mobile a11y audit (VoiceOver, TalkBack, Accessibility Inspector, Accessibility Scanner) is planned.',
+        'The Musaium mobile application (com.musaium.mobile) is NOT covered by the current automated audit. A separate mobile a11y audit (VoiceOver, TalkBack, Accessibility Inspector, Accessibility Scanner) is planned.',
       ],
     },
     {
@@ -72,7 +72,7 @@ const en: AccessibilityContent = {
 const fr: AccessibilityContent = {
   title: "Déclaration d'accessibilité",
   version: 'v0.2',
-  lastUpdated: '14 mai 2026',
+  lastUpdated: '2026-12-30',
   sections: [
     {
       id: 'status',
@@ -88,7 +88,7 @@ const fr: AccessibilityContent = {
       title: '2. Périmètre',
       paragraphs: [
         "Cette déclaration couvre la surface web Musaium (musaium.com — landing, support, confidentialité, accessibilité, réinitialisation de mot de passe, vérification d'e-mail) et la porte d'entrée admin publique (/{locale}/admin/login).",
-        "L'application mobile Musaium (iOS + Android, com.musaium.mobile) n'est PAS couverte par l'audit automatisé actuel. Un audit a11y mobile distinct (VoiceOver, TalkBack, Accessibility Inspector, Accessibility Scanner) est planifié.",
+        "L'application mobile Musaium (com.musaium.mobile) n'est PAS couverte par l'audit automatisé actuel. Un audit a11y mobile distinct (VoiceOver, TalkBack, Accessibility Inspector, Accessibility Scanner) est planifié.",
       ],
     },
     {

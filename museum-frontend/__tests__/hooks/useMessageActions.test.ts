@@ -32,13 +32,11 @@ const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 const shareSpy = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
 
 describe('useMessageActions', () => {
-  const mockOnReport = jest.fn();
-
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  const renderActions = () => renderHook(() => useMessageActions({ onReport: mockOnReport }));
+  const renderActions = () => renderHook(() => useMessageActions());
 
   it('copyText copies message text to clipboard', async () => {
     const { result } = renderActions();
@@ -96,32 +94,6 @@ describe('useMessageActions', () => {
     });
 
     expect(shareSpy).not.toHaveBeenCalled();
-  });
-
-  it('reportMessage delegates to onReport callback', () => {
-    const { result } = renderActions();
-
-    act(() => {
-      result.current.reportMessage('msg-123');
-    });
-
-    expect(mockOnReport).toHaveBeenCalledWith('msg-123');
-  });
-
-  it('reportMessage passes different message IDs correctly', () => {
-    const { result } = renderActions();
-
-    act(() => {
-      result.current.reportMessage('msg-aaa');
-    });
-
-    act(() => {
-      result.current.reportMessage('msg-bbb');
-    });
-
-    expect(mockOnReport).toHaveBeenCalledTimes(2);
-    expect(mockOnReport).toHaveBeenNthCalledWith(1, 'msg-aaa');
-    expect(mockOnReport).toHaveBeenNthCalledWith(2, 'msg-bbb');
   });
 
   it('copyText triggers haptic feedback', async () => {

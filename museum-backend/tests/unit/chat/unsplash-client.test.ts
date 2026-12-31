@@ -40,8 +40,8 @@ describe('UnsplashClient', () => {
       expect(photos).toHaveLength(1);
       expect(photos[0]).toEqual({
         url: 'https://img.unsplash.com/regular.jpg',
-        thumbnailUrl: 'https://img.unsplash.com/small.jpg',
-        caption: 'A beautiful painting',
+        thumbnailUrl: 'https://img.unsplash.com/regular.jpg?w=960',
+        caption: 'A beautiful painting oil on canvas',
         width: 1920,
         height: 1080,
         photographerName: 'Jane Doe',
@@ -149,21 +149,6 @@ describe('UnsplashClient', () => {
         json: async () => ({
           results: [
             { urls: { small: 'https://img.unsplash.com/small.jpg' }, width: 100, height: 100 },
-          ],
-        }),
-      });
-
-      const photos = await client.searchPhotos('monet');
-
-      expect(photos).toEqual([]);
-    });
-
-    it('filters out results where urls.small is missing', async () => {
-      fetchSpy.mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          results: [
-            { urls: { regular: 'https://img.unsplash.com/regular.jpg' }, width: 100, height: 100 },
           ],
         }),
       });

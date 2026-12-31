@@ -3,154 +3,22 @@
     "skipToContent": "Aller au contenu principal"
   },
   "metadata": {
-    "title": "Musaium — L'assistant muséal intelligent",
-    "description": "Photographiez une œuvre, posez une question, et laissez l'IA vous guider. Musaium transforme chaque visite en une expérience enrichissante."
+    "title": "Musaium : que regardez-vous ?",
+    "description": "Une visite de nuit dans six musées d’Europe. Arrêtez-vous devant une œuvre, posez votre question, lisez une vraie réponse et ses sources."
   },
   "nav": {
-    "home": "Accueil",
-    "support": "Aide",
-    "privacy": "Confidentialité",
-    "admin": "Administration",
-    "login": "Connexion",
-    "download": "Télécharger",
-    "language": "EN"
-  },
-  "hero": {
-    "title": "Votre guide muséal, propulsé par l'IA",
-    "subtitle": "Photographiez une œuvre, posez une question — Musaium vous répond avec le contexte historique, artistique et culturel de chaque pièce.",
-    "cta": "Télécharger l'application",
-    "ctaSecondary": "En savoir plus"
-  },
-  "features": {
-    "title": "Comment ça marche",
-    "items": [
-      {
-        "title": "Photographiez",
-        "description": "Prenez en photo n'importe quelle œuvre d'art dans un musée."
-      },
-      {
-        "title": "Posez votre question",
-        "description": "Demandez ce que vous voulez savoir — technique, histoire, contexte."
-      },
-      {
-        "title": "Recevez une réponse",
-        "description": "L'IA analyse l'œuvre et vous répond en temps réel avec des sources fiables."
-      }
-    ],
-    "gridTitle": "Tout ce dont vous avez besoin",
-    "gridSubtitle": "Musaium combine reconnaissance visuelle, intelligence artificielle et données culturelles pour une expérience muséale sans précédent.",
-    "grid": [
-      {
-        "title": "Reconnaissance visuelle",
-        "description": "Prenez en photo une œuvre et l'IA l'identifie instantanément grâce à la vision par ordinateur."
-      },
-      {
-        "title": "Chat IA contextuel",
-        "description": "Posez vos questions en langage naturel et recevez des réponses détaillées et sourcées."
-      },
-      {
-        "title": "Multilingue",
-        "description": "Interagissez dans votre langue. Musaium comprend et répond en français, anglais et plus encore."
-      },
-      {
-        "title": "Historique de visites",
-        "description": "Retrouvez toutes vos conversations et œuvres explorées, organisées par visite."
-      },
-      {
-        "title": "Mode hors-ligne",
-        "description": "Accédez à vos conversations précédentes même sans connexion internet."
-      },
-      {
-        "title": "Sources fiables",
-        "description": "Chaque réponse est enrichie par Wikidata et des bases de données culturelles vérifiées."
-      }
-    ]
-  },
-  "showcase": {
-    "title": "Une expérience pensée pour le musée",
-    "description": "Interface épurée, réponses instantanées et navigation intuitive. Musaium s'adapte à votre rythme de visite pour une découverte sans friction.",
-    "caption": "Disponible sur iOS et Android",
-    "sectionTitle": "Découvrez Musaium",
-    "sectionSubtitle": "L'application en action"
+    "label": "Navigation principale",
+    "menu": "Menu",
+    "close": "Fermer",
+    "visit": "Visite",
+    "artworks": "Œuvres",
+    "museums": "Pour les musées",
+    "switchTo": "EN, English version",
+    "download": "Télécharger"
   },
   "download": {
-    "title": "Prêt à transformer vos visites ?",
-    "subtitle": "Téléchargez Musaium gratuitement et commencez à explorer les musées autrement.",
-    "appStore": "App Store",
-    "googlePlay": "Google Play",
-    "appStorePrefix": "Téléchargez sur",
-    "googlePlayPrefix": "Disponible sur",
-    "appStoreHref": "https://apps.apple.com/fr/app/musaium/id6761004268",
-    "googlePlayComingSoon": "Bientôt disponible"
-  },
-  "chatShowcase": {
-    "title": "Photographiez. Comprenez.",
-    "subtitle": "Pointez votre caméra vers une œuvre. En quelques secondes, l'IA vous révèle son histoire, sa technique et son contexte culturel.",
-    "bullets": [
-      "Identification instantanée par vision artificielle",
-      "Réponses détaillées avec sources vérifiées",
-      "Conversation naturelle — posez vos questions de suivi"
-    ],
-    "messages": [
-      {
-        "role": "user",
-        "text": "Vénus de Milo"
-      },
-      {
-        "role": "assistant",
-        "text": "La Vénus de Milo est une célèbre sculpture grecque datant du IIe siècle avant J.-C. Elle représente Aphrodite, déesse de l'amour et de la beauté. Malgré ses bras manquants, elle dégage une élégance remarquable à travers le drapé de sa robe."
-      },
-      {
-        "role": "user",
-        "text": "Et ce tableau ?"
-      },
-      {
-        "role": "assistant",
-        "text": "Il s'agit du Radeau de la Méduse de Théodore Géricault, peint en 1818-1819. Il représente un groupe de naufragés luttant pour leur survie sur un radeau, mêlant réalisme dramatique et désespoir humain."
-      }
-    ]
-  },
-  "mapsShowcase": {
-    "title": "Tous les musées. Autour de vous.",
-    "subtitle": "Où que vous soyez, Musaium localise les musées à proximité sur une carte interactive. De Paris à San Francisco, votre guide vous accompagne partout.",
-    "bullets": [
-      "Carte interactive avec géolocalisation",
-      "Vue liste ou carte selon votre préférence",
-      "Couverture mondiale — tous les musées référencés"
-    ]
-  },
-  "faq": {
-    "title": "Questions fréquentes",
-    "items": [
-      {
-        "question": "L'application est-elle gratuite ?",
-        "answer": "Oui, Musaium est entièrement gratuit. Certaines fonctionnalités avancées pourront être proposées en premium à l'avenir."
-      },
-      {
-        "question": "Quels musées sont compatibles ?",
-        "answer": "Musaium fonctionne dans tous les musées. L'IA reconnaît les œuvres par vision artificielle et enrichit ses réponses via Wikidata."
-      },
-      {
-        "question": "Mes données sont-elles protégées ?",
-        "answer": "Absolument. Vos photos ne sont jamais partagées avec des tiers. Consultez notre politique de confidentialité pour plus de détails."
-      },
-      {
-        "question": "L'IA peut-elle se tromper ?",
-        "answer": "Oui, c'est pourquoi Musaium affiche un avertissement de transparence avant chaque session. Les réponses sont générées par IA et peuvent contenir des inexactitudes. Nous vous encourageons à vérifier les faits importants."
-      },
-      {
-        "question": "Faut-il une connexion internet ?",
-        "answer": "Une connexion est nécessaire pour les nouvelles conversations. Cependant, vos conversations précédentes sont accessibles hors-ligne."
-      },
-      {
-        "question": "Dans quels pays Musaium fonctionne-t-il ?",
-        "answer": "Musaium fonctionne dans le monde entier. L'application utilise la géolocalisation pour trouver les musées à proximité, et l'IA peut analyser des œuvres de toute origine."
-      },
-      {
-        "question": "Comment contacter le support ?",
-        "answer": "Utilisez le formulaire de contact sur notre page support ou contactez-nous sur les réseaux sociaux."
-      }
-    ]
+    "title": "La prochaine œuvre est devant vous",
+    "subtitle": "Au musée ou devant un monument : photographiez, demandez, écoutez. Gratuit, sur iPhone."
   },
   "support": {
     "title": "Centre d'aide",
@@ -166,7 +34,7 @@
       },
       {
         "question": "Mes données sont-elles protégées ?",
-        "answer": "Absolument. Consultez notre politique de confidentialité pour tous les détails. Vos photos ne sont jamais partagées."
+        "answer": "Vos photos et vos questions sont envoyées à un fournisseur d’IA pour obtenir une réponse. La politique de confidentialité précise lesquelles, pourquoi et combien de temps."
       },
       {
         "question": "Comment contacter le support ?",
@@ -187,21 +55,27 @@
       "errorMessage": "Votre message doit contenir au moins {min} caractères."
     }
   },
-  "privacy": {
-    "title": "Politique de confidentialité"
-  },
   "footer": {
     "copyright": "© {year} Musaium — InnovMind",
-    "madeBy": "Propulsé par l'intelligence artificielle",
+    "label": "Aide et informations légales",
+    "aiNotice": "Les réponses sont générées par une IA et peuvent contenir des erreurs.",
     "links": {
-      "privacy": "Confidentialité",
       "support": "Aide",
-      "accessibility": "Accessibilité",
-      "security": "Sécurité",
-      "b2b": "Pour les musées",
+      "privacy": "Confidentialité",
       "terms": "Conditions d'utilisation",
+      "cookies": "Cookies",
       "subprocessors": "Sous-traitants",
-      "cookies": "Cookies"
+      "security": "Sécurité",
+      "accessibility": "Accessibilité"
+    },
+    "descriptions": {
+      "support": "Une question sur Musaium, l’application ou vos données ? Les réponses utiles et un formulaire pour nous écrire.",
+      "privacy": "Quelles données Musaium utilise, à quoi elles servent, combien de temps elles sont gardées et comment exercer vos droits.",
+      "terms": "Les règles d’utilisation de l’application Musaium et du site musaium.com, en vigueur à la date indiquée sur la page.",
+      "cookies": "Les cookies réellement déposés par le site, la mesure d’audience sans cookie et le carnet gardé dans votre onglet.",
+      "subprocessors": "La liste des entreprises qui traitent des données pour Musaium, leur rôle, leur pays et le cadre de chaque transfert.",
+      "security": "Comment signaler une faille de sécurité, ce que couvre notre politique et ce à quoi vous pouvez vous attendre.",
+      "accessibility": "Ce qui est accessible dans Musaium, ce qui ne l’est pas encore et comment nous signaler un obstacle."
     }
   },
   "resetPassword": {
@@ -242,73 +116,59 @@
     "openApp": "Ouvrir Musaium"
   },
   "landing": {
-    "story": {
-      "title": "Comment Musaium transforme une visite en histoire",
-      "subtitle": "Quatre étapes de l'arrivée à la découverte.",
-      "steps": [
-        {
-          "title": "Visite un musée",
-          "description": "Entre dans un musée partenaire — Musaium s'ancre dans le lieu."
-        },
-        {
-          "title": "Photographie ou parle",
-          "description": "Photographie une œuvre ou pose une question à voix haute."
-        },
-        {
-          "title": "L'IA répond avec ton ton",
-          "description": "Musaium adapte le vocabulaire, la profondeur et la langue."
-        },
-        {
-          "title": "Suis la suggestion suivante",
-          "description": "Les suggestions te guident vers la prochaine découverte, salle après salle."
-        }
-      ]
+    "beta": {
+      "heading": "Et sur Android ?",
+      "subheading": "L’application n’y est pas encore. Laissez votre e-mail, nous vous écrivons à son ouverture.",
+      "fieldEmail": "Adresse e-mail",
+      "fieldConsent": "J’accepte de recevoir les nouvelles de Musaium. Désinscription en un clic.",
+      "consentPrivacyLink": "Voir la politique de confidentialité",
+      "submit": "Me prévenir",
+      "sending": "Envoi en cours…",
+      "success": "Merci. Un e-mail de confirmation vient de partir : ouvrez le lien pour valider votre inscription.",
+      "error": "Une erreur est survenue. Réessayez dans un instant.",
+      "errorValidation": "Champ requis.",
+      "errorEmail": "Adresse e-mail invalide."
     },
     "b2b": {
       "metadata": {
-        "title": "Musaium pour les musées — IA conversationnelle culturelle",
-        "description": "L'assistant IA conversationnel pour les musées : compagnon multilingue, vocal, multi-musées."
+        "title": "Pour les musées",
+        "description": "Ce que vos visiteurs font déjà devant vos œuvres avec leur téléphone, et ce que nous voulons construire avec les musées."
       },
       "hero": {
-        "title": "L'IA conversationnelle pensée pour les musées",
-        "subtitle": "Un compagnon multilingue, vocal et multi-musées pour vos visiteurs — sur place et au-delà.",
-        "ctaPrimary": "Discutons-en",
-        "ctaSecondary": "Voir l'app grand public"
+        "title": "Vos visiteurs ont des questions",
+        "subtitle": "Le cartel en règle une. Musaium répond aux suivantes, dans leur langue, devant l’œuvre.",
+        "cta": "Parlons-en",
+        "visit": "Faire la visite"
       },
-      "problem": {
-        "title": "Les audioguides sont restés en 2005",
-        "body": "Matériel coûteux à entretenir, langues limitées, données visiteurs absentes, applications fragmentées musée par musée. Le visiteur d'aujourd'hui attend une conversation, pas un commentaire pré-enregistré."
+      "today": {
+        "title": "Ce que vos visiteurs peuvent faire aujourd’hui",
+        "items": [
+          {
+            "title": "Prendre une œuvre en photo",
+            "text": "Elle est identifiée, puis la conversation commence."
+          },
+          {
+            "title": "Demander dans leur langue",
+            "text": "Huit langues, du débutant à l’expert."
+          },
+          {
+            "title": "Parler et écouter",
+            "text": "La question se pose à la voix, la réponse s’écoute les yeux sur l’œuvre."
+          },
+          {
+            "title": "Comparer",
+            "text": "D’autres œuvres proches, pour voir ce qui change."
+          }
+        ]
       },
-      "solution": {
-        "title": "Un compagnon dans chaque poche",
-        "body": "Musaium parle la langue du visiteur, écoute ses questions, reconnaît les œuvres en photo et adapte son ton à chaque moment de la visite — alimenté par les données de votre collection."
-      },
-      "differentiators": [
-        {
-          "title": "IA conversationnelle multilingue",
-          "description": "Huit langues dès le premier jour, dont le français, l'anglais, l'espagnol et l'arabe."
-        },
-        {
-          "title": "Moteur de similarité visuelle",
-          "description": "Le visiteur photographie une œuvre et explore les pièces comparables de la collection."
-        },
-        {
-          "title": "Multi-musées, un seul visiteur",
-          "description": "Une application, plusieurs musées partenaires — l'histoire du visiteur le suit d'un lieu à l'autre."
-        },
-        {
-          "title": "Vocal, mains libres",
-          "description": "Le visiteur parle, Musaium répond à voix haute — pas besoin de regarder l'écran en permanence."
-        },
-        {
-          "title": "Pensé pour avant, pendant et après la visite",
-          "description": "Une expérience hors-musée à venir pour préparer la venue et prolonger la balade."
-        }
-      ],
-      "pricing": {
-        "title": "Tarification",
-        "tease": "Sur devis — pricing adapté à la taille du musée",
-        "contactCta": "Demander un devis"
+      "next": {
+        "title": "Ce que nous voulons construire avec vous",
+        "items": [
+          "Des réponses nourries par les textes de votre collection, relues par vos équipes.",
+          "Un parcours pensé pour vos salles.",
+          "Un regard sur les questions que se posent vraiment vos visiteurs."
+        ],
+        "note": "Rien de cela n’existe encore. C’est le moment d’en décider ensemble."
       },
       "contact": {
         "title": "Parlons-en",
@@ -317,6 +177,7 @@
         "fieldName": "Votre nom",
         "fieldMuseum": "Nom du musée",
         "fieldRole": "Votre rôle",
+        "rolePlaceholder": "Choisir",
         "roleOptions": {
           "director": "Direction",
           "curator": "Conservation",
@@ -333,19 +194,6 @@
         "errorValidation": "Merci de compléter tous les champs obligatoires.",
         "errorEmail": "Adresse e-mail invalide."
       }
-    },
-    "beta": {
-      "heading": "Rejoins la bêta pré-lancement",
-      "subheading": "On lance Musaium début juin. Les 100 premiers testeurs entrent sur la liste d'attente.",
-      "fieldEmail": "Adresse e-mail",
-      "fieldConsent": "J'accepte de recevoir les nouveautés produit Musaium. Désinscription en un clic.",
-      "consentPrivacyLink": "Voir la politique de confidentialité",
-      "submit": "M'inscrire à la bêta",
-      "sending": "Envoi en cours…",
-      "success": "Merci ! On t'a envoyé un e-mail de confirmation — clique le lien pour valider ton inscription.",
-      "error": "Une erreur est survenue. Réessaie dans un instant.",
-      "errorValidation": "Champ requis.",
-      "errorEmail": "Adresse e-mail invalide."
     }
   },
   "admin": {

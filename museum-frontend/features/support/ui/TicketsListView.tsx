@@ -2,23 +2,18 @@ import { useCallback } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { STATUS_OPTIONS } from '@/features/support/application/useTicketsListScreen';
-import {
-  BADGE_TEXT_COLOR,
-  statusColor,
-  priorityColor,
-  ticketPriorityLabel,
-  formatTicketDate,
-} from '@/features/support/ui/ticketHelpers';
+import { TicketBadges } from '@/features/support/ui/TicketBadges';
+import { formatTicketDate } from '@/features/support/ui/ticketHelpers';
 import type { components } from '@/shared/api/generated/openapi';
+import { ChoicePills } from '@/shared/ui/ChoicePills';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { GlassCard } from '@/shared/ui/GlassCard';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
-import { semantic, space, radius, fontSize } from '@/shared/ui/tokens';
-import { pickMuseumBackground } from '@/shared/ui/liquidTheme';
+import { semantic, space, fontSize } from '@/shared/ui/tokens';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
 type TicketDTO = components['schemas']['TicketDTO'];
@@ -38,6 +33,10 @@ export interface TicketsListViewProps {
   dismissError: () => void;
 }
 
+const openCreateTicket = () => {
+  router.push('/(stack)/create-ticket');
+};
+
 export const TicketsListView = ({
   tickets,
   isLoading,
@@ -52,109 +51,49 @@ export const TicketsListView = ({
   dismissError,
 }: TicketsListViewProps) => {
   const { t, i18n } = useTranslation();
-  const insets = useSafeAreaInsets();
   const { theme } = useTheme();
 
   const renderTicketItem = useCallback(
     ({ item }: { item: TicketDTO }) => (
       <Pressable
-        style={[
-          styles.card,
-          { borderColor: theme.cardBorder, backgroundColor: theme.cardBackground },
-        ]}
         onPress={() => {
           router.push({ pathname: '/(stack)/ticket-detail', params: { ticketId: item.id } });
         }}
         accessibilityRole="button"
         accessibilityLabel={item.subject}
       >
-        <Text style={[styles.cardTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-          {item.subject}
-        </Text>
-        <View style={styles.badgeRow}>
-          <View style={[styles.badge, { backgroundColor: statusColor(item.status) }]}>
-            <Text style={styles.badgeText}>{statusLabel(item.status)}</Text>
-          </View>
-          <View style={[styles.badge, { backgroundColor: priorityColor(item.priority) }]}>
-            <Text style={styles.badgeText}>{ticketPriorityLabel(t, item.priority)}</Text>
-          </View>
-        </View>
-        <View style={styles.metaRow}>
-          <Text style={[styles.cardMeta, { color: theme.textSecondary }]}>
-            {formatTicketDate(item.createdAt, i18n.language)}
-          </Text>
-          {item.messageCount !== undefined && (
-            <Text style={[styles.cardMeta, { color: theme.primary }]}>
-              {t('tickets.messageCount', { count: item.messageCount })}
+        <GlassCard title={item.subject}>
+          <TicketBadges status={item.status} priority={item.priority} />
+          <View style={styles.metaRow}>
+            <Text style={[styles.meta, { color: theme.textSecondary }]}>
+              {formatTicketDate(item.createdAt, i18n.language)}
             </Text>
-          )}
-        </View>
+            {item.messageCount !== undefined && (
+              <Text style={[styles.meta, { color: theme.primary }]}>
+                {t('tickets.messageCount', { count: item.messageCount })}
+              </Text>
+            )}
+          </View>
+        </GlassCard>
       </Pressable>
     ),
-    [theme, t, i18n.language, statusLabel],
+    [theme, t, i18n.language],
   );
 
   return (
-    <LiquidScreen
-      background={pickMuseumBackground(3)}
-      contentStyle={[styles.screen, { paddingTop: insets.top + 12 }]}
-    >
-      <GlassCard style={styles.headerCard} intensity={60}>
-        <Text style={[styles.title, { color: theme.textPrimary }]}>{t('tickets.title')}</Text>
-      </GlassCard>
+    <LiquidScreen title={t('tickets.title')} contentStyle={styles.screen}>
+      <ChoicePills
+        choices={STATUS_OPTIONS.map((value) => ({ value, label: statusLabel(value) }))}
+        selected={statusFilter}
+        onSelect={handleStatusFilter}
+      />
 
-      <View style={styles.filterRow}>
-        {STATUS_OPTIONS.map((s) => (
-          <Pressable
-            key={s}
-            style={[
-              styles.filterPill,
-              {
-                backgroundColor: statusFilter === s ? theme.primary : theme.cardBackground,
-                borderColor: statusFilter === s ? theme.primary : theme.cardBorder,
-              },
-            ]}
-            onPress={() => {
-              handleStatusFilter(s);
-            }}
-            accessibilityRole="button"
-          >
-            <Text
-              style={[
-                styles.filterPillText,
-                { color: statusFilter === s ? theme.primaryContrast : theme.textPrimary },
-              ]}
-            >
-              {statusLabel(s)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      {error ? <ErrorState title={error} onDismiss={dismissError} testID="error-notice" /> : null}
 
-      {error ? (
-        <ErrorState variant="inline" title={error} onDismiss={dismissError} testID="error-notice" />
-      ) : null}
-
-      <Pressable
-        style={[
-          styles.primaryButton,
-          { backgroundColor: theme.primary, shadowColor: theme.primary },
-        ]}
-        onPress={() => {
-          router.push('/(stack)/create-ticket');
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={t('tickets.create')}
-      >
-        <Text style={[styles.primaryButtonText, { color: theme.primaryContrast }]}>
-          {t('tickets.create')}
-        </Text>
-      </Pressable>
+      <LiquidButton label={t('tickets.create')} onPress={openCreateTicket} />
 
       {isLoading ? (
-        <View style={styles.loadingWrap}>
-          <ActivityIndicator size="large" color={theme.primary} />
-        </View>
+        <ActivityIndicator size="large" color={theme.primary} />
       ) : (
         <FlashList
           data={tickets}
@@ -166,29 +105,12 @@ export const TicketsListView = ({
           onEndReached={() => void loadMore()}
           onEndReachedThreshold={0.3}
           ListFooterComponent={
-            isLoadingMore ? (
-              <ActivityIndicator style={styles.footerLoader} size="small" color={theme.primary} />
-            ) : null
+            isLoadingMore ? <ActivityIndicator size="small" color={theme.primary} /> : null
           }
           ListEmptyComponent={
-            <GlassCard style={styles.emptyState} intensity={48}>
-              <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-                {t('tickets.noTickets')}
-              </Text>
-              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-                {t('tickets.noTicketsDesc')}
-              </Text>
-              <Pressable
-                style={[styles.emptyButton, { backgroundColor: theme.primary }]}
-                onPress={() => {
-                  router.push('/(stack)/create-ticket');
-                }}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.emptyButtonText, { color: theme.primaryContrast }]}>
-                  {t('tickets.createFirst')}
-                </Text>
-              </Pressable>
+            <GlassCard title={t('tickets.noTickets')}>
+              <Text style={{ color: theme.textSecondary }}>{t('tickets.noTicketsDesc')}</Text>
+              <LiquidButton label={t('tickets.createFirst')} onPress={openCreateTicket} />
             </GlassCard>
           }
           ItemSeparatorComponent={ItemSeparator}
@@ -202,114 +124,12 @@ const separatorStyle = { height: space['2.5'] } as const;
 const ItemSeparator = () => <View style={separatorStyle} />;
 
 const styles = StyleSheet.create({
-  screen: {
-    paddingHorizontal: semantic.card.paddingLarge,
-  },
-  headerCard: {
-    paddingHorizontal: semantic.card.padding,
-    paddingVertical: semantic.card.padding,
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: semantic.section.titleSizeHero,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  filterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: semantic.card.gapSmall,
-    marginTop: semantic.screen.gapSmall,
-    marginBottom: space['1'],
-  },
-  filterPill: {
-    paddingHorizontal: semantic.card.paddingCompact,
-    paddingVertical: semantic.section.gapTight,
-    borderRadius: radius['2xl'],
-    borderWidth: semantic.input.borderWidth,
-  },
-  filterPillText: {
-    fontSize: fontSize.xs,
-    fontWeight: '600',
-  },
-  primaryButton: {
-    marginTop: semantic.screen.gapSmall,
-    borderRadius: semantic.button.radius,
-    paddingVertical: semantic.button.paddingY,
-    alignItems: 'center',
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 8 },
-  },
-  primaryButtonText: {
-    fontWeight: '700',
-    fontSize: semantic.button.fontSize,
-  },
-  loadingWrap: {
-    marginTop: space['10'],
-    alignItems: 'center',
-  },
-  listContent: {
-    paddingTop: semantic.card.padding,
-    paddingBottom: semantic.screen.paddingLarge,
-  },
-  card: {
-    borderRadius: semantic.card.titleSize,
-    borderWidth: semantic.input.borderWidth,
-    padding: space['3.5'],
-    gap: semantic.list.itemGapSmall,
-  },
-  cardTitle: {
-    fontSize: fontSize['base-'],
-    fontWeight: '700',
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    gap: semantic.card.gapSmall,
-  },
-  badge: {
-    paddingHorizontal: semantic.badge.paddingX,
-    paddingVertical: semantic.badge.paddingYTight,
-    borderRadius: semantic.badge.radius,
-  },
-  badgeText: {
-    color: BADGE_TEXT_COLOR,
-    fontSize: semantic.badge.fontSizeSmall,
-    fontWeight: '700',
-    textTransform: 'capitalize',
-  },
+  screen: { gap: semantic.screen.gapSmall },
+  listContent: { paddingBottom: semantic.screen.paddingLarge },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  cardMeta: {
-    fontSize: fontSize.xs,
-  },
-  emptyState: {
-    marginTop: semantic.screen.paddingXL,
-    padding: semantic.card.padding,
-    gap: semantic.card.gapSmall,
-  },
-  emptyTitle: {
-    fontSize: fontSize.base,
-    fontWeight: '700',
-  },
-  emptySubtitle: {
-    lineHeight: space['5'],
-    fontSize: fontSize.sm,
-  },
-  emptyButton: {
-    marginTop: semantic.card.gapSmall,
-    borderRadius: semantic.button.radiusSmall,
-    paddingVertical: space['2.5'],
-    alignItems: 'center',
-  },
-  emptyButtonText: {
-    fontWeight: '700',
-    fontSize: semantic.form.labelSize,
-  },
-  footerLoader: {
-    marginVertical: semantic.card.padding,
-  },
+  meta: { fontSize: fontSize.xs },
 });
