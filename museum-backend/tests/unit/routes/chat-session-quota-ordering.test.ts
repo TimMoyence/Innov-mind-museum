@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
 import { createApp } from '@src/app';
@@ -23,6 +24,7 @@ const mockChatService: Partial<ChatService> = {
 };
 
 const app = createApp({
+  sessionReader: trustTokenClaims,
   chatService: mockChatService as ChatService,
   healthCheck: async () => ({ database: 'up' }),
 });
@@ -43,11 +45,11 @@ describe('F1 — chat-session quota ordering (Zod 400 must not burn counter)', (
         id: 1,
         tier: 'free',
         sessionsMonthCount: 0,
-        sessionsMonthStart: null,
+        visitDayStartedAt: null,
       }),
       tryConsume: jest.fn().mockResolvedValue({
         sessionsMonthCount: 1,
-        sessionsMonthStart: firstOfThisUtcMonth(),
+        visitDayStartedAt: firstOfThisUtcMonth(),
       }),
     };
     setMonthlyQuotaRepo(repo);
@@ -108,10 +110,10 @@ describe('F1 — chat-session quota ordering (Zod 400 must not burn counter)', (
       id: 1,
       tier: 'free',
       sessionsMonthCount: 2,
-      sessionsMonthStart: monthStart,
+      visitDayStartedAt: monthStart,
     });
     repo.tryConsume
-      .mockResolvedValueOnce({ sessionsMonthCount: 3, sessionsMonthStart: monthStart })
+      .mockResolvedValueOnce({ sessionsMonthCount: 3, visitDayStartedAt: monthStart })
       .mockResolvedValueOnce(null);
 
     const [r1, r2] = await Promise.all([

@@ -3536,7 +3536,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "402": {
-            "description": "Monthly free-tier session quota reached",
+            "description": "Monthly free visit days used up; a visit day lasts 24 hours from its first conversation",
             "content": {
               "application/json": {
                 "schema": {
@@ -3544,6 +3544,9 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       },

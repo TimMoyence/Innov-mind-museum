@@ -1,4 +1,7 @@
-import { monthlySessionQuota } from '@shared/middleware/monthly-session-quota.middleware';
+import {
+  firstOfUtcMonth,
+  monthlySessionQuota,
+} from '@shared/middleware/monthly-session-quota.middleware';
 import { logger } from '@shared/logger/logger';
 
 import type { NextFunction, Request, Response } from 'express';
@@ -7,7 +10,7 @@ interface UserRecord {
   id: number;
   tier: 'free' | 'premium';
   sessionsMonthCount: number;
-  sessionsMonthStart: Date | null;
+  visitDayStartedAt: Date | null;
 }
 
 function makeReq(user?: Partial<UserRecord> & { id?: number }): Request {
@@ -62,7 +65,7 @@ interface MonthlyQuotaRepo {
     userId: number,
     monthStart: Date,
     limit: number,
-  ): Promise<{ sessionsMonthCount: number; sessionsMonthStart: Date } | null>;
+  ): Promise<{ sessionsMonthCount: number; visitDayStartedAt: Date } | null>;
 }
 
 import { setMonthlyQuotaRepo } from '@shared/middleware/monthly-session-quota.middleware';
@@ -76,6 +79,16 @@ const firstOfNextUtcMonthIso = (): string => {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
 };
+
+describe('firstOfUtcMonth', () => {
+  it.each([
+    ['2026-06-01T00:00:00.000Z', '2026-06-01T00:00:00.000Z'],
+    ['2026-06-30T23:59:59.999Z', '2026-06-01T00:00:00.000Z'],
+    ['2027-01-01T00:30:00+02:00', '2026-12-01T00:00:00.000Z'],
+  ])('%s → %s', (date, first) => {
+    expect(firstOfUtcMonth(new Date(date)).toISOString()).toBe(first);
+  });
+});
 
 describe('monthlySessionQuota middleware (R1 §1 R5-R14 + N4/N5/N15)', () => {
   let repo: jest.Mocked<MonthlyQuotaRepo>;
@@ -109,23 +122,23 @@ describe('monthlySessionQuota middleware (R1 §1 R5-R14 + N4/N5/N15)', () => {
       id: 42,
       tier: 'premium',
       sessionsMonthCount: 999,
-      sessionsMonthStart: firstOfThisUtcMonth(),
+      visitDayStartedAt: firstOfThisUtcMonth(),
     });
     await monthlySessionQuota(makeReq({ id: 42 }), makeRes(), next);
     expect(next).toHaveBeenCalledTimes(1);
     expect(repo.tryConsume).not.toHaveBeenCalled();
   });
 
-  it('R6: free + sessionsMonthStart=null → atomic reset to 1, next()', async () => {
+  it('R6: free + visitDayStartedAt=null → atomic reset to 1, next()', async () => {
     repo.loadUser.mockResolvedValue({
       id: 7,
       tier: 'free',
       sessionsMonthCount: 0,
-      sessionsMonthStart: null,
+      visitDayStartedAt: null,
     });
     repo.tryConsume.mockResolvedValue({
       sessionsMonthCount: 1,
-      sessionsMonthStart: firstOfThisUtcMonth(),
+      visitDayStartedAt: firstOfThisUtcMonth(),
     });
     await monthlySessionQuota(makeReq({ id: 7 }), makeRes(), next);
     expect(repo.tryConsume).toHaveBeenCalledTimes(1);
@@ -137,11 +150,11 @@ describe('monthlySessionQuota middleware (R1 §1 R5-R14 + N4/N5/N15)', () => {
       id: 9,
       tier: 'free',
       sessionsMonthCount: 2,
-      sessionsMonthStart: firstOfThisUtcMonth(),
+      visitDayStartedAt: firstOfThisUtcMonth(),
     });
     repo.tryConsume.mockResolvedValue({
       sessionsMonthCount: 3,
-      sessionsMonthStart: firstOfThisUtcMonth(),
+      visitDayStartedAt: firstOfThisUtcMonth(),
     });
     await monthlySessionQuota(makeReq({ id: 9 }), makeRes(), next);
     expect(repo.tryConsume).toHaveBeenCalledTimes(1);
@@ -153,7 +166,7 @@ describe('monthlySessionQuota middleware (R1 §1 R5-R14 + N4/N5/N15)', () => {
       id: 11,
       tier: 'free',
       sessionsMonthCount: 3,
-      sessionsMonthStart: firstOfThisUtcMonth(),
+      visitDayStartedAt: firstOfThisUtcMonth(),
     });
     repo.tryConsume.mockResolvedValue(null);
 
@@ -179,7 +192,7 @@ describe('monthlySessionQuota middleware (R1 §1 R5-R14 + N4/N5/N15)', () => {
       id: 13,
       tier: 'free',
       sessionsMonthCount: 3,
-      sessionsMonthStart: firstOfThisUtcMonth(),
+      visitDayStartedAt: firstOfThisUtcMonth(),
     });
     repo.tryConsume.mockResolvedValue(null);
 
@@ -201,7 +214,7 @@ describe('monthlySessionQuota middleware (R1 §1 R5-R14 + N4/N5/N15)', () => {
       id: 17,
       tier: 'free',
       sessionsMonthCount: 3,
-      sessionsMonthStart: firstOfThisUtcMonth(),
+      visitDayStartedAt: firstOfThisUtcMonth(),
     });
     repo.tryConsume.mockResolvedValue(null);
 
@@ -220,7 +233,7 @@ describe('monthlySessionQuota middleware (R1 §1 R5-R14 + N4/N5/N15)', () => {
       id: 19,
       tier: 'free',
       sessionsMonthCount: 3,
-      sessionsMonthStart: firstOfThisUtcMonth(),
+      visitDayStartedAt: firstOfThisUtcMonth(),
     });
     repo.tryConsume.mockResolvedValue(null);
     const res = makeRes();

@@ -106,7 +106,8 @@ describe('QuotaUpsellModal (R1 §1 R26-R29 + N6 + Q7)', () => {
     ).paywall;
     const required = [
       'modalTitle',
-      'modalBody',
+      'modalBody_one',
+      'modalBody_other',
       'fieldEmail',
       'submit',
       'sending',

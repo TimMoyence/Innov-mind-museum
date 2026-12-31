@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
 import {
@@ -77,6 +78,7 @@ describeIntegration(
       setMonthlyQuotaRepo(realRepo);
 
       app = createApp({
+        sessionReader: trustTokenClaims,
         chatService: mockChatService as ChatService,
         healthCheck: async () => ({ database: 'up' }),
       });
@@ -101,7 +103,7 @@ describeIntegration(
           email: 'h12-revert-on-5xx@test.musaium.dev',
           tier: 'free',
           sessionsMonthCount: 0,
-          sessionsMonthStart: currentMonthStart,
+          visitDayStartedAt: currentMonthStart,
         }),
       );
 

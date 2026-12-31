@@ -883,7 +883,8 @@
   },
   "paywall": {
     "modalTitle": "Free monthly limit reached",
-    "modalBody": "You've used all the chat sessions included in your free plan this month. Leave your email and we'll let you know the moment premium opens.",
+    "modalBody_one": "You've used your free visit day this month. Leave your email and we'll let you know the moment premium opens.",
+    "modalBody_other": "You've used your {{count}} free visit days this month. Leave your email and we'll let you know the moment premium opens.",
     "fieldEmail": "Email address",
     "submit": "Join the premium waitlist",
     "sending": "Sending…",

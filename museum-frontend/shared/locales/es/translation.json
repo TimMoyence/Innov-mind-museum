@@ -883,7 +883,8 @@
   },
   "paywall": {
     "modalTitle": "Límite mensual gratuito alcanzado",
-    "modalBody": "Has usado todas las conversaciones incluidas en tu plan gratuito este mes. Déjanos tu correo y te avisaremos en cuanto abra el premium.",
+    "modalBody_one": "Has usado tu día de visita gratuito de este mes. Déjanos tu correo y te avisaremos en cuanto abra el premium.",
+    "modalBody_other": "Has usado tus {{count}} días de visita gratuitos de este mes. Déjanos tu correo y te avisaremos en cuanto abra el premium.",
     "fieldEmail": "Correo electrónico",
     "submit": "Unirme a la lista premium",
     "sending": "Enviando…",

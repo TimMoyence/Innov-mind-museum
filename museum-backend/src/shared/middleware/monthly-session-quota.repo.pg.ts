@@ -1,10 +1,17 @@
 import { User } from '@modules/auth/domain/user/user.entity';
+import { firstOfUtcMonth } from '@shared/middleware/monthly-session-quota.middleware';
 
 import type {
   MonthlyQuotaRepo,
   MonthlyQuotaUserRow,
+  VisitDays,
 } from '@shared/middleware/monthly-session-quota.middleware';
 import type { DataSource } from 'typeorm';
+
+const VISIT_DAY_IS_OPEN = `(
+  "visit_day_started_at" > $2::timestamptz - INTERVAL '24 hours'
+  AND "visit_day_started_at" < $2::timestamptz + INTERVAL '24 hours'
+)`;
 
 export class PgMonthlyQuotaRepo implements MonthlyQuotaRepo {
   constructor(private readonly dataSource: DataSource) {}
@@ -13,44 +20,46 @@ export class PgMonthlyQuotaRepo implements MonthlyQuotaRepo {
     const repo = this.dataSource.getRepository(User);
     const row = await repo.findOne({
       where: { id: userId },
-      select: ['id', 'tier', 'sessionsMonthCount', 'sessionsMonthStart'],
+      select: ['id', 'tier', 'sessionsMonthCount', 'visitDayStartedAt'],
     });
     if (!row) return null;
     return {
       id: row.id,
       tier: row.tier,
       sessionsMonthCount: row.sessionsMonthCount,
-      sessionsMonthStart: row.sessionsMonthStart ?? null,
+      visitDayStartedAt: row.visitDayStartedAt ?? null,
     };
   }
 
   async tryConsume(
     userId: number,
-    monthStart: Date,
+    now: Date,
     limit: number,
-  ): Promise<{ sessionsMonthCount: number; sessionsMonthStart: Date } | null> {
+  ): Promise<{ sessionsMonthCount: number; visitDayStartedAt: Date } | null> {
     interface QuotaRow {
       sessions_month_count: number;
-      sessions_month_start: string;
+      visit_day_started_at: Date;
     }
-    const monthStartIso = monthStart.toISOString().slice(0, 10);
     const result: unknown = await this.dataSource.query(
       `UPDATE "users"
             SET "sessions_month_count" =
                   CASE
-                    WHEN "sessions_month_start" = $2 THEN "sessions_month_count" + 1
+                    WHEN ${VISIT_DAY_IS_OPEN} THEN "sessions_month_count"
+                    WHEN "visit_day_started_at" >= $3 THEN "sessions_month_count" + 1
                     ELSE 1
                   END,
-                "sessions_month_start" = $2
+                "visit_day_started_at" =
+                  CASE WHEN ${VISIT_DAY_IS_OPEN} THEN "visit_day_started_at" ELSE $2 END
           WHERE "id" = $1
             AND "tier" = 'free'
             AND (
-              "sessions_month_start" IS NULL
-              OR "sessions_month_start" <> $2
-              OR "sessions_month_count" < $3
+              "visit_day_started_at" IS NULL
+              OR "visit_day_started_at" < $3
+              OR "sessions_month_count" < $4
+              OR ${VISIT_DAY_IS_OPEN}
             )
-          RETURNING "sessions_month_count", "sessions_month_start"`,
-      [userId, monthStartIso, limit],
+          RETURNING "sessions_month_count", "visit_day_started_at"`,
+      [userId, now, firstOfUtcMonth(now), limit],
     );
 
     const rows: QuotaRow[] =
@@ -61,18 +70,18 @@ export class PgMonthlyQuotaRepo implements MonthlyQuotaRepo {
     const row = rows[0];
     return {
       sessionsMonthCount: row.sessions_month_count,
-      sessionsMonthStart: new Date(row.sessions_month_start),
+      visitDayStartedAt: new Date(row.visit_day_started_at),
     };
   }
 
-  async revertConsume(userId: number, monthStart: Date): Promise<void> {
-    const monthStartIso = monthStart.toISOString().slice(0, 10);
+  async revertConsume(userId: number, openedAt: Date, before: VisitDays): Promise<void> {
     await this.dataSource.query(
       `UPDATE "users"
-            SET "sessions_month_count" = GREATEST("sessions_month_count" - 1, 0)
+            SET "sessions_month_count" = $3,
+                "visit_day_started_at" = $4
           WHERE "id" = $1
-            AND "sessions_month_start" = $2`,
-      [userId, monthStartIso],
+            AND "visit_day_started_at" = $2`,
+      [userId, openedAt, before.sessionsMonthCount, before.visitDayStartedAt],
     );
   }
 }

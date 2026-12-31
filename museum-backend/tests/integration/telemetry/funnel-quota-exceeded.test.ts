@@ -1,5 +1,7 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
+import * as telemetryModule from '@modules/telemetry';
 import { createApp } from '@src/app';
 import {
   setMonthlyQuotaRepo,
@@ -23,6 +25,7 @@ const mockChatService: Partial<ChatService> = {
 };
 
 const app = createApp({
+  sessionReader: trustTokenClaims,
   chatService: mockChatService as ChatService,
   healthCheck: async () => ({ database: 'up' }),
 });
@@ -32,23 +35,7 @@ const firstOfThisUtcMonth = (): Date => {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 };
 
-function loadTelemetryModuleSafely(): {
-  setTelemetryPort: (p: unknown) => void;
-  TelemetryPortType: unknown;
-} | null {
-  try {
-    const mod = require('@modules/telemetry');
-    return {
-      setTelemetryPort: mod.setTelemetryPort,
-      TelemetryPortType: mod.TelemetryPort,
-    };
-  } catch {
-    return null;
-  }
-}
-
 describe('Wave C5 / T-C53 — BE quota-gate → Plausible `quota_exceeded` (integration)', () => {
-  const telemetryModule = loadTelemetryModuleSafely();
   const emit = jest.fn<Promise<void>, [Record<string, unknown>]>();
 
   let repo: jest.Mocked<MonthlyQuotaRepo>;
@@ -64,22 +51,18 @@ describe('Wave C5 / T-C53 — BE quota-gate → Plausible `quota_exceeded` (inte
         id: 1,
         tier: 'free',
         sessionsMonthCount: 3,
-        sessionsMonthStart: firstOfThisUtcMonth(),
+        visitDayStartedAt: firstOfThisUtcMonth(),
       }),
       tryConsume: jest.fn().mockResolvedValue(null),
     };
     setMonthlyQuotaRepo(repo);
 
-    if (telemetryModule) {
-      telemetryModule.setTelemetryPort({ emit });
-    }
+    telemetryModule.setTelemetryPort({ emit });
   });
 
   afterEach(() => {
     setMonthlyQuotaRepo(null);
-    if (telemetryModule) {
-      telemetryModule.setTelemetryPort(null);
-    }
+    telemetryModule.setTelemetryPort(null);
   });
 
   afterAll(() => {
@@ -88,7 +71,7 @@ describe('Wave C5 / T-C53 — BE quota-gate → Plausible `quota_exceeded` (inte
 
   it('RED signal — `@modules/telemetry` module must exist with a `setTelemetryPort` symbol (PATTERNS.md §3.2)', () => {
     expect(telemetryModule).not.toBeNull();
-    expect(typeof telemetryModule?.setTelemetryPort).toBe('function');
+    expect(typeof telemetryModule.setTelemetryPort).toBe('function');
   });
 
   it('R-C5 — POST /api/chat/sessions when quota exhausted → 402 QUOTA_EXCEEDED AND telemetry emit("quota_exceeded") fires exactly once', async () => {

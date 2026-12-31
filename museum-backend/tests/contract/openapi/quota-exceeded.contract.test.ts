@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
 import { createApp } from '@src/app';
@@ -12,6 +13,7 @@ import { assertMatchesOpenApiResponse } from 'tests/helpers/openapi/openapi-resp
 import type { ChatService } from '@modules/chat/useCase/orchestration/chat.service';
 
 const app = createApp({
+  sessionReader: trustTokenClaims,
   chatService: { createSession: jest.fn() } as unknown as ChatService,
   healthCheck: async () => ({ database: 'up' }),
 });
@@ -24,7 +26,7 @@ describe('contrat — quota mensuel atteint', () => {
         id: 1,
         tier: 'free',
         sessionsMonthCount: 3,
-        sessionsMonthStart: new Date(),
+        visitDayStartedAt: new Date(),
       }),
       tryConsume: jest.fn().mockResolvedValue(null),
     };

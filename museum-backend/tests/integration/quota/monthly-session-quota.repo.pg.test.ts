@@ -27,6 +27,7 @@ describeIntegration(
     const now = new Date();
     const currentMonthStart = monthStartUtc(now);
     const previousMonthStart = previousMonthStartUtc(now);
+    const nextVisit = new Date(currentMonthStart.getTime() + 2 * 86_400_000);
 
     let harness: IntegrationHarness;
     let repo: PgMonthlyQuotaRepo;
@@ -51,11 +52,11 @@ describeIntegration(
             email: 'free-at-limit@test.musaium.dev',
             tier: 'free',
             sessionsMonthCount: LIMIT,
-            sessionsMonthStart: currentMonthStart,
+            visitDayStartedAt: currentMonthStart,
           }),
         );
 
-        const result = await repo.tryConsume(seeded.id, currentMonthStart, LIMIT);
+        const result = await repo.tryConsume(seeded.id, nextVisit, LIMIT);
 
         expect(result).toBeNull();
 
@@ -64,7 +65,7 @@ describeIntegration(
       });
     });
 
-    describe('AC2 — free user under the limit consumes one session', () => {
+    describe('AC2 — free user under the limit opens one visit day', () => {
       it('returns count+1 with a valid Date and increments the DB row', async () => {
         const seeded = await userRepo.save(
           makeUser({
@@ -72,17 +73,17 @@ describeIntegration(
             email: 'free-under-limit@test.musaium.dev',
             tier: 'free',
             sessionsMonthCount: 1,
-            sessionsMonthStart: currentMonthStart,
+            visitDayStartedAt: currentMonthStart,
           }),
         );
 
-        const result = await repo.tryConsume(seeded.id, currentMonthStart, LIMIT);
+        const result = await repo.tryConsume(seeded.id, nextVisit, LIMIT);
 
         expect(result).not.toBeNull();
         expect(result?.sessionsMonthCount).toBe(2);
-        expect(result?.sessionsMonthStart).toBeInstanceOf(Date);
+        expect(result?.visitDayStartedAt).toBeInstanceOf(Date);
         expect(
-          Number.isNaN((result as { sessionsMonthStart: Date }).sessionsMonthStart.getTime()),
+          Number.isNaN((result as { visitDayStartedAt: Date }).visitDayStartedAt.getTime()),
         ).toBe(false);
 
         const after = await userRepo.findOneByOrFail({ id: seeded.id });
@@ -91,30 +92,28 @@ describeIntegration(
     });
 
     describe('AC3 — month rollover resets the counter to 1', () => {
-      it('resets count to 1 and moves the start to the current month', async () => {
+      it('resets count to 1 and moves the opening to the new visit day', async () => {
         const seeded = await userRepo.save(
           makeUser({
             id: 3,
             email: 'free-rollover@test.musaium.dev',
             tier: 'free',
             sessionsMonthCount: LIMIT,
-            sessionsMonthStart: previousMonthStart,
+            visitDayStartedAt: previousMonthStart,
           }),
         );
 
-        const result = await repo.tryConsume(seeded.id, currentMonthStart, LIMIT);
+        const result = await repo.tryConsume(seeded.id, nextVisit, LIMIT);
 
         expect(result).not.toBeNull();
         expect(result?.sessionsMonthCount).toBe(1);
         const utcDay = (d: Date): string => new Date(d).toISOString().slice(0, 10);
-        const expectedCurrentMonthFirst = currentMonthStart.toISOString().slice(0, 10);
-        expect(utcDay((result as { sessionsMonthStart: Date }).sessionsMonthStart)).toBe(
-          expectedCurrentMonthFirst,
-        );
+        const expectedDay = nextVisit.toISOString().slice(0, 10);
+        expect(utcDay((result as { visitDayStartedAt: Date }).visitDayStartedAt)).toBe(expectedDay);
 
         const after = await userRepo.findOneByOrFail({ id: seeded.id });
         expect(after.sessionsMonthCount).toBe(1);
-        expect(utcDay(new Date(after.sessionsMonthStart!))).toBe(expectedCurrentMonthFirst);
+        expect(utcDay(new Date(after.visitDayStartedAt!))).toBe(expectedDay);
       });
     });
   },

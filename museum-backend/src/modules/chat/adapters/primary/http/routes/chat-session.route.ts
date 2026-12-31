@@ -20,6 +20,7 @@ import { parseStringParam } from '@shared/middleware/parseStringParam';
 import { byUserId, createRateLimitMiddleware } from '@shared/middleware/rate-limit.middleware';
 import { validateBody } from '@shared/middleware/validate-body.middleware';
 import { nonEmpty } from '@shared/utils/defaults';
+import { env } from '@src/config/env';
 
 import type { ChatService } from '@modules/chat/useCase/orchestration/chat.service';
 import type { UpdateSessionContextUseCase } from '@modules/chat/useCase/session/update-session-context.useCase';
@@ -83,11 +84,17 @@ export const createSessionRouter = (
   updateSessionContextUseCase?: UpdateSessionContextUseCase,
 ): Router => {
   const router = Router();
+  const userLimiter = createRateLimitMiddleware({
+    limit: env.rateLimit.userLimit,
+    windowMs: env.rateLimit.windowMs,
+    keyGenerator: byUserId,
+  });
 
   router.post(
     '/sessions',
     isAuthenticated,
     validateBody(createSessionSchema),
+    userLimiter,
     monthlySessionQuota,
     async (req, res) => {
       const currentUser = getRequestUser(req);

@@ -8,7 +8,6 @@
  *  - new column `tier` (text / varchar) NOT NULL DEFAULT 'free' + CHECK
  *    constraint restricted to {'free','premium'} (R1 §0.3 + R1 §1 R1).
  *  - new column `sessions_month_count` INT NOT NULL DEFAULT 0 (R1 §1 R1).
- *  - new column `sessions_month_start` DATE NULL (R1 §1 R1 + N5).
  *  - backfill : every pre-existing row gets `tier='free'`, count=0, start=NULL
  *    (R1 §1 R2).
  *
@@ -18,13 +17,12 @@
  * needed once `AddUserTier` lands in the migration list (R1 §1 R3, N11, N12).
  *
  * MUST FAIL at baseline `cd7e22bc` — migration file does not exist; the
- * `tier` / `sessions_month_count` / `sessions_month_start` columns are absent
+ * `tier` / `sessions_month_count` columns are absent
  * from the `users` table after running migrations.
  *
  * Source of truth for the schema :
  *   - R1.md §0.3 (column list + types + CHECK)
  *   - R1.md §3.1 D1 chosen option (three columns on `users`)
- *   - R1.md §3.2 D2 (atomic UPDATE pattern using `sessions_month_start`)
  */
 import {
   createIntegrationHarness,
@@ -90,9 +88,9 @@ describe('AddUserTier migration — schema shape [integration, real PG]', () => 
       expect(col.column_default ?? '').toMatch(/^0$|::integer/);
     });
 
-    it('adds a `sessions_month_start` date NULLABLE (R1 §1 R1 + N5)', () => {
-      const col = findCol('sessions_month_start');
-      expect(col.data_type).toBe('date');
+    it('keeps the opening time of the last visit day in a NULLABLE timestamptz', () => {
+      const col = findCol('visit_day_started_at');
+      expect(col.data_type).toBe('timestamp with time zone');
       expect(col.is_nullable).toBe('YES');
     });
   });
@@ -129,15 +127,15 @@ describe('AddUserTier migration — schema shape [integration, real PG]', () => 
       // We assert the post-migration invariant rather than diffing against a
       // pre-migration snapshot (the round-trip test handles full reversibility).
       const rows = await harness.dataSource.query<
-        { tier: string; sessions_month_count: number; sessions_month_start: string | null }[]
+        { tier: string; sessions_month_count: number; visit_day_started_at: Date | null }[]
       >(
-        `SELECT tier, sessions_month_count, sessions_month_start
+        `SELECT tier, sessions_month_count, visit_day_started_at
            FROM users`,
       );
       for (const row of rows) {
         expect(row.tier).toBe('free');
         expect(row.sessions_month_count).toBe(0);
-        expect(row.sessions_month_start).toBeNull();
+        expect(row.visit_day_started_at).toBeNull();
       }
     });
   });

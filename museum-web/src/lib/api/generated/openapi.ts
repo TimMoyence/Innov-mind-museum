@@ -1008,7 +1008,7 @@ export interface paths {
         };
         400: components['responses']['BadRequest'];
         401: components['responses']['Unauthorized'];
-        /** @description Monthly free-tier session quota reached */
+        /** @description Monthly free visit days used up; a visit day lasts 24 hours from its first conversation */
         402: {
           headers: {
             [name: string]: unknown;
@@ -1017,6 +1017,7 @@ export interface paths {
             'application/json': components['schemas']['QuotaExceededError'];
           };
         };
+        429: components['responses']['TooManyRequests'];
       };
     };
     delete?: never;
