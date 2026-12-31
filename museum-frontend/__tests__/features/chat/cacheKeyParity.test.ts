@@ -1,5 +1,3 @@
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,7 +6,7 @@ import {
   computeLocalCacheKey,
   normalizeQuestion,
   type LocalCacheKeyInput,
-} from '../features/chat/application/computeLocalCacheKey';
+} from '@/features/chat/application/computeLocalCacheKey';
 
 interface TestVector {
   label: string;
@@ -19,12 +17,12 @@ interface TestVector {
 }
 
 const vectorsPath = join(process.cwd(), '__tests__', 'fixtures', 'cache-key-vectors.json');
-const vectors: TestVector[] = JSON.parse(readFileSync(vectorsPath, 'utf-8')) as TestVector[];
+const vectors = JSON.parse(readFileSync(vectorsPath, 'utf-8')) as TestVector[];
 
 describe('cache key parity with backend', () => {
   for (const vector of vectors) {
     it(`normalizes "${vector.label}" correctly`, () => {
-      assert.equal(normalizeQuestion(vector.input.text), vector.normalizedText);
+      expect(normalizeQuestion(vector.input.text)).toBe(vector.normalizedText);
     });
   }
 
@@ -35,7 +33,7 @@ describe('cache key parity with backend', () => {
         .update(vector.components)
         .digest('hex')
         .slice(0, 16);
-      assert.equal(key, `${vector.expectedKeyPrefix}${expectedHash}`);
+      expect(key).toBe(`${vector.expectedKeyPrefix}${expectedHash}`);
     });
   }
 });

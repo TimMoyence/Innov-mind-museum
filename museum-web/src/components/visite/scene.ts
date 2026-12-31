@@ -113,6 +113,46 @@ const free = (object: Object3D) => {
   }
 };
 
+const createOptics = (renderer: WebGLRenderer, world: World, camera: PerspectiveCamera) => {
+  const composer = new EffectComposer(
+    renderer,
+    new WebGLRenderTarget(1, 1, {
+      type: HalfFloatType,
+      samples: SMOOTHING,
+      depthTexture: new DepthTexture(1, 1),
+    }),
+  );
+  const contact = new ContactShadows(camera);
+  const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.2, 0.6, 2.3);
+  for (const pass of [new RenderPass(world, camera), contact, bloom, new OutputPass()])
+    composer.addPass(pass);
+  const lenses = new Group();
+  for (const lens of [
+    contact.material,
+    bloom.materialHighPassFilter,
+    ...bloom.separableBlurMaterials,
+    bloom.compositeMaterial,
+    bloom.blendMaterial,
+  ])
+    lenses.add(new Mesh(new PlaneGeometry(), lens));
+  return {
+    lenses,
+    render: () => {
+      composer.render();
+    },
+    resize: (width: number, height: number, ratio: number) => {
+      composer.setPixelRatio(ratio);
+      composer.setSize(width, height);
+      bloom.setSize((width * ratio) / 2, (height * ratio) / 2);
+    },
+    dispose: () => {
+      contact.dispose();
+      composer.dispose();
+      bloom.dispose();
+    },
+  };
+};
+
 const assemble = async (
   { root, museum, leaving: { signal }, onLost }: SceneOptions,
   onDispose: (release: () => void) => void,
@@ -238,26 +278,9 @@ const assemble = async (
   const sky = buildSky();
   world.add(await buildFloor(materials), gloss, ...thread.ribbons, sky, lights.group);
 
-  const composer = small
-    ? undefined
-    : new EffectComposer(
-        renderer,
-        new WebGLRenderTarget(1, 1, {
-          type: HalfFloatType,
-          samples: SMOOTHING,
-          depthTexture: new DepthTexture(1, 1),
-        }),
-      );
-  const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.2, 0.6, 2.3);
-  composer?.addPass(new RenderPass(world, camera));
-  const contact = composer && new ContactShadows(camera);
-  if (contact) composer.addPass(contact);
-  composer?.addPass(bloom);
-  composer?.addPass(new OutputPass());
+  const optics = small ? undefined : createOptics(renderer, world, camera);
   onDispose(() => {
-    contact?.dispose();
-    composer?.dispose();
-    bloom.dispose();
+    optics?.dispose();
   });
   let entered = Number.NaN;
   const enter = () => {
@@ -284,16 +307,6 @@ const assemble = async (
     dispose: closeRehearsal,
   } = createRehearsal(renderer, world, camera, lights.group, small ? 0 : SMOOTHING);
   onDispose(closeRehearsal);
-  const lenses = new Group();
-  if (contact)
-    for (const lens of [
-      contact.material,
-      bloom.materialHighPassFilter,
-      ...bloom.separableBlurMaterials,
-      bloom.compositeMaterial,
-      bloom.blendMaterial,
-    ])
-      lenses.add(new Mesh(new PlaneGeometry(), lens));
   const render = () => {
     enter();
     if (lights.follow(progress, poses.length)) renderer.shadowMap.needsUpdate = true;
@@ -302,7 +315,7 @@ const assemble = async (
     sky.position.copy(camera.position);
     models.cast(renderer, camera.position);
     gloss.trace(renderer, world, camera);
-    if (composer) composer.render();
+    if (optics) optics.render();
     else renderer.render(world, camera);
   };
 
@@ -326,9 +339,7 @@ const assemble = async (
     const { innerWidth: width, innerHeight: height } = window;
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
-    composer?.setPixelRatio(ratio);
-    composer?.setSize(width, height);
-    bloom.setSize((width * ratio) / 2, (height * ratio) / 2);
+    optics?.resize(width, height, ratio);
     const mirror = small ? 0.6 : 0.42;
     gloss.getRenderTarget().setSize(Math.round(width * mirror), Math.round(height * mirror));
     camera.fov = width < height ? 56 : 42;
@@ -424,38 +435,43 @@ const assemble = async (
   let pace = 16;
   let loaded = false;
   const mouse = { x: 0, y: 0 };
-  const draw = (now: number) => {
-    frame = requestAnimationFrame(draw);
-    const elapsed = Math.min(now - last, 100);
-    last = now;
-    if (exit.getBoundingClientRect().top <= 0) return;
+  const keepPace = (elapsed: number) => {
     if (loaded) average = MathUtils.lerp(average, elapsed, 0.03);
     pace = Math.max(FASTEST_SCREEN_MS, Math.min(pace, average));
-    if (average > pace * LATE && ratio > 1) {
-      ratio = Math.max(1, ratio - 0.15);
-      average = pace;
-      measure();
-    }
-    const seconds = elapsed / 1000;
-    progress = MathUtils.damp(progress, readProgress(), 7, seconds);
-    const nearest = Math.round(progress);
-    root.toggleAttribute('data-face', nearest > 0 && Math.abs(progress - nearest) < 0.015);
+    if (average <= pace * LATE || ratio <= 1) return;
+    ratio = Math.max(1, ratio - 0.15);
+    average = pace;
+    measure();
+  };
+  const settle = (now: number, nearest: number) => {
     if (scrolled.at !== window.scrollY) scrolled = { at: window.scrollY, since: now };
     const settled = now - scrolled.since > REST_MS && Math.abs(progress - nearest) < 0.02;
-    if (nearest !== here || settled !== resting) {
-      here = nearest;
-      resting = settled;
-      sharpen();
-    }
-    const wanted = focused.get(hangings[nearest - 1]?.id ?? '');
-    if (wanted) {
+    if (nearest === here && settled === resting) return;
+    here = nearest;
+    resting = settled;
+    sharpen();
+  };
+  const approach = (wanted: Focus | undefined, seconds: number) => {
+    if (wanted)
       aim = {
         x: MathUtils.damp(aim.x, wanted.x, 3, seconds),
         y: MathUtils.damp(aim.y, wanted.y, 3, seconds),
         zoom: MathUtils.damp(aim.zoom, wanted.zoom, 3, seconds),
       };
-    }
     closeness = MathUtils.damp(closeness, wanted ? 1 : 0, 3, seconds);
+  };
+  const draw = (now: number) => {
+    frame = requestAnimationFrame(draw);
+    const elapsed = Math.min(now - last, 100);
+    last = now;
+    if (exit.getBoundingClientRect().top <= 0) return;
+    keepPace(elapsed);
+    const seconds = elapsed / 1000;
+    progress = MathUtils.damp(progress, readProgress(), 7, seconds);
+    const nearest = Math.round(progress);
+    root.toggleAttribute('data-face', nearest > 0 && Math.abs(progress - nearest) < 0.015);
+    settle(now, nearest);
+    approach(focused.get(hangings[nearest - 1]?.id ?? ''), seconds);
     pointer.x = MathUtils.damp(pointer.x, mouse.x, 2.5, seconds);
     pointer.y = MathUtils.damp(pointer.y, mouse.y, 2.5, seconds);
     place();
@@ -530,7 +546,7 @@ const assemble = async (
   surround();
   await prepare(world);
   stream.check();
-  await prepare(lenses);
+  await prepare(optics?.lenses ?? new Group());
   stream.check();
   renderer.shadowMap.needsUpdate = true;
   render();

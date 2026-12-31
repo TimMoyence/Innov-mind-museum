@@ -56,6 +56,7 @@ const defaultHookReturn = {
   submitLoading: false,
   submitError: null,
   loadMore: jest.fn(),
+  retry: jest.fn(),
   submitReview: jest.fn().mockResolvedValue(true),
   clearSubmitError: jest.fn(),
 };
@@ -252,6 +253,22 @@ describe('ReviewsScreen', () => {
       screen.queryByText(/8\.4\s*\/\s*10/) ?? screen.queryByText('reviews.averageOutOf10');
     expect(out10).toBeTruthy();
     expect(screen.queryByTestId('star-rating')).toBeNull();
+  });
+
+  it('AVIS-SUITE-REFUSEE · une page suivante en échec le dit, garde les avis et propose de réessayer', () => {
+    const retry = jest.fn();
+    mockUseReviews.mockReturnValue({
+      ...defaultHookReturn,
+      reviews: [makeReview({ userName: 'Alice' })],
+      error: 'Suite indisponible',
+      retry,
+    });
+    render(<ReviewsScreen />);
+
+    expect(screen.queryByText('Suite indisponible')).toBeTruthy();
+    expect(screen.getByText('Alice')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('error-notice-retry'));
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 
   it('renders error state when loading fails', () => {

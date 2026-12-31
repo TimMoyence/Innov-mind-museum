@@ -27,6 +27,7 @@ import {
   exportUserChatData,
 } from './chat-repository-queries';
 
+import type { UserChatExportData } from '@modules/auth/domain/exportUserData.types';
 import type { CreateSessionInput } from '@modules/chat/domain/chat.types';
 import type { FeedbackValue } from '@modules/chat/domain/message/messageFeedback.entity';
 import type {
@@ -38,7 +39,6 @@ import type {
   ListSessionsParams,
   ListSessionMessagesParams,
   SessionMessagesPage,
-  UserChatExportData,
 } from '@modules/chat/domain/session/chat.repository.interface';
 import type { DataSource, EntityManager, Repository } from 'typeorm';
 

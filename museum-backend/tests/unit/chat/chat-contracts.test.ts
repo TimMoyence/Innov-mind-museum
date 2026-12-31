@@ -1,14 +1,8 @@
 import {
-  isCreateSessionResponse,
-  isDeleteSessionResponse,
-  isGetSessionResponse,
-  isListSessionsResponse,
-  isPostAudioMessageResponse,
-  isPostMessageResponse,
-  parseCreateSessionRequest,
   parseListSessionsQuery,
   parsePostMessageRequest,
 } from '@modules/chat/adapters/primary/http/chat.contracts';
+import { parseCreateSessionRequest } from 'tests/helpers/chat/create-session-request';
 
 describe('chat.contracts', () => {
   it('parses create-session payload', () => {
@@ -30,97 +24,5 @@ describe('chat.contracts', () => {
 
     expect(query.limit).toBe(25);
     expect(query.cursor).toBe('abc');
-  });
-
-  it('validates response guards', () => {
-    expect(
-      isCreateSessionResponse({
-        session: {
-          id: 's1',
-          museumMode: true,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-      }),
-    ).toBe(true);
-
-    expect(
-      isPostMessageResponse({
-        sessionId: 's1',
-        message: {
-          id: 'm1',
-          role: 'assistant',
-          text: 'answer',
-          createdAt: new Date().toISOString(),
-        },
-        metadata: {},
-      }),
-    ).toBe(true);
-
-    expect(
-      isPostAudioMessageResponse({
-        sessionId: 's1',
-        message: {
-          id: 'm1',
-          role: 'assistant',
-          text: 'answer',
-          createdAt: new Date().toISOString(),
-        },
-        metadata: {},
-        transcription: {
-          text: 'Transcribed question',
-          model: 'gpt-4o-mini-transcribe',
-          provider: 'openai',
-        },
-      }),
-    ).toBe(true);
-
-    expect(
-      isGetSessionResponse({
-        session: {
-          id: 's1',
-          museumMode: false,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        messages: [],
-        page: {
-          nextCursor: null,
-          hasMore: false,
-          limit: 20,
-        },
-      }),
-    ).toBe(true);
-
-    expect(
-      isDeleteSessionResponse({
-        sessionId: 's1',
-        deleted: true,
-      }),
-    ).toBe(true);
-
-    expect(
-      isListSessionsResponse({
-        sessions: [
-          {
-            id: 's1',
-            museumMode: true,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            messageCount: 3,
-            preview: {
-              text: 'Hello',
-              createdAt: new Date().toISOString(),
-              role: 'assistant',
-            },
-          },
-        ],
-        page: {
-          nextCursor: null,
-          hasMore: false,
-          limit: 20,
-        },
-      }),
-    ).toBe(true);
   });
 });

@@ -34,6 +34,9 @@ interface UseStartConversationReturn {
   startConversation: (options?: StartConversationOptions) => Promise<void>;
 }
 
+const chatRoute = (id: string, tool?: ChatTool): `/(stack)/chat/${string}` =>
+  `/(stack)/chat/${id}${tool ? `?intent=${tool}` : ''}`;
+
 export const useStartConversation = (): UseStartConversationReturn => {
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +79,7 @@ export const useStartConversation = (): UseStartConversationReturn => {
         const card = { ...created.session, updatedAt: new Date().toISOString(), messageCount: 0 };
         setItems([...mapSessionsToDashboardCards([card], i18n.language), ...items]);
         if (question) openWithQuestion(id, question);
-        router.push(`/(stack)/chat/${id}${tool ? `?intent=${tool}` : ''}`);
+        router.push(chatRoute(id, tool));
       } catch (createError) {
         if (isAbandoned()) return;
         if (question) keepInHomeDraft(question);

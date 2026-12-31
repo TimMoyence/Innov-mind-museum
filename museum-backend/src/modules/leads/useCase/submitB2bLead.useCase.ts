@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { isEmail, TEXT_LIMITS } from '@musaium/shared';
+import { TEXT_LIMITS } from '@musaium/shared';
 
 import {
   B2B_LEAD_ROLES,
@@ -9,7 +9,7 @@ import {
   type B2bLeadRole,
 } from '@modules/leads/domain/ports/b2b-lead-notifier.port';
 import { deliverLead } from '@modules/leads/useCase/deliver-lead';
-import { invalidInput } from '@shared/errors/app.error';
+import { persistLead, requireConsentedEmail } from '@modules/leads/useCase/email-lead';
 import { logger } from '@shared/logger/logger';
 import { extractEmailDomain } from '@shared/pii/extractEmailDomain';
 import { assertOneOf } from '@shared/validation/one-of';
@@ -37,14 +37,7 @@ function computeDedupKey(emailNormalized: string, museumNormalized: string): str
 }
 
 function validateB2bLead(input: SubmitB2bLeadInput): B2bLeadPayload {
-  if (!input.consent) {
-    throw invalidInput('consent must be true');
-  }
-
-  const email = input.email.trim().toLowerCase();
-  if (!isEmail(email)) {
-    throw invalidInput('email must be valid');
-  }
+  const email = requireConsentedEmail(input);
 
   const name = input.name.trim();
   assertWithinLimit('name', name, TEXT_LIMITS.contactName);
@@ -101,12 +94,11 @@ export class SubmitB2bLeadUseCase {
       honeypotTriggered: false,
     });
 
-    const lead = await this.repository.insertPending({ type: 'b2b', payload, dedupKey });
-    logger.info('lead_persisted', {
-      requestId: input.requestId,
-      leadId: lead.id,
-      type: 'b2b',
-    });
+    const lead = await persistLead(
+      this.repository,
+      { type: 'b2b', payload, dedupKey },
+      input.requestId,
+    );
 
     await deliverLead({
       repository: this.repository,

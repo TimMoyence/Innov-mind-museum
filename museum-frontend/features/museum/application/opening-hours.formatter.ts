@@ -33,6 +33,24 @@ const fullDayLabel = (t: I18nTranslator, day: OpeningDay): string => t(`days.on_
 const rowSignature = (row: ParsedOpeningDay): string =>
   row.opens === null || row.closes === null ? 'closed' : `${row.opens}|${row.closes}`;
 
+interface DayGroup {
+  start: ParsedOpeningDay;
+  end: ParsedOpeningDay;
+}
+
+const groupLine = ({ start: { day, opens, closes }, end }: DayGroup, t: I18nTranslator): string => {
+  const start = shortDayLabel(t, day);
+  if (day === end.day) {
+    return opens === null || closes === null
+      ? t('museumDirectory.enrichment.weekly_closed', { day: start })
+      : t('museumDirectory.enrichment.weekly_single', { day: start, opens, closes });
+  }
+  const last = shortDayLabel(t, end.day);
+  return opens === null || closes === null
+    ? t('museumDirectory.enrichment.weekly_closed', { day: `${start}–${last}` })
+    : t('museumDirectory.enrichment.weekly_range', { start, end: last, opens, closes });
+};
+
 const buildWeeklyLines = (weekly: ParsedOpeningDay[], t: I18nTranslator): string[] => {
   if (weekly.length === 0) return [];
 
@@ -40,57 +58,13 @@ const buildWeeklyLines = (weekly: ParsedOpeningDay[], t: I18nTranslator): string
     weekly.find((row) => row.day === day),
   ).filter((row): row is ParsedOpeningDay => row !== undefined);
 
-  const lines: string[] = [];
-  let groupStart = 0;
-
-  for (let i = 1; i <= orderedRows.length; i += 1) {
-    const prev = orderedRows[i - 1];
-    if (!prev) continue;
-    const current = i < orderedRows.length ? orderedRows[i] : null;
-    const sameAsPrev =
-      current !== null && current !== undefined && rowSignature(current) === rowSignature(prev);
-    if (sameAsPrev) continue;
-
-    const startRow = orderedRows[groupStart];
-    const endRow = prev;
-    if (!startRow) {
-      groupStart = i;
-      continue;
-    }
-    const isClosed = startRow.opens === null || startRow.closes === null;
-
-    if (isClosed) {
-      const dayLabel =
-        groupStart === i - 1
-          ? shortDayLabel(t, startRow.day)
-          : `${shortDayLabel(t, startRow.day)}–${shortDayLabel(t, endRow.day)}`;
-      lines.push(t('museumDirectory.enrichment.weekly_closed', { day: dayLabel }));
-    } else {
-      const opens = startRow.opens ?? '';
-      const closes = startRow.closes ?? '';
-      if (groupStart === i - 1) {
-        lines.push(
-          t('museumDirectory.enrichment.weekly_single', {
-            day: shortDayLabel(t, startRow.day),
-            opens,
-            closes,
-          }),
-        );
-      } else {
-        lines.push(
-          t('museumDirectory.enrichment.weekly_range', {
-            start: shortDayLabel(t, startRow.day),
-            end: shortDayLabel(t, endRow.day),
-            opens,
-            closes,
-          }),
-        );
-      }
-    }
-    groupStart = i;
+  const groups: DayGroup[] = [];
+  for (const row of orderedRows) {
+    const group = groups.at(-1);
+    if (group && rowSignature(group.start) === rowSignature(row)) group.end = row;
+    else groups.push({ start: row, end: row });
   }
-
-  return lines;
+  return groups.map((group) => groupLine(group, t));
 };
 
 const nextDay = (today: OpeningDay): OpeningDay => {

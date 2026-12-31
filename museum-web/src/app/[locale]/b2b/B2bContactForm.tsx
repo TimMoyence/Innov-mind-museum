@@ -1,10 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { clampChars, isEmail, isWithinLimit, TEXT_LIMITS } from '@musaium/shared/validation';
+import { clampChars, isWithinLimit, TEXT_LIMITS } from '@musaium/shared/validation';
 
 import { ChoiceList } from '@/components/forms/ChoiceList';
-import { ConsentField, Field, PublicForm } from '@/components/forms/PublicForm';
+import {
+  ConsentField,
+  contactErrors,
+  EmailField,
+  Field,
+  PublicForm,
+} from '@/components/forms/PublicForm';
 import { usePublicSubmit } from '@/components/forms/usePublicSubmit';
 import type { Dictionary, Locale } from '@/lib/i18n';
 
@@ -27,16 +33,13 @@ export default function B2bContactForm({ dict, locale }: B2bContactFormProps) {
   const submission = usePublicSubmit('/api/leads/b2b');
 
   function validate(): Partial<Record<ValidationKey, string>> {
-    const next: Partial<Record<ValidationKey, string>> = {};
-    if (!email.trim()) next.email = dict.errorValidation;
-    else if (!isEmail(email.trim())) next.email = dict.errorEmail;
+    const next: Partial<Record<ValidationKey, string>> = contactErrors({ email, consent }, dict);
     if (!isWithinLimit(name.trim(), TEXT_LIMITS.contactName)) next.name = dict.errorValidation;
     if (!isWithinLimit(museum.trim(), TEXT_LIMITS.leadMuseum)) next.museum = dict.errorValidation;
     if (!role) next.role = dict.errorValidation;
     if (!isWithinLimit(message.trim(), TEXT_LIMITS.contactMessage)) {
       next.message = dict.errorValidation;
     }
-    if (!consent) next.consent = dict.errorValidation;
     return next;
   }
 
@@ -58,20 +61,13 @@ export default function B2bContactForm({ dict, locale }: B2bContactFormProps) {
 
   return (
     <PublicForm dict={dict} submission={submission} onSubmit={handleSubmit}>
-      <Field id="b2b-email" label={dict.fieldEmail} error={errors.email}>
-        {(attributes) => (
-          <input
-            {...attributes}
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-            }}
-          />
-        )}
-      </Field>
+      <EmailField
+        id="b2b-email"
+        label={dict.fieldEmail}
+        error={errors.email}
+        value={email}
+        onChange={setEmail}
+      />
 
       <Field id="b2b-name" label={dict.fieldName} error={errors.name}>
         {(attributes) => (

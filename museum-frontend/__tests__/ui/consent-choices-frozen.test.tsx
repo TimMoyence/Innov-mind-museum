@@ -89,7 +89,7 @@ describe('CON-1 · les choix du consentement', () => {
     toggle(OPENAI_TEXT, true);
     toggle('location_to_llm', true);
     const before = chosen();
-    press('consent.back_to_summary');
+    press('common.back');
     expect(screen.getByText('consent.title')).toBeTruthy();
     manage();
     expect(chosen()).toEqual(before);

@@ -49,6 +49,62 @@ const VoiceCard = () => {
   return <VoicePreferenceSection currentVoice={profile?.user.ttsVoice ?? null} />;
 };
 
+const SecurityCard = ({
+  onToggleBiometric,
+}: Pick<ReturnType<typeof useSettingsActions>, 'onToggleBiometric'>) => {
+  const { t } = useTranslation();
+  const biometric = useBiometricAuth();
+  return (
+    <GlassCard title={t('settings.security')}>
+      <SwitchRow
+        label={t('settings.biometric_lock')}
+        hint={biometric.isAvailable ? biometric.biometricLabel : t('biometric.not_available')}
+        value={biometric.isEnabled}
+        onChange={(value) => void onToggleBiometric(value, biometric.enable, biometric.disable)}
+        isDisabled={!biometric.isAvailable || biometric.isChecking}
+      />
+      <PageLink
+        role="button"
+        label={t('settings.change_password')}
+        page="/(stack)/change-password"
+      />
+      <PageLink role="button" label={t('settings.change_email')} page="/(stack)/change-email" />
+    </GlassCard>
+  );
+};
+
+const HelpCard = ({
+  isAccount,
+  isExporting,
+  onExportData,
+}: { isAccount: boolean } & Pick<
+  ReturnType<typeof useSettingsActions>,
+  'isExporting' | 'onExportData'
+>) => {
+  const { t } = useTranslation();
+  return (
+    <GlassCard title={t('settings.compliance_title')}>
+      <PageLink label={t('settings.onboarding_help')} page="/(stack)/onboarding" />
+      {isAccount ? (
+        <>
+          <PageLink label={t('settings.support')} page="/(stack)/support" />
+          <PageLink label={t('settings.rate_musaium')} page="/(stack)/reviews" />
+        </>
+      ) : null}
+      <PageLink label={t('settings.terms_of_service')} page="/(stack)/terms" />
+      <PageLink label={t('settings.privacy_short')} page="/(stack)/privacy" />
+      {isAccount ? (
+        <LiquidButton
+          variant="secondary"
+          label={t('settings.export_data')}
+          loading={isExporting}
+          onPress={onExportData}
+        />
+      ) : null}
+    </GlassCard>
+  );
+};
+
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const preferences = useRuntimeSettings();
@@ -56,7 +112,6 @@ export default function SettingsScreen() {
   const isGuest = useSession(({ kind }) => kind === 'guest');
   const isAccount = !isSignedOut && !isGuest;
   const { theme, mode, setMode } = useTheme();
-  const biometric = useBiometricAuth();
   const actions = useSettingsActions();
 
   return (
@@ -102,45 +157,13 @@ export default function SettingsScreen() {
         </>
       )}
 
-      {isAccount ? (
-        <GlassCard title={t('settings.security')}>
-          <SwitchRow
-            label={t('settings.biometric_lock')}
-            hint={biometric.isAvailable ? biometric.biometricLabel : t('biometric.not_available')}
-            value={biometric.isEnabled}
-            onChange={(value) =>
-              void actions.onToggleBiometric(value, biometric.enable, biometric.disable)
-            }
-            isDisabled={!biometric.isAvailable || biometric.isChecking}
-          />
-          <PageLink
-            role="button"
-            label={t('settings.change_password')}
-            page="/(stack)/change-password"
-          />
-          <PageLink role="button" label={t('settings.change_email')} page="/(stack)/change-email" />
-        </GlassCard>
-      ) : null}
+      {isAccount ? <SecurityCard onToggleBiometric={actions.onToggleBiometric} /> : null}
 
-      <GlassCard title={t('settings.compliance_title')}>
-        <PageLink label={t('settings.onboarding_help')} page="/(stack)/onboarding" />
-        {isAccount ? (
-          <>
-            <PageLink label={t('settings.support')} page="/(stack)/support" />
-            <PageLink label={t('settings.rate_musaium')} page="/(stack)/reviews" />
-          </>
-        ) : null}
-        <PageLink label={t('settings.terms_of_service')} page="/(stack)/terms" />
-        <PageLink label={t('settings.privacy_short')} page="/(stack)/privacy" />
-        {isAccount ? (
-          <LiquidButton
-            variant="secondary"
-            label={t('settings.export_data')}
-            loading={actions.isExporting}
-            onPress={actions.onExportData}
-          />
-        ) : null}
-      </GlassCard>
+      <HelpCard
+        isAccount={isAccount}
+        isExporting={actions.isExporting}
+        onExportData={actions.onExportData}
+      />
 
       <LiquidButton
         testID="settings-invite-friend"

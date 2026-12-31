@@ -7,27 +7,20 @@ export interface MuseumBranding {
   logoUrl?: string;
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 export const parseMuseumBranding = (
   config: Record<string, unknown> | null | undefined,
 ): MuseumBranding => {
-  if (config == null || typeof config !== 'object' || Array.isArray(config)) {
-    return {};
-  }
-
-  const raw = config.branding;
-  if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) {
-    return {};
-  }
-
-  const branding = raw as Record<string, unknown>;
+  if (!isRecord(config) || !isRecord(config.branding)) return {};
+  const { primaryColor, logoUrl } = config.branding;
   const result: MuseumBranding = {};
 
-  const primaryColor = branding.primaryColor;
   if (typeof primaryColor === 'string' && isHexColor(primaryColor)) {
     result.primaryColor = primaryColor;
   }
 
-  const logoUrl = branding.logoUrl;
   if (typeof logoUrl === 'string' && isHttpsUrl(logoUrl)) {
     result.logoUrl = logoUrl;
   }

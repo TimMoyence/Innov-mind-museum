@@ -10,4 +10,3 @@ export const NotableArtworkSchema = z.object({
 
 export const NotableArtworksSchema = z.array(NotableArtworkSchema);
 export type NotableArtwork = z.infer<typeof NotableArtworkSchema>;
-export type NotableArtworks = z.infer<typeof NotableArtworksSchema>;

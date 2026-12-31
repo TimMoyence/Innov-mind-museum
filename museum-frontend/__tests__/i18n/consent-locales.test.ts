@@ -12,8 +12,6 @@ const REQUIRED_CONSENT_KEYS = [
   'summary_revoke_anytime',
   'accept_all',
   'manage_choices',
-  'back_to_summary',
-  'manage_title',
   'manage_subtitle',
   'save_required_hint',
 ] as const;
@@ -32,7 +30,7 @@ const enTranslations = loadLocale('en');
 const enConsent = enTranslations.consent ?? {};
 
 describe('i18n: consent.* keys present in all non-EN/FR locales (R21, R22, C5)', () => {
-  it('precondition: EN reference exposes all 10 consent.* keys (sanity check)', () => {
+  it('precondition: EN reference exposes all 8 consent.* keys (sanity check)', () => {
     for (const key of REQUIRED_CONSENT_KEYS) {
       expect(typeof enConsent[key]).toBe('string');
       expect((enConsent[key] as string).length).toBeGreaterThan(0);

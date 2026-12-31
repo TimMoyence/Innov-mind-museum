@@ -46,6 +46,11 @@ const ActionButton = ({ icon, label, isBusy = false, onPress }: ActionButtonProp
   );
 };
 
+const unavailableTextOf = (speech: SpeechState) => {
+  if (speech === 'failed') return 'chat.tts_unavailable';
+  return speech === 'low-data' ? 'chat.tts.disabled_low_data' : null;
+};
+
 export const AssistantMetaActions = memo(function AssistantMetaActions({
   speech,
   onToggleSpeech,
@@ -55,12 +60,7 @@ export const AssistantMetaActions = memo(function AssistantMetaActions({
 }: AssistantMetaActionsProps) {
   const { theme } = useTheme();
   const { t } = useTranslation();
-  const unavailable =
-    speech === 'failed'
-      ? t('chat.tts_unavailable')
-      : speech === 'low-data'
-        ? t('chat.tts.disabled_low_data')
-        : null;
+  const unavailable = unavailableTextOf(speech);
 
   return (
     <View style={styles.row}>
@@ -86,7 +86,7 @@ export const AssistantMetaActions = memo(function AssistantMetaActions({
         />
       ) : null}
       {onToggleSpeech && unavailable !== null ? (
-        <Text style={[styles.unavailable, { color: theme.textSecondary }]}>{unavailable}</Text>
+        <Text style={[styles.unavailable, { color: theme.textSecondary }]}>{t(unavailable)}</Text>
       ) : null}
     </View>
   );

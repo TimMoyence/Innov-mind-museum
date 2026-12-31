@@ -26,7 +26,6 @@ jest.mock('@modules/auth/useCase', () => {
 
   return {
     authSessionService: {
-      verifyAccessToken,
       verifyAccessTokenWithClaims: verifyAccessToken,
       login: jest.fn(),
       refresh: jest.fn(),

@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { isEmail } from '@musaium/shared/validation';
 
-import { ConsentField, Field, PublicForm } from '@/components/forms/PublicForm';
+import { ConsentField, contactErrors, EmailField, PublicForm } from '@/components/forms/PublicForm';
 import { usePublicSubmit } from '@/components/forms/usePublicSubmit';
 import type { Dictionary, Locale } from '@/lib/i18n';
 
@@ -12,24 +11,14 @@ interface BetaSignupSectionProps {
   locale: Locale;
 }
 
-type ValidationKey = 'email' | 'consent';
-
 export default function BetaSignupSection({ dict, locale }: BetaSignupSectionProps) {
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
-  const [errors, setErrors] = useState<Partial<Record<ValidationKey, string>>>({});
+  const [errors, setErrors] = useState<ReturnType<typeof contactErrors>>({});
   const submission = usePublicSubmit('/api/leads/beta');
 
-  function validate(): Partial<Record<ValidationKey, string>> {
-    const next: Partial<Record<ValidationKey, string>> = {};
-    if (!email.trim()) next.email = dict.errorValidation;
-    else if (!isEmail(email.trim())) next.email = dict.errorEmail;
-    if (!consent) next.consent = dict.errorValidation;
-    return next;
-  }
-
   function handleSubmit() {
-    const found = validate();
+    const found = contactErrors({ email, consent }, dict);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       return;
@@ -48,20 +37,13 @@ export default function BetaSignupSection({ dict, locale }: BetaSignupSectionPro
 
       <div className="mt-8">
         <PublicForm dict={dict} submission={submission} onSubmit={handleSubmit}>
-          <Field id="beta-email" label={dict.fieldEmail} error={errors.email}>
-            {(attributes) => (
-              <input
-                {...attributes}
-                name="email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                }}
-              />
-            )}
-          </Field>
+          <EmailField
+            id="beta-email"
+            label={dict.fieldEmail}
+            error={errors.email}
+            value={email}
+            onChange={setEmail}
+          />
 
           <ConsentField
             id="beta-consent"

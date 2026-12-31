@@ -1,6 +1,6 @@
 import { ValidationError } from '@shared/errors/app.error';
 import { errorMessage } from '@shared/errors/error-message';
-import { assertEntityId, assertLang } from '@shared/http/wikidata-ids';
+import { assertEntityId, assertLang, isLang } from '@shared/http/wikidata-ids';
 import { logger } from '@shared/logger/logger';
 import { wikimediaHttps } from '@shared/media/wikimedia-https';
 
@@ -26,10 +26,6 @@ export class WikidataTransientError extends Error {
 
 const isTransientStatus = (status: number): boolean =>
   status === 408 || status === 429 || (status >= 500 && status < 600);
-
-function isValidLanguageCode(lang: string): boolean {
-  return /^[a-z]{2,3}$/i.test(lang) || /^[a-z]{2,3}-[a-z]{2,4}$/i.test(lang);
-}
 
 const ART_KEYWORDS = [
   'painting',
@@ -134,7 +130,7 @@ export class WikidataClient implements KnowledgeBaseProvider {
 
   async lookupOrThrow(query: KnowledgeBaseQuery): Promise<ArtworkFacts | null> {
     const rawLang = query.language ?? 'en';
-    const lang = isValidLanguageCode(rawLang) ? rawLang.toLowerCase() : 'en';
+    const lang = isLang(rawLang) ? rawLang.toLowerCase() : 'en';
     const entity = await this.searchEntity(query.searchTerm, lang);
     if (!entity) return null;
     return await this.fetchProperties(entity.id, entity.label, lang);

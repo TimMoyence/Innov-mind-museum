@@ -221,7 +221,7 @@ describe('TicketDetailScreen', () => {
   it('renders the reply input with placeholder and the send button', async () => {
     render(<TicketDetailScreen />);
     await waitFor(() => {
-      expect(screen.getByLabelText('tickets.send')).toBeTruthy();
+      expect(screen.getByLabelText('common.send')).toBeTruthy();
     });
     expect(screen.getByPlaceholderText('tickets.replyPlaceholder')).toBeTruthy();
   });
@@ -229,19 +229,19 @@ describe('TicketDetailScreen', () => {
   it('does not call addTicketMessage when the reply text is blank', async () => {
     render(<TicketDetailScreen />);
     await waitFor(() => {
-      expect(screen.getByLabelText('tickets.send')).toBeTruthy();
+      expect(screen.getByLabelText('common.send')).toBeTruthy();
     });
-    fireEvent.press(screen.getByLabelText('tickets.send'));
+    fireEvent.press(screen.getByLabelText('common.send'));
     expect(mockAddTicketMessage).not.toHaveBeenCalled();
   });
 
   it('does not call addTicketMessage when the reply text is whitespace-only', async () => {
     render(<TicketDetailScreen />);
     await waitFor(() => {
-      expect(screen.getByLabelText('tickets.send')).toBeTruthy();
+      expect(screen.getByLabelText('common.send')).toBeTruthy();
     });
     fireEvent.changeText(screen.getByPlaceholderText('tickets.replyPlaceholder'), '   ');
-    fireEvent.press(screen.getByLabelText('tickets.send'));
+    fireEvent.press(screen.getByLabelText('common.send'));
     expect(mockAddTicketMessage).not.toHaveBeenCalled();
   });
 
@@ -251,10 +251,10 @@ describe('TicketDetailScreen', () => {
     });
     render(<TicketDetailScreen />);
     await waitFor(() => {
-      expect(screen.getByLabelText('tickets.send')).toBeTruthy();
+      expect(screen.getByLabelText('common.send')).toBeTruthy();
     });
     fireEvent.changeText(screen.getByPlaceholderText('tickets.replyPlaceholder'), '  My reply  ');
-    fireEvent.press(screen.getByLabelText('tickets.send'));
+    fireEvent.press(screen.getByLabelText('common.send'));
     await waitFor(() => {
       expect(mockAddTicketMessage).toHaveBeenCalledWith('ticket-123', 'My reply');
     });
@@ -267,7 +267,7 @@ describe('TicketDetailScreen', () => {
       expect(mockGetTicketDetail).toHaveBeenCalledTimes(1);
     });
     fireEvent.changeText(screen.getByPlaceholderText('tickets.replyPlaceholder'), 'reply!');
-    fireEvent.press(screen.getByLabelText('tickets.send'));
+    fireEvent.press(screen.getByLabelText('common.send'));
     await waitFor(() => {
       expect(mockGetTicketDetail).toHaveBeenCalledTimes(2);
     });
@@ -277,10 +277,10 @@ describe('TicketDetailScreen', () => {
     mockAddTicketMessage.mockRejectedValue(makeAppError({ kind: 'Network' }));
     render(<TicketDetailScreen />);
     await waitFor(() => {
-      expect(screen.getByLabelText('tickets.send')).toBeTruthy();
+      expect(screen.getByLabelText('common.send')).toBeTruthy();
     });
     fireEvent.changeText(screen.getByPlaceholderText('tickets.replyPlaceholder'), 'broken');
-    fireEvent.press(screen.getByLabelText('tickets.send'));
+    fireEvent.press(screen.getByLabelText('common.send'));
     await waitFor(() => {
       expect(
         screen.getByText('Network unavailable. Check your connection and try again.'),

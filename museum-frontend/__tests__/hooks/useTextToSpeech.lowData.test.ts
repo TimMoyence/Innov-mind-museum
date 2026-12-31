@@ -1,9 +1,6 @@
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 
-import {
-  setCurrentDataMode,
-  __resetDataModeForTests,
-} from '@/shared/infrastructure/dataMode/currentDataMode';
+import { setCurrentDataMode } from '@/shared/infrastructure/dataMode/currentDataMode';
 
 const mockSynthesizeSpeech = jest.fn();
 const mockCreateAudioPlayer = jest.fn();
@@ -32,7 +29,7 @@ import { useTextToSpeech } from '@/features/chat/application/useTextToSpeech';
 describe('useTextToSpeech — low data mode', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    __resetDataModeForTests();
+    setCurrentDataMode('normal');
   });
 
   it('skips network synthesis when low-data and cache is empty', async () => {

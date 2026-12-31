@@ -36,7 +36,6 @@ export function RegisterForm({
         name="firstname"
         icon="person-outline"
         placeholder={t('auth.first_name')}
-        accessibilityLabel={t('a11y.auth.firstname_input')}
         testID="firstname-input"
         errorTestID="auth-firstname-error"
       />

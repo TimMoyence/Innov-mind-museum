@@ -11,8 +11,8 @@ import type {
   PersistMessageInput,
   PersistMessageReportInput,
   SessionMessagesPage,
-  UserChatExportData,
 } from '@modules/chat/domain/session/chat.repository.interface';
+import type { UserChatExportData } from '@modules/auth/domain/exportUserData.types';
 import type { CreateSessionInput } from '@modules/chat/domain/chat.types';
 import type { FeedbackValue } from '@modules/chat/domain/message/messageFeedback.entity';
 import { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';

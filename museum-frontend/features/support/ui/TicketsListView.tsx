@@ -4,9 +4,12 @@ import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { STATUS_OPTIONS } from '@/features/support/application/useTicketsListScreen';
+import {
+  STATUS_OPTIONS,
+  useTicketsListScreen,
+} from '@/features/support/application/useTicketsListScreen';
 import { TicketBadges } from '@/features/support/ui/TicketBadges';
-import { formatTicketDate } from '@/features/support/ui/ticketHelpers';
+import { formatTicketDate, ticketStatusLabel } from '@/features/support/ui/ticketHelpers';
 import type { components } from '@/shared/api/generated/openapi';
 import { ChoicePills } from '@/shared/ui/ChoicePills';
 import { ErrorState } from '@/shared/ui/ErrorState';
@@ -17,39 +20,25 @@ import { semantic, space, fontSize } from '@/shared/ui/tokens';
 import { useTheme } from '@/shared/ui/ThemeContext';
 
 type TicketDTO = components['schemas']['TicketDTO'];
-type TicketStatus = TicketDTO['status'];
-
-export interface TicketsListViewProps {
-  tickets: TicketDTO[];
-  isLoading: boolean;
-  isRefreshing: boolean;
-  isLoadingMore: boolean;
-  error: string | null;
-  statusFilter: TicketStatus | 'all';
-  loadTickets: (requestedPage: number, isRefresh?: boolean) => Promise<void>;
-  loadMore: () => Promise<void>;
-  handleStatusFilter: (newStatus: TicketStatus | 'all') => void;
-  statusLabel: (s: TicketStatus | 'all') => string;
-  dismissError: () => void;
-}
-
 const openCreateTicket = () => {
   router.push('/(stack)/create-ticket');
 };
 
-export const TicketsListView = ({
-  tickets,
-  isLoading,
-  isRefreshing,
-  isLoadingMore,
-  error,
-  statusFilter,
-  loadTickets,
-  loadMore,
-  handleStatusFilter,
-  statusLabel,
-  dismissError,
-}: TicketsListViewProps) => {
+export const TicketsListView = () => {
+  const {
+    tickets,
+    isKnown,
+    isLoading,
+    isRefreshing,
+    isLoadingMore,
+    error,
+    statusFilter,
+    refresh,
+    loadMore,
+    handleStatusFilter,
+    retry,
+    dismissError,
+  } = useTicketsListScreen();
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
 
@@ -83,12 +72,17 @@ export const TicketsListView = ({
   return (
     <LiquidScreen title={t('tickets.title')} contentStyle={styles.screen}>
       <ChoicePills
-        choices={STATUS_OPTIONS.map((value) => ({ value, label: statusLabel(value) }))}
+        choices={STATUS_OPTIONS.map((value) => ({
+          value,
+          label: value === 'all' ? t('tickets.status') : ticketStatusLabel(t, value),
+        }))}
         selected={statusFilter}
         onSelect={handleStatusFilter}
       />
 
-      {error ? <ErrorState title={error} onDismiss={dismissError} testID="error-notice" /> : null}
+      {error ? (
+        <ErrorState title={error} onRetry={retry} onDismiss={dismissError} testID="error-notice" />
+      ) : null}
 
       <LiquidButton label={t('tickets.create')} onPress={openCreateTicket} />
 
@@ -101,17 +95,19 @@ export const TicketsListView = ({
           renderItem={renderTicketItem}
           contentContainerStyle={styles.listContent}
           refreshing={isRefreshing}
-          onRefresh={() => void loadTickets(1, true)}
+          onRefresh={() => void refresh()}
           onEndReached={() => void loadMore()}
           onEndReachedThreshold={0.3}
           ListFooterComponent={
             isLoadingMore ? <ActivityIndicator size="small" color={theme.primary} /> : null
           }
           ListEmptyComponent={
-            <GlassCard title={t('tickets.noTickets')}>
-              <Text style={{ color: theme.textSecondary }}>{t('tickets.noTicketsDesc')}</Text>
-              <LiquidButton label={t('tickets.createFirst')} onPress={openCreateTicket} />
-            </GlassCard>
+            isKnown ? (
+              <GlassCard title={t('tickets.noTickets')}>
+                <Text style={{ color: theme.textSecondary }}>{t('tickets.noTicketsDesc')}</Text>
+                <LiquidButton label={t('tickets.createFirst')} onPress={openCreateTicket} />
+              </GlassCard>
+            ) : null
           }
           ItemSeparatorComponent={ItemSeparator}
         />

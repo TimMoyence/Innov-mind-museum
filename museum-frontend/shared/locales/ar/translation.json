@@ -11,7 +11,6 @@
       "audioGreeting": "مرحبًا، أنت تتفاعل مع مساعد Musaium الذكي. قد أرتكب أخطاء. لنبدأ.",
       "modalTitle": "حول الذكاء الاصطناعي",
       "modalLearnMore": "اعرف المزيد",
-      "modalClose": "إغلاق",
       "audioPreparing": "جارٍ تجهيز التحية الصوتية",
       "audioFallback": "التحية الصوتية غير متوفرة على هذا الجهاز"
     }
@@ -354,7 +353,6 @@
       "permission_title": "يتطلب الوصول إلى الكاميرا",
       "permission_body": "يحتاج Musaium إلى الوصول إلى الكاميرا لمسح لافتات الأعمال. افتح الإعدادات للسماح بذلك.",
       "permission_open_settings": "فتح الإعدادات",
-      "cancel": "إلغاء",
       "lookup_template": "أخبرني عن العمل برمز اللافتة: {{code}}",
       "detected_artwork": {
         "title": "تم اكتشاف العمل الفني"
@@ -516,10 +514,6 @@
       "submit_failed": "فشل إرسال المراجعة. يرجى المحاولة مرة أخرى."
     }
   },
-  "errorNotice": {
-    "retry": "إعادة المحاولة",
-    "dismiss": "تجاهل"
-  },
   "offline": {
     "title": "أنت غير متصل",
     "pending": "{{count}} معلّقة"
@@ -589,9 +583,7 @@
       "transparency": "خريطة المنطقة · حوالي 30 ميغابايت · نحو دقيقة على Wi-Fi",
       "downloading": "جارٍ التنزيل…",
       "completed": "تم تنزيل الخريطة",
-      "completed_size": "{{size}} · متاح دون اتصال",
-      "retry": "إعادة المحاولة",
-      "close": "إغلاق"
+      "completed_size": "{{size}} · متاح دون اتصال"
     }
   },
   "days": {
@@ -619,7 +611,6 @@
     "downloading": "جارٍ التنزيل…",
     "ready_size": "جاهزة · {{size}}",
     "download": "تنزيل",
-    "delete": "حذف",
     "download_a11y": "تنزيل خريطة {{city}}",
     "delete_a11y": "حذف خريطة {{city}}",
     "auto_precache": "تنزيل تلقائي مسبق",
@@ -645,13 +636,10 @@
     },
     "auth": {
       "email_input": "عنوان البريد الإلكتروني",
-      "password_input": "كلمة المرور",
-      "firstname_input": "الاسم الأول",
       "lastname_input": "اسم العائلة",
       "forgot_password": "نسيت كلمة المرور",
       "forgot_password_hint": "يرسل بريد إلكتروني لإعادة تعيين كلمة المرور",
       "gdpr_checkbox": "قبول الشروط وسياسة الخصوصية",
-      "login_button": "تسجيل الدخول",
       "register_button": "التسجيل",
       "toggle_login": "التبديل إلى تسجيل الدخول",
       "toggle_register": "التبديل إلى التسجيل",
@@ -672,7 +660,6 @@
       "attached_image": "صورة مرفقة بالرسالة",
       "loading": "جارٍ تحميل الرد",
       "user_message": "رسالتك",
-      "fullscreen_close": "إغلاق",
       "previous_image": "الصورة السابقة",
       "next_image": "الصورة التالية",
       "messages_list": "رسائل الدردشة"
@@ -714,8 +701,7 @@
       "skeleton_loading": "جارٍ تحميل المتاحف",
       "list_view": "عرض القائمة",
       "map_view": "عرض الخريطة",
-      "results_count": "تم العثور على {{count}} متاحف",
-      "map_empty": "لا توجد متاحف في هذه المنطقة"
+      "results_count": "تم العثور على {{count}} متاحف"
     },
     "notFound": {
       "home": "الذهاب إلى الشاشة الرئيسية"
@@ -781,8 +767,6 @@
     "summary_revoke_anytime": "يمكنك إدارة موافقتك أو سحبها في أي وقت من الإعدادات.",
     "accept_all": "قبول الكل",
     "manage_choices": "إدارة خياراتي",
-    "back_to_summary": "رجوع",
-    "manage_title": "إدارة خياراتي",
     "manage_subtitle": "يمكنك إلغاء تحديد أي فئة بحرّية. نطاق \"OpenAI نص\" مطلوب للدردشة مع الذكاء الاصطناعي.",
     "save_required_hint": "فعّل \"OpenAI نص\" لحفظ خياراتك.",
     "scope_location": "الموقع",
@@ -807,7 +791,6 @@
     "noTicketsDesc": "أنشئ تذكرة للحصول على مساعدة من فريق الدعم.",
     "createFirst": "أنشئ تذكرتك الأولى",
     "replyPlaceholder": "اكتب رسالتك...",
-    "send": "إرسال",
     "sending": "جارٍ الإرسال...",
     "createdOn": "تاريخ الإنشاء: {{date}}",
     "noMessages": "لا توجد رسائل بعد",
@@ -821,8 +804,6 @@
     "statusInProgress": "قيد المعالجة",
     "statusResolved": "تم الحل",
     "statusClosed": "مغلقة",
-    "myTickets": "تذاكري",
-    "createTicket": "إنشاء تذكرة",
     "ticketCreated": "تم إنشاء التذكرة بنجاح"
   },
   "visitSummary": {
@@ -898,7 +879,6 @@
     "sending": "جاري الإرسال…",
     "success": "شكراً لك — سنتواصل معك.",
     "error": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
-    "dismiss": "إغلاق",
     "consent": "أوافق على تلقي بريد إلكتروني عند إطلاق النسخة المميزة.",
     "resetsOn": "يُعاد التعيين في {{date}}",
     "analyticsConsent": {

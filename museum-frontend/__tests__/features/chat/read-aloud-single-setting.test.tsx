@@ -20,10 +20,7 @@ import {
 import { makeApiMessage, makePostMessageResponse } from '../../helpers/factories';
 import { fireEvent, screen } from '../../helpers/render-chat-screen';
 import { bootstrapProfile } from '@/shared/infrastructure/bootstrapProfile';
-import {
-  __resetDataModeForTests,
-  setCurrentDataMode,
-} from '@/shared/infrastructure/dataMode/currentDataMode';
+import { setCurrentDataMode } from '@/shared/infrastructure/dataMode/currentDataMode';
 
 const READ_ALOUD = 'Lecture à voix haute';
 const TEXT = 'Il date de 1822.';
@@ -92,7 +89,7 @@ const holdSpeech = () => {
 };
 
 beforeEach(() => {
-  __resetDataModeForTests();
+  setCurrentDataMode('normal');
   jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 

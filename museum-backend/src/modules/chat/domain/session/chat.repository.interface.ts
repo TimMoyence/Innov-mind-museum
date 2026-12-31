@@ -1,5 +1,10 @@
 import type { ChatSession } from './chatSession.entity';
 import type {
+  MessageFeedbackSource,
+  MessageReportSource,
+  UserChatExportData,
+} from '@modules/auth/domain/exportUserData.types';
+import type {
   CreateSessionInput,
   ChatRole,
   ReportReason,
@@ -82,56 +87,6 @@ export interface PersistMessageReportInput {
   comment?: string;
 }
 
-export interface UserChatExportData {
-  sessions: {
-    id: string;
-    locale?: string | null;
-    museumMode: boolean;
-    intent?: string | null;
-    museumId?: number | null;
-    coordinates?: { lat: number; lng: number } | null;
-    visitContext?: VisitContext | null;
-    currentRoom?: string | null;
-    currentArtworkId?: string | null;
-    title?: string | null;
-    museumName?: string | null;
-    createdAt: string;
-    updatedAt: string;
-    messages: {
-      id: string;
-      role: string;
-      text?: string | null;
-      imageRef?: string | null;
-      audioUrl?: string | null;
-      createdAt: string;
-      metadata?: Record<string, unknown> | null;
-      artworkMatches: {
-        artworkId: string | null;
-        title: string | null;
-        artist: string | null;
-        confidence: number;
-        source: string | null;
-        room: string | null;
-        createdAt: string;
-      }[];
-    }[];
-  }[];
-}
-
-export interface MessageFeedbackExportRow {
-  messageId: string;
-  value: string;
-  createdAt: Date | string;
-}
-
-export interface MessageReportExportRow {
-  messageId: string;
-  reason: string;
-  comment: string | null;
-  status: string;
-  createdAt: Date | string;
-}
-
 export interface ChatRepository {
   createSession(input: CreateSessionInput): Promise<ChatSession>;
 
@@ -181,9 +136,9 @@ export interface ChatRepository {
 
   findAudioRefsByUserId(userId: number): Promise<string[]>;
 
-  listMessageFeedbackForUser(userId: number): Promise<MessageFeedbackExportRow[]>;
+  listMessageFeedbackForUser(userId: number): Promise<MessageFeedbackSource[]>;
 
-  listMessageReportsForUser(userId: number): Promise<MessageReportExportRow[]>;
+  listMessageReportsForUser(userId: number): Promise<MessageReportSource[]>;
 
   updateSessionContext(
     sessionId: string,

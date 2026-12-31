@@ -9,28 +9,9 @@ import {
 const mockRegister = jest.fn();
 
 jest.mock('@modules/auth/useCase', () => {
-  const jwtLib = require('jsonwebtoken');
-  const { env: envConfig } = require('@src/config/env');
-
   return {
     registerUseCase: { execute: (...args: unknown[]) => mockRegister(...args) },
     authSessionService: {
-      verifyAccessToken: (token: string) => {
-        const decoded = jwtLib.verify(token, envConfig.auth.accessTokenSecret) as {
-          sub: string;
-          role?: string;
-          museumId?: number;
-          type: string;
-        };
-        if (decoded.type !== 'access' || !decoded.sub) {
-          throw new Error('Invalid access token');
-        }
-        return {
-          id: Number(decoded.sub),
-          role: decoded.role ?? 'visitor',
-          museumId: decoded.museumId ?? null,
-        };
-      },
       login: jest.fn(),
       refresh: jest.fn(),
       logout: jest.fn(),

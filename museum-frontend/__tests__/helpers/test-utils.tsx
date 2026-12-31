@@ -128,20 +128,20 @@ jest.mock('@/shared/ui/ErrorState', () => {
           <Pressable
             onPress={onRetry}
             accessibilityRole="button"
-            accessibilityLabel="errorNotice.retry"
+            accessibilityLabel="common.retry"
             testID={testID !== undefined ? `${testID}-retry` : 'error-state-retry'}
           >
-            <Text>errorNotice.retry</Text>
+            <Text>common.retry</Text>
           </Pressable>
         ) : null}
         {onDismiss ? (
           <Pressable
             onPress={onDismiss}
             accessibilityRole="button"
-            accessibilityLabel="errorNotice.dismiss"
+            accessibilityLabel="common.dismiss"
             testID={testID !== undefined ? `${testID}-dismiss` : 'error-state-dismiss'}
           >
-            <Text>errorNotice.dismiss</Text>
+            <Text>common.dismiss</Text>
           </Pressable>
         ) : null}
       </View>

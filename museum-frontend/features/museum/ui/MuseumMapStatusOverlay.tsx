@@ -15,38 +15,18 @@ export const MuseumMapStatusOverlay = ({ isEmpty, hasLoadError }: MuseumMapStatu
   const { theme } = useTheme();
   const { t } = useTranslation();
 
-  if (hasLoadError) {
-    return (
-      <View style={styles.emptyOverlay} pointerEvents="box-none">
-        <GlassCard style={styles.emptyCard}>
-          <Text
-            style={[styles.emptyText, { color: theme.textPrimary }]}
-            accessibilityRole="alert"
-            accessibilityLiveRegion="assertive"
-          >
-            {t('museumDirectory.map_error')}
-          </Text>
-        </GlassCard>
-      </View>
-    );
-  }
-
-  if (isEmpty) {
-    return (
-      <View style={styles.emptyOverlay} pointerEvents="box-none">
-        <GlassCard style={styles.emptyCard}>
-          <Text
-            style={[styles.emptyText, { color: theme.textPrimary }]}
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
-            accessibilityLabel={t('a11y.museum.map_empty')}
-          >
-            {t('museumDirectory.map_empty')}
-          </Text>
-        </GlassCard>
-      </View>
-    );
-  }
-
-  return null;
+  if (!hasLoadError && !isEmpty) return null;
+  return (
+    <View style={styles.emptyOverlay} pointerEvents="box-none">
+      <GlassCard style={styles.emptyCard}>
+        <Text
+          style={[styles.emptyText, { color: theme.textPrimary }]}
+          accessibilityRole="alert"
+          accessibilityLiveRegion={hasLoadError ? 'assertive' : 'polite'}
+        >
+          {t(hasLoadError ? 'museumDirectory.map_error' : 'museumDirectory.map_empty')}
+        </Text>
+      </GlassCard>
+    </View>
+  );
 };

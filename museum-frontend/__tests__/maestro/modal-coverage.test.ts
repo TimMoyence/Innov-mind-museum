@@ -11,7 +11,7 @@ interface ModalSpec {
   hasFlow?: boolean;
   newTestIds: string[];
   derivedTestIds?: string[];
-  derivedFrom?: { parentSource: string; parentLiteral: string; templates: string[] };
+  derivedFrom?: { parentSource: string; parentLiteral: string };
 }
 
 const MODALS: ModalSpec[] = [
@@ -69,7 +69,6 @@ const MODALS: ModalSpec[] = [
     derivedFrom: {
       parentSource: 'features/museum/ui/MuseumMapView.tsx',
       parentLiteral: 'museum-map-offline-prompt',
-      templates: ['`${testID}-accept`', '`${testID}-decline`'],
     },
   },
 ];
@@ -142,14 +141,6 @@ describe('C2 — Maestro modal coverage', () => {
     it('MuseumMapView.tsx mounts the parent testID literal museum-map-offline-prompt', () => {
       if (!derivedFrom) throw new Error('derivedFrom missing');
       expect(readSource(derivedFrom.parentSource)).toContain(`"${derivedFrom.parentLiteral}"`);
-    });
-
-    it('OfflinePackPrompt.tsx exposes the runtime-derived ${testID}-* anchors', () => {
-      if (!derivedFrom) throw new Error('derivedFrom missing');
-      const src = readSource(off.source);
-      for (const tpl of derivedFrom.templates) {
-        expect(src).toContain(tpl);
-      }
     });
   });
 

@@ -1,6 +1,3 @@
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
-
 import {
   sortByTime,
   mapApiMessageToUiMessage,
@@ -8,8 +5,8 @@ import {
   buildVisitSummary,
   bumpSuccessfulSend,
   formatLocation,
-} from '../features/chat/application/chatSessionLogic.pure';
-import type { ChatUiMessage, ApiMessage } from '../features/chat/application/chatSessionLogic.pure';
+} from '@/features/chat/application/chatSessionLogic.pure';
+import type { ChatUiMessage, ApiMessage } from '@/features/chat/application/chatSessionLogic.pure';
 
 describe('sortByTime', () => {
   it('sorts messages by createdAt ascending', () => {
@@ -27,9 +24,9 @@ describe('sortByTime', () => {
 
     const sorted = sortByTime(messages);
 
-    assert.equal(sorted[0]?.id, '1');
-    assert.equal(sorted[1]?.id, '2');
-    assert.equal(sorted[2]?.id, '3');
+    expect(sorted[0]?.id).toBe('1');
+    expect(sorted[1]?.id).toBe('2');
+    expect(sorted[2]?.id).toBe('3');
   });
 
   it('does not mutate the original array', () => {
@@ -40,13 +37,13 @@ describe('sortByTime', () => {
 
     const sorted = sortByTime(messages);
 
-    assert.equal(messages[0]?.id, 'b', 'original array should be unchanged');
-    assert.equal(sorted[0]?.id, 'a');
+    expect(messages[0]?.id).toBe('b');
+    expect(sorted[0]?.id).toBe('a');
   });
 
   it('handles empty array', () => {
     const sorted = sortByTime([]);
-    assert.deepEqual(sorted, []);
+    expect(sorted).toStrictEqual([]);
   });
 
   it('handles single element', () => {
@@ -55,8 +52,8 @@ describe('sortByTime', () => {
     ];
 
     const sorted = sortByTime(messages);
-    assert.equal(sorted.length, 1);
-    assert.equal(sorted[0]?.id, '1');
+    expect(sorted.length).toBe(1);
+    expect(sorted[0]?.id).toBe('1');
   });
 });
 
@@ -74,16 +71,16 @@ describe('mapApiMessageToUiMessage', () => {
 
     const uiMsg = mapApiMessageToUiMessage(apiMsg);
 
-    assert.equal(uiMsg.id, 'msg-1');
-    assert.equal(uiMsg.role, 'assistant');
-    assert.equal(uiMsg.text, 'Hello');
-    assert.equal(uiMsg.createdAt, '2026-01-01T12:00:00Z');
-    assert.equal(uiMsg.imageRef, 'ref-abc');
-    assert.deepEqual(uiMsg.image, {
+    expect(uiMsg.id).toBe('msg-1');
+    expect(uiMsg.role).toBe('assistant');
+    expect(uiMsg.text).toBe('Hello');
+    expect(uiMsg.createdAt).toBe('2026-01-01T12:00:00Z');
+    expect(uiMsg.imageRef).toBe('ref-abc');
+    expect(uiMsg.image).toStrictEqual({
       url: 'https://example.com/img.jpg',
       expiresAt: '2026-01-02T00:00:00Z',
     });
-    assert.deepEqual(uiMsg.metadata, { detectedArtwork: { title: 'Mona Lisa' } });
+    expect(uiMsg.metadata).toStrictEqual({ detectedArtwork: { title: 'Mona Lisa' } });
   });
 
   it('defaults text to empty string when undefined', () => {
@@ -94,7 +91,7 @@ describe('mapApiMessageToUiMessage', () => {
     };
 
     const uiMsg = mapApiMessageToUiMessage(apiMsg);
-    assert.equal(uiMsg.text, '');
+    expect(uiMsg.text).toBe('');
   });
 
   it('defaults image and metadata to null when missing', () => {
@@ -106,8 +103,8 @@ describe('mapApiMessageToUiMessage', () => {
     };
 
     const uiMsg = mapApiMessageToUiMessage(apiMsg);
-    assert.equal(uiMsg.image, null);
-    assert.equal(uiMsg.metadata, null);
+    expect(uiMsg.image).toBeNull();
+    expect(uiMsg.metadata).toBeNull();
   });
 });
 
@@ -115,17 +112,17 @@ describe('buildOptimisticMessage', () => {
   it('builds a user message with trimmed text', () => {
     const msg = buildOptimisticMessage({ text: '  Hello world  ' });
 
-    assert.equal(msg.role, 'user');
-    assert.equal(msg.text, 'Hello world');
-    assert.ok(msg.id.endsWith('-user'));
-    assert.equal(msg.image, null);
+    expect(msg.role).toBe('user');
+    expect(msg.text).toBe('Hello world');
+    expect(msg.id.endsWith('-user')).toBe(true);
+    expect(msg.image).toBeNull();
   });
 
   it('uses default image fallback when text is empty and imageUri is provided', () => {
     const msg = buildOptimisticMessage({ text: '', imageUri: 'file:///photo.jpg' });
 
-    assert.equal(msg.text, 'Image sent');
-    assert.deepEqual(msg.image, { url: 'file:///photo.jpg', expiresAt: '' });
+    expect(msg.text).toBe('Image sent');
+    expect(msg.image).toStrictEqual({ url: 'file:///photo.jpg', expiresAt: '' });
   });
 
   it('uses custom image fallback label when provided (i18n injection)', () => {
@@ -133,14 +130,14 @@ describe('buildOptimisticMessage', () => {
       imageUri: 'file:///photo.jpg',
       imageFallbackLabel: 'Image envoyée',
     });
-    assert.equal(msg.text, 'Image envoyée');
+    expect(msg.text).toBe('Image envoyée');
   });
 
   it('uses default audio fallback when hasAudio is true and text is empty', () => {
     const msg = buildOptimisticMessage({ hasAudio: true });
 
-    assert.equal(msg.text, 'Voice message');
-    assert.equal(msg.image, null);
+    expect(msg.text).toBe('Voice message');
+    expect(msg.image).toBeNull();
   });
 
   it('uses custom audio fallback label when provided (i18n injection)', () => {
@@ -148,13 +145,13 @@ describe('buildOptimisticMessage', () => {
       hasAudio: true,
       audioFallbackLabel: 'Message vocal',
     });
-    assert.equal(msg.text, 'Message vocal');
+    expect(msg.text).toBe('Message vocal');
   });
 
   it('prefers text over audio fallback when both provided', () => {
     const msg = buildOptimisticMessage({ text: 'transcript', hasAudio: true });
 
-    assert.equal(msg.text, 'transcript');
+    expect(msg.text).toBe('transcript');
   });
 
   it('prefers voice over image fallback when both present and no text', () => {
@@ -163,25 +160,25 @@ describe('buildOptimisticMessage', () => {
       hasAudio: true,
     });
 
-    assert.equal(msg.text, 'Voice message');
+    expect(msg.text).toBe('Voice message');
   });
 
   it('uses empty string when no text, no image, no audio', () => {
     const msg = buildOptimisticMessage({});
 
-    assert.equal(msg.text, '');
+    expect(msg.text).toBe('');
   });
 
   it('uses a custom id when provided (e.g. offline queued id)', () => {
     const msg = buildOptimisticMessage({ text: 'hi', id: 'queued-42' });
 
-    assert.equal(msg.id, 'queued-42');
+    expect(msg.id).toBe('queued-42');
   });
 
   it('defaults to a timestamped id ending with -user', () => {
     const msg = buildOptimisticMessage({ text: 'hi' });
 
-    assert.ok(msg.id.endsWith('-user'));
+    expect(msg.id.endsWith('-user')).toBe(true);
   });
 
   it('sets createdAt to a valid ISO date string', () => {
@@ -189,20 +186,20 @@ describe('buildOptimisticMessage', () => {
     const msg = buildOptimisticMessage({ text: 'test' });
     const after = new Date().toISOString();
 
-    assert.ok(msg.createdAt >= before);
-    assert.ok(msg.createdAt <= after);
+    expect(msg.createdAt >= before).toBe(true);
+    expect(msg.createdAt <= after).toBe(true);
   });
 
   it('preserves sendFailed as undefined (not set) on optimistic message', () => {
     const msg = buildOptimisticMessage({ text: 'hello' });
 
-    assert.equal(msg.sendFailed, undefined);
+    expect(msg.sendFailed).toBeUndefined();
   });
 
   it('returns image fallback when whitespace-only text is provided with imageUri', () => {
     const msg = buildOptimisticMessage({ text: '   ', imageUri: 'file://x.jpg' });
 
-    assert.equal(msg.text, 'Image sent');
+    expect(msg.text).toBe('Image sent');
   });
 });
 
@@ -210,43 +207,43 @@ describe('bumpSuccessfulSend', () => {
   it('increments the ref counter', () => {
     const ref = { current: 0 };
     bumpSuccessfulSend(ref);
-    assert.equal(ref.current, 1);
+    expect(ref.current).toBe(1);
   });
 
   it('returns true exactly on threshold crossing (default 3)', () => {
     const ref = { current: 0 };
-    assert.equal(bumpSuccessfulSend(ref), false);
-    assert.equal(bumpSuccessfulSend(ref), false);
-    assert.equal(bumpSuccessfulSend(ref), true);
-    assert.equal(bumpSuccessfulSend(ref), false);
+    expect(bumpSuccessfulSend(ref)).toBe(false);
+    expect(bumpSuccessfulSend(ref)).toBe(false);
+    expect(bumpSuccessfulSend(ref)).toBe(true);
+    expect(bumpSuccessfulSend(ref)).toBe(false);
   });
 
   it('respects a custom threshold', () => {
     const ref = { current: 0 };
-    assert.equal(bumpSuccessfulSend(ref, 1), true);
-    assert.equal(bumpSuccessfulSend(ref, 1), false);
+    expect(bumpSuccessfulSend(ref, 1)).toBe(true);
+    expect(bumpSuccessfulSend(ref, 1)).toBe(false);
   });
 });
 
 describe('formatLocation', () => {
   it('returns undefined when latitude is null', () => {
-    assert.equal(formatLocation(null, 2.3), undefined);
+    expect(formatLocation(null, 2.3)).toBeUndefined();
   });
 
   it('returns undefined when longitude is null', () => {
-    assert.equal(formatLocation(48.8, null), undefined);
+    expect(formatLocation(48.8, null)).toBeUndefined();
   });
 
   it('returns undefined when both are undefined', () => {
-    assert.equal(formatLocation(undefined, undefined), undefined);
+    expect(formatLocation(undefined, undefined)).toBeUndefined();
   });
 
   it('formats "lat:LAT,lng:LNG" when both coordinates present', () => {
-    assert.equal(formatLocation(48.8566, 2.3522), 'lat:48.8566,lng:2.3522');
+    expect(formatLocation(48.8566, 2.3522)).toBe('lat:48.8566,lng:2.3522');
   });
 
   it('accepts zero coordinates (equator / prime meridian)', () => {
-    assert.equal(formatLocation(0, 0), 'lat:0,lng:0');
+    expect(formatLocation(0, 0)).toBe('lat:0,lng:0');
   });
 });
 
@@ -254,11 +251,11 @@ describe('buildVisitSummary', () => {
   it('returns empty summary for empty messages', () => {
     const summary = buildVisitSummary([], null);
 
-    assert.equal(summary.artworks.length, 0);
-    assert.equal(summary.roomsVisited.length, 0);
-    assert.equal(summary.messageCount, 0);
-    assert.equal(summary.expertiseLevel, null);
-    assert.equal(summary.museumName, null);
+    expect(summary.artworks.length).toBe(0);
+    expect(summary.roomsVisited.length).toBe(0);
+    expect(summary.messageCount).toBe(0);
+    expect(summary.expertiseLevel).toBeNull();
+    expect(summary.museumName).toBeNull();
   });
 
   it('uses sessionTitle as museumName fallback when no museum in metadata', () => {
@@ -268,7 +265,7 @@ describe('buildVisitSummary', () => {
 
     const summary = buildVisitSummary(messages, 'Louvre Visit');
 
-    assert.equal(summary.museumName, 'Louvre Visit');
+    expect(summary.museumName).toBe('Louvre Visit');
   });
 
   it('extracts artworks from assistant messages with detectedArtwork', () => {
@@ -299,11 +296,11 @@ describe('buildVisitSummary', () => {
 
     const summary = buildVisitSummary(messages, null);
 
-    assert.equal(summary.artworks.length, 1);
-    assert.equal(summary.artworks[0]?.title, 'Mona Lisa');
-    assert.equal(summary.artworks[0]?.artist, 'Leonardo da Vinci');
-    assert.equal(summary.artworks[0]?.room, 'Room 711');
-    assert.equal(summary.museumName, 'Louvre');
+    expect(summary.artworks.length).toBe(1);
+    expect(summary.artworks[0]?.title).toBe('Mona Lisa');
+    expect(summary.artworks[0]?.artist).toBe('Leonardo da Vinci');
+    expect(summary.artworks[0]?.room).toBe('Room 711');
+    expect(summary.museumName).toBe('Louvre');
   });
 
   it('deduplicates artworks with the same title', () => {
@@ -328,8 +325,8 @@ describe('buildVisitSummary', () => {
 
     const summary = buildVisitSummary(messages, null);
 
-    assert.equal(summary.artworks.length, 1);
-    assert.equal(summary.artworks[0]?.title, 'Starry Night');
+    expect(summary.artworks.length).toBe(1);
+    expect(summary.artworks[0]?.title).toBe('Starry Night');
   });
 
   it('extracts imageUrl from enriched images', () => {
@@ -357,7 +354,7 @@ describe('buildVisitSummary', () => {
 
     const summary = buildVisitSummary(messages, null);
 
-    assert.equal(summary.artworks[0]?.imageUrl, 'https://img.example.com/thumb.jpg');
+    expect(summary.artworks[0]?.imageUrl).toBe('https://img.example.com/thumb.jpg');
   });
 
   it('falls back to url when thumbnailUrl is missing from enriched images', () => {
@@ -384,7 +381,7 @@ describe('buildVisitSummary', () => {
 
     const summary = buildVisitSummary(messages, null);
 
-    assert.equal(summary.artworks[0]?.imageUrl, 'https://img.example.com/full.jpg');
+    expect(summary.artworks[0]?.imageUrl).toBe('https://img.example.com/full.jpg');
   });
 
   it('calculates duration correctly', () => {
@@ -396,10 +393,10 @@ describe('buildVisitSummary', () => {
 
     const summary = buildVisitSummary(messages, null);
 
-    assert.equal(summary.duration.startedAt, '2026-01-01T10:00:00Z');
-    assert.equal(summary.duration.endedAt, '2026-01-01T11:00:00Z');
-    assert.equal(summary.duration.minutes, 60);
-    assert.equal(summary.messageCount, 3);
+    expect(summary.duration.startedAt).toBe('2026-01-01T10:00:00Z');
+    expect(summary.duration.endedAt).toBe('2026-01-01T11:00:00Z');
+    expect(summary.duration.minutes).toBe(60);
+    expect(summary.messageCount).toBe(3);
   });
 
   it('collects unique rooms visited', () => {
@@ -432,9 +429,9 @@ describe('buildVisitSummary', () => {
 
     const summary = buildVisitSummary(messages, null);
 
-    assert.equal(summary.roomsVisited.length, 2);
-    assert.ok(summary.roomsVisited.includes('Room A'));
-    assert.ok(summary.roomsVisited.includes('Room B'));
+    expect(summary.roomsVisited.length).toBe(2);
+    expect(summary.roomsVisited.includes('Room A')).toBe(true);
+    expect(summary.roomsVisited.includes('Room B')).toBe(true);
   });
 
   it('tracks last expertise signal', () => {
@@ -459,7 +456,7 @@ describe('buildVisitSummary', () => {
 
     const summary = buildVisitSummary(messages, null);
 
-    assert.equal(summary.expertiseLevel, 'expert');
+    expect(summary.expertiseLevel).toBe('expert');
   });
 
   it('ignores user messages when extracting metadata', () => {
@@ -484,8 +481,8 @@ describe('buildVisitSummary', () => {
 
     const summary = buildVisitSummary(messages, null);
 
-    assert.equal(summary.artworks.length, 1);
-    assert.equal(summary.artworks[0]?.title, 'Actual Art');
+    expect(summary.artworks.length).toBe(1);
+    expect(summary.artworks[0]?.title).toBe('Actual Art');
   });
 
   it('skips assistant messages without metadata', () => {
@@ -509,8 +506,8 @@ describe('buildVisitSummary', () => {
 
     const summary = buildVisitSummary(messages, null);
 
-    assert.equal(summary.artworks.length, 1);
-    assert.equal(summary.artworks[0]?.title, 'The Thinker');
+    expect(summary.artworks.length).toBe(1);
+    expect(summary.artworks[0]?.title).toBe('The Thinker');
   });
 
   it('uses first museum name found when multiple are present', () => {
@@ -535,6 +532,6 @@ describe('buildVisitSummary', () => {
 
     const summary = buildVisitSummary(messages, 'Default Title');
 
-    assert.equal(summary.museumName, 'Louvre');
+    expect(summary.museumName).toBe('Louvre');
   });
 });

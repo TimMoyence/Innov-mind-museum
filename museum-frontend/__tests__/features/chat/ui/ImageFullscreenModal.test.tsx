@@ -27,7 +27,7 @@ describe('ImageFullscreenModal', () => {
   it('renders the close button with localized accessibility label', () => {
     const images = [makeEnrichedImage()];
     render(<ImageFullscreenModal images={images} initialIndex={0} visible onClose={jest.fn()} />);
-    expect(screen.getByLabelText('a11y.chat.fullscreen_close')).toBeTruthy();
+    expect(screen.getByLabelText('common.close')).toBeTruthy();
   });
 
   it('renders previous-image and next-image tap zones with localized labels', () => {
@@ -83,7 +83,7 @@ describe('ImageFullscreenModal', () => {
     const onClose = jest.fn();
     const images = [makeEnrichedImage()];
     render(<ImageFullscreenModal images={images} initialIndex={0} visible onClose={onClose} />);
-    fireEvent.press(screen.getByLabelText('a11y.chat.fullscreen_close'));
+    fireEvent.press(screen.getByLabelText('common.close'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

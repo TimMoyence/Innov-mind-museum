@@ -6,6 +6,9 @@ export const locales = ['fr', 'en'] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = 'fr';
 
+export const resolveLocale = (input: string): Locale =>
+  locales.find((locale) => locale === input) ?? defaultLocale;
+
 const dictionaries: Record<Locale, () => Promise<Dictionary>> = {
   fr: () => import('@/dictionaries/fr.json').then((m) => m.default),
   en: () => import('@/dictionaries/en.json').then((m) => m.default),

@@ -85,13 +85,13 @@ describe('AuthScreen a11y', () => {
 
   it('password input has accessibilityLabel', () => {
     render(<AuthScreen />);
-    const passwordInput = screen.getByLabelText('a11y.auth.password_input');
+    const passwordInput = screen.getByLabelText('auth.password');
     expect(passwordInput).toBeTruthy();
   });
 
   it('login submit button has accessibilityRole=button and accessibilityLabel', () => {
     render(<AuthScreen />);
-    const submitButton = screen.getByLabelText('a11y.auth.login_button');
+    const submitButton = screen.getByLabelText('auth.log_in');
     expect(submitButton).toBeTruthy();
     expect(submitButton.props.accessibilityRole).toBe('button');
   });
@@ -108,7 +108,7 @@ describe('AuthScreen a11y', () => {
     fireEvent.press(screen.getByLabelText('a11y.auth.toggle_register'));
 
     await waitFor(() => {
-      expect(screen.getByLabelText('a11y.auth.firstname_input')).toBeTruthy();
+      expect(screen.getByLabelText('auth.first_name')).toBeTruthy();
       expect(screen.getByLabelText('a11y.auth.lastname_input')).toBeTruthy();
     });
   });

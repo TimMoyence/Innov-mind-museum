@@ -220,7 +220,7 @@ export const shownInPage = (): string[] => {
 };
 
 export const retryLoading = async (area: Area): Promise<void> => {
-  fireEvent.press(area.getByText('errorNotice.retry'));
+  fireEvent.press(area.getByText('common.retry'));
   await wait();
 };
 

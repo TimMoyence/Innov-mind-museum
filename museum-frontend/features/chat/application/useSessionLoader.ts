@@ -17,6 +17,20 @@ interface CancellationTick {
   cancelled: boolean;
 }
 
+const toLoadedSession = ({
+  session,
+  messages,
+}: Awaited<ReturnType<typeof chatApi.getSession>>) => ({
+  title: session.title ?? null,
+  museum: session.museumName ?? null,
+  isWalk: session.intent === 'walk',
+  sorted: sortByTime(
+    messages
+      .map(mapApiMessageToUiMessage)
+      .filter((m) => m.role !== 'assistant' || isRenderableAssistantContent(m.text, m.metadata)),
+  ),
+});
+
 interface SessionLoaderParams {
   sessionId: string;
   isSending: boolean;
@@ -64,6 +78,21 @@ export const useSessionLoader = ({
 
     setIsLoading(true);
 
+    const forgetSession = () => {
+      useChatSessionStore.getState().clearSession(sessionId);
+      setMessages([]);
+      setSessionTitle(null);
+      setMuseumName(null);
+    };
+    const showKeptMessages = () => {
+      const cached = useChatSessionStore.getState().sessions[sessionId];
+      if (!cached) return;
+      setMessages(withRefusedQuestions(sessionId, cached.messages));
+      setSessionTitle(cached.title);
+      setMuseumName(cached.museumName);
+      setIsWalkMode(cached.isWalkMode ?? false);
+    };
+
     try {
       const response = await chatApi.getSession(sessionId);
       if (loadTickRef.current !== tick) return;
@@ -71,16 +100,7 @@ export const useSessionLoader = ({
         isDeferredRef.current = true;
         return;
       }
-      const title = response.session.title ?? null;
-      const museum = response.session.museumName ?? null;
-      const isWalk = response.session.intent === 'walk';
-      const sorted = sortByTime(
-        response.messages
-          .map(mapApiMessageToUiMessage)
-          .filter(
-            (m) => m.role !== 'assistant' || isRenderableAssistantContent(m.text, m.metadata),
-          ),
-      );
+      const { title, museum, isWalk, sorted } = toLoadedSession(response);
       storeSetSession(sessionId, sorted, title, museum, isWalk);
       if (tick.cancelled) return;
       setHasLoaded(true);
@@ -102,19 +122,8 @@ export const useSessionLoader = ({
       Sentry.captureException(loadError, { tags: { flow: 'chat.loadSession' } });
       if (tick.cancelled) return;
       setError(getErrorMessage(loadError));
-      const { sessions, clearSession } = useChatSessionStore.getState();
-      const cached = sessions[sessionId];
-      if (isNotFound(loadError)) {
-        clearSession(sessionId);
-        setMessages([]);
-        setSessionTitle(null);
-        setMuseumName(null);
-      } else if (cached) {
-        setMessages(withRefusedQuestions(sessionId, cached.messages));
-        setSessionTitle(cached.title);
-        setMuseumName(cached.museumName);
-        setIsWalkMode(cached.isWalkMode ?? false);
-      }
+      if (isNotFound(loadError)) forgetSession();
+      else showKeptMessages();
     } finally {
       if (!tick.cancelled) {
         loadTickRef.current = null;

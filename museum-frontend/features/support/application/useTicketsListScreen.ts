@@ -1,124 +1,44 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useCallback, useState } from 'react';
 
 import { ticketApi } from '@/features/support/infrastructure/ticketApi';
-import type { TicketsListViewProps } from '@/features/support/ui/TicketsListView';
-import { ticketStatusLabel } from '@/features/support/ui/ticketHelpers';
 import type { components } from '@/shared/api/generated/openapi';
+import { usePagedList } from '@/shared/data/usePagedList';
 import { getErrorMessage } from '@/shared/lib/errors';
 
 type TicketDTO = components['schemas']['TicketDTO'];
-type TicketStatus = TicketDTO['status'];
+export type TicketFilter = TicketDTO['status'] | 'all';
 
-export const STATUS_OPTIONS: (TicketStatus | 'all')[] = [
-  'all',
-  'open',
-  'in_progress',
-  'resolved',
-  'closed',
-];
+export const STATUS_OPTIONS: TicketFilter[] = ['all', 'open', 'in_progress', 'resolved', 'closed'];
 
-export const PAGE_LIMIT = 15;
+const PAGE_LIMIT = 15;
 
-export function useTicketsListScreen(): TicketsListViewProps {
-  const { t } = useTranslation();
+export function useTicketsListScreen() {
+  const [statusFilter, setStatusFilter] = useState<TicketFilter>('all');
 
-  const [tickets, setTickets] = useState<TicketDTO[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const isLoadingMoreRef = useRef(false);
-  const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [statusFilter, setStatusFilter] = useState<TicketStatus | 'all'>('all');
-
-  const loadTickets = useCallback(
-    async (requestedPage: number, isRefresh = false) => {
-      if (isRefresh) {
-        setIsRefreshing(true);
-      } else if (requestedPage === 1) {
-        setIsLoading(true);
-      }
-      setError(null);
-
-      try {
-        const response = await ticketApi.listTickets({
-          page: requestedPage,
-          limit: PAGE_LIMIT,
-          status: statusFilter === 'all' ? undefined : statusFilter,
-        });
-        if (requestedPage === 1) {
-          setTickets(response.data);
-        } else {
-          setTickets((prev) => [...prev, ...response.data]);
-        }
-        setPage(response.page);
-        setTotalPages(response.totalPages);
-      } catch (loadError) {
-        setError(getErrorMessage(loadError));
-        if (requestedPage === 1) {
-          setTickets([]);
-        }
-      } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
-      }
-    },
-    [statusFilter],
-  );
-
-  const loadMore = useCallback(async () => {
-    if (page >= totalPages || isLoadingMoreRef.current) return;
-    isLoadingMoreRef.current = true;
-    setIsLoadingMore(true);
-    try {
-      const nextPage = page + 1;
-      const response = await ticketApi.listTickets({
-        page: nextPage,
+  const fetchPage = useCallback(
+    (page: number) =>
+      ticketApi.listTickets({
+        page,
         limit: PAGE_LIMIT,
         status: statusFilter === 'all' ? undefined : statusFilter,
-      });
-      setTickets((prev) => [...prev, ...response.data]);
-      setPage(response.page);
-      setTotalPages(response.totalPages);
-    } catch {
-    } finally {
-      isLoadingMoreRef.current = false;
-      setIsLoadingMore(false);
-    }
-  }, [page, totalPages, statusFilter]);
-
-  useEffect(() => {
-    void loadTickets(1);
-  }, [loadTickets]);
-
-  const handleStatusFilter = useCallback((newStatus: TicketStatus | 'all') => {
-    setStatusFilter(newStatus);
-    setPage(1);
-  }, []);
-
-  const statusLabel = useCallback(
-    (s: TicketStatus | 'all'): string =>
-      s === 'all' ? t('tickets.status') : ticketStatusLabel(t, s),
-    [t],
+      }),
+    [statusFilter],
   );
-
-  const dismissError = useCallback(() => {
-    setError(null);
-  }, []);
+  const { rows, isKnown, reading, error, refresh, loadMore, retry, dismissError } =
+    usePagedList<TicketDTO>(fetchPage, getErrorMessage);
 
   return {
-    tickets,
-    isLoading,
-    isRefreshing,
-    isLoadingMore,
+    tickets: rows,
+    isKnown,
+    isLoading: reading === 'first',
+    isRefreshing: reading === 'refresh',
+    isLoadingMore: reading === 'next',
     error,
     statusFilter,
-    loadTickets,
+    refresh,
     loadMore,
-    handleStatusFilter,
-    statusLabel,
+    handleStatusFilter: setStatusFilter,
+    retry,
     dismissError,
   };
 }

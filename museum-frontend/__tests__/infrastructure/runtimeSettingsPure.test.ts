@@ -10,6 +10,7 @@ describe('normalizeGuideLevel', () => {
   it('returns default for invalid string values', () => {
     expect(normalizeGuideLevel('advanced')).toBe('beginner');
     expect(normalizeGuideLevel('pro')).toBe('beginner');
+    expect(normalizeGuideLevel('EXPERT')).toBe('beginner');
     expect(normalizeGuideLevel('')).toBe('beginner');
   });
 

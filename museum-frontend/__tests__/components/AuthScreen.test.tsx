@@ -53,7 +53,7 @@ describe('AuthScreen', () => {
     render(<AuthScreen />);
 
     expect(screen.getByLabelText('a11y.auth.email_input')).toBeTruthy();
-    expect(screen.getByLabelText('a11y.auth.password_input')).toBeTruthy();
+    expect(screen.getByLabelText('auth.password')).toBeTruthy();
 
     expect(screen.getByText('auth.welcome_back')).toBeTruthy();
   });
@@ -61,14 +61,14 @@ describe('AuthScreen', () => {
   it('toggles to register mode and shows firstname/lastname fields', async () => {
     render(<AuthScreen />);
 
-    expect(screen.queryByLabelText('a11y.auth.firstname_input')).toBeNull();
+    expect(screen.queryByLabelText('auth.first_name')).toBeNull();
     expect(screen.queryByLabelText('a11y.auth.lastname_input')).toBeNull();
 
     const toggleButton = screen.getByLabelText('a11y.auth.toggle_register');
     fireEvent.press(toggleButton);
 
     await waitFor(() => {
-      expect(screen.getByLabelText('a11y.auth.firstname_input')).toBeTruthy();
+      expect(screen.getByLabelText('auth.first_name')).toBeTruthy();
       expect(screen.getByLabelText('a11y.auth.lastname_input')).toBeTruthy();
       expect(screen.getByText('auth.create_account')).toBeTruthy();
     });
@@ -110,7 +110,7 @@ describe('AuthScreen', () => {
     fireEvent.press(toggleButton);
 
     await waitFor(() => {
-      expect(screen.getByLabelText('a11y.auth.firstname_input')).toBeTruthy();
+      expect(screen.getByLabelText('auth.first_name')).toBeTruthy();
     });
 
     expect(screen.queryByText('auth.forgot_password')).toBeNull();

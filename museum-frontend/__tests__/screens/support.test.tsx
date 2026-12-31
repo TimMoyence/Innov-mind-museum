@@ -41,19 +41,19 @@ describe('SupportScreen', () => {
 
   it('renders ticket section with buttons', () => {
     render(<SupportScreen />);
-    expect(screen.getByLabelText('tickets.createTicket')).toBeTruthy();
-    expect(screen.getByLabelText('tickets.myTickets')).toBeTruthy();
+    expect(screen.getByLabelText('tickets.create')).toBeTruthy();
+    expect(screen.getByLabelText('tickets.title')).toBeTruthy();
   });
 
   it('navigates to create ticket', () => {
     render(<SupportScreen />);
-    fireEvent.press(screen.getByLabelText('tickets.createTicket'));
+    fireEvent.press(screen.getByLabelText('tickets.create'));
     expect(router.push).toHaveBeenCalledWith('/(stack)/create-ticket');
   });
 
   it('navigates to tickets list', () => {
     render(<SupportScreen />);
-    fireEvent.press(screen.getByLabelText('tickets.myTickets'));
+    fireEvent.press(screen.getByLabelText('tickets.title'));
     expect(router.push).toHaveBeenCalledWith('/(stack)/tickets');
   });
 

@@ -114,7 +114,7 @@ describe('OfflineMapsSettings', () => {
       paris: { status: 'complete', bytesOnDisk: 1024 * 1024 },
     };
     const { getByText, getAllByText } = render(<OfflineMapsSettings />);
-    expect(getByText('offlineMaps.delete')).toBeTruthy();
+    expect(getByText('common.delete')).toBeTruthy();
     expect(getAllByText('offlineMaps.download')).toHaveLength(1);
   });
 
@@ -141,7 +141,7 @@ describe('OfflineMapsSettings', () => {
       rome: { status: 'complete', bytesOnDisk: 2 * 1024 * 1024 },
     };
     const { getByText } = render(<OfflineMapsSettings />);
-    fireEvent.press(getByText('offlineMaps.delete'));
+    fireEvent.press(getByText('common.delete'));
     await waitFor(() => {
       expect(mockRemove).toHaveBeenCalledTimes(1);
     });
@@ -174,7 +174,7 @@ describe('OfflineMapsSettings', () => {
     };
     mockRemove.mockRejectedValueOnce(new Error('not found'));
     const { getByText } = render(<OfflineMapsSettings />);
-    fireEvent.press(getByText('offlineMaps.delete'));
+    fireEvent.press(getByText('common.delete'));
     await waitFor(() => {
       expect(mockReportError).toHaveBeenCalledTimes(1);
     });

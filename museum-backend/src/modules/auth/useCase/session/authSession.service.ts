@@ -157,10 +157,6 @@ export class AuthSessionService {
     return guest.id;
   }
 
-  verifyAccessToken(token: string): { id: number; role: UserRole; museumId?: number | null } {
-    return this.tokenJwt.verifyAccessToken(token);
-  }
-
   verifyAccessTokenWithClaims(token: string): {
     id: number;
     role: UserRole;

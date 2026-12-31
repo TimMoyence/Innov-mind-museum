@@ -123,6 +123,16 @@ export default tseslint.config(
   },
 
   {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}'],
+    rules: {
+      complexity: ['error', 10],
+      'max-lines': ['error', 1007],
+      'max-lines-per-function': ['error', 418],
+    },
+  },
+
+  {
     files: ['src/**/*.test.{ts,tsx}'],
     rules: {
       '@typescript-eslint/no-unused-vars': [

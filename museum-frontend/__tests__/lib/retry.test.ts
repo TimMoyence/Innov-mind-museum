@@ -90,7 +90,7 @@ describe('runWithRetry', () => {
     expect(instantSleep).toHaveBeenCalledTimes(DEFAULT_BACKOFF_MS.length);
   });
 
-  it('respects a custom backoff schedule and custom attempts count', async () => {
+  it('respects a custom backoff schedule', async () => {
     const op = jest.fn().mockRejectedValue(new Error('boom'));
 
     await expect(runWithRetry(op, { backoff: [1, 2], sleep: instantSleep })).rejects.toThrow(
@@ -100,17 +100,5 @@ describe('runWithRetry', () => {
     expect(op).toHaveBeenCalledTimes(3);
     expect(instantSleep).toHaveBeenNthCalledWith(1, 1);
     expect(instantSleep).toHaveBeenNthCalledWith(2, 2);
-  });
-
-  it('exits early when the AbortSignal is already aborted', async () => {
-    const controller = new AbortController();
-    controller.abort();
-    const op = jest.fn();
-
-    await expect(
-      runWithRetry(op, { sleep: instantSleep, signal: controller.signal }),
-    ).rejects.toBeUndefined();
-
-    expect(op).not.toHaveBeenCalled();
   });
 });

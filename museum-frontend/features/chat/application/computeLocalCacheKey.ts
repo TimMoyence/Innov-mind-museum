@@ -23,31 +23,24 @@ export function normalizeQuestion(text: string): string {
   return text.toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
+const isIdentified = (id: number | string | null | undefined): id is number | string =>
+  id !== undefined && id !== null && String(id).length > 0;
+
 export function isGenericQuery(input: LocalCacheKeyInput): boolean {
-  const uid = input.userId;
-  if (uid !== undefined && uid !== null && String(uid).length > 0) return false;
-  const aid = input.anonId;
-  if (aid !== undefined && aid !== null && aid.length > 0) return false;
-  const hasHistory = input.hasHistory ?? true;
-  const hasAttachment = input.hasAttachment ?? true;
-  const hasGeo = input.hasGeo ?? true;
-  if (hasHistory) return false;
-  if (hasAttachment) return false;
-  if (hasGeo) return false;
-  if (typeof input.text !== 'string') return false;
-  if (input.text.length >= GENERIC_TEXT_MAX_LEN) return false;
-  return true;
+  return (
+    !isIdentified(input.userId) &&
+    !isIdentified(input.anonId) &&
+    input.hasHistory === false &&
+    input.hasAttachment === false &&
+    input.hasGeo === false &&
+    typeof input.text === 'string' &&
+    input.text.length < GENERIC_TEXT_MAX_LEN
+  );
 }
 
 function resolveRequester(input: LocalCacheKeyInput): { namespace: 'user' | 'anon'; id: string } {
-  const uid = input.userId;
-  if (uid !== undefined && uid !== null && String(uid).length > 0) {
-    return { namespace: 'user', id: String(uid) };
-  }
-  const aid = input.anonId;
-  if (aid !== undefined && aid !== null && aid.length > 0) {
-    return { namespace: 'anon', id: aid };
-  }
+  if (isIdentified(input.userId)) return { namespace: 'user', id: String(input.userId) };
+  if (isIdentified(input.anonId)) return { namespace: 'anon', id: input.anonId };
   throw new Error(
     'chat-cache-key: scoped key requested without userId or anonId — refusing to leak globally',
   );
@@ -75,9 +68,7 @@ export function computeLocalCacheKey(input: LocalCacheKeyInput): string {
     const components = [...baseComponents];
     if (input.hasHistory) components.push('h:1');
     if (input.hasAttachment) components.push('a:1');
-    if (input.hasGeo && input.geoBucket && input.geoBucket.length > 0) {
-      components.push(`geo:${input.geoBucket}`);
-    }
+    if (input.hasGeo && input.geoBucket) components.push(`geo:${input.geoBucket}`);
     key = `chat:llm:${namespace}:${id}:${input.museumId}:${shortDigest(components)}`;
   }
 

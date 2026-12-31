@@ -11,7 +11,6 @@
       "audioGreeting": "您好，您正在与 Musaium AI 助手交互。我可能会出错。让我们开始吧。",
       "modalTitle": "关于 AI",
       "modalLearnMore": "了解更多",
-      "modalClose": "关闭",
       "audioPreparing": "正在准备语音问候",
       "audioFallback": "此设备暂不支持语音问候"
     }
@@ -349,7 +348,6 @@
       "permission_title": "需要相机访问权限",
       "permission_body": "Musaium 需要相机权限来扫描作品说明牌。请打开设置以授权。",
       "permission_open_settings": "打开设置",
-      "cancel": "取消",
       "lookup_template": "请介绍说明牌编号为「{{code}}」的作品",
       "detected_artwork": {
         "title": "已识别作品"
@@ -511,10 +509,6 @@
       "submit_failed": "评价提交失败,请重试。"
     }
   },
-  "errorNotice": {
-    "retry": "重试",
-    "dismiss": "忽略"
-  },
   "offline": {
     "title": "您已离线",
     "pending": "{{count}}条待发送"
@@ -594,9 +588,7 @@
       "transparency": "本区域地图 · 约30 MB · Wi-Fi下约1分钟",
       "downloading": "正在下载…",
       "completed": "地图已下载",
-      "completed_size": "{{size}} · 离线可用",
-      "retry": "重试",
-      "close": "关闭"
+      "completed_size": "{{size}} · 离线可用"
     }
   },
   "days": {
@@ -624,7 +616,6 @@
     "downloading": "下载中…",
     "ready_size": "已就绪 · {{size}}",
     "download": "下载",
-    "delete": "删除",
     "download_a11y": "下载 {{city}} 的地图",
     "delete_a11y": "删除 {{city}} 的地图",
     "auto_precache": "自动预下载",
@@ -640,13 +631,10 @@
     },
     "auth": {
       "email_input": "电子邮箱地址",
-      "password_input": "密码",
-      "firstname_input": "名",
       "lastname_input": "姓",
       "forgot_password": "忘记密码",
       "forgot_password_hint": "发送密码重置邮件",
       "gdpr_checkbox": "接受条款和隐私政策",
-      "login_button": "登录",
       "register_button": "注册",
       "toggle_login": "切换到登录",
       "toggle_register": "切换到注册",
@@ -667,7 +655,6 @@
       "attached_image": "附加到消息的图片",
       "loading": "正在加载回复",
       "user_message": "您的消息",
-      "fullscreen_close": "关闭",
       "previous_image": "上一张图片",
       "next_image": "下一张图片",
       "messages_list": "聊天消息"
@@ -709,8 +696,7 @@
       "skeleton_loading": "正在加载博物馆",
       "list_view": "列表视图",
       "map_view": "地图视图",
-      "results_count": "找到 {{count}} 家博物馆",
-      "map_empty": "该区域没有博物馆"
+      "results_count": "找到 {{count}} 家博物馆"
     },
     "notFound": {
       "home": "前往主页"
@@ -776,8 +762,6 @@
     "summary_revoke_anytime": "您可以随时在“设置”中管理或撤回您的同意。",
     "accept_all": "全部接受",
     "manage_choices": "管理我的选择",
-    "back_to_summary": "返回",
-    "manage_title": "管理我的选择",
     "manage_subtitle": "您可以自由取消勾选任何类别。“OpenAI 文本”范围是与 AI 聊天的必需项。",
     "save_required_hint": "启用“OpenAI 文本”以保存您的选择。",
     "scope_location": "位置",
@@ -802,7 +786,6 @@
     "noTicketsDesc": "创建工单以获取支持团队的帮助。",
     "createFirst": "创建您的第一个工单",
     "replyPlaceholder": "输入您的消息...",
-    "send": "发送",
     "sending": "发送中...",
     "createdOn": "创建时间：{{date}}",
     "noMessages": "暂无消息",
@@ -816,8 +799,6 @@
     "statusInProgress": "处理中",
     "statusResolved": "已解决",
     "statusClosed": "已关闭",
-    "myTickets": "我的工单",
-    "createTicket": "创建工单",
     "ticketCreated": "工单创建成功"
   },
   "visitSummary": {
@@ -883,7 +864,6 @@
     "sending": "正在发送…",
     "success": "谢谢 — 我们会与您联系。",
     "error": "出现错误。请稍后再试。",
-    "dismiss": "关闭",
     "consent": "我同意在高级版上线时接收电子邮件。",
     "resetsOn": "重置日期：{{date}}",
     "analyticsConsent": {

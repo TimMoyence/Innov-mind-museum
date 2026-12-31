@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { DEFAULT_CHAT_PURGE_RETENTION_DAYS } from '@modules/chat/jobs/chat-purge.job';
-import { loadPrivacyCanonical } from '@shared/legal';
+import privacy from '@shared/legal/privacy-content.canonical.json';
 
 const REPO = join(__dirname, '..', '..', '..', '..');
 const read = (relative: string): string => readFileSync(join(REPO, relative), 'utf8');
@@ -23,9 +23,7 @@ describe('APP-CARNET-8 · la politique donne le délai que la purge applique', (
     ['fr', 'jours', 'supprimée de votre carnet', "durée d'utilisation du service"],
     ['en', 'days', 'deleted from your notebook', 'duration of service use'],
   ] as const)('%s', (locale, days, deleted, former) => {
-    const retention = loadPrivacyCanonical().locales[locale].sections.find(
-      ({ id }) => id === 'retention',
-    );
+    const retention = privacy.locales[locale].sections.find(({ id }) => id === 'retention');
     const chat = retention?.paragraphs.find((text) => text.includes(deleted));
 
     expect(chat).toContain(`${String(DEFAULT_CHAT_PURGE_RETENTION_DAYS)} ${days}`);
@@ -37,7 +35,7 @@ describe('APP-CARNET-8 · la politique donne le délai que la purge applique', (
 
 describe('APP-CARNET-9 · la politique dit ce qui est gardé, et où', () => {
   const paragraphs = (locale: 'en' | 'fr') =>
-    loadPrivacyCanonical().locales[locale].sections.flatMap((section) => section.paragraphs);
+    privacy.locales[locale].sections.flatMap((section) => section.paragraphs);
 
   it.each([
     ['fr', 'Données visuelles et audio', 'selon la section 7', 'le temps nécessaire au traitement'],
@@ -69,8 +67,8 @@ describe('APP-CARNET-9 · la réserve sur les sauvegardes vaut pour tout effacem
     ],
     ['en', 'After any erasure, encrypted backup copies may still contain this data.'],
   ] as const)('closes the paragraph in %s', (locale, reserve) => {
-    const chat = loadPrivacyCanonical()
-      .locales[locale].sections.flatMap(({ paragraphs }) => paragraphs)
+    const chat = privacy.locales[locale].sections
+      .flatMap(({ paragraphs }) => paragraphs)
       .find((paragraph) => paragraph.startsWith('Conversations'));
 
     expect(chat?.endsWith(`contact@musaium.com. ${reserve}`)).toBe(true);
@@ -82,8 +80,8 @@ describe('APP-PHOTO-3 · la politique ne cite que les accès que l’app demande
     ['fr', "Permissions d'appareil (caméra, microphone) — Consentement"],
     ['en', 'Device permissions (camera, microphone) — Consent'],
   ] as const)('%s', (locale, permissions) => {
-    const text = loadPrivacyCanonical()
-      .locales[locale].sections.flatMap(({ paragraphs }) => paragraphs)
+    const text = privacy.locales[locale].sections
+      .flatMap(({ paragraphs }) => paragraphs)
       .find((paragraph) => paragraph.startsWith(permissions.split(' (')[0]));
 
     expect(text).toContain(permissions);

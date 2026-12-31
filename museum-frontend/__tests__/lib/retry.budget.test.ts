@@ -27,7 +27,7 @@ describe('M5 — runWithRetry backoff budget', () => {
     expect(waited).toEqual([...DEFAULT_BACKOFF_MS]);
   });
 
-  it('caps total op calls at min(attempts, backoff.length + 1)', async () => {
+  it('tente une fois de plus que le nombre de pauses', async () => {
     const clock = new FakeClock();
     const sleep = (ms: number): Promise<void> => clock.setTimeout(() => undefined, ms);
 
@@ -35,7 +35,7 @@ describe('M5 — runWithRetry backoff budget', () => {
       .fn<Promise<string>, []>()
       .mockRejectedValue(createAppError({ kind: 'Network', message: 'down' }));
 
-    const run = runWithRetry(op, { sleep, attempts: 2 }).catch((e: unknown) => e);
+    const run = runWithRetry(op, { sleep, backoff: [500] }).catch((e: unknown) => e);
     await clock.runAll();
     await run;
 

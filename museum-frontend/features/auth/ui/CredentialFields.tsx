@@ -32,7 +32,6 @@ export function CredentialFields({ control, passwordVariant }: CredentialFieldsP
         placeholder={t('auth.password')}
         variant={passwordVariant}
         testID="password-input"
-        accessibilityLabel={t('a11y.auth.password_input')}
         errorTestID="auth-password-error"
       />
     </>

@@ -1,4 +1,1 @@
-export {
-  LooseRecordSchema as ChatMessageMetadataSchema,
-  type LooseRecord as ChatMessageMetadata,
-} from './loose-record.schema';
+export { LooseRecordSchema as ChatMessageMetadataSchema } from './loose-record.schema';

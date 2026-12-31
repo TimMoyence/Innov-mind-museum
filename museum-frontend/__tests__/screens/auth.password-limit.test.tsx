@@ -77,7 +77,7 @@ describe('L3 · la borne du mot de passe s’applique à la création, pas à la
   it('connexion : un mot de passe existant de 4 emoji (accepté par l’ancien serveur) part au serveur', async () => {
     render(<AuthScreen />);
     await typeCredentials('😀😀😀😀');
-    fireEvent.press(screen.getByLabelText('a11y.auth.login_button'));
+    fireEvent.press(screen.getByLabelText('auth.log_in'));
 
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith(EMAIL, '😀😀😀😀');

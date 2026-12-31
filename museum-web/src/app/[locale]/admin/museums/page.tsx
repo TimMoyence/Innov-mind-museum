@@ -42,7 +42,7 @@ export default function MuseumsListPage() {
         </Link>
       </header>
 
-      {error && <AlertBanner variant="error" message={error} />}
+      <AlertBanner variant="error" message={error} />
 
       {loading && <p className="text-sm text-gray-600">{copy.loading}</p>}
 

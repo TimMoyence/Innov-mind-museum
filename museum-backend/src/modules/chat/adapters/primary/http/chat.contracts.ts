@@ -1,28 +1,12 @@
 import { z } from 'zod';
 
-import {
-  createSessionSchema,
-  postMessageSchema,
-} from '@modules/chat/adapters/primary/http/schemas/chat-session.schemas';
+import { postMessageSchema } from '@modules/chat/adapters/primary/http/schemas/chat-session.schemas';
 import { invalidInput } from '@shared/errors/app.error';
 import { isRecord } from '@shared/utils/is-record';
 import { formatZodIssues } from '@shared/validation/zod-issue.formatter';
 
-import type {
-  ChatMessageResponse,
-  PaginationInfo,
-  SessionInfo,
-  VisitorContext,
-} from './chat.shared-types';
-import type { ChatSessionIntent, ReportReason } from '@modules/chat/domain/chat.types';
+import type { ContentPreference, ReportReason } from '@modules/chat/domain/chat.types';
 import type { FeedbackValue } from '@modules/chat/domain/message/messageFeedback.entity';
-
-export type {
-  ChatMessageResponse,
-  PaginationInfo,
-  SessionInfo,
-  VisitorContext,
-} from './chat.shared-types';
 
 type RecordValue = Record<string, unknown>;
 
@@ -54,19 +38,13 @@ const optionalNumber = (payload: RecordValue, key: string): number | undefined =
   throw invalidInput(`${key} must be a number`);
 };
 
-export interface CreateSessionRequest {
-  userId?: number;
-  locale?: string;
+interface VisitorContext {
+  location?: string;
   museumMode?: boolean;
-  museumId?: number;
-  museumName?: string;
-  museumAddress?: string;
-  coordinates?: { lat: number; lng: number };
-  intent?: ChatSessionIntent;
-}
-
-export interface CreateSessionResponse {
-  session: SessionInfo;
+  guideLevel?: 'beginner' | 'intermediate' | 'expert';
+  locale?: string;
+  contentPreferences?: ContentPreference[];
+  voiceMode?: boolean;
 }
 
 export interface PostMessageRequest {
@@ -75,67 +53,9 @@ export interface PostMessageRequest {
   context?: VisitorContext;
 }
 
-export interface PostMessageResponse {
-  sessionId: string;
-  message: {
-    id: string;
-    role: 'assistant';
-    text: string;
-    createdAt: string;
-    suggestions?: string[];
-  };
-  metadata: {
-    detectedArtwork?: {
-      artworkId?: string;
-      title?: string;
-      artist?: string;
-      confidence?: number;
-      source?: string;
-      museum?: string;
-      room?: string;
-    };
-    recommendations?: string[];
-    expertiseSignal?: string;
-    citations?: string[];
-    deeperContext?: string;
-    imageDescription?: string;
-  };
-}
-
-export interface PostAudioMessageResponse extends PostMessageResponse {
-  transcription: {
-    text: string;
-    model: string;
-    provider: 'openai';
-  };
-}
-
-export interface GetSessionResponse {
-  session: SessionInfo;
-  messages: ChatMessageResponse[];
-  page: PaginationInfo;
-}
-
 export interface ListSessionsQuery {
   cursor?: string;
   limit?: number;
-}
-
-export interface ListSessionsResponse {
-  sessions: (SessionInfo & {
-    preview?: {
-      text: string;
-      createdAt: string;
-      role: 'user' | 'assistant' | 'system';
-    };
-    messageCount: number;
-  })[];
-  page: PaginationInfo;
-}
-
-export interface DeleteSessionResponse {
-  sessionId: string;
-  deleted: boolean;
 }
 
 export interface ReportMessageRequest {
@@ -143,36 +63,9 @@ export interface ReportMessageRequest {
   comment?: string;
 }
 
-export interface ReportMessageResponse {
-  messageId: string;
-  reported: boolean;
-}
-
 export interface FeedbackMessageRequest {
   value: FeedbackValue;
 }
-
-export interface FeedbackMessageResponse {
-  messageId: string;
-  status: 'created' | 'updated' | 'removed';
-}
-
-export interface ApiErrorResponse {
-  error: {
-    code: string;
-    message: string;
-    requestId?: string;
-    details?: unknown;
-  };
-}
-
-export const parseCreateSessionRequest = (payload: unknown): CreateSessionRequest => {
-  const result = createSessionSchema.safeParse(payload);
-  if (!result.success) {
-    throw invalidInput(formatZodIssues(result.error.issues));
-  }
-  return result.data;
-};
 
 export const parsePostMessageRequest = (payload: unknown): PostMessageRequest => {
   const result = postMessageSchema.safeParse(payload);
@@ -250,51 +143,6 @@ export const parseFeedbackMessageRequest = (payload: unknown): FeedbackMessageRe
 
   return { value: value as FeedbackValue };
 };
-
-export {
-  isCreateSessionResponse,
-  isPostMessageResponse,
-  isPostAudioMessageResponse,
-  isGetSessionResponse,
-  isDeleteSessionResponse,
-  isFeedbackMessageResponse,
-  isReportMessageResponse,
-  isListSessionsResponse,
-} from './chat.type-guards';
-
-export const EXPLANATION_CATEGORIES = [
-  'off_topic',
-  'prompt_injection',
-  'pii',
-  'service_unavailable',
-  'unsafe_output',
-] as const;
-
-export const EXPLANATION_RECOURSE_TYPES = ['self-retry', 'signal', 'support'] as const;
-
-const ExplanationRecourseSchema = z.object({
-  type: z.enum(EXPLANATION_RECOURSE_TYPES),
-  description: z.string().max(200),
-  supportUrl: z.url().nullable(),
-});
-
-const ExplanationProvidedBySchema = z.object({
-  name: z.string().min(1).max(128),
-  version: z.string().min(1).max(64),
-});
-
-export const ExplanationResponseSchema = z.object({
-  decision: z.enum(['allowed', 'blocked']),
-  category: z.enum(EXPLANATION_CATEGORIES).nullable(),
-  reasonSummary: z.string().max(200),
-  recourse: ExplanationRecourseSchema,
-  auditRef: z.uuid().nullable(),
-  providedBy: ExplanationProvidedBySchema.nullable(),
-  decisionAt: z.iso.datetime({ offset: true }),
-  policyVersion: z.string().min(1).max(64),
-});
-
-export type ExplanationResponse = z.infer<typeof ExplanationResponseSchema>;
 
 const ExplanationParamsSchema = z.object({
   id: z.uuid({ message: 'message id must be a UUID' }),

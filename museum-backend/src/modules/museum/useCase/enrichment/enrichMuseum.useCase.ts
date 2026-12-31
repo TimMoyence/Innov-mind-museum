@@ -27,12 +27,7 @@ export class EnrichMuseumUseCase {
   async execute(input: EnrichMuseumInput): Promise<EnrichMuseumResult> {
     await this.assertMuseumExists(input.museumId);
 
-    const hit = await this.cache.findFresh({
-      museumId: input.museumId,
-      locale: input.locale,
-      freshWindowMs: this.freshWindowMs,
-      now: this.clock(),
-    });
+    const hit = await this.findFresh(input);
     if (hit) return ready(hit);
 
     const active = await this.queue.isJobActive(input);
@@ -45,25 +40,24 @@ export class EnrichMuseumUseCase {
   async getJobStatus(input: EnrichMuseumInput & { jobId: string }): Promise<EnrichMuseumResult> {
     await this.assertMuseumExists(input.museumId);
 
-    const hit = await this.cache.findFresh({
-      museumId: input.museumId,
-      locale: input.locale,
-      freshWindowMs: this.freshWindowMs,
-      now: this.clock(),
-    });
+    const hit = await this.findFresh(input);
     if (hit) return ready(hit);
 
     const status = await this.queue.getJobStatus(input.jobId);
     if (status === 'completed') {
-      const retry = await this.cache.findFresh({
-        museumId: input.museumId,
-        locale: input.locale,
-        freshWindowMs: this.freshWindowMs,
-        now: this.clock(),
-      });
+      const retry = await this.findFresh(input);
       if (retry) return ready(retry);
     }
     return { status: 'pending', jobId: input.jobId };
+  }
+
+  private async findFresh({ museumId, locale }: EnrichMuseumInput) {
+    return await this.cache.findFresh({
+      museumId,
+      locale,
+      freshWindowMs: this.freshWindowMs,
+      now: this.clock(),
+    });
   }
 
   private async assertMuseumExists(museumId: number): Promise<void> {

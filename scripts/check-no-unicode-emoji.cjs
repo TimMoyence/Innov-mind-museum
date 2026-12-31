@@ -24,7 +24,6 @@ const SKIP_SEGMENTS = [
   'node_modules',
   '/dist/',
   '/build/',
-  '.test-dist',
   '/coverage/',
   '/.next/',
   '.stryker-tmp',

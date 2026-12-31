@@ -1,12 +1,8 @@
-import { defaultLocale, getDictionary, locales, type Locale } from '@/lib/i18n';
+import { getDictionary, resolveLocale } from '@/lib/i18n';
 import VerifyEmailForm from '@/components/auth/VerifyEmailForm';
 
 interface VerifyEmailPageProps {
   params: Promise<{ locale: string }>;
-}
-
-function resolveLocale(input: string): Locale {
-  return (locales as readonly string[]).includes(input) ? (input as Locale) : defaultLocale;
 }
 
 export default async function VerifyEmailPage({ params }: VerifyEmailPageProps) {

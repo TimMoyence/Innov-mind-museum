@@ -159,12 +159,7 @@ function mergeAndDedupe(
   for (const m of locals) {
     const distance = haversineDistanceMeters(centerLat, centerLng, m.latitude, m.longitude);
     if (radius == null || distance <= radius) {
-      entries.push({
-        ...m,
-        distance: Math.round(distance),
-        source: 'local',
-        museumType: m.museumType,
-      });
+      entries.push({ ...m, distance: Math.round(distance), source: 'local' });
     }
   }
 
@@ -191,6 +186,20 @@ function mergeAndDedupe(
 
   return entries;
 }
+
+function named(entries: SearchMuseumEntry[], q: string | undefined): SearchMuseumsResult {
+  const wanted = q?.toLowerCase();
+  const museums = wanted
+    ? entries.filter(({ name }) => name.toLowerCase().includes(wanted))
+    : entries;
+  return { museums, count: museums.length };
+}
+
+const nearestFirst = (entries: SearchMuseumEntry[], q: string | undefined): SearchMuseumsResult =>
+  named(
+    [...entries].sort((a, b) => a.distance - b.distance),
+    q,
+  );
 
 export interface SearchMuseumsDeps {
   cache?: CacheService;
@@ -237,14 +246,7 @@ export class SearchMuseumsUseCase {
 
     const entries = mergeAndDedupe(centerLat, centerLng, null, localWithCoords, osmResults);
 
-    let filtered = entries;
-    if (q) {
-      const lower = q.toLowerCase();
-      filtered = entries.filter((e) => e.name.toLowerCase().includes(lower));
-    }
-
-    filtered.sort((a, b) => a.distance - b.distance);
-    return { museums: filtered, count: filtered.length };
+    return nearestFirst(entries, q);
   }
 
   private async executeRadiusSearch(input: SearchMuseumsInput): Promise<SearchMuseumsResult> {
@@ -263,19 +265,10 @@ export class SearchMuseumsUseCase {
     const localMuseums = await fetchLocalMuseumsWithCoords(this.repository);
 
     if (lat == null || lng == null) {
-      let filtered = localMuseums.map((m) => ({
-        ...m,
-        distance: 0,
-        source: 'local' as const,
-        museumType: m.museumType,
-      }));
-
-      if (q) {
-        const lower = q.toLowerCase();
-        filtered = filtered.filter((e) => e.name.toLowerCase().includes(lower));
-      }
-
-      return { museums: filtered, count: filtered.length };
+      return named(
+        localMuseums.map((m) => ({ ...m, distance: 0, source: 'local' as const })),
+        q,
+      );
     }
 
     const radius = Math.min(input.radiusMeters ?? DEFAULT_RADIUS, MAX_RADIUS);
@@ -283,14 +276,7 @@ export class SearchMuseumsUseCase {
     const osmResults = await this.overpassSearch({ lat, lng, radiusMeters: radius });
     const entries = mergeAndDedupe(lat, lng, radius, localMuseums, osmResults);
 
-    let filtered = entries;
-    if (q) {
-      const lower = q.toLowerCase();
-      filtered = entries.filter((e) => e.name.toLowerCase().includes(lower));
-    }
-
-    filtered.sort((a, b) => a.distance - b.distance);
-    return { museums: filtered, count: filtered.length };
+    return nearestFirst(entries, q);
   }
 
   private async fetchLocalInBbox(bbox: BoundingBox): Promise<LocalMuseumWithCoords[]> {

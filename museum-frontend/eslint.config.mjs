@@ -19,7 +19,6 @@ export default tseslint.config(
       'node_modules/',
       '.expo/',
       'dist/',
-      '.test-dist/',
       'android/',
       'ios/',
       'shared/api/generated/',
@@ -126,9 +125,9 @@ export default tseslint.config(
   {
     files: ['app/**/*.{ts,tsx}', 'features/**/*.{ts,tsx}', 'shared/**/*.{ts,tsx}'],
     rules: {
-      complexity: ['error', 16],
-      'max-lines': ['error', 340],
-      'max-lines-per-function': ['error', { max: 226, skipBlankLines: true, skipComments: true }],
+      complexity: ['error', 10],
+      'max-lines': ['error', 320],
+      'max-lines-per-function': ['error', { max: 223, skipBlankLines: true, skipComments: true }],
     },
   },
 
@@ -159,7 +158,7 @@ export default tseslint.config(
   },
 
   {
-    files: ['__tests__/**', 'tests/**'],
+    files: ['__tests__/**'],
     rules: {
       '@typescript-eslint/no-floating-promises': 'off',
       '@typescript-eslint/no-misused-promises': 'off',

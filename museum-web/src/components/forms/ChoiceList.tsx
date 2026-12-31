@@ -12,6 +12,19 @@ interface ChoiceListProps<Value extends string> extends Pick<
   onChange: (value: Value) => void;
 }
 
+const targetOf = (key: string, active: number, labels: readonly string[]): number | undefined => {
+  const last = labels.length - 1;
+  const targets: Record<string, number> = {
+    ArrowDown: Math.min(active + 1, last),
+    ArrowUp: Math.max(active - 1, 0),
+    Home: 0,
+    End: last,
+  };
+  if (key.length > 1) return targets[key];
+  const typed = labels.findIndex((label) => label.toLowerCase().startsWith(key.toLowerCase()));
+  return typed < 0 ? undefined : typed;
+};
+
 export function ChoiceList<Value extends string>({
   options,
   placeholder,
@@ -63,18 +76,8 @@ export function ChoiceList<Value extends string>({
       choose(active);
       return;
     }
-    const last = values.length - 1;
-    const targets: Record<string, number> = {
-      ArrowDown: Math.min(active + 1, last),
-      ArrowUp: Math.max(active - 1, 0),
-      Home: 0,
-      End: last,
-    };
-    const typed =
-      key.length === 1
-        ? values.findIndex((one) => options[one].toLowerCase().startsWith(key.toLowerCase()))
-        : -1;
-    const target = targets[key] ?? (typed < 0 ? undefined : typed);
+    const labels = values.map((one) => options[one]);
+    const target = targetOf(key, active, labels);
     if (target === undefined) return;
     event.preventDefault();
     setActive(target);

@@ -52,10 +52,6 @@ jest.mock('@modules/auth/useCase', () => {
   return {
     registerUseCase: { execute: (...args: unknown[]) => mockRegister(...args) },
     authSessionService: {
-      verifyAccessToken: (token: string) => {
-        const claims = verifyClaims(token);
-        return { id: claims.id, role: claims.role, museumId: claims.museumId };
-      },
       verifyAccessTokenWithClaims: verifyClaims,
       login: (...args: unknown[]) => mockLogin(...args),
       refresh: (...args: unknown[]) => mockRefresh(...args),

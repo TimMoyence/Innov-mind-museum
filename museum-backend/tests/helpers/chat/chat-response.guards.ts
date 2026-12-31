@@ -1,20 +1,9 @@
 import { isRecord } from '@shared/utils/is-record';
 
-import type {
-  CreateSessionResponse,
-  DeleteSessionResponse,
-  FeedbackMessageResponse,
-  GetSessionResponse,
-  ListSessionsResponse,
-  PostAudioMessageResponse,
-  PostMessageResponse,
-  ReportMessageResponse,
-} from './chat.contracts';
-
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
-export const isCreateSessionResponse = (payload: unknown): payload is CreateSessionResponse => {
+export const isCreateSessionResponse = (payload: unknown): boolean => {
   if (!isRecord(payload) || !isRecord(payload.session)) return false;
   return (
     typeof payload.session.id === 'string' &&
@@ -24,7 +13,7 @@ export const isCreateSessionResponse = (payload: unknown): payload is CreateSess
   );
 };
 
-export const isPostMessageResponse = (payload: unknown): payload is PostMessageResponse => {
+export const isPostMessageResponse = (payload: unknown): boolean => {
   if (!isRecord(payload) || !isRecord(payload.message) || !isRecord(payload.metadata)) {
     return false;
   }
@@ -40,14 +29,12 @@ export const isPostMessageResponse = (payload: unknown): payload is PostMessageR
   );
 };
 
-export const isPostAudioMessageResponse = (
-  payload: unknown,
-): payload is PostAudioMessageResponse => {
+export const isPostAudioMessageResponse = (payload: unknown): boolean => {
   if (!isPostMessageResponse(payload)) {
     return false;
   }
 
-  const withTranscription = payload as PostMessageResponse & { transcription?: unknown };
+  const withTranscription = payload as { transcription?: unknown };
   if (!isRecord(withTranscription.transcription)) {
     return false;
   }
@@ -84,7 +71,7 @@ const isValidMessageItem = (item: unknown): boolean => {
   );
 };
 
-export const isGetSessionResponse = (payload: unknown): payload is GetSessionResponse => {
+export const isGetSessionResponse = (payload: unknown): boolean => {
   if (!isRecord(payload) || !Array.isArray(payload.messages) || !isRecord(payload.page)) {
     return false;
   }
@@ -95,32 +82,12 @@ export const isGetSessionResponse = (payload: unknown): payload is GetSessionRes
   );
 };
 
-export const isDeleteSessionResponse = (payload: unknown): payload is DeleteSessionResponse => {
+export const isDeleteSessionResponse = (payload: unknown): boolean => {
   if (!isRecord(payload)) {
     return false;
   }
 
   return typeof payload.sessionId === 'string' && typeof payload.deleted === 'boolean';
-};
-
-export const isFeedbackMessageResponse = (payload: unknown): payload is FeedbackMessageResponse => {
-  if (!isRecord(payload)) {
-    return false;
-  }
-
-  return (
-    typeof payload.messageId === 'string' &&
-    typeof payload.status === 'string' &&
-    ['created', 'updated', 'removed'].includes(payload.status)
-  );
-};
-
-export const isReportMessageResponse = (payload: unknown): payload is ReportMessageResponse => {
-  if (!isRecord(payload)) {
-    return false;
-  }
-
-  return typeof payload.messageId === 'string' && typeof payload.reported === 'boolean';
 };
 
 const isValidPreview = (preview: unknown): boolean =>
@@ -135,7 +102,7 @@ const isValidSessionItem = (item: unknown): boolean =>
   typeof item.messageCount === 'number' &&
   (item.preview === undefined || isValidPreview(item.preview));
 
-export const isListSessionsResponse = (payload: unknown): payload is ListSessionsResponse =>
+export const isListSessionsResponse = (payload: unknown): boolean =>
   isRecord(payload) &&
   Array.isArray(payload.sessions) &&
   isValidPageInfo(payload.page) &&

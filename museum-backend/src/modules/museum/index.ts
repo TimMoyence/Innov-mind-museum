@@ -17,7 +17,6 @@ export type { MuseumEnrichmentWorker } from '@modules/museum/adapters/primary/mu
 export type { Museum } from '@modules/museum/domain/museum/museum.entity';
 export type { IMuseumRepository } from '@modules/museum/domain/museum/museum.repository.interface';
 export type {
-  MuseumDTO,
   CreateMuseumInput,
   UpdateMuseumInput,
 } from '@modules/museum/domain/museum/museum.types';

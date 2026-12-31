@@ -20,9 +20,3 @@ export interface WebSearchProvider {
   readonly name?: string;
   search(query: WebSearchQuery): Promise<SearchResult[]>;
 }
-
-export class DisabledWebSearchProvider implements WebSearchProvider {
-  search(): Promise<SearchResult[]> {
-    return Promise.resolve([]);
-  }
-}

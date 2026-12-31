@@ -3,8 +3,8 @@ import { In, type Repository } from 'typeorm';
 import { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
 import { ChatSession } from '@modules/chat/domain/session/chatSession.entity';
 
+import type { UserChatExportData } from '@modules/auth/domain/exportUserData.types';
 import type { ChatRole } from '@modules/chat/domain/chat.types';
-import type { UserChatExportData } from '@modules/chat/domain/session/chat.repository.interface';
 
 const MAX_PAGE_SIZE = 50;
 

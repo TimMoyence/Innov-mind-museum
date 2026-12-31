@@ -61,31 +61,6 @@ export class TokenJwtService {
     }
   }
 
-  verifyAccessToken(token: string): { id: number; role: UserRole; museumId?: number | null } {
-    try {
-      const decoded = jwt.verify(token, env.auth.accessTokenSecret, {
-        algorithms: ['HS256'],
-        issuer: ACCESS_TOKEN_ISSUER,
-        audience: ACCESS_TOKEN_ISSUER,
-      }) as Partial<AccessTokenClaims>;
-      if (decoded.type !== 'access' || !decoded.sub) {
-        throw unauthorized(INVALID_ACCESS_TOKEN_MSG, INVALID_ACCESS_TOKEN_CODE);
-      }
-
-      return {
-        id: Number(decoded.sub),
-        role: nonEmpty(decoded.role) ?? 'visitor',
-        museumId: decoded.museumId ?? null,
-      };
-    } catch (error) {
-      if (error instanceof AppError) {
-        throw error;
-      }
-
-      throw unauthorized(INVALID_ACCESS_TOKEN_MSG, INVALID_ACCESS_TOKEN_CODE);
-    }
-  }
-
   verifyRefreshToken(token: string, ignoreExpiration = false): RefreshTokenClaims {
     try {
       const decoded = jwt.verify(token, env.auth.refreshTokenSecret, {

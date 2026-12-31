@@ -109,14 +109,7 @@ export class ExtractionJobService {
           },
           url,
         );
-        await this.contentRepo.updateStatus(url, ExtractedContentStatus.CLASSIFIED);
-        logger.info('extraction_success', {
-          url,
-          type: classification.type,
-          confidence: classification.confidence,
-          needsReview,
-        });
-        return;
+        break;
       case 'museum':
         await this.museumRepo.upsertFromClassification(
           {
@@ -134,14 +127,7 @@ export class ExtractionJobService {
           },
           url,
         );
-        await this.contentRepo.updateStatus(url, ExtractedContentStatus.CLASSIFIED);
-        logger.info('extraction_success', {
-          url,
-          type: classification.type,
-          confidence: classification.confidence,
-          needsReview,
-        });
-        return;
+        break;
       case 'irrelevant':
         await this.contentRepo.updateStatus(url, ExtractedContentStatus.LOW_CONFIDENCE);
         logger.info('extraction_irrelevant', { url, confidence: classification.confidence });
@@ -151,5 +137,12 @@ export class ExtractionJobService {
         return _exhaustive;
       }
     }
+    await this.contentRepo.updateStatus(url, ExtractedContentStatus.CLASSIFIED);
+    logger.info('extraction_success', {
+      url,
+      type: classification.type,
+      confidence: classification.confidence,
+      needsReview,
+    });
   }
 }

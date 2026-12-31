@@ -23,21 +23,6 @@ export interface UpdateMuseumInput {
   museumType?: MuseumCategory;
 }
 
-export interface MuseumDTO {
-  id: number;
-  name: string;
-  slug: string;
-  address: string | null;
-  description: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  museumType: MuseumCategory;
-  config: Record<string, unknown>;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface MuseumDirectoryDTO {
   id: number;
   name: string;

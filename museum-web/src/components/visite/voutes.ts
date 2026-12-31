@@ -226,12 +226,13 @@ export const threshold = (
 const quoins = (work: Workshop, [first, second]: readonly [Material, Material], z: number) => {
   const [half, spring] = [DOOR.width / 2, DOOR.height - DOOR.width / 2];
   const blocks = 13;
+  const angle = (at: number) => Math.PI - (at / blocks) * Math.PI;
   for (let block = 0; block < blocks; block += 1) {
-    const [from, to] = [block, block + 1].map((at) => Math.PI - (at / blocks) * Math.PI);
+    const [from, to] = [angle(block), angle(block + 1)];
     const reach = block % 2 ? 0.36 : 0.5;
     const wedge = new Shape();
-    wedge.absarc(0, 0, half + reach, from ?? 0, to ?? 0, true);
-    wedge.absarc(0, 0, half, to ?? 0, from ?? 0, false);
+    wedge.absarc(0, 0, half + reach, from, to, true);
+    wedge.absarc(0, 0, half, to, from, false);
     work.add(
       block % 2 ? second : first,
       new ExtrudeGeometry(wedge, {

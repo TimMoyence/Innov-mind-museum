@@ -474,10 +474,6 @@ export const EXPLANATION_REASONS: ExplanationReasonMap = {
   },
 };
 
-export type ExplanationReasonsType = {
-  [K in SupportedLocale]: (typeof EXPLANATION_REASONS)[K];
-};
-
 const CATEGORY_MAPPING: Readonly<Record<string, ExplanationCategory>> = {
   off_topic: 'off_topic',
   prompt_injection: 'prompt_injection',

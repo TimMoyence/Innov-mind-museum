@@ -21,6 +21,13 @@ export interface FitBounds {
 
 export type FitTarget = FitFlyTo | FitBounds | { kind: 'skip-empty' } | { kind: 'skip-too-wide' };
 
+const paddedRange = (values: number[]): [number, number] => {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const margin = max - min < FIT_MIN_SPAN_DEG ? FIT_MIN_SPAN_DEG / 2 : 0;
+  return [min - margin, max + margin];
+};
+
 export const computeMuseumMapFitTarget = (
   museumCollection: FeatureCollection<Point, MuseumFeatureProperties>,
   userLatitude: number | null,
@@ -38,24 +45,8 @@ export const computeMuseumMapFitTarget = (
     return { kind: 'flyTo', center: first, zoom: SINGLE_POINT_ZOOM };
   }
 
-  let minLng = first[0];
-  let maxLng = first[0];
-  let minLat = first[1];
-  let maxLat = first[1];
-  for (const [lng, lat] of points) {
-    if (lng < minLng) minLng = lng;
-    if (lng > maxLng) maxLng = lng;
-    if (lat < minLat) minLat = lat;
-    if (lat > maxLat) maxLat = lat;
-  }
-  if (maxLng - minLng < FIT_MIN_SPAN_DEG) {
-    minLng -= FIT_MIN_SPAN_DEG / 2;
-    maxLng += FIT_MIN_SPAN_DEG / 2;
-  }
-  if (maxLat - minLat < FIT_MIN_SPAN_DEG) {
-    minLat -= FIT_MIN_SPAN_DEG / 2;
-    maxLat += FIT_MIN_SPAN_DEG / 2;
-  }
+  const [minLng, maxLng] = paddedRange(points.map(([lng]) => lng));
+  const [minLat, maxLat] = paddedRange(points.map(([, lat]) => lat));
 
   const diagonalMeters = haversineDistanceMeters(minLat, minLng, maxLat, maxLng);
   if (diagonalMeters > MAX_FIT_SPAN_METERS) {

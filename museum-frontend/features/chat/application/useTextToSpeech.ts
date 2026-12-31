@@ -96,6 +96,21 @@ async function writeTtsCache(messageId: string, base64: string): Promise<string 
   }
 }
 
+const LOW_DATA = Symbol('low-data');
+
+const findSpeech = async (
+  messageId: string,
+  isReplaced: () => boolean,
+): Promise<string | typeof LOW_DATA | null> => {
+  const cached = await getCachedTtsUri(messageId);
+  if (cached || isReplaced()) return cached;
+  if (getCurrentDataMode() === 'low') return LOW_DATA;
+  const audioBuffer = await chatApi.synthesizeSpeech(messageId);
+  if (!audioBuffer || isReplaced()) return null;
+  const base64 = arrayBufferToBase64(audioBuffer);
+  return (await writeTtsCache(messageId, base64)) ?? `data:audio/mpeg;base64,${base64}`;
+};
+
 export function useTextToSpeech(): UseTextToSpeech {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -164,23 +179,12 @@ export function useTextToSpeech(): UseTextToSpeech {
         }
 
         setIsLoading(true);
-        let uri = await getCachedTtsUri(messageId);
+        const uri = await findSpeech(messageId, isReplaced);
         if (isReplaced()) return true;
-        if (!uri) {
-          if (getCurrentDataMode() === 'low') {
-            stopPlayback();
-            setSkippedLowDataMessageId(messageId);
-            return false;
-          }
-          const audioBuffer = await chatApi.synthesizeSpeech(messageId);
-          if (isReplaced()) return true;
-          if (!audioBuffer) {
-            stopPlayback();
-            return false;
-          }
-          const base64 = arrayBufferToBase64(audioBuffer);
-          uri = (await writeTtsCache(messageId, base64)) ?? `data:audio/mpeg;base64,${base64}`;
-          if (isReplaced()) return true;
+        if (typeof uri !== 'string') {
+          stopPlayback();
+          if (uri) setSkippedLowDataMessageId(messageId);
+          return false;
         }
 
         if (Platform.OS === 'web') {

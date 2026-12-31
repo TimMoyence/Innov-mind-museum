@@ -1,10 +1,11 @@
-import { httpRequest } from '@/shared/api/httpRequest';
+import type { components } from '@/shared/api/generated/openapi';
 import {
   openApiRequest,
   openApiRequestField,
   type OpenApiResponseFor,
 } from '@/shared/api/openapiClient';
 
+type Schemas = components['schemas'];
 type DirectoryResponse = OpenApiResponseFor<'/api/museums/directory', 'get'>;
 type GetMuseumResponse = OpenApiResponseFor<'/api/museums/{idOrSlug}', 'get'>;
 type SearchResponse = OpenApiResponseFor<'/api/museums/search', 'get'>;
@@ -18,44 +19,17 @@ export type MuseumDetail = GetMuseumResponse['museum'];
 
 export type MuseumCategory = MuseumDirectoryEntry['museumType'];
 
-export type OpeningDay = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+export type ParsedOpeningDay = Schemas['ParsedOpeningDay'];
 
-export type OpeningDayStatus = 'open' | 'closed' | 'unknown';
+export type OpeningDay = ParsedOpeningDay['day'];
 
-export interface ParsedOpeningDay {
-  day: OpeningDay;
-  opens: string | null;
-  closes: string | null;
-}
+export type ParsedOpeningHours = Schemas['ParsedOpeningHours'];
 
-export interface ParsedOpeningHours {
-  raw: string;
-  status: OpeningDayStatus;
-  statusReason: 'currently_open' | 'currently_closed' | 'unparseable' | 'no_data';
-  closesAtLocal: string | null;
-  opensAtLocal: string | null;
-  weekly: ParsedOpeningDay[];
-}
-
-export interface MuseumEnrichmentView {
-  museumId: number;
-  locale: string;
-  summary: string | null;
-  wikidataQid: string | null;
-  website: string | null;
-  phone: string | null;
-  imageUrl: string | null;
-  openingHours: ParsedOpeningHours | null;
-  admissionFees?: Record<string, unknown> | null;
-  collections?: Record<string, unknown> | null;
-  currentExhibitions?: Record<string, unknown> | null;
-  accessibility?: Record<string, unknown> | null;
-  fetchedAt: string;
-}
+export type MuseumEnrichmentView = Schemas['MuseumEnrichmentView'];
 
 export type MuseumEnrichmentResponse =
-  | { status: 'ready'; data: MuseumEnrichmentView }
-  | { status: 'pending'; jobId: string };
+  | Schemas['MuseumEnrichmentReady']
+  | Schemas['MuseumEnrichmentPending'];
 
 export const museumApi = {
   async listMuseumDirectory(opts?: { signal?: AbortSignal }): Promise<MuseumDirectoryEntry[]> {
@@ -109,10 +83,12 @@ export const museumApi = {
   },
 
   async getEnrichment(museumId: number, locale: string): Promise<MuseumEnrichmentResponse> {
-    const query = new URLSearchParams({ locale }).toString();
-    return httpRequest<MuseumEnrichmentResponse>(
-      `/api/museums/${encodeURIComponent(String(museumId))}/enrichment?${query}`,
-    );
+    return openApiRequest<'/api/museums/{id}/enrichment', 'get', 200 | 202>({
+      path: '/api/museums/{id}/enrichment',
+      method: 'get',
+      pathParams: { id: museumId },
+      query: { locale },
+    });
   },
 
   async getEnrichmentStatus(
@@ -120,9 +96,11 @@ export const museumApi = {
     locale: string,
     jobId: string,
   ): Promise<MuseumEnrichmentResponse> {
-    const query = new URLSearchParams({ locale, jobId }).toString();
-    return httpRequest<MuseumEnrichmentResponse>(
-      `/api/museums/${encodeURIComponent(String(museumId))}/enrichment/status?${query}`,
-    );
+    return openApiRequest<'/api/museums/{id}/enrichment/status', 'get', 200 | 202>({
+      path: '/api/museums/{id}/enrichment/status',
+      method: 'get',
+      pathParams: { id: museumId },
+      query: { locale, jobId },
+    });
   },
 };

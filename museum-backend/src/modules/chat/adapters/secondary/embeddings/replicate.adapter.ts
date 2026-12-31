@@ -1,3 +1,4 @@
+import { l2Normalise } from '@modules/chat/adapters/secondary/embeddings/l2-normalise';
 import {
   EncoderUnavailableError,
   type EmbeddingsPort,
@@ -189,20 +190,6 @@ function extractVector(prediction: ReplicatePrediction): number[] {
   }
 
   return flat;
-}
-
-function l2Normalise(vec: number[]): Float32Array {
-  let sumSq = 0;
-  for (const v of vec) {
-    sumSq += v * v;
-  }
-  const norm = Math.sqrt(sumSq);
-  const out = new Float32Array(vec.length);
-  if (norm === 0) return out;
-  for (let i = 0; i < vec.length; i++) {
-    out[i] = (vec[i] ?? 0) / norm;
-  }
-  return out;
 }
 
 function buildModelVersion(model: string): string {

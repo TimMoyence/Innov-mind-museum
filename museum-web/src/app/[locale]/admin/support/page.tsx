@@ -10,84 +10,134 @@ import { useFetchData } from '@/lib/hooks/useFetchData';
 import { ExportCsvButton } from '@/components/admin/ExportCsvButton';
 import { Spinner } from '@/components/ui/Spinner';
 import { AlertBanner } from '@/components/ui/AlertBanner';
-import { useDateLocale, formatDate } from '@/lib/i18n-format';
-import type { TicketDetail, TicketMessage, TicketStatus, TicketPriority } from '@/lib/admin-types';
+import { Badge } from '@/components/ui/Badge';
+import { TICKET_PRIORITY_COLORS, TICKET_STATUS_COLORS } from '@/lib/ticket-colors';
+import { useDateLocale, formatDate, type DateLocaleTag } from '@/lib/i18n-format';
+import type { TicketDetail, TicketMessage } from '@/lib/admin-types';
 
 const TICKET_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-const STATUS_COLORS: Record<TicketStatus, string> = {
-  open: 'bg-blue-100 text-blue-700',
-  in_progress: 'bg-yellow-100 text-yellow-700',
-  resolved: 'bg-green-100 text-green-700',
-  closed: 'bg-gray-100 text-gray-600',
-};
+const formatMoment = (d: Date | string, locale: DateLocaleTag): string =>
+  formatDate(d, locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
-const PRIORITY_COLORS: Record<TicketPriority, string> = {
-  low: 'bg-gray-100 text-gray-600',
-  medium: 'bg-orange-100 text-orange-700',
-  high: 'bg-red-100 text-red-700',
-};
+const ticketIdIn = (value: string | null): string | undefined => TICKET_ID.exec(value ?? '')?.[0];
 
-export default function AdminSupportPage() {
+function Messages({ messages }: { messages: TicketMessage[] }) {
   const adminDict = useAdminDict();
-  const searchParams = useSearchParams();
+  const dateLocale = useDateLocale();
+  return (
+    <div className="mt-6 space-y-4">
+      <h3 className="text-sm font-semibold text-text-primary">
+        {adminDict.common.messages} ({messages.length})
+      </h3>
 
+      {messages.length === 0 && (
+        <p className="text-sm text-text-muted">{adminDict.supportPage.noMessages}</p>
+      )}
+
+      {messages.map((msg: TicketMessage) => {
+        const staff = msg.fromStaff;
+        return (
+          <div
+            key={msg.id}
+            className={`rounded-xl p-4 ${staff ? 'bg-primary-50 ml-12' : 'bg-gray-50 mr-12'}`}
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
+                  staff ? 'bg-primary-100 text-primary-700' : 'bg-gray-200 text-gray-600'
+                }`}
+              >
+                {msg.senderRole}
+              </span>
+              <span className="text-xs text-text-muted">
+                {formatMoment(msg.createdAt, dateLocale)}
+              </span>
+            </div>
+            <p className="mt-2 text-sm text-text-primary whitespace-pre-wrap">{msg.text}</p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+interface Draft {
+  text: string;
+  sending: boolean;
+  sent: number;
+  error: string | null;
+}
+
+const NO_DRAFT: Draft = { text: '', sending: false, sent: 0, error: null };
+
+interface TicketProps {
+  ticketId: string;
+  draft: Draft;
+  onDraft: (change: Partial<Draft>) => void;
+}
+
+function Reply({ ticketId, draft, onDraft }: TicketProps) {
+  const adminDict = useAdminDict();
+  const text = draft.text.trim();
+
+  async function send() {
+    onDraft({ sending: true, error: null });
+    try {
+      await apiPost('/api/support/tickets/' + ticketId + '/messages', { text });
+      onDraft({ text: '', sending: false, sent: draft.sent + 1 });
+    } catch {
+      onDraft({ sending: false, error: adminDict.supportPage.errorSend });
+    }
+  }
+
+  return (
+    <div className="mt-6 rounded-xl border border-primary-100 bg-white p-6">
+      <h3 className="text-sm font-semibold text-text-primary">{adminDict.supportPage.reply}</h3>
+      <textarea
+        value={draft.text}
+        readOnly={draft.sending}
+        onChange={(e) => {
+          onDraft({ text: clampChars(e.target.value, TEXT_LIMITS.ticketMessage.max) });
+        }}
+        rows={4}
+        placeholder={adminDict.supportPage.replyPlaceholder}
+        className="mt-3 w-full rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200 resize-none"
+      />
+      <div className="mt-3 flex justify-end">
+        <button
+          type="button"
+          disabled={draft.sending || !text}
+          onClick={() => void send()}
+          className="rounded-lg bg-primary-600 px-5 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+        >
+          {draft.sending ? adminDict.supportPage.sending : adminDict.supportPage.send}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Ticket({ ticketId, draft, onDraft }: TicketProps) {
+  const adminDict = useAdminDict();
   const locale = useAdminLocale();
   const dateLocale = useDateLocale();
-  const ticketId = TICKET_ID.exec(searchParams.get('ticket') ?? '')?.[0];
-
-  const [replyText, setReplyText] = useState('');
-  const [sending, setSending] = useState(false);
-  const [mutationError, setMutationError] = useState<string | null>(null);
-
   const {
     data: ticket,
     loading,
     error,
-    refetch: fetchTicket,
-  } = useFetchData<TicketDetail>(ticketId ? '/api/support/tickets/' + ticketId : null, {
-    deps: [ticketId],
+  } = useFetchData<TicketDetail>('/api/support/tickets/' + ticketId, {
+    deps: [draft.sent],
     parseData: (raw) => (raw as { ticket: TicketDetail }).ticket,
     errorFallback: adminDict.supportPage.errorLoad,
   });
-  const combinedError = error ?? mutationError;
-
-  async function handleSendReply() {
-    if (!ticketId || !replyText.trim()) return;
-    setSending(true);
-    setMutationError(null);
-    try {
-      await apiPost('/api/support/tickets/' + ticketId + '/messages', {
-        text: replyText.trim(),
-      });
-      setReplyText('');
-      void fetchTicket();
-    } catch {
-      setMutationError(adminDict.supportPage.errorSend);
-    } finally {
-      setSending(false);
-    }
-  }
-
-  if (!ticketId) {
-    return (
-      <div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <h1 className="text-2xl font-bold text-text-primary">{adminDict.supportAdmin}</h1>
-          <ExportCsvButton kind="tickets" />
-        </div>
-        <div className="mt-8 rounded-xl border border-primary-100 bg-white p-12 text-center text-text-muted">
-          <p>{adminDict.supportPage.selectTicket}</p>
-          <Link
-            href={`/${locale}/admin/tickets`}
-            className="mt-4 inline-block rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 transition-colors"
-          >
-            {adminDict.supportPage.viewTickets}
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const combinedError = error ?? draft.error;
 
   if (loading && !ticket) {
     return (
@@ -128,22 +178,14 @@ export default function AdminSupportPage() {
 
       <h1 className="mt-2 text-2xl font-bold text-text-primary">{adminDict.supportAdmin}</h1>
 
-      {combinedError && <AlertBanner variant="error" message={combinedError} className="mt-4" />}
+      <AlertBanner variant="error" message={combinedError} className="mt-4" />
 
       <div className="mt-6 rounded-xl border border-primary-100 bg-white p-6">
         <h2 className="text-lg font-bold text-text-primary">{ticket.subject}</h2>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span
-            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[ticket.status]}`}
-          >
-            {ticket.status}
-          </span>
-          <span
-            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${PRIORITY_COLORS[ticket.priority]}`}
-          >
-            {ticket.priority}
-          </span>
+          <Badge className={TICKET_STATUS_COLORS[ticket.status]}>{ticket.status}</Badge>
+          <Badge className={TICKET_PRIORITY_COLORS[ticket.priority]}>{ticket.priority}</Badge>
         </div>
 
         <div className="mt-4 grid gap-2 text-sm text-text-secondary sm:grid-cols-2">
@@ -155,13 +197,7 @@ export default function AdminSupportPage() {
             <span className="font-medium text-text-primary">
               {adminDict.supportPage.createdAt}:
             </span>{' '}
-            {formatDate(ticket.createdAt, dateLocale, {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
+            {formatMoment(ticket.createdAt, dateLocale)}
           </p>
         </div>
 
@@ -172,68 +208,47 @@ export default function AdminSupportPage() {
         )}
       </div>
 
-      <div className="mt-6 space-y-4">
-        <h3 className="text-sm font-semibold text-text-primary">
-          {adminDict.common.messages} ({ticket.messages.length})
-        </h3>
+      <Messages messages={ticket.messages} />
 
-        {ticket.messages.length === 0 && (
-          <p className="text-sm text-text-muted">{adminDict.supportPage.noMessages}</p>
-        )}
+      <Reply ticketId={ticketId} draft={draft} onDraft={onDraft} />
+    </div>
+  );
+}
 
-        {ticket.messages.map((msg: TicketMessage) => {
-          const staff = msg.fromStaff;
-          return (
-            <div
-              key={msg.id}
-              className={`rounded-xl p-4 ${staff ? 'bg-primary-50 ml-12' : 'bg-gray-50 mr-12'}`}
-            >
-              <div className="flex items-center gap-2">
-                <span
-                  className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
-                    staff ? 'bg-primary-100 text-primary-700' : 'bg-gray-200 text-gray-600'
-                  }`}
-                >
-                  {msg.senderRole}
-                </span>
-                <span className="text-xs text-text-muted">
-                  {formatDate(msg.createdAt, dateLocale, {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
-              </div>
-              <p className="mt-2 text-sm text-text-primary whitespace-pre-wrap">{msg.text}</p>
-            </div>
-          );
-        })}
-      </div>
+export default function AdminSupportPage() {
+  const adminDict = useAdminDict();
+  const locale = useAdminLocale();
+  const ticketId = ticketIdIn(useSearchParams().get('ticket'));
+  const [drafts, setDrafts] = useState<Partial<Record<string, Draft>>>({});
 
-      <div className="mt-6 rounded-xl border border-primary-100 bg-white p-6">
-        <h3 className="text-sm font-semibold text-text-primary">{adminDict.supportPage.reply}</h3>
-        <textarea
-          value={replyText}
-          onChange={(e) => {
-            setReplyText(clampChars(e.target.value, TEXT_LIMITS.ticketMessage.max));
-          }}
-          rows={4}
-          placeholder={adminDict.supportPage.replyPlaceholder}
-          className="mt-3 w-full rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200 resize-none"
-        />
-        <div className="mt-3 flex justify-end">
-          <button
-            type="button"
-            disabled={sending || !replyText.trim()}
-            onClick={() => void handleSendReply()}
-            className="rounded-lg bg-primary-600 px-5 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+  if (!ticketId) {
+    return (
+      <div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <h1 className="text-2xl font-bold text-text-primary">{adminDict.supportAdmin}</h1>
+          <ExportCsvButton kind="tickets" />
+        </div>
+        <div className="mt-8 rounded-xl border border-primary-100 bg-white p-12 text-center text-text-muted">
+          <p>{adminDict.supportPage.selectTicket}</p>
+          <Link
+            href={`/${locale}/admin/tickets`}
+            className="mt-4 inline-block rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 transition-colors"
           >
-            {sending ? adminDict.supportPage.sending : adminDict.supportPage.send}
-          </button>
+            {adminDict.supportPage.viewTickets}
+          </Link>
         </div>
       </div>
-    </div>
+    );
+  }
+
+  return (
+    <Ticket
+      key={ticketId}
+      ticketId={ticketId}
+      draft={drafts[ticketId] ?? NO_DRAFT}
+      onDraft={(change) => {
+        setDrafts((all) => ({ ...all, [ticketId]: { ...NO_DRAFT, ...all[ticketId], ...change } }));
+      }}
+    />
   );
 }

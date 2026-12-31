@@ -25,7 +25,6 @@ team-reports
 **/.expo-shared
 **/.eas
 **/build
-**/.test-dist
 **/.stryker-tmp
 **/.stryker-run
 

@@ -146,7 +146,7 @@ export const AiConsentSheetContent = ({
               <RoundButton
                 testID="guest-door-close"
                 icon="close"
-                label={t('paywall.dismiss')}
+                label={t('common.close')}
                 onPress={visitor.onClose}
               />
             </View>
@@ -196,20 +196,18 @@ export const AiConsentSheetContent = ({
 
   return (
     <SheetPage
-      title={t('consent.manage_title')}
+      title={t('consent.manage_choices')}
       top={
         <Pressable
           onPress={() => {
             setIsManaging(false);
           }}
           accessibilityRole="button"
-          accessibilityLabel={t('consent.back_to_summary')}
+          accessibilityLabel={t('common.back')}
           style={styles.back}
         >
           <Ionicons name="chevron-back" size={20} color={theme.primary} />
-          <Text style={[styles.backText, { color: theme.primary }]}>
-            {t('consent.back_to_summary')}
-          </Text>
+          <Text style={[styles.backText, { color: theme.primary }]}>{t('common.back')}</Text>
         </Pressable>
       }
       footer={

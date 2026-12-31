@@ -105,7 +105,7 @@ export default function NewMuseumPage() {
         <p className="mt-1 text-sm text-gray-600">{copy.subtitle}</p>
       </header>
 
-      {serverError && <AlertBanner variant="error" message={serverError} />}
+      <AlertBanner variant="error" message={serverError} />
 
       <form
         onSubmit={(e) => {

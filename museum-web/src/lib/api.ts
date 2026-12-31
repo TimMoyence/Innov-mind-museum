@@ -61,15 +61,9 @@ function getBaseUrl(): string {
 }
 
 async function doRefresh(): Promise<string> {
-  const baseUrl = getBaseUrl();
-  const csrfToken = readCsrfToken();
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (csrfToken) {
-    headers['X-CSRF-Token'] = csrfToken;
-  }
-  const res = await fetch(`${baseUrl}/api/auth/refresh`, {
+  const res = await fetch(`${getBaseUrl()}/api/auth/refresh`, {
     method: 'POST',
-    headers,
+    headers: headersFor('POST'),
     credentials: 'include',
     body: JSON.stringify({}),
   });
@@ -111,63 +105,51 @@ interface InternalRequestOptions extends ApiRequestOptions {
   isRetry?: boolean;
 }
 
+function headersFor(method: string): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const csrfToken = STATE_CHANGING_METHODS.has(method.toUpperCase()) ? readCsrfToken() : null;
+  if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+  return headers;
+}
+
+function traceHeaders(): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(Sentry.getTraceData()).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
+  );
+}
+
+async function refusal(res: Response): Promise<ApiError> {
+  const { error } = (await res.json().catch(() => ({}))) as ContractError;
+  return new ApiError(res.status, res.statusText, error?.message ?? res.statusText, error?.code);
+}
+
 async function send(
   method: string,
   path: string,
   body?: unknown,
-  options?: InternalRequestOptions,
+  options: InternalRequestOptions = {},
 ): Promise<Response> {
-  const baseUrl = getBaseUrl();
-  const url = `${baseUrl}${path}`;
-
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-
-  if (STATE_CHANGING_METHODS.has(method.toUpperCase())) {
-    const csrfToken = readCsrfToken();
-    if (csrfToken) {
-      headers['X-CSRF-Token'] = csrfToken;
-    }
-  }
-
-  for (const [key, value] of Object.entries(Sentry.getTraceData())) {
-    if (typeof value === 'string') {
-      headers[key] = value;
-    }
-  }
-
-  const res = await fetch(url, {
+  const res = await fetch(`${getBaseUrl()}${path}`, {
     method,
-    headers,
+    headers: { ...headersFor(method), ...traceHeaders() },
     credentials: 'include',
     body: body !== undefined ? JSON.stringify(body) : undefined,
-    signal: options?.signal,
+    signal: options.signal,
   });
 
-  if (res.status === 401 && !options?.isRetry && !options?.skipAuthRefresh) {
+  if (res.status === 401 && !options.isRetry && !options.skipAuthRefresh) {
     try {
       await refreshAccessToken();
     } catch {
       throw new ApiError(401, 'Unauthorized', 'Session expired');
     }
 
-    return send(method, path, body, {
-      isRetry: true,
-      signal: options?.signal,
-      skipAuthRefresh: options?.skipAuthRefresh,
-    });
+    return send(method, path, body, { ...options, isRetry: true });
   }
 
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as ContractError;
-    throw new ApiError(
-      res.status,
-      res.statusText,
-      body.error?.message ?? res.statusText,
-      body.error?.code,
-    );
-  }
+  if (!res.ok) throw await refusal(res);
 
   return res;
 }

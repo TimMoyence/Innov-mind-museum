@@ -2,7 +2,7 @@ import { eraseExpiredGuests } from '@modules/auth/jobs/guest-retention.job';
 import { UserConsent } from '@modules/auth/domain/consent/userConsent.entity';
 import { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
 import { noopMediaPurger, type ChatMediaPurger } from '@modules/chat/jobs/chat-media-purger';
-import { loadPrivacyCanonical } from '@shared/legal';
+import privacy from '@shared/legal/privacy-content.canonical.json';
 import { as, GuestBench, setClock, type GuestSession } from 'tests/helpers/auth/guest.fixtures';
 import { createJpegWithExif } from 'tests/helpers/chat/image-fixtures';
 import { stopRateLimitSweep } from 'tests/helpers/http/route-test-setup';
@@ -152,7 +152,7 @@ describeIntegration('ESS-5 · un essai s’efface après 30 jours [vraie base]',
     ['fr', 'Essai sans compte', '30 jours'],
     ['en', 'Trial without an account', '30 days'],
   ] as const)('ESS-5 · la politique de confidentialité l’annonce (%s)', (locale, start, delay) => {
-    const { locales } = loadPrivacyCanonical();
+    const { locales } = privacy;
     const { sections } = locale === 'fr' ? locales.fr : locales.en;
     const retention = sections.find(({ id }) => id === 'retention');
     expect(retention?.paragraphs.find((text) => text.startsWith(start))).toContain(delay);

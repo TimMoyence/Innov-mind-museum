@@ -1,4 +1,4 @@
-import { parseCreateSessionRequest } from '@modules/chat/adapters/primary/http/chat.contracts';
+import { parseCreateSessionRequest } from 'tests/helpers/chat/create-session-request';
 import { AppError } from '@shared/errors/app.error';
 
 describe('parseCreateSessionRequest intent', () => {

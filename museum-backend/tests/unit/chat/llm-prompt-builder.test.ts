@@ -513,23 +513,24 @@ describe('buildOrchestratorMessages', () => {
 
   it('defaults guideLevel to beginner when not provided', () => {
     const result = buildOrchestratorMessages(makeInput());
-    expect(result.guideLevel).toBe('beginner');
+    expect(result.sectionPlan[0].prompt).toContain('beginner-friendly language');
   });
 
   it('uses provided guideLevel', () => {
     const result = buildOrchestratorMessages(makeInput({ context: { guideLevel: 'expert' } }));
-    expect(result.guideLevel).toBe('expert');
+    expect(result.systemPrompt).toContain('advanced art-history vocabulary');
+    expect(result.sectionPlan[0].prompt).toContain('advanced art-history vocabulary');
   });
 
   it('detects greeting phase for empty history', () => {
     const result = buildOrchestratorMessages(makeInput({ history: [] }));
-    expect(result.conversationPhase).toBe('greeting');
+    expect(result.systemPrompt).toContain('start of the conversation');
   });
 
   it('builds text-only HumanMessage without image', () => {
     const result = buildOrchestratorMessages(makeInput({ text: 'Hello' }));
     expect(result.userMessage).toBeInstanceOf(HumanMessage);
-    expect(result.hasImage).toBe(false);
+    expect(result.sectionPlan[0].prompt).not.toContain('[IMAGE ANALYSIS]');
     expect(typeof result.userMessage.content).toBe('string');
   });
 
@@ -540,7 +541,7 @@ describe('buildOrchestratorMessages', () => {
         image: { source: 'base64', value: 'abc123', mimeType: 'image/png' },
       }),
     );
-    expect(result.hasImage).toBe(true);
+    expect(result.sectionPlan[0].prompt).toContain('[IMAGE ANALYSIS]');
     expect(Array.isArray(result.userMessage.content)).toBe(true);
   });
 
@@ -551,7 +552,7 @@ describe('buildOrchestratorMessages', () => {
         image: { source: 'url', value: 'https://example.com/img.jpg' },
       }),
     );
-    expect(result.hasImage).toBe(true);
+    expect(result.sectionPlan[0].prompt).toContain('[IMAGE ANALYSIS]');
     const content = result.userMessage.content as { type: string; image_url?: { url: string } }[];
     const imageContent = content.find((c) => c.type === 'image_url');
     expect(imageContent?.image_url?.url).toBe('https://example.com/img.jpg');
@@ -755,12 +756,13 @@ describe('buildOrchestratorMessages', () => {
         },
       }),
     );
-    expect(result.visitContextBlock).toBeTruthy();
     expect(result.systemPrompt).toContain('Louvre');
+    expect(result.sectionPlan[0].prompt).toContain('Louvre');
   });
 
-  it('sets visitContextBlock to empty string when visitContext is null', () => {
+  it('n’annonce aucune visite quand il n’y en a pas', () => {
     const result = buildOrchestratorMessages(makeInput({ visitContext: null }));
-    expect(result.visitContextBlock).toBe('');
+    expect(result.systemPrompt).not.toContain('[VISIT CONTEXT]');
+    expect(result.sectionPlan[0].prompt).not.toContain('[VISIT CONTEXT]');
   });
 });

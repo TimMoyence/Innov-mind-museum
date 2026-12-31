@@ -1,94 +1,37 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
-import type { ReviewDTO, ReviewStatsResponse } from '../infrastructure/reviewApi';
-import { reviewApi } from '../infrastructure/reviewApi';
+import { reviewApi, type ReviewDTO, type ReviewStatsResponse } from '../infrastructure/reviewApi';
+import { usePagedList } from '@/shared/data/usePagedList';
 import { getErrorMessage } from '@/shared/lib/errors';
 import { createAppError } from '@/shared/types/AppError';
 
-interface UseReviewsReturn {
-  reviews: ReviewDTO[];
-  stats: ReviewStatsResponse | null;
-  loading: boolean;
-  error: string | null;
-  hasMore: boolean;
-  submitLoading: boolean;
-  submitError: string | null;
-  loadMore: () => void;
-  submitReview: (rating: number, comment: string, sessionId?: string) => Promise<boolean>;
-  clearSubmitError: () => void;
-}
-
 const PAGE_SIZE = 10;
 
-export const useReviews = (): UseReviewsReturn => {
-  const [reviews, setReviews] = useState<ReviewDTO[]>([]);
+const reviewError = (code: 'load_failed' | 'load_more_failed' | 'submit_failed'): string =>
+  getErrorMessage(createAppError({ kind: 'Review', code, message: code }));
+
+const loadError = (_error: unknown, reading: string): string =>
+  reviewError(reading === 'next' ? 'load_more_failed' : 'load_failed');
+
+export const useReviews = () => {
   const [stats, setStats] = useState<ReviewStatsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [written, setWritten] = useState<ReviewDTO[]>([]);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const hasMore = page < totalPages;
-
-  useEffect(() => {
-    const load = async (): Promise<void> => {
-      try {
-        setLoading(true);
-        setError(null);
-        const [statsRes, reviewsRes] = await Promise.all([
-          reviewApi.getStats(),
-          reviewApi.getReviews(1, PAGE_SIZE),
-        ]);
-        setStats(statsRes);
-        setReviews(reviewsRes.data);
-        setTotalPages(reviewsRes.totalPages);
-        setPage(1);
-      } catch {
-        setError(
-          getErrorMessage(
-            createAppError({
-              kind: 'Review',
-              code: 'load_failed',
-              message: 'Failed to load reviews',
-            }),
-          ),
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
+  const fetchPage = useCallback(async (page: number) => {
+    const [reviews] = await Promise.all([
+      reviewApi.getReviews(page, PAGE_SIZE),
+      page === 1 ? reviewApi.getStats().then(setStats) : null,
+    ]);
+    return reviews;
   }, []);
+  const { rows, reading, error, hasMore, loadMore, retry } = usePagedList<ReviewDTO>(
+    fetchPage,
+    loadError,
+  );
 
-  const loadMore = useCallback(() => {
-    if (!hasMore || loading) return;
-
-    const nextPage = page + 1;
-    setLoading(true);
-    reviewApi
-      .getReviews(nextPage, PAGE_SIZE)
-      .then((res) => {
-        setReviews((prev) => [...prev, ...res.data]);
-        setTotalPages(res.totalPages);
-        setPage(nextPage);
-      })
-      .catch(() => {
-        setError(
-          getErrorMessage(
-            createAppError({
-              kind: 'Review',
-              code: 'load_more_failed',
-              message: 'Failed to load more reviews',
-            }),
-          ),
-        );
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, [hasMore, loading, page]);
+  const reviews = useMemo(() => [...written, ...rows], [written, rows]);
 
   const submitReview = useCallback(
     async (rating: number, comment: string, sessionId?: string): Promise<boolean> => {
@@ -96,18 +39,14 @@ export const useReviews = (): UseReviewsReturn => {
       setSubmitError(null);
       try {
         const { review } = await reviewApi.submitReview(rating, comment, sessionId);
-        setReviews((prev) => [review, ...prev]);
+        setWritten((prev) => [review, ...prev]);
         void reviewApi
           .getStats()
           .then(setStats)
           .catch(() => undefined);
         return true;
       } catch {
-        setSubmitError(
-          getErrorMessage(
-            createAppError({ kind: 'Review', code: 'submit_failed', message: 'submit_failed' }),
-          ),
-        );
+        setSubmitError(reviewError('submit_failed'));
         return false;
       } finally {
         setSubmitLoading(false);
@@ -123,12 +62,13 @@ export const useReviews = (): UseReviewsReturn => {
   return {
     reviews,
     stats,
-    loading,
+    loading: reading !== null,
     error,
     hasMore,
     submitLoading,
     submitError,
     loadMore,
+    retry,
     submitReview,
     clearSubmitError,
   };

@@ -23,6 +23,7 @@ import {
   useChatSessionStore,
 } from '@/features/chat/infrastructure/chatSessionStore';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { ErrorState } from '@/shared/ui/ErrorState';
 import { FormInput } from '@/shared/ui/FormInput';
 import { GlassCard } from '@/shared/ui/GlassCard';
 import { KeyboardPage } from '@/shared/ui/KeyboardPage';
@@ -43,6 +44,7 @@ export default function ReviewsScreen() {
     submitLoading,
     submitError,
     loadMore,
+    retry,
     submitReview,
     clearSubmitError,
   } = useReviews();
@@ -167,7 +169,10 @@ export default function ReviewsScreen() {
     );
   };
 
+  const failure = error ? <ErrorState title={error} onRetry={retry} testID="error-notice" /> : null;
+
   const renderFooter = () => {
+    if (failure) return failure;
     if (!hasMore || !loading) return null;
     return (
       <View style={styles.footerLoader}>
@@ -178,10 +183,8 @@ export default function ReviewsScreen() {
 
   return (
     <LiquidScreen title={t('reviews.title')}>
-      {error && !reviews.length ? (
-        <View style={styles.emptyContainer}>
-          <Text style={[styles.errorText, { color: theme.error }]}>{error}</Text>
-        </View>
+      {failure && !reviews.length ? (
+        failure
       ) : (
         <KeyboardPage>
           <FlashList
@@ -193,7 +196,7 @@ export default function ReviewsScreen() {
             ListFooterComponent={renderFooter}
             contentContainerStyle={styles.listContent}
             ItemSeparatorComponent={ReviewSeparator}
-            onEndReached={loadMore}
+            onEndReached={() => void loadMore()}
             onEndReachedThreshold={0.3}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -249,15 +252,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: fontSize.sm,
   },
-  errorText: {
-    fontSize: semantic.form.labelSize,
-  },
   listContent: {
     paddingBottom: space['5'],
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    paddingVertical: space['10'],
   },
   separator: {
     height: space['2.5'],

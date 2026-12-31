@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { formatLongDate, type Locale } from '@/lib/i18n';
+
 interface LegalSection {
   id: string;
   title: string;
@@ -66,5 +68,21 @@ export default function PageTexte({ title, lead, children }: PageTexteProps) {
       {lead ? <div className="mt-5 text-lg text-text-secondary">{lead}</div> : null}
       <div className="mt-14 space-y-10">{children}</div>
     </div>
+  );
+}
+
+interface LegalPageProps {
+  locale: string;
+  title: string;
+  version: string;
+  lastUpdated: string;
+  sections: readonly LegalSection[];
+}
+
+export function LegalPage({ locale, title, version, lastUpdated, sections }: LegalPageProps) {
+  return (
+    <PageTexte title={title} lead={`${version} — ${formatLongDate(lastUpdated, locale as Locale)}`}>
+      <LegalSections sections={sections} />
+    </PageTexte>
   );
 }

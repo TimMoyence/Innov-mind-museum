@@ -11,7 +11,6 @@
       "audioGreeting": "Hello, you're interacting with the Musaium AI assistant. I can make mistakes. Let's begin.",
       "modalTitle": "About the AI",
       "modalLearnMore": "Learn more",
-      "modalClose": "Close",
       "audioPreparing": "Preparing audio greeting",
       "audioFallback": "Audio greeting unavailable on this device"
     }
@@ -350,7 +349,6 @@
       "permission_title": "Camera access required",
       "permission_body": "Musaium needs camera access to scan artwork cartels. Open Settings to enable it.",
       "permission_open_settings": "Open Settings",
-      "cancel": "Cancel",
       "lookup_template": "Tell me about the artwork with cartel code: {{code}}",
       "detected_artwork": {
         "title": "Artwork detected"
@@ -512,10 +510,6 @@
       "submit_failed": "Review submission failed. Please try again."
     }
   },
-  "errorNotice": {
-    "retry": "Retry",
-    "dismiss": "Dismiss"
-  },
   "offline": {
     "title": "You're offline",
     "pending": "{{count}} pending"
@@ -595,9 +589,7 @@
       "transparency": "Map of the area · ~30 MB · about 1 min on wifi",
       "downloading": "Downloading…",
       "completed": "Map downloaded",
-      "completed_size": "{{size}} · available offline",
-      "retry": "Retry",
-      "close": "Close"
+      "completed_size": "{{size}} · available offline"
     }
   },
   "days": {
@@ -625,7 +617,6 @@
     "downloading": "Downloading…",
     "ready_size": "Ready · {{size}}",
     "download": "Download",
-    "delete": "Delete",
     "download_a11y": "Download the {{city}} map",
     "delete_a11y": "Delete the {{city}} map",
     "auto_precache": "Automatic pre-cache",
@@ -641,13 +632,10 @@
     },
     "auth": {
       "email_input": "Email address",
-      "password_input": "Password",
-      "firstname_input": "First name",
       "lastname_input": "Last name",
       "forgot_password": "Forgot password",
       "forgot_password_hint": "Sends a password reset email",
       "gdpr_checkbox": "Accept terms and privacy policy",
-      "login_button": "Log in",
       "register_button": "Sign up",
       "toggle_login": "Switch to login",
       "toggle_register": "Switch to registration",
@@ -668,7 +656,6 @@
       "attached_image": "Image attached to message",
       "loading": "Loading response",
       "user_message": "Your message",
-      "fullscreen_close": "Close",
       "previous_image": "Previous image",
       "next_image": "Next image",
       "messages_list": "Chat messages"
@@ -710,8 +697,7 @@
       "skeleton_loading": "Loading museums",
       "list_view": "List view",
       "map_view": "Map view",
-      "results_count": "{{count}} museums found",
-      "map_empty": "No museums in this area"
+      "results_count": "{{count}} museums found"
     },
     "notFound": {
       "home": "Go to home screen"
@@ -777,8 +763,6 @@
     "summary_revoke_anytime": "You can manage or revoke your consent at any time from Settings.",
     "accept_all": "Accept all",
     "manage_choices": "Manage my choices",
-    "back_to_summary": "Back",
-    "manage_title": "Manage my choices",
     "manage_subtitle": "Uncheck any category freely. The \"OpenAI Text\" scope is required to chat with the AI.",
     "save_required_hint": "Enable \"OpenAI Text\" to save your choices.",
     "scope_location": "Location",
@@ -804,7 +788,6 @@
     "noTicketsDesc": "Create a ticket to get help from our support team.",
     "createFirst": "Create your first ticket",
     "replyPlaceholder": "Type your message...",
-    "send": "Send",
     "sending": "Sending...",
     "createdOn": "Created {{date}}",
     "noMessages": "No messages yet",
@@ -818,8 +801,6 @@
     "statusInProgress": "In Progress",
     "statusResolved": "Resolved",
     "statusClosed": "Closed",
-    "myTickets": "My Tickets",
-    "createTicket": "Create Ticket",
     "ticketCreated": "Ticket created successfully"
   },
   "visitSummary": {
@@ -887,7 +868,6 @@
     "sending": "Sending…",
     "success": "Thanks — we'll be in touch.",
     "error": "Something went wrong. Please try again.",
-    "dismiss": "Close",
     "consent": "I agree to receive an email when premium launches.",
     "resetsOn": "Resets on {{date}}",
     "analyticsConsent": {

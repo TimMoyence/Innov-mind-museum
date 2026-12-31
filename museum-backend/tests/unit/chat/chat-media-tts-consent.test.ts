@@ -7,22 +7,6 @@ jest.mock('@modules/auth/useCase', () => {
 
   return {
     authSessionService: {
-      verifyAccessToken: (token: string) => {
-        const decoded = jwtLib.verify(token, envConfig.auth.accessTokenSecret) as {
-          sub: string;
-          role?: string;
-          museumId?: number;
-          type: string;
-        };
-        if (decoded.type !== 'access' || !decoded.sub) {
-          throw new Error('Invalid access token');
-        }
-        return {
-          id: Number(decoded.sub),
-          role: decoded.role ?? 'visitor',
-          museumId: decoded.museumId ?? null,
-        };
-      },
       verifyAccessTokenWithClaims: (token: string) => {
         const decoded = jwtLib.verify(token, envConfig.auth.accessTokenSecret) as {
           sub: string;

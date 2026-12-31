@@ -18,41 +18,20 @@ export const isRetryableError = (error: unknown): boolean => {
 
 export const DEFAULT_BACKOFF_MS: readonly number[] = [500, 2000, 8000];
 
-export interface RetryOptions {
-  attempts?: number;
-  backoff?: readonly number[];
-  shouldRetry?: (error: unknown) => boolean;
-  sleep?: (ms: number) => Promise<void>;
-  signal?: AbortSignal;
-}
-
 const defaultSleep = (ms: number): Promise<void> =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export const runWithRetry = async <T>(
   op: () => Promise<T>,
-  options: RetryOptions = {},
+  { backoff = DEFAULT_BACKOFF_MS, sleep = defaultSleep } = {},
 ): Promise<T> => {
-  const backoff = options.backoff ?? DEFAULT_BACKOFF_MS;
-  const attempts = options.attempts ?? backoff.length + 1;
-  const shouldRetry = options.shouldRetry ?? isRetryableError;
-  const sleep = options.sleep ?? defaultSleep;
-  const signal = options.signal;
-
-  let lastError: unknown;
-  for (let i = 0; i < attempts; i++) {
-    if (signal?.aborted) break;
+  for (const pause of backoff) {
     try {
       return await op();
     } catch (error) {
-      lastError = error;
-      const isLastAttempt = i >= attempts - 1;
-      if (isLastAttempt || !shouldRetry(error)) {
-        throw error;
-      }
-      const delay = backoff[i] ?? backoff[backoff.length - 1] ?? 0;
-      await sleep(delay);
+      if (!isRetryableError(error)) throw error;
+      await sleep(pause);
     }
   }
-  throw lastError;
+  return op();
 };

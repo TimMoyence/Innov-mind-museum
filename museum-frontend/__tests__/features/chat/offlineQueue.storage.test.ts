@@ -1,8 +1,5 @@
-import { describe, it, beforeEach, afterEach, mock } from 'node:test';
-import assert from 'node:assert/strict';
-
-import { OfflineQueue } from '../features/chat/application/offlineQueue';
-import type { QueueStorage } from '../features/chat/application/offlineQueue';
+import { OfflineQueue } from '@/features/chat/application/offlineQueue';
+import type { QueueStorage } from '@/features/chat/application/offlineQueue';
 
 describe('OfflineQueue', () => {
   let queue: OfflineQueue;
@@ -12,25 +9,25 @@ describe('OfflineQueue', () => {
   });
 
   afterEach(() => {
-    mock.timers.reset();
+    jest.useRealTimers();
   });
 
   it('enqueue adds an element with unique id, and createdAt', () => {
     const entry = queue.enqueue({ sessionId: 's1', text: 'hello' });
-    assert.ok(entry !== null, 'enqueue should return a message');
+    expect(entry).not.toBeNull();
 
-    assert.ok(entry.id.startsWith('offline-'), 'id should start with "offline-"');
-    assert.equal(typeof entry.createdAt, 'number');
-    assert.equal(entry.sessionId, 's1');
-    assert.equal(entry.text, 'hello');
+    expect(entry?.id.startsWith('offline-')).toBe(true);
+    expect(typeof entry?.createdAt).toBe('number');
+    expect(entry?.sessionId).toBe('s1');
+    expect(entry?.text).toBe('hello');
   });
 
   it('enqueue generates unique ids for each entry', () => {
     const a = queue.enqueue({ sessionId: 's1', text: 'a' });
     const b = queue.enqueue({ sessionId: 's1', text: 'b' });
-    assert.ok(a !== null && b !== null, 'both enqueues should succeed');
-
-    assert.notEqual(a.id, b.id);
+    expect(a).not.toBeNull();
+    expect(b).not.toBeNull();
+    expect(a?.id).not.toBe(b?.id);
   });
 
   it('dequeue returns the first element (FIFO) and removes it', () => {
@@ -38,42 +35,42 @@ describe('OfflineQueue', () => {
     queue.enqueue({ sessionId: 's1', text: 'second' });
 
     const item = queue.dequeue();
-    assert.equal(item?.text, 'first');
-    assert.equal(queue.getAll().length, 1);
+    expect(item?.text).toBe('first');
+    expect(queue.getAll().length).toBe(1);
   });
 
   it('dequeue on empty queue returns undefined', () => {
     const item = queue.dequeue();
-    assert.equal(item, undefined);
+    expect(item).toBeUndefined();
   });
 
   it('peek returns the first element without removing it', () => {
     queue.enqueue({ sessionId: 's1', text: 'peeked' });
 
     const item = queue.peek();
-    assert.equal(item?.text, 'peeked');
-    assert.equal(queue.getAll().length, 1, 'peek should not remove the element');
+    expect(item?.text).toBe('peeked');
+    expect(queue.getAll().length).toBe(1);
   });
 
   it('peek on empty queue returns undefined', () => {
-    assert.equal(queue.peek(), undefined);
+    expect(queue.peek()).toBeUndefined();
   });
 
   it('remove removes an element by id', () => {
     const entry = queue.enqueue({ sessionId: 's1', text: 'to-remove' });
-    assert.ok(entry !== null);
+    expect(entry).not.toBeNull();
     queue.enqueue({ sessionId: 's1', text: 'stays' });
 
-    queue.remove(entry.id);
+    queue.remove(entry?.id ?? '');
 
-    assert.equal(queue.getAll().length, 1);
-    assert.equal(queue.peek()?.text, 'stays');
+    expect(queue.getAll().length).toBe(1);
+    expect(queue.peek()?.text).toBe('stays');
   });
 
   it('remove on non-existent id does not throw', () => {
     queue.enqueue({ sessionId: 's1', text: 'a' });
     queue.remove('non-existent-id');
-    assert.equal(queue.getAll().length, 1);
+    expect(queue.getAll().length).toBe(1);
   });
 
   it('subscribe: listener is notified after enqueue', () => {
@@ -83,10 +80,10 @@ describe('OfflineQueue', () => {
     });
 
     queue.enqueue({ sessionId: 's1', text: 'a' });
-    assert.equal(callCount, 1);
+    expect(callCount).toBe(1);
 
     queue.enqueue({ sessionId: 's1', text: 'b' });
-    assert.equal(callCount, 2);
+    expect(callCount).toBe(2);
   });
 
   it('subscribe: listener is notified after dequeue', () => {
@@ -98,20 +95,20 @@ describe('OfflineQueue', () => {
     });
 
     queue.dequeue();
-    assert.equal(callCount, 1);
+    expect(callCount).toBe(1);
   });
 
   it('subscribe: listener is notified after remove', () => {
     const entry = queue.enqueue({ sessionId: 's1', text: 'a' });
-    assert.ok(entry !== null);
+    expect(entry).not.toBeNull();
 
     let callCount = 0;
     queue.subscribe(() => {
       callCount++;
     });
 
-    queue.remove(entry.id);
-    assert.equal(callCount, 1);
+    queue.remove(entry?.id ?? '');
+    expect(callCount).toBe(1);
   });
 
   it('subscribe returns an unsubscribe function', () => {
@@ -121,11 +118,11 @@ describe('OfflineQueue', () => {
     });
 
     queue.enqueue({ sessionId: 's1', text: 'a' });
-    assert.equal(callCount, 1);
+    expect(callCount).toBe(1);
 
     unsub();
     queue.enqueue({ sessionId: 's1', text: 'b' });
-    assert.equal(callCount, 1, 'listener should not be called after unsubscribe');
+    expect(callCount).toBe(1);
   });
 
   it('getAll returns a snapshot of the queue', () => {
@@ -133,9 +130,9 @@ describe('OfflineQueue', () => {
     queue.enqueue({ sessionId: 's1', text: 'b' });
 
     const all = queue.getAll();
-    assert.equal(all.length, 2);
-    assert.equal(all[0]?.text, 'a');
-    assert.equal(all[1]?.text, 'b');
+    expect(all.length).toBe(2);
+    expect(all[0]?.text).toBe('a');
+    expect(all[1]?.text).toBe('b');
   });
 
   it('getAll snapshot is not affected by subsequent mutations', () => {
@@ -143,7 +140,7 @@ describe('OfflineQueue', () => {
     const snapshot = queue.getAll();
 
     queue.enqueue({ sessionId: 's1', text: 'b' });
-    assert.equal(snapshot.length, 1, 'snapshot should be frozen at capture time');
+    expect(snapshot.length).toBe(1);
   });
 
   describe('maxQueueSize', () => {
@@ -154,14 +151,14 @@ describe('OfflineQueue', () => {
       const b = smallQueue.enqueue({ sessionId: 's1', text: 'b' });
       const c = smallQueue.enqueue({ sessionId: 's1', text: 'c' });
 
-      assert.ok(a !== null, 'first enqueue should succeed');
-      assert.ok(b !== null, 'second enqueue should succeed');
-      assert.ok(c !== null, 'third enqueue should succeed');
-      assert.equal(smallQueue.getAll().length, 3);
+      expect(a).not.toBeNull();
+      expect(b).not.toBeNull();
+      expect(c).not.toBeNull();
+      expect(smallQueue.getAll().length).toBe(3);
 
       const d = smallQueue.enqueue({ sessionId: 's1', text: 'd' });
-      assert.equal(d, null, 'enqueue should return null when queue is full');
-      assert.equal(smallQueue.getAll().length, 3, 'queue size should remain at max');
+      expect(d).toBeNull();
+      expect(smallQueue.getAll().length).toBe(3);
     });
 
     it('enqueue succeeds again after dequeue frees a slot', () => {
@@ -170,27 +167,20 @@ describe('OfflineQueue', () => {
       smallQueue.enqueue({ sessionId: 's1', text: 'a' });
       smallQueue.enqueue({ sessionId: 's1', text: 'b' });
 
-      assert.equal(smallQueue.enqueue({ sessionId: 's1', text: 'c' }), null);
+      expect(smallQueue.enqueue({ sessionId: 's1', text: 'c' })).toBeNull();
 
       smallQueue.dequeue();
       const result = smallQueue.enqueue({ sessionId: 's1', text: 'c' });
-      assert.ok(result !== null, 'enqueue should succeed after dequeue');
-      assert.equal(smallQueue.getAll().length, 2);
+      expect(result).not.toBeNull();
+      expect(smallQueue.getAll().length).toBe(2);
     });
 
     it('defaults to 50 when maxQueueSize is not specified', () => {
       const defaultQueue = new OfflineQueue();
       for (let i = 0; i < 50; i++) {
-        assert.ok(
-          defaultQueue.enqueue({ sessionId: 's1', text: `msg-${i}` }) !== null,
-          `enqueue #${i} should succeed`,
-        );
+        expect(defaultQueue.enqueue({ sessionId: 's1', text: `msg-${i}` })).not.toBeNull();
       }
-      assert.equal(
-        defaultQueue.enqueue({ sessionId: 's1', text: 'overflow' }),
-        null,
-        'enqueue #51 should return null',
-      );
+      expect(defaultQueue.enqueue({ sessionId: 's1', text: 'overflow' })).toBeNull();
     });
   });
 
@@ -210,8 +200,8 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage, maxAgeMs: 60_000 });
       await q.hydrate();
 
-      assert.equal(q.getAll().length, 1, 'only fresh message should survive hydration');
-      assert.equal(q.peek()?.id, 'fresh-1');
+      expect(q.getAll().length).toBe(1);
+      expect(q.peek()?.id).toBe('fresh-1');
     });
 
     it('hydrate keeps all messages when none are expired', async () => {
@@ -229,7 +219,7 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage, maxAgeMs: 60_000 });
       await q.hydrate();
 
-      assert.equal(q.getAll().length, 2);
+      expect(q.getAll().length).toBe(2);
     });
 
     it('hydrate calls onEvict with expired messages', async () => {
@@ -260,9 +250,9 @@ describe('OfflineQueue', () => {
       });
       await q.hydrate();
 
-      assert.equal(evicted.length, 1);
-      assert.equal(evicted[0]?.id, 'old-1');
-      assert.equal(evicted[0]?.imageUri, 'file:///tmp/img.jpg');
+      expect(evicted.length).toBe(1);
+      expect(evicted[0]?.id).toBe('old-1');
+      expect(evicted[0]?.imageUri).toBe('file:///tmp/img.jpg');
     });
 
     it('hydrate does not call onEvict when nothing is expired', async () => {
@@ -286,7 +276,7 @@ describe('OfflineQueue', () => {
       });
       await q.hydrate();
 
-      assert.equal(evictCalled, false, 'onEvict should not be called when nothing expired');
+      expect(evictCalled).toBe(false);
     });
   });
 
@@ -295,16 +285,16 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ maxQueueSize: 100, maxAgeMs: 60_000 });
 
       const entry = q.enqueue({ sessionId: 's1', text: 'recent' });
-      assert.ok(entry !== null);
+      expect(entry).not.toBeNull();
 
       const shortLived = new OfflineQueue({ maxQueueSize: 100, maxAgeMs: 1 });
       shortLived.enqueue({ sessionId: 's1', text: 'will-expire' });
 
-      mock.timers.enable({ apis: ['Date'], now: Date.now() });
-      mock.timers.tick(5);
+      jest.useFakeTimers({ now: Date.now() });
+      jest.advanceTimersByTime(5);
 
       shortLived.prune();
-      assert.equal(shortLived.getAll().length, 0, 'expired message should be pruned');
+      expect(shortLived.getAll().length).toBe(0);
     });
 
     it('prune does not remove fresh messages', () => {
@@ -312,15 +302,15 @@ describe('OfflineQueue', () => {
       q.enqueue({ sessionId: 's1', text: 'fresh' });
 
       q.prune();
-      assert.equal(q.getAll().length, 1, 'fresh message should survive prune');
+      expect(q.getAll().length).toBe(1);
     });
 
     it('prune notifies listeners when messages are removed', () => {
       const q = new OfflineQueue({ maxQueueSize: 100, maxAgeMs: 1 });
       q.enqueue({ sessionId: 's1', text: 'a' });
 
-      mock.timers.enable({ apis: ['Date'], now: Date.now() });
-      mock.timers.tick(5);
+      jest.useFakeTimers({ now: Date.now() });
+      jest.advanceTimersByTime(5);
 
       let notified = false;
       q.subscribe(() => {
@@ -328,7 +318,7 @@ describe('OfflineQueue', () => {
       });
 
       q.prune();
-      assert.equal(notified, true, 'listener should be notified on prune');
+      expect(notified).toBe(true);
     });
 
     it('prune does not notify if nothing was removed', () => {
@@ -341,7 +331,7 @@ describe('OfflineQueue', () => {
       });
 
       q.prune();
-      assert.equal(notified, false, 'listener should not be notified when nothing pruned');
+      expect(notified).toBe(false);
     });
 
     it('prune calls onEvict with expired messages', () => {
@@ -355,12 +345,12 @@ describe('OfflineQueue', () => {
       });
       q.enqueue({ sessionId: 's1', text: 'will-expire', imageUri: 'file:///tmp/photo.jpg' });
 
-      mock.timers.enable({ apis: ['Date'], now: Date.now() });
-      mock.timers.tick(5);
+      jest.useFakeTimers({ now: Date.now() });
+      jest.advanceTimersByTime(5);
 
       q.prune();
-      assert.equal(evicted.length, 1, 'onEvict should receive the pruned message');
-      assert.equal(evicted[0]?.imageUri, 'file:///tmp/photo.jpg');
+      expect(evicted.length).toBe(1);
+      expect(evicted[0]?.imageUri).toBe('file:///tmp/photo.jpg');
     });
 
     it('prune does not call onEvict if nothing was pruned', () => {
@@ -375,7 +365,7 @@ describe('OfflineQueue', () => {
       q.enqueue({ sessionId: 's1', text: 'fresh' });
 
       q.prune();
-      assert.equal(evictCalled, false, 'onEvict should not be called when nothing pruned');
+      expect(evictCalled).toBe(false);
     });
   });
 
@@ -389,7 +379,7 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage });
       await q.hydrate();
 
-      assert.equal(q.getAll().length, 0, 'queue should be empty after corrupted hydration');
+      expect(q.getAll().length).toBe(0);
     });
 
     it('starts fresh when storage rejects', async () => {
@@ -401,7 +391,7 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage });
       await q.hydrate();
 
-      assert.equal(q.getAll().length, 0, 'queue should be empty after failed hydration');
+      expect(q.getAll().length).toBe(0);
     });
 
     it('does nothing when storage returns null', async () => {
@@ -413,14 +403,14 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage });
       await q.hydrate();
 
-      assert.equal(q.getAll().length, 0);
+      expect(q.getAll().length).toBe(0);
     });
 
     it('does nothing when no storage is configured', async () => {
       const q = new OfflineQueue();
       await q.hydrate();
 
-      assert.equal(q.getAll().length, 0);
+      expect(q.getAll().length).toBe(0);
     });
   });
 
@@ -434,8 +424,8 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage });
       const entry = q.enqueue({ sessionId: 's1', text: 'persist-fail' });
 
-      assert.ok(entry !== null, 'enqueue should succeed even if persist fails');
-      assert.equal(q.getAll().length, 1, 'queue should still have the entry in memory');
+      expect(entry).not.toBeNull();
+      expect(q.getAll().length).toBe(1);
     });
   });
 
@@ -449,7 +439,7 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage });
       await q.hydrate();
 
-      assert.equal(q.getAll().length, 0, 'non-array data should be ignored');
+      expect(q.getAll().length).toBe(0);
     });
   });
 });

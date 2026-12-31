@@ -1,5 +1,13 @@
 import Image from 'next/image';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import type { Answer } from '@/content/answers';
 import type { Locale } from '@/lib/i18n';
@@ -13,7 +21,7 @@ import Message from './Message';
 import { recordQuestion, recordSeen } from './notebook';
 import Reponse from './Reponse';
 import Telephone from './Telephone';
-import { type Opening, useConversation } from './useConversation';
+import { type Exchange, type Opening, useConversation } from './useConversation';
 
 const LOOK_MS = 2_000;
 const SETTLE_MS = 900;
@@ -88,6 +96,189 @@ const DEMO: Record<Feature, Opening | null> = {
   detail: 'typed',
 };
 
+const PIECES: Partial<Record<Feature, 'camera' | 'compare'>> = {
+  photo: 'camera',
+  compare: 'compare',
+};
+
+type Copy = (typeof COPY)[Locale];
+
+const pictureOf = (id: string) => `/images/oeuvres/${id}.webp`;
+const buttonOf = (pressed: boolean) => (pressed ? 'bouton-app presse' : 'bouton-app');
+const isWaiting = (exchange: Exchange | undefined) =>
+  exchange !== undefined && !exchange.answer && !exchange.compared;
+
+const positionOf = (exchange: Exchange | undefined) =>
+  `${String(exchange?.id)}-${String(isWaiting(exchange))}`;
+
+interface ToileProps {
+  stop: Stop;
+  invite: string;
+  isAwaited: boolean;
+  focus: Focus | undefined;
+  isFramed: boolean;
+}
+
+const Toile = ({ stop, invite, isAwaited, focus, isFramed }: ToileProps) => {
+  const { id, title, artist } = stop;
+  const [width, height] = stop.size;
+  return (
+    <figure className="visite-oeuvre">
+      <Image
+        src={pictureOf(id)}
+        alt={`${title}, ${artist}`}
+        width={width}
+        height={height}
+        loading={isAwaited ? 'eager' : 'lazy'}
+        fetchPriority="low"
+        sizes={`(min-width: 1024px) 56vw, min(92vw, ${String(Math.round((30 * width) / height))}vh)`}
+        style={{
+          scale: String(focus?.zoom ?? 1),
+          transformOrigin: focus ? `${String(focus.x * 100)}% ${String(focus.y * 100)}%` : 'center',
+        }}
+      />
+      {isFramed ? <span aria-hidden="true" className="viseur" /> : null}
+      <figcaption className="invite">
+        <span>{placeOf(stop)}</span>
+        {invite}
+      </figcaption>
+    </figure>
+  );
+};
+
+interface NiveauxProps {
+  stop: Stop;
+  copy: Copy;
+  exchanges: readonly Exchange[];
+  onAsk: (answer: Answer) => void;
+}
+
+const Niveaux = ({ stop: { id, feature, answers }, copy, exchanges, onAsk }: NiveauxProps) =>
+  feature === 'level' ? (
+    <fieldset className="niveaux">
+      <legend className="sr-only">{copy.level}</legend>
+      {answers.flatMap((answer) =>
+        answer.level
+          ? [
+              <label key={answer.level}>
+                <input
+                  type="radio"
+                  name={`${id}-niveau`}
+                  checked={exchanges.some(({ level }) => level === answer.level)}
+                  onChange={() => {
+                    onAsk(answer);
+                  }}
+                />
+                {copy.levels[answer.level]}
+              </label>,
+            ]
+          : [],
+      )}
+    </fieldset>
+  ) : null;
+
+interface SuggestionsProps {
+  answers: readonly Answer[];
+  onPick: (answer: Answer) => void;
+}
+
+const Suggestions = ({ answers, onPick }: SuggestionsProps) =>
+  answers.length > 0 ? (
+    <ul className="suggestions">
+      {answers.map((answer) => (
+        <li key={answer.question}>
+          <button
+            type="button"
+            onClick={() => {
+              onPick(answer);
+            }}
+          >
+            {answer.question}
+            <Icone name="send" size={16} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  ) : null;
+
+interface BoutonEcouteProps {
+  copy: Copy;
+  pressed: boolean;
+  playing: boolean;
+  onListen: (() => void) | undefined;
+}
+
+const BoutonEcoute = ({ copy, pressed, playing, onListen }: BoutonEcouteProps) =>
+  onListen ? (
+    <button type="button" className={buttonOf(pressed)} onClick={onListen}>
+      {playing ? <Onde /> : <Icone name="listen" size={18} />}
+      {playing ? copy.pause : copy.play}
+    </button>
+  ) : null;
+
+interface AccueilProps {
+  feature: Feature;
+  copy: Copy;
+  pressed: boolean;
+  onChoose: () => void;
+  children: ReactNode;
+}
+
+const Accueil = ({ feature, copy, pressed, onChoose, children }: AccueilProps) => (
+  <div className="accueil">
+    <p>{copy.home}</p>
+    {feature === 'photo' || feature === 'compare' ? (
+      <button type="button" className={buttonOf(pressed && feature === 'photo')} onClick={onChoose}>
+        <Icone name={feature === 'photo' ? 'camera' : 'compare'} size={18} />
+        {copy[feature]}
+      </button>
+    ) : null}
+    {children}
+  </div>
+);
+
+interface CaptureProps {
+  locale: Locale;
+  stage: Opening | null;
+  picture: string;
+}
+
+const Capture = ({ locale, stage, picture }: CaptureProps) => {
+  if (stage === 'photo') return <Appareil locale={locale} src={picture} />;
+  return stage === 'voice' ? <Ecoute locale={locale} /> : null;
+};
+
+type Sheet = 'shown' | 'summoned' | null;
+
+interface FeuilleProps extends Omit<ComponentProps<typeof Pieces>, 'available' | 'summoned'> {
+  sheet: Sheet;
+  available: 'camera' | 'compare' | undefined;
+}
+
+const Feuille = ({ sheet, available, ...rest }: FeuilleProps) =>
+  sheet && available ? (
+    <Pieces available={available} summoned={sheet === 'summoned'} {...rest} />
+  ) : null;
+
+interface EnregistrementProps {
+  ref: Ref<HTMLAudioElement>;
+  id: string;
+  locale: Locale;
+  onSilence: () => void;
+}
+
+const Enregistrement = ({ ref, id, locale, onSilence }: EnregistrementProps) => (
+  <audio
+    ref={ref}
+    src={`/images/oeuvres/${id}-${locale}.mp3`}
+    preload="none"
+    onPause={onSilence}
+    onEnded={onSilence}
+  >
+    <track kind="captions" srcLang={locale} src={`/images/oeuvres/${id}-${locale}.vtt`} />
+  </audio>
+);
+
 interface ArretProps {
   stop: Stop;
   locale: Locale;
@@ -101,11 +292,11 @@ export default function Arret({ stop, locale, isAwaited, quota, onQuota, onFocus
   const copy = COPY[locale];
   const { id, title, artist, feature, answers } = stop;
   const [width, height] = stop.size;
-  const picture = `/images/oeuvres/${id}.webp`;
+  const picture = pictureOf(id);
   const talk = useConversation();
   const { exchanges, stage, typed } = talk;
   const [focus, setFocus] = useState<Focus>();
-  const [sheet, setSheet] = useState<'shown' | 'summoned' | null>(null);
+  const [sheet, setSheet] = useState<Sheet>(null);
   const [pressed, setPressed] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [present, setPresent] = useState(false);
@@ -117,8 +308,8 @@ export default function Arret({ stop, locale, isAwaited, quota, onQuota, onFocus
 
   const last = exchanges.at(-1);
   const isTalking = last !== undefined;
-  const isPending = isTalking && !last.answer && !last.compared;
-  const position = `${String(last?.id)}-${String(isPending)}`;
+  const isPending = isWaiting(last);
+  const position = positionOf(last);
   const followUps = answers
     .filter(
       ({ question, level }, index) =>
@@ -255,32 +446,18 @@ export default function Arret({ stop, locale, isAwaited, quota, onQuota, onFocus
   }, [isTalking, position]);
 
   const onListen = feature === 'listen' ? listen : undefined;
-  const pressable = pressed ? 'bouton-app presse' : 'bouton-app';
-  const listenButton = onListen ? (
-    <button type="button" className={pressable} onClick={listen}>
-      {playing ? <Onde /> : <Icone name="listen" size={18} />}
-      {playing ? copy.pause : copy.play}
-    </button>
-  ) : null;
-  const chips =
-    followUps.length > 0 && !isPending ? (
-      <ul className="suggestions">
-        {followUps.map((answer) => (
-          <li key={answer.question}>
-            <button
-              type="button"
-              onClick={() => {
-                ask(answer);
-                stay();
-              }}
-            >
-              {answer.question}
-              <Icone name="send" size={16} />
-            </button>
-          </li>
-        ))}
-      </ul>
-    ) : null;
+  const listenButton = (
+    <BoutonEcoute copy={copy} pressed={pressed} playing={playing} onListen={onListen} />
+  );
+  const chips = (
+    <Suggestions
+      answers={isPending ? [] : followUps}
+      onPick={(answer) => {
+        ask(answer);
+        stay();
+      }}
+    />
+  );
 
   return (
     <section
@@ -293,28 +470,13 @@ export default function Arret({ stop, locale, isAwaited, quota, onQuota, onFocus
       style={{ '--proportion': width / height } as CSSProperties}
     >
       <div className="visite-scene">
-        <figure className="visite-oeuvre">
-          <Image
-            src={picture}
-            alt={`${title}, ${artist}`}
-            width={width}
-            height={height}
-            loading={isAwaited ? 'eager' : 'lazy'}
-            fetchPriority="low"
-            sizes={`(min-width: 1024px) 56vw, min(92vw, ${String(Math.round((30 * width) / height))}vh)`}
-            style={{
-              scale: String(focus?.zoom ?? 1),
-              transformOrigin: focus
-                ? `${String(focus.x * 100)}% ${String(focus.y * 100)}%`
-                : 'center',
-            }}
-          />
-          {stage === 'photo' ? <span aria-hidden="true" className="viseur" /> : null}
-          <figcaption className="invite">
-            <span>{placeOf(stop)}</span>
-            {copy.invite[feature]}
-          </figcaption>
-        </figure>
+        <Toile
+          stop={stop}
+          invite={copy.invite[feature]}
+          isAwaited={isAwaited}
+          focus={focus}
+          isFramed={stage === 'photo'}
+        />
 
         <Telephone
           locale={locale}
@@ -329,29 +491,8 @@ export default function Arret({ stop, locale, isAwaited, quota, onQuota, onFocus
           }
           foot={
             <>
-              {feature === 'level' ? (
-                <fieldset className="niveaux">
-                  <legend className="sr-only">{copy.level}</legend>
-                  {answers.flatMap((answer) =>
-                    answer.level
-                      ? [
-                          <label key={answer.level}>
-                            <input
-                              type="radio"
-                              name={`${id}-niveau`}
-                              checked={exchanges.some(({ level }) => level === answer.level)}
-                              onChange={() => {
-                                ask(answer);
-                              }}
-                            />
-                            {copy.levels[answer.level]}
-                          </label>,
-                        ]
-                      : [],
-                  )}
-                </fieldset>
-              ) : null}
-              {exchanges.length > 0 ? listenButton : null}
+              <Niveaux stop={stop} copy={copy} exchanges={exchanges} onAsk={ask} />
+              {isTalking ? listenButton : null}
               <Composeur
                 locale={locale}
                 artworkId={id}
@@ -365,7 +506,7 @@ export default function Arret({ stop, locale, isAwaited, quota, onQuota, onFocus
                   touched.current = true;
                 }}
                 onAttach={
-                  feature === 'photo' || feature === 'compare'
+                  PIECES[feature]
                     ? () => {
                         touched.current = true;
                         setSheet('summoned');
@@ -378,44 +519,35 @@ export default function Arret({ stop, locale, isAwaited, quota, onQuota, onFocus
           }
           cover={
             <>
-              {stage === 'photo' ? <Appareil locale={locale} src={picture} /> : null}
-              {stage === 'voice' ? <Ecoute locale={locale} /> : null}
-              {sheet ? (
-                <Pieces
-                  locale={locale}
-                  available={feature === 'compare' ? 'compare' : 'camera'}
-                  pressed={pressed}
-                  summoned={sheet === 'summoned'}
-                  onChoose={choose}
-                  onClose={() => {
-                    touched.current = true;
-                    setSheet(null);
-                  }}
-                />
-              ) : null}
+              <Capture locale={locale} stage={stage} picture={picture} />
+              <Feuille
+                locale={locale}
+                sheet={sheet}
+                available={PIECES[feature]}
+                pressed={pressed}
+                onChoose={choose}
+                onClose={() => {
+                  touched.current = true;
+                  setSheet(null);
+                }}
+              />
             </>
           }
         >
-          {exchanges.length === 0 ? (
-            <div className="accueil">
-              <p>{copy.home}</p>
-              {feature === 'photo' || feature === 'compare' ? (
-                <button
-                  type="button"
-                  className={feature === 'photo' ? pressable : 'bouton-app'}
-                  onClick={() => {
-                    choose();
-                    stay();
-                  }}
-                >
-                  <Icone name={feature === 'photo' ? 'camera' : 'compare'} size={18} />
-                  {copy[feature]}
-                </button>
-              ) : null}
+          {isTalking ? null : (
+            <Accueil
+              feature={feature}
+              copy={copy}
+              pressed={pressed}
+              onChoose={() => {
+                choose();
+                stay();
+              }}
+            >
               {listenButton}
               {chips}
-            </div>
-          ) : null}
+            </Accueil>
+          )}
 
           <div aria-live="polite" className="echanges">
             {exchanges.map((exchange) => (
@@ -430,18 +562,10 @@ export default function Arret({ stop, locale, isAwaited, quota, onQuota, onFocus
               />
             ))}
           </div>
-          {exchanges.length > 0 ? chips : null}
+          {isTalking ? chips : null}
 
           {onListen ? (
-            <audio
-              ref={audio}
-              src={`/images/oeuvres/${id}-${locale}.mp3`}
-              preload="none"
-              onPause={silence}
-              onEnded={silence}
-            >
-              <track kind="captions" srcLang={locale} src={`/images/oeuvres/${id}-${locale}.vtt`} />
-            </audio>
+            <Enregistrement ref={audio} id={id} locale={locale} onSilence={silence} />
           ) : null}
 
           <noscript>

@@ -57,7 +57,7 @@ const bestPhoto = (
 ): VisitPoster['photo'] => (taken ? { url: taken.url } : (known ?? found));
 
 const nextPoster = (
-  known: VisitPoster | undefined,
+  known: Partial<VisitPoster> = {},
   { title, artist, museum }: { title: string; artist?: string; museum?: string },
   asked: ChatUiMessage,
   found: VisitPoster['photo'],
@@ -65,11 +65,11 @@ const nextPoster = (
   const question = shareableQuestion(asked);
   return {
     title,
-    artist: known?.artist ?? artist,
-    museum: known?.museum ?? museum,
-    question: question ?? known?.question,
-    askedAt: question ? asked.createdAt : (known?.askedAt ?? asked.createdAt),
-    photo: bestPhoto(asked.image, known?.photo, found),
+    artist: known.artist ?? artist,
+    museum: known.museum ?? museum,
+    question: question ?? known.question,
+    askedAt: question ? asked.createdAt : (known.askedAt ?? asked.createdAt),
+    photo: bestPhoto(asked.image, known.photo, found),
   };
 };
 
