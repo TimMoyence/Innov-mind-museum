@@ -105,6 +105,7 @@ describe('ChatSessionService', () => {
       expect(museumRepo.findById).toHaveBeenCalledWith(42);
       expect(repo.createSession).toHaveBeenCalledWith(
         expect.objectContaining({
+          museumId: 42,
           museumName: 'Louvre',
           visitContext: expect.objectContaining({
             museumName: 'Louvre',
@@ -240,6 +241,7 @@ describe('ChatSessionService', () => {
       expect(museumRepo.findById).toHaveBeenCalledWith(999);
       expect(repo.createSession).toHaveBeenCalledWith(
         expect.objectContaining({
+          museumId: undefined,
           museumName: 'External Museum',
           visitContext: expect.objectContaining({
             museumName: 'External Museum',

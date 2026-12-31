@@ -7,6 +7,7 @@ import {
 } from '@modules/chat/adapters/secondary/storage/image-storage.s3';
 import { CREDIT_TIMEOUT_MS } from '@modules/chat/domain/ports/image-source.port';
 import { invalidInput } from '@shared/errors/app.error';
+import { bodyReader } from '@shared/middleware/body-reader.middleware';
 import { nonEmpty } from '@shared/utils/defaults';
 import { env } from '@src/config/env';
 
@@ -64,7 +65,7 @@ const singleFileUpload = (
   defaultTypes: readonly string[],
 ): multer.Multer => {
   let allowed: Set<string> | null = null;
-  return multer({
+  const reader = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: maxBytes, files: 1, fields: 10, parts: 20, headerPairs: 50 },
     fileFilter: (_req, file, cb) => {
@@ -76,6 +77,8 @@ const singleFileUpload = (
       cb(invalidInput(`Unsupported ${kind} content type: ${file.mimetype || 'unknown'}`));
     },
   });
+  const single = reader.single.bind(reader);
+  return Object.assign(reader, { single: (field: string) => bodyReader(single(field)) });
 };
 
 export const upload = singleFileUpload(

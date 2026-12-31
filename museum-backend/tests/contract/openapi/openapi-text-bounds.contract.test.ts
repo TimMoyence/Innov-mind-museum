@@ -34,6 +34,8 @@ interface Bounds {
 }
 
 interface JsonSchemaNode extends Bounds {
+  required?: string[];
+  minProperties?: number;
   type?: string | string[];
   anyOf?: JsonSchemaNode[];
   properties?: Record<string, JsonSchemaNode>;
@@ -88,6 +90,13 @@ function contractBody(method: string, path: string): JsonSchemaNode {
   if (!referenced) throw new Error(`schéma absent du contrat : ${name}`);
   return referenced as JsonSchemaNode;
 }
+
+describe('le contrat OpenAPI et le serveur acceptent ou refusent ensemble un corps vide', () => {
+  it.each(ROUTES)('$method $path', ({ method, path, schema }) => {
+    const { required = [], minProperties = 0 } = contractBody(method, path);
+    expect(required.length + minProperties === 0).toBe(schema.safeParse({}).success);
+  });
+});
 
 describe('L3 · le contrat OpenAPI porte les mêmes bornes de texte que le serveur', () => {
   for (const route of ROUTES) {

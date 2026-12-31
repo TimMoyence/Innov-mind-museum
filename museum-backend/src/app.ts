@@ -17,6 +17,7 @@ import { setupSwagger } from '@shared/http/swagger';
 import { logger } from '@shared/logger/logger';
 import { acceptLanguageMiddleware } from '@shared/middleware/accept-language.middleware';
 import { setSessionReader, type SessionReader } from '@shared/middleware/authenticated.middleware';
+import { bodyReader } from '@shared/middleware/body-reader.middleware';
 import { cookieParserMiddleware } from '@shared/middleware/cookie-parser.middleware';
 import { csrfMiddleware } from '@shared/middleware/csrf.middleware';
 import { dataModeMiddleware } from '@shared/middleware/dataMode.middleware';
@@ -180,7 +181,7 @@ function applyGlobalMiddleware(app: Express): void {
 
   app.use(requestDecompression.requestDecompressionMiddleware);
 
-  app.use(express.json({ limit: env.jsonBodyLimit }));
+  app.use(bodyReader(express.json({ limit: env.jsonBodyLimit })));
   app.use(cookieParserMiddleware);
   app.use(csrfMiddleware);
   app.use(acceptLanguageMiddleware);

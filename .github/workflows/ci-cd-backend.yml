@@ -306,7 +306,7 @@ jobs:
     needs: [quality, coverage-merge]
     if: github.event_name == 'pull_request' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: museum-backend
@@ -329,7 +329,10 @@ jobs:
         run: docker version
 
       - name: E2E Postgres (Testcontainers)
-        run: RUN_E2E=true pnpm exec jest --watchman=false --runInBand --coverage=false --testPathPattern='tests/e2e/'
+        env:
+          RUN_E2E: 'true'
+          RUN_FUZZ: ${{ github.event_name == 'schedule' }}
+        run: pnpm exec jest --watchman=false --runInBand --coverage=false --testPathPattern='tests/e2e/'
 
   ai-tests:
     needs: [changes, quality, coverage-merge]

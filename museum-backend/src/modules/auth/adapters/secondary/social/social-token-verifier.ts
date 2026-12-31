@@ -82,6 +82,13 @@ const jwkToPem = (jwk: JwksKey): string => {
   return exported;
 };
 
+const invalidToken = (code: string, reason: string): AppError =>
+  new AppError({
+    message: `Invalid social ID token: ${reason}`,
+    statusCode: 401,
+    code,
+  });
+
 const getSigningKey = async (jwksUrl: string, kid: string): Promise<string> => {
   const keys = await fetchJwks(jwksUrl);
   const key = keys.find((k) => k.kid === kid);
@@ -90,19 +97,22 @@ const getSigningKey = async (jwksUrl: string, kid: string): Promise<string> => {
     const freshKeys = await fetchJwks(jwksUrl);
     const freshKey = freshKeys.find((k) => k.kid === kid);
     if (!freshKey) {
-      throw new Error(`No matching key found for kid: ${kid}`);
+      throw invalidToken('TOKEN_INVALID', 'No matching key found');
     }
     return jwkToPem(freshKey);
   }
   return jwkToPem(key);
 };
 
-const decodeHeader = (token: string): { kid?: string; alg?: string } => {
+const readKeyId = (token: string): string => {
   const header = decodeJwtHeader(token, jwtHeaderSchema);
   if (!header) {
-    throw new Error('Invalid JWT format');
+    throw invalidToken('TOKEN_INVALID', 'malformed');
   }
-  return header;
+  if (!header.kid) {
+    throw invalidToken('TOKEN_INVALID', 'missing kid');
+  }
+  return header.kid;
 };
 
 const invalidNonce = (): AppError =>
@@ -110,13 +120,6 @@ const invalidNonce = (): AppError =>
     message: 'Invalid or replayed nonce',
     statusCode: 401,
     code: 'INVALID_NONCE',
-  });
-
-const invalidToken = (code: string, reason: string): AppError =>
-  new AppError({
-    message: `Invalid social ID token: ${reason}`,
-    statusCode: 401,
-    code,
   });
 
 export type SafeJwtVerifyOptions = jwt.VerifyOptions & {
@@ -172,12 +175,7 @@ export const verifyAppleIdToken = async (
   idToken: string,
   expectedNonce?: string,
 ): Promise<SocialTokenPayload> => {
-  const header = decodeHeader(idToken);
-  if (!header.kid) {
-    throw new Error('Apple ID token missing kid in header');
-  }
-
-  const publicKey = await getSigningKey(env.auth.appleJwksUrl, header.kid);
+  const publicKey = await getSigningKey(env.auth.appleJwksUrl, readKeyId(idToken));
 
   const decoded = safeJwtVerify(idToken, publicKey, {
     algorithms: ['RS256'],
@@ -198,12 +196,7 @@ export const verifyGoogleIdToken = async (
   idToken: string,
   expectedNonce?: string,
 ): Promise<SocialTokenPayload> => {
-  const header = decodeHeader(idToken);
-  if (!header.kid) {
-    throw new Error('Google ID token missing kid in header');
-  }
-
-  const publicKey = await getSigningKey(env.auth.googleJwksUrl, header.kid);
+  const publicKey = await getSigningKey(env.auth.googleJwksUrl, readKeyId(idToken));
 
   const decoded = safeJwtVerify(idToken, publicKey, {
     algorithms: ['RS256'],

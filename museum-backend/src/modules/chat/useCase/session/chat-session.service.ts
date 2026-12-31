@@ -65,17 +65,15 @@ export class ChatSessionService {
       throw invalidInput('userId must be a positive integer');
     }
 
-    const { museumName, visitContext } = await this.resolveMuseumInfo(input);
+    const museum = await this.resolveMuseumInfo(input);
 
     const session = await this.repository.createSession({
       userId: input.userId,
       locale: input.locale,
       museumMode: input.museumMode,
       intent: input.intent ?? 'default',
-      museumId: input.museumId,
-      museumName,
       coordinates: input.coordinates,
-      visitContext,
+      ...museum,
     });
 
     if (this.cache && input.userId) {
@@ -86,6 +84,7 @@ export class ChatSessionService {
   }
 
   private async resolveMuseumInfo(input: CreateSessionInput): Promise<{
+    museumId: number | undefined;
     museumName: string | undefined;
     visitContext: VisitContext | undefined;
   }> {
@@ -127,7 +126,8 @@ export class ChatSessionService {
       }
     }
 
-    return { museumName, visitContext };
+    const museumId = this.museumRepository ? museum?.id : input.museumId;
+    return { museumId, museumName, visitContext };
   }
 
   async getSession(
