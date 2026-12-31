@@ -1,17 +1,14 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-
 import {
   isCreateSessionResponseDTO,
   isGetSessionResponseDTO,
   isListSessionsResponseDTO,
   isPostMessageResponseDTO,
-} from '../features/chat/domain/contracts';
+} from '@/features/chat/domain/contracts';
 
 test('chat contract validators accept valid payloads', () => {
   const now = new Date().toISOString();
 
-  assert.equal(
+  expect(
     isCreateSessionResponseDTO({
       session: {
         id: 'session-1',
@@ -20,10 +17,9 @@ test('chat contract validators accept valid payloads', () => {
         updatedAt: now,
       },
     }),
-    true,
-  );
+  ).toBe(true);
 
-  assert.equal(
+  expect(
     isPostMessageResponseDTO({
       sessionId: 'session-1',
       message: {
@@ -34,10 +30,9 @@ test('chat contract validators accept valid payloads', () => {
       },
       metadata: {},
     }),
-    true,
-  );
+  ).toBe(true);
 
-  assert.equal(
+  expect(
     isGetSessionResponseDTO({
       session: {
         id: 'session-1',
@@ -59,10 +54,9 @@ test('chat contract validators accept valid payloads', () => {
         limit: 20,
       },
     }),
-    true,
-  );
+  ).toBe(true);
 
-  assert.equal(
+  expect(
     isListSessionsResponseDTO({
       sessions: [
         {
@@ -84,13 +78,12 @@ test('chat contract validators accept valid payloads', () => {
         limit: 20,
       },
     }),
-    true,
-  );
+  ).toBe(true);
 });
 
 test('chat contract validators reject invalid payloads', () => {
-  assert.equal(isCreateSessionResponseDTO({}), false);
-  assert.equal(isPostMessageResponseDTO({ metadata: {} }), false);
-  assert.equal(isGetSessionResponseDTO({ session: {}, messages: [], page: {} }), false);
-  assert.equal(isListSessionsResponseDTO({ sessions: [], page: {} }), false);
+  expect(isCreateSessionResponseDTO({})).toBe(false);
+  expect(isPostMessageResponseDTO({ metadata: {} })).toBe(false);
+  expect(isGetSessionResponseDTO({ session: {}, messages: [], page: {} })).toBe(false);
+  expect(isListSessionsResponseDTO({ sessions: [], page: {} })).toBe(false);
 });

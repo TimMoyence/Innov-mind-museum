@@ -2,8 +2,6 @@ import { openApiRequest, type OpenApiResponseFor } from '@/shared/api/openapiCli
 
 type LowDataPackResponse = OpenApiResponseFor<'/api/museums/{id}/low-data-pack', 'get'>;
 
-export type LowDataPackEntry = LowDataPackResponse['entries'][number];
-
 export type LowDataPack = LowDataPackResponse;
 
 export async function fetchLowDataPack(museumId: string, locale: string): Promise<LowDataPack> {

@@ -7,6 +7,7 @@ import type {
   MuseumEnrichmentView,
 } from '@/features/museum/infrastructure/museumApi';
 import { renderHookWithQueryClient } from '@/__tests__/helpers/data/renderWithQueryClient';
+import { makeMuseumEnrichmentView } from '@/__tests__/helpers/factories/museum.factories';
 
 const mockGetEnrichment = jest.fn();
 const mockGetEnrichmentStatus = jest.fn();
@@ -24,18 +25,8 @@ jest.mock('@/features/museum/infrastructure/museumApi', () => {
   };
 });
 
-const makeEnrichmentView = (overrides?: Partial<MuseumEnrichmentView>): MuseumEnrichmentView => ({
-  museumId: 42,
-  locale: 'en',
-  summary: 'A fine museum.',
-  wikidataQid: 'Q19675',
-  website: 'https://example.org',
-  phone: '+33 1 23 45 67 89',
-  imageUrl: 'https://cdn.example.org/img.jpg',
-  openingHours: null,
-  fetchedAt: '2026-04-22T10:00:00.000Z',
-  ...overrides,
-});
+const makeEnrichmentView = (overrides?: Partial<MuseumEnrichmentView>): MuseumEnrichmentView =>
+  makeMuseumEnrichmentView({ museumId: 42, summary: 'A fine museum.', ...overrides });
 
 const readyResponse = (data?: Partial<MuseumEnrichmentView>): MuseumEnrichmentResponse => ({
   status: 'ready',

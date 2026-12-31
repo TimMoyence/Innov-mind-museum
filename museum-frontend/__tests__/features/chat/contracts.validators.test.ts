@@ -1,6 +1,3 @@
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
-
 import {
   isCreateSessionResponseDTO,
   isPostMessageResponseDTO,
@@ -8,7 +5,7 @@ import {
   isDeleteSessionResponseDTO,
   isReportMessageResponseDTO,
   isListSessionsResponseDTO,
-} from '../features/chat/domain/contracts';
+} from '@/features/chat/domain/contracts';
 
 const now = '2026-03-15T12:00:00Z';
 
@@ -18,11 +15,11 @@ describe('isCreateSessionResponseDTO', () => {
   };
 
   it('accepts a valid payload', () => {
-    assert.equal(isCreateSessionResponseDTO(validPayload), true);
+    expect(isCreateSessionResponseDTO(validPayload)).toBe(true);
   });
 
   it('accepts with optional fields', () => {
-    assert.equal(
+    expect(
       isCreateSessionResponseDTO({
         session: {
           id: 'sess-2',
@@ -33,51 +30,47 @@ describe('isCreateSessionResponseDTO', () => {
           title: 'Test',
         },
       }),
-      true,
-    );
+    ).toBe(true);
   });
 
   it('rejects when session is missing', () => {
-    assert.equal(isCreateSessionResponseDTO({}), false);
+    expect(isCreateSessionResponseDTO({})).toBe(false);
   });
 
   it('rejects when session.id is not a string', () => {
-    assert.equal(
+    expect(
       isCreateSessionResponseDTO({
         session: { id: 123, museumMode: true, createdAt: now, updatedAt: now },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when session.museumMode is not a boolean', () => {
-    assert.equal(
+    expect(
       isCreateSessionResponseDTO({
         session: { id: 'sess-1', museumMode: 'true', createdAt: now, updatedAt: now },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when createdAt is missing', () => {
-    assert.equal(
+    expect(
       isCreateSessionResponseDTO({
         session: { id: 'sess-1', museumMode: true, updatedAt: now },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects null', () => {
-    assert.equal(isCreateSessionResponseDTO(null), false);
+    expect(isCreateSessionResponseDTO(null)).toBe(false);
   });
 
   it('rejects undefined', () => {
-    assert.equal(isCreateSessionResponseDTO(undefined), false);
+    expect(isCreateSessionResponseDTO(undefined)).toBe(false);
   });
 
   it('rejects an array', () => {
-    assert.equal(isCreateSessionResponseDTO([]), false);
+    expect(isCreateSessionResponseDTO([])).toBe(false);
   });
 });
 
@@ -89,85 +82,79 @@ describe('isPostMessageResponseDTO', () => {
   };
 
   it('accepts a valid payload', () => {
-    assert.equal(isPostMessageResponseDTO(validPayload), true);
+    expect(isPostMessageResponseDTO(validPayload)).toBe(true);
   });
 
   it('accepts with transcription', () => {
-    assert.equal(
+    expect(
       isPostMessageResponseDTO({
         ...validPayload,
         transcription: { text: 'spoken text', model: 'whisper-1', provider: 'openai' },
       }),
-      true,
-    );
+    ).toBe(true);
   });
 
   it('rejects when sessionId is not a string', () => {
-    assert.equal(isPostMessageResponseDTO({ ...validPayload, sessionId: 123 }), false);
+    expect(isPostMessageResponseDTO({ ...validPayload, sessionId: 123 })).toBe(false);
   });
 
   it('rejects when message is missing', () => {
-    assert.equal(isPostMessageResponseDTO({ sessionId: 'sess-1', metadata: {} }), false);
+    expect(isPostMessageResponseDTO({ sessionId: 'sess-1', metadata: {} })).toBe(false);
   });
 
   it('rejects when metadata is missing', () => {
-    assert.equal(
+    expect(
       isPostMessageResponseDTO({
         sessionId: 'sess-1',
         message: { id: 'msg-1', role: 'assistant', text: 'hi', createdAt: now },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when message.role is not assistant', () => {
-    assert.equal(
+    expect(
       isPostMessageResponseDTO({
         sessionId: 'sess-1',
         message: { id: 'msg-1', role: 'user', text: 'hi', createdAt: now },
         metadata: {},
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when message.text is not a string', () => {
-    assert.equal(
+    expect(
       isPostMessageResponseDTO({
         sessionId: 'sess-1',
         message: { id: 'msg-1', role: 'assistant', text: 42, createdAt: now },
         metadata: {},
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects invalid transcription (wrong provider)', () => {
-    assert.equal(
+    expect(
       isPostMessageResponseDTO({
         ...validPayload,
         transcription: { text: 'spoken', model: 'whisper-1', provider: 'google' },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects invalid transcription (missing text)', () => {
-    assert.equal(
+    expect(
       isPostMessageResponseDTO({
         ...validPayload,
         transcription: { model: 'whisper-1', provider: 'openai' },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects null', () => {
-    assert.equal(isPostMessageResponseDTO(null), false);
+    expect(isPostMessageResponseDTO(null)).toBe(false);
   });
 
   it('rejects undefined', () => {
-    assert.equal(isPostMessageResponseDTO(undefined), false);
+    expect(isPostMessageResponseDTO(undefined)).toBe(false);
   });
 });
 
@@ -179,25 +166,24 @@ describe('isGetSessionResponseDTO', () => {
   };
 
   it('accepts a valid payload', () => {
-    assert.equal(isGetSessionResponseDTO(validPayload), true);
+    expect(isGetSessionResponseDTO(validPayload)).toBe(true);
   });
 
   it('accepts with empty messages array', () => {
-    assert.equal(isGetSessionResponseDTO({ ...validPayload, messages: [] }), true);
+    expect(isGetSessionResponseDTO({ ...validPayload, messages: [] })).toBe(true);
   });
 
   it('accepts with nextCursor as string', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         ...validPayload,
         page: { nextCursor: 'cursor-abc', hasMore: true, limit: 20 },
       }),
-      true,
-    );
+    ).toBe(true);
   });
 
   it('accepts messages with image field', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         ...validPayload,
         messages: [
@@ -209,148 +195,140 @@ describe('isGetSessionResponseDTO', () => {
           },
         ],
       }),
-      true,
-    );
+    ).toBe(true);
   });
 
   it('accepts messages with null image', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         ...validPayload,
         messages: [{ id: 'msg-1', role: 'user', createdAt: now, image: null }],
       }),
-      true,
-    );
+    ).toBe(true);
   });
 
   it('rejects when session is missing required fields', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         session: { id: 'sess-1' },
         messages: [],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when messages is not an array', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         session: { id: 'sess-1', museumMode: true, createdAt: now, updatedAt: now },
         messages: 'not-array',
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when page.hasMore is not a boolean', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         ...validPayload,
         page: { nextCursor: null, hasMore: 'false', limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when page.limit is not a number', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         ...validPayload,
         page: { nextCursor: null, hasMore: false, limit: '20' },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when a message has invalid role', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         ...validPayload,
         messages: [{ id: 'msg-1', role: 'moderator', createdAt: now }],
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when a message image has wrong shape', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         ...validPayload,
         messages: [{ id: 'msg-1', role: 'user', createdAt: now, image: { url: 123 } }],
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects null', () => {
-    assert.equal(isGetSessionResponseDTO(null), false);
+    expect(isGetSessionResponseDTO(null)).toBe(false);
   });
 
   it('rejects undefined', () => {
-    assert.equal(isGetSessionResponseDTO(undefined), false);
+    expect(isGetSessionResponseDTO(undefined)).toBe(false);
   });
 });
 
 describe('isDeleteSessionResponseDTO', () => {
   it('accepts a valid payload', () => {
-    assert.equal(isDeleteSessionResponseDTO({ sessionId: 'sess-1', deleted: true }), true);
+    expect(isDeleteSessionResponseDTO({ sessionId: 'sess-1', deleted: true })).toBe(true);
   });
 
   it('accepts deleted=false', () => {
-    assert.equal(isDeleteSessionResponseDTO({ sessionId: 'sess-1', deleted: false }), true);
+    expect(isDeleteSessionResponseDTO({ sessionId: 'sess-1', deleted: false })).toBe(true);
   });
 
   it('rejects when sessionId is not a string', () => {
-    assert.equal(isDeleteSessionResponseDTO({ sessionId: 123, deleted: true }), false);
+    expect(isDeleteSessionResponseDTO({ sessionId: 123, deleted: true })).toBe(false);
   });
 
   it('rejects when deleted is not a boolean', () => {
-    assert.equal(isDeleteSessionResponseDTO({ sessionId: 'sess-1', deleted: 'true' }), false);
+    expect(isDeleteSessionResponseDTO({ sessionId: 'sess-1', deleted: 'true' })).toBe(false);
   });
 
   it('rejects empty object', () => {
-    assert.equal(isDeleteSessionResponseDTO({}), false);
+    expect(isDeleteSessionResponseDTO({})).toBe(false);
   });
 
   it('rejects null', () => {
-    assert.equal(isDeleteSessionResponseDTO(null), false);
+    expect(isDeleteSessionResponseDTO(null)).toBe(false);
   });
 
   it('rejects undefined', () => {
-    assert.equal(isDeleteSessionResponseDTO(undefined), false);
+    expect(isDeleteSessionResponseDTO(undefined)).toBe(false);
   });
 });
 
 describe('isReportMessageResponseDTO', () => {
   it('accepts a valid payload', () => {
-    assert.equal(isReportMessageResponseDTO({ messageId: 'msg-1', reported: true }), true);
+    expect(isReportMessageResponseDTO({ messageId: 'msg-1', reported: true })).toBe(true);
   });
 
   it('accepts reported=false', () => {
-    assert.equal(isReportMessageResponseDTO({ messageId: 'msg-1', reported: false }), true);
+    expect(isReportMessageResponseDTO({ messageId: 'msg-1', reported: false })).toBe(true);
   });
 
   it('rejects when messageId is not a string', () => {
-    assert.equal(isReportMessageResponseDTO({ messageId: 42, reported: true }), false);
+    expect(isReportMessageResponseDTO({ messageId: 42, reported: true })).toBe(false);
   });
 
   it('rejects when reported is not a boolean', () => {
-    assert.equal(isReportMessageResponseDTO({ messageId: 'msg-1', reported: 1 }), false);
+    expect(isReportMessageResponseDTO({ messageId: 'msg-1', reported: 1 })).toBe(false);
   });
 
   it('rejects empty object', () => {
-    assert.equal(isReportMessageResponseDTO({}), false);
+    expect(isReportMessageResponseDTO({})).toBe(false);
   });
 
   it('rejects null', () => {
-    assert.equal(isReportMessageResponseDTO(null), false);
+    expect(isReportMessageResponseDTO(null)).toBe(false);
   });
 
   it('rejects undefined', () => {
-    assert.equal(isReportMessageResponseDTO(undefined), false);
+    expect(isReportMessageResponseDTO(undefined)).toBe(false);
   });
 });
 
@@ -369,21 +347,20 @@ describe('isListSessionsResponseDTO', () => {
   };
 
   it('accepts a valid payload', () => {
-    assert.equal(isListSessionsResponseDTO(validPayload), true);
+    expect(isListSessionsResponseDTO(validPayload)).toBe(true);
   });
 
   it('accepts empty sessions array', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      true,
-    );
+    ).toBe(true);
   });
 
   it('accepts sessions with preview', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [
           {
@@ -393,80 +370,73 @@ describe('isListSessionsResponseDTO', () => {
         ],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      true,
-    );
+    ).toBe(true);
   });
 
   it('accepts sessions without preview', () => {
-    assert.equal(isListSessionsResponseDTO(validPayload), true);
+    expect(isListSessionsResponseDTO(validPayload)).toBe(true);
   });
 
   it('accepts with nextCursor as string', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         ...validPayload,
         page: { nextCursor: 'next-page', hasMore: true, limit: 20 },
       }),
-      true,
-    );
+    ).toBe(true);
   });
 
   it('rejects when sessions is not an array', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: 'not-array',
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when page is missing', () => {
-    assert.equal(isListSessionsResponseDTO({ sessions: [] }), false);
+    expect(isListSessionsResponseDTO({ sessions: [] })).toBe(false);
   });
 
   it('rejects when page.hasMore is not a boolean', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [],
         page: { nextCursor: null, hasMore: 'false', limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when page.limit is not a number', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [],
         page: { nextCursor: null, hasMore: false, limit: '20' },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when session is missing messageCount', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [{ id: 'sess-1', museumMode: true, createdAt: now, updatedAt: now }],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when session.id is not a string', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [{ id: 123, museumMode: true, createdAt: now, updatedAt: now, messageCount: 1 }],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when preview has wrong role', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [
           {
@@ -476,12 +446,11 @@ describe('isListSessionsResponseDTO', () => {
         ],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when preview.text is not a string', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [
           {
@@ -491,56 +460,52 @@ describe('isListSessionsResponseDTO', () => {
         ],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects null', () => {
-    assert.equal(isListSessionsResponseDTO(null), false);
+    expect(isListSessionsResponseDTO(null)).toBe(false);
   });
 
   it('rejects undefined', () => {
-    assert.equal(isListSessionsResponseDTO(undefined), false);
+    expect(isListSessionsResponseDTO(undefined)).toBe(false);
   });
 
   it('rejects when session.museumMode is not a boolean', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [
           { id: 'sess-1', museumMode: 'yes', createdAt: now, updatedAt: now, messageCount: 1 },
         ],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when session.createdAt is not a string', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [
           { id: 'sess-1', museumMode: true, createdAt: 12345, updatedAt: now, messageCount: 1 },
         ],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when session.updatedAt is not a string', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [
           { id: 'sess-1', museumMode: true, createdAt: now, updatedAt: null, messageCount: 1 },
         ],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when preview is not a record', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [
           {
@@ -550,12 +515,11 @@ describe('isListSessionsResponseDTO', () => {
         ],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when preview.createdAt is not a string', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [
           {
@@ -565,73 +529,67 @@ describe('isListSessionsResponseDTO', () => {
         ],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when page.nextCursor is neither null nor string', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: [],
         page: { nextCursor: 42, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when session item is not a record', () => {
-    assert.equal(
+    expect(
       isListSessionsResponseDTO({
         sessions: ['not-a-record'],
         page: { nextCursor: null, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 });
 
 describe('isCreateSessionResponseDTO — additional negatives', () => {
   it('rejects when session is null', () => {
-    assert.equal(isCreateSessionResponseDTO({ session: null }), false);
+    expect(isCreateSessionResponseDTO({ session: null })).toBe(false);
   });
 
   it('rejects when session.id is missing', () => {
-    assert.equal(
+    expect(
       isCreateSessionResponseDTO({
         session: { museumMode: true, createdAt: now, updatedAt: now },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when updatedAt is not a string', () => {
-    assert.equal(
+    expect(
       isCreateSessionResponseDTO({
         session: { id: 'sess-1', museumMode: true, createdAt: now, updatedAt: 123 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when createdAt is a number', () => {
-    assert.equal(
+    expect(
       isCreateSessionResponseDTO({
         session: { id: 'sess-1', museumMode: true, createdAt: 12345, updatedAt: now },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when session is an array', () => {
-    assert.equal(isCreateSessionResponseDTO({ session: [] }), false);
+    expect(isCreateSessionResponseDTO({ session: [] })).toBe(false);
   });
 
   it('rejects a primitive string', () => {
-    assert.equal(isCreateSessionResponseDTO('string'), false);
+    expect(isCreateSessionResponseDTO('string')).toBe(false);
   });
 
   it('rejects a number', () => {
-    assert.equal(isCreateSessionResponseDTO(42), false);
+    expect(isCreateSessionResponseDTO(42)).toBe(false);
   });
 });
 
@@ -639,71 +597,65 @@ describe('isPostMessageResponseDTO — additional negatives', () => {
   const validMsg = { id: 'msg-1', role: 'assistant', text: 'hi', createdAt: now };
 
   it('rejects when transcription.model is not a string', () => {
-    assert.equal(
+    expect(
       isPostMessageResponseDTO({
         sessionId: 'sess-1',
         message: validMsg,
         metadata: {},
         transcription: { text: 'spoken', model: 123, provider: 'openai' },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when transcription is not a record', () => {
-    assert.equal(
+    expect(
       isPostMessageResponseDTO({
         sessionId: 'sess-1',
         message: validMsg,
         metadata: {},
         transcription: 'invalid',
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when message.id is not a string', () => {
-    assert.equal(
+    expect(
       isPostMessageResponseDTO({
         sessionId: 'sess-1',
         message: { id: 42, role: 'assistant', text: 'hi', createdAt: now },
         metadata: {},
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when message.createdAt is not a string', () => {
-    assert.equal(
+    expect(
       isPostMessageResponseDTO({
         sessionId: 'sess-1',
         message: { id: 'msg-1', role: 'assistant', text: 'hi', createdAt: 12345 },
         metadata: {},
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when message is not a record', () => {
-    assert.equal(
+    expect(
       isPostMessageResponseDTO({
         sessionId: 'sess-1',
         message: 'not-obj',
         metadata: {},
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when metadata is not a record', () => {
-    assert.equal(
+    expect(
       isPostMessageResponseDTO({
         sessionId: 'sess-1',
         message: validMsg,
         metadata: 'not-obj',
       }),
-      false,
-    );
+    ).toBe(false);
   });
 });
 
@@ -712,164 +664,154 @@ describe('isGetSessionResponseDTO — additional negatives', () => {
   const validPage = { nextCursor: null, hasMore: false, limit: 20 };
 
   it('rejects when page.nextCursor is a number (not null or string)', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         session: validSession,
         messages: [],
         page: { nextCursor: 42, hasMore: false, limit: 20 },
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when message.id is not a string', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         session: validSession,
         messages: [{ id: 42, role: 'user', createdAt: now }],
         page: validPage,
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when message.createdAt is not a string', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         session: validSession,
         messages: [{ id: 'msg-1', role: 'user', createdAt: 12345 }],
         page: validPage,
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when message item is not a record', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         session: validSession,
         messages: ['not-a-record'],
         page: validPage,
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when message image is missing expiresAt', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         session: validSession,
         messages: [{ id: 'msg-1', role: 'user', createdAt: now, image: { url: 'http://x' } }],
         page: validPage,
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when message image is missing url', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         session: validSession,
         messages: [{ id: 'msg-1', role: 'user', createdAt: now, image: { expiresAt: now } }],
         page: validPage,
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when message image is not a record', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         session: validSession,
         messages: [{ id: 'msg-1', role: 'user', createdAt: now, image: 'not-obj' }],
         page: validPage,
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when session.museumMode is not a boolean', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         session: { ...validSession, museumMode: 'true' },
         messages: [],
         page: validPage,
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when page is not a record', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         session: validSession,
         messages: [],
         page: 'not-obj',
       }),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects when session is not a record', () => {
-    assert.equal(
+    expect(
       isGetSessionResponseDTO({
         session: 'not-obj',
         messages: [],
         page: validPage,
       }),
-      false,
-    );
+    ).toBe(false);
   });
 });
 
 describe('isDeleteSessionResponseDTO — additional negatives', () => {
   it('rejects when deleted is 1 (number, not boolean)', () => {
-    assert.equal(isDeleteSessionResponseDTO({ sessionId: 'sess-1', deleted: 1 }), false);
+    expect(isDeleteSessionResponseDTO({ sessionId: 'sess-1', deleted: 1 })).toBe(false);
   });
 
   it('rejects when deleted is "true" (string, not boolean)', () => {
-    assert.equal(isDeleteSessionResponseDTO({ sessionId: 'sess-1', deleted: 'true' }), false);
+    expect(isDeleteSessionResponseDTO({ sessionId: 'sess-1', deleted: 'true' })).toBe(false);
   });
 
   it('rejects when sessionId is missing', () => {
-    assert.equal(isDeleteSessionResponseDTO({ deleted: true }), false);
+    expect(isDeleteSessionResponseDTO({ deleted: true })).toBe(false);
   });
 
   it('rejects when deleted is null', () => {
-    assert.equal(isDeleteSessionResponseDTO({ sessionId: 'sess-1', deleted: null }), false);
+    expect(isDeleteSessionResponseDTO({ sessionId: 'sess-1', deleted: null })).toBe(false);
   });
 
   it('rejects an array', () => {
-    assert.equal(isDeleteSessionResponseDTO([]), false);
+    expect(isDeleteSessionResponseDTO([])).toBe(false);
   });
 
   it('rejects a primitive', () => {
-    assert.equal(isDeleteSessionResponseDTO(42), false);
+    expect(isDeleteSessionResponseDTO(42)).toBe(false);
   });
 });
 
 describe('isReportMessageResponseDTO — additional negatives', () => {
   it('rejects when reported is 1 (number, not boolean)', () => {
-    assert.equal(isReportMessageResponseDTO({ messageId: 'msg-1', reported: 1 }), false);
+    expect(isReportMessageResponseDTO({ messageId: 'msg-1', reported: 1 })).toBe(false);
   });
 
   it('rejects when reported is "true" (string, not boolean)', () => {
-    assert.equal(isReportMessageResponseDTO({ messageId: 'msg-1', reported: 'true' }), false);
+    expect(isReportMessageResponseDTO({ messageId: 'msg-1', reported: 'true' })).toBe(false);
   });
 
   it('rejects when messageId is missing', () => {
-    assert.equal(isReportMessageResponseDTO({ reported: true }), false);
+    expect(isReportMessageResponseDTO({ reported: true })).toBe(false);
   });
 
   it('rejects when reported is null', () => {
-    assert.equal(isReportMessageResponseDTO({ messageId: 'msg-1', reported: null }), false);
+    expect(isReportMessageResponseDTO({ messageId: 'msg-1', reported: null })).toBe(false);
   });
 
   it('rejects an array', () => {
-    assert.equal(isReportMessageResponseDTO([]), false);
+    expect(isReportMessageResponseDTO([])).toBe(false);
   });
 
   it('rejects a primitive', () => {
-    assert.equal(isReportMessageResponseDTO('string'), false);
+    expect(isReportMessageResponseDTO('string')).toBe(false);
   });
 });

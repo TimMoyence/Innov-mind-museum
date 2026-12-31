@@ -120,15 +120,3 @@ export const initCertPinning = async (params: {
   });
   return { kind: 'initialized', killSwitchSource: killSwitch.source };
 };
-
-export const disposeCertPinning = (): void => {
-  if (activeListener) {
-    activeListener.remove();
-    activeListener = null;
-    Sentry.addBreadcrumb({
-      category: 'cert-pinning',
-      level: 'info',
-      message: 'disposed',
-    });
-  }
-};

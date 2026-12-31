@@ -79,7 +79,7 @@ import {
 } from '@/features/chat/application/DataModeProvider';
 import {
   getCurrentDataMode,
-  __resetDataModeForTests,
+  setCurrentDataMode,
 } from '@/shared/infrastructure/dataMode/currentDataMode';
 import { makeNetInfoSnapshot } from '@/__tests__/helpers/factories/connectivity.factories';
 
@@ -281,7 +281,7 @@ describe('DataModeProvider + useDataMode hook', () => {
     }) as unknown as Partial<NetInfoState>;
     mockQualityState = 'unknown';
     mockQualityListeners.clear();
-    __resetDataModeForTests();
+    setCurrentDataMode('normal');
     jest.clearAllMocks();
   });
 

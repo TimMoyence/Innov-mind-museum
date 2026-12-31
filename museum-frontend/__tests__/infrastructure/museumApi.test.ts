@@ -10,6 +10,21 @@ const mockHttpRequest = httpRequest as jest.Mock;
 describe('museumApi', () => {
   beforeEach(() => jest.clearAllMocks());
 
+  describe('fiche enrichie d’un musée', () => {
+    it('demande la fiche dans la langue du visiteur, puis suit la tâche annoncée', async () => {
+      const pending = { status: 'pending', jobId: 'tâche 1' };
+      mockHttpRequest.mockResolvedValue(pending);
+
+      await expect(museumApi.getEnrichment(42, 'fr')).resolves.toBe(pending);
+      await expect(museumApi.getEnrichmentStatus(42, 'fr', 'tâche 1')).resolves.toBe(pending);
+
+      expect(mockHttpRequest.mock.calls.map(([url]) => url)).toEqual([
+        '/api/museums/42/enrichment?locale=fr',
+        '/api/museums/42/enrichment/status?locale=fr&jobId=t%C3%A2che+1',
+      ]);
+    });
+  });
+
   describe('listMuseumDirectory', () => {
     it('calls GET /api/museums/directory and returns museums array', async () => {
       const museums = [

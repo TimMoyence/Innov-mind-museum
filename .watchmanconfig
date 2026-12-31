@@ -3,7 +3,6 @@
     ".stryker-tmp",
     "node_modules",
     "dist",
-    ".test-dist",
     ".next",
     "coverage",
     ".expo",

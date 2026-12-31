@@ -20,10 +20,8 @@ jest.mock('@/features/chat/application/DataModeProvider', () => ({
 }));
 
 const mockOptimizeImageAdaptive = jest.fn();
-const mockOptimizeImageForUpload = jest.fn<Promise<string>, [string]>();
 
 jest.mock('@/features/chat/application/imageUploadOptimization', () => ({
-  optimizeImageForUpload: (...args: unknown[]) => mockOptimizeImageForUpload(args[0] as string),
   optimizeImageAdaptive: (...args: unknown[]) => mockOptimizeImageAdaptive(...args),
 }));
 
@@ -70,7 +68,6 @@ describe('useCompareImagePicker × useDataMode (cost+quality compression, D-06)'
   beforeEach(() => {
     jest.clearAllMocks();
     setDataMode({ resolved: 'normal', preference: 'auto', metered: false });
-    mockOptimizeImageForUpload.mockImplementation((uri: string) => Promise.resolve(uri));
   });
 
   it("resolved='low' WebP upload → MIME 'image/webp' from the .webp URI", async () => {

@@ -19,7 +19,6 @@ export default tseslint.config(
       'node_modules/',
       '.expo/',
       'dist/',
-      '.test-dist/',
       'android/',
       'ios/',
       'shared/api/generated/',
@@ -159,7 +158,7 @@ export default tseslint.config(
   },
 
   {
-    files: ['__tests__/**', 'tests/**'],
+    files: ['__tests__/**'],
     rules: {
       '@typescript-eslint/no-floating-promises': 'off',
       '@typescript-eslint/no-misused-promises': 'off',

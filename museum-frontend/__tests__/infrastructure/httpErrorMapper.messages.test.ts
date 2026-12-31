@@ -1,36 +1,33 @@
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
-
 import {
   mapAxiosError,
   toAxiosLikeError,
   getApiErrorCode,
   getApiRequestId,
-} from '../shared/infrastructure/httpErrorMapper';
+} from '@/shared/infrastructure/httpErrorMapper';
 
 describe('mapAxiosError', () => {
   it('null input returns AppError kind=Unknown', () => {
     const result = mapAxiosError(null);
-    assert.equal(result.kind, 'Unknown');
-    assert.equal(result.message, 'Unexpected error');
+    expect(result.kind).toBe('Unknown');
+    expect(result.message).toBe('Unexpected error');
   });
 
   it('undefined input returns AppError kind=Unknown', () => {
     const result = mapAxiosError(undefined);
-    assert.equal(result.kind, 'Unknown');
-    assert.equal(result.message, 'Unexpected error');
+    expect(result.kind).toBe('Unknown');
+    expect(result.message).toBe('Unexpected error');
   });
 
   it('ECONNABORTED code returns Timeout', () => {
     const result = mapAxiosError({ code: 'ECONNABORTED', message: 'timeout' });
-    assert.equal(result.kind, 'Timeout');
-    assert.equal(result.message, 'Request timed out');
+    expect(result.kind).toBe('Timeout');
+    expect(result.message).toBe('Request timed out');
   });
 
   it('Network Error message returns Network', () => {
     const result = mapAxiosError({ message: 'Network Error', isAxiosError: true });
-    assert.equal(result.kind, 'Network');
-    assert.equal(result.message, 'Network unavailable');
+    expect(result.kind).toBe('Network');
+    expect(result.message).toBe('Network unavailable');
   });
 
   it('response.status 401 returns Unauthorized', () => {
@@ -39,9 +36,9 @@ describe('mapAxiosError', () => {
       response: { status: 401, data: {} },
       config: {},
     });
-    assert.equal(result.kind, 'Unauthorized');
-    assert.equal(result.message, 'Authentication required');
-    assert.equal(result.status, 401);
+    expect(result.kind).toBe('Unauthorized');
+    expect(result.message).toBe('Authentication required');
+    expect(result.status).toBe(401);
   });
 
   it('response.status 403 FORBIDDEN stays Forbidden whatever its text ("Invalid token provided")', () => {
@@ -58,9 +55,9 @@ describe('mapAxiosError', () => {
       },
       config: {},
     });
-    assert.equal(result.kind, 'Forbidden');
-    assert.equal(result.message, 'Access denied');
-    assert.equal(result.status, 403);
+    expect(result.kind).toBe('Forbidden');
+    expect(result.message).toBe('Access denied');
+    expect(result.status).toBe(403);
   });
 
   it('response.status 403 with another code returns Forbidden', () => {
@@ -72,9 +69,9 @@ describe('mapAxiosError', () => {
       },
       config: {},
     });
-    assert.equal(result.kind, 'Forbidden');
-    assert.equal(result.message, 'Access denied');
-    assert.equal(result.status, 403);
+    expect(result.kind).toBe('Forbidden');
+    expect(result.message).toBe('Access denied');
+    expect(result.status).toBe(403);
   });
 
   it('response.status 404 returns NotFound', () => {
@@ -83,9 +80,9 @@ describe('mapAxiosError', () => {
       response: { status: 404, data: {} },
       config: {},
     });
-    assert.equal(result.kind, 'NotFound');
-    assert.equal(result.message, 'Resource not found');
-    assert.equal(result.status, 404);
+    expect(result.kind).toBe('NotFound');
+    expect(result.message).toBe('Resource not found');
+    expect(result.status).toBe(404);
   });
 
   it('response.status 429 returns RateLimited', () => {
@@ -94,9 +91,9 @@ describe('mapAxiosError', () => {
       response: { status: 429, data: {} },
       config: {},
     });
-    assert.equal(result.kind, 'RateLimited');
-    assert.equal(result.message, 'Too many requests');
-    assert.equal(result.status, 429);
+    expect(result.kind).toBe('RateLimited');
+    expect(result.message).toBe('Too many requests');
+    expect(result.status).toBe(429);
   });
 
   it('response.status 400-499 generic returns Validation', () => {
@@ -105,9 +102,9 @@ describe('mapAxiosError', () => {
       response: { status: 422, data: {} },
       config: {},
     });
-    assert.equal(result.kind, 'Validation');
-    assert.equal(result.message, 'Request validation error');
-    assert.equal(result.status, 422);
+    expect(result.kind).toBe('Validation');
+    expect(result.message).toBe('Request validation error');
+    expect(result.status).toBe(422);
   });
 
   it('response.status 500+ returns Unknown', () => {
@@ -116,9 +113,9 @@ describe('mapAxiosError', () => {
       response: { status: 502, data: { error: { message: 'Bad Gateway' } } },
       config: {},
     });
-    assert.equal(result.kind, 'Unknown');
-    assert.equal(result.message, 'Unexpected server error');
-    assert.equal(result.status, 502);
+    expect(result.kind).toBe('Unknown');
+    expect(result.message).toBe('Unexpected server error');
+    expect(result.status).toBe(502);
   });
 
   it('extracts apiCode, apiMessage, requestId from response.data', () => {
@@ -136,54 +133,54 @@ describe('mapAxiosError', () => {
       },
       config: {},
     });
-    assert.equal(result.kind, 'NotFound');
-    assert.equal(result.requestId, 'req-abc-123');
+    expect(result.kind).toBe('NotFound');
+    expect(result.requestId).toBe('req-abc-123');
   });
 
   it('a plain object with no axios-like properties returns Unknown', () => {
     const result = mapAxiosError({ foo: 'bar' });
-    assert.equal(result.kind, 'Unknown');
-    assert.equal(result.message, 'Unexpected error');
+    expect(result.kind).toBe('Unknown');
+    expect(result.message).toBe('Unexpected error');
   });
 
   it('a string error returns Unknown', () => {
     const result = mapAxiosError('something broke');
-    assert.equal(result.kind, 'Unknown');
+    expect(result.kind).toBe('Unknown');
   });
 });
 
 describe('helper functions', () => {
   it('toAxiosLikeError returns null for non-objects', () => {
-    assert.equal(toAxiosLikeError(null), null);
-    assert.equal(toAxiosLikeError(42), null);
-    assert.equal(toAxiosLikeError('str'), null);
+    expect(toAxiosLikeError(null)).toBeNull();
+    expect(toAxiosLikeError(42)).toBeNull();
+    expect(toAxiosLikeError('str')).toBeNull();
   });
 
   it('toAxiosLikeError recognizes objects with response/config/code', () => {
-    assert.ok(toAxiosLikeError({ response: {} }));
-    assert.ok(toAxiosLikeError({ config: {} }));
-    assert.ok(toAxiosLikeError({ code: 'ERR' }));
-    assert.ok(toAxiosLikeError({ isAxiosError: true }));
+    expect(toAxiosLikeError({ response: {} })).toBeTruthy();
+    expect(toAxiosLikeError({ config: {} })).toBeTruthy();
+    expect(toAxiosLikeError({ code: 'ERR' })).toBeTruthy();
+    expect(toAxiosLikeError({ isAxiosError: true })).toBeTruthy();
   });
 
   it('getApiErrorCode extracts from nested error.code', () => {
-    assert.equal(getApiErrorCode({ error: { code: 'AUTH_FAIL' } }), 'AUTH_FAIL');
+    expect(getApiErrorCode({ error: { code: 'AUTH_FAIL' } })).toBe('AUTH_FAIL');
   });
 
   it('getApiErrorCode extracts from top-level code', () => {
-    assert.equal(getApiErrorCode({ code: 'TOP_CODE' }), 'TOP_CODE');
+    expect(getApiErrorCode({ code: 'TOP_CODE' })).toBe('TOP_CODE');
   });
 
   it('getApiErrorCode returns undefined for non-string code', () => {
-    assert.equal(getApiErrorCode({ code: 123 }), undefined);
+    expect(getApiErrorCode({ code: 123 })).toBeUndefined();
   });
 
   it('getApiRequestId extracts from nested error.requestId', () => {
-    assert.equal(getApiRequestId({ error: { requestId: 'req-42' } }), 'req-42');
+    expect(getApiRequestId({ error: { requestId: 'req-42' } })).toBe('req-42');
   });
 
   it('getApiRequestId returns undefined when missing', () => {
-    assert.equal(getApiRequestId({ error: {} }), undefined);
-    assert.equal(getApiRequestId(null), undefined);
+    expect(getApiRequestId({ error: {} })).toBeUndefined();
+    expect(getApiRequestId(null)).toBeUndefined();
   });
 });

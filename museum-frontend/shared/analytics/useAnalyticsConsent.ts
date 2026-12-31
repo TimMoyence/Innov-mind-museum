@@ -14,10 +14,6 @@ export function hasAnalyticsConsent(): boolean {
   return cachedStatus === 'granted';
 }
 
-export function getAnalyticsConsentStatus(): AnalyticsConsentStatus {
-  return cachedStatus;
-}
-
 export interface AnalyticsConsentHookValue {
   status: AnalyticsConsentStatus;
   granted: boolean;
@@ -72,8 +68,4 @@ export function useAnalyticsConsent(): AnalyticsConsentHookValue {
     decline,
     revoke: decline,
   };
-}
-
-export function __setAnalyticsConsentForTest(value: boolean): void {
-  cachedStatus = value ? 'granted' : 'unset';
 }

@@ -1,8 +1,5 @@
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
-
-import { getErrorMessage, isAppError } from '../shared/lib/errors';
-import type { AppError } from '../shared/types/AppError';
+import { getErrorMessage, isAppError } from '@/shared/lib/errors';
+import type { AppError } from '@/shared/types/AppError';
 
 describe('RateLimited error kind', () => {
   it('getErrorMessage returns user-friendly message for RateLimited', () => {
@@ -13,7 +10,7 @@ describe('RateLimited error kind', () => {
     };
 
     const message = getErrorMessage(error);
-    assert.equal(message, 'Too many requests. Please wait a moment.');
+    expect(message).toBe('Too many requests. Please wait a moment.');
   });
 
   it('isAppError recognizes RateLimited errors', () => {
@@ -23,7 +20,7 @@ describe('RateLimited error kind', () => {
       status: 429,
     };
 
-    assert.ok(isAppError(error));
+    expect(isAppError(error)).toBe(true);
   });
 
   it('AppError _reported flag prevents double-reporting', () => {
@@ -33,7 +30,7 @@ describe('RateLimited error kind', () => {
       _reported: true,
     };
 
-    assert.ok(isAppError(error));
-    assert.equal(error._reported, true);
+    expect(isAppError(error)).toBe(true);
+    expect(error._reported).toBe(true);
   });
 });

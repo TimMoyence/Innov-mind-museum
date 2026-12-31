@@ -1,8 +1,5 @@
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
-
-import { findLastAssistantMessage } from '../features/chat/application/chatSessionLogic.pure';
-import type { ChatUiMessage } from '../features/chat/application/chatSessionLogic.pure';
+import { findLastAssistantMessage } from '@/features/chat/application/chatSessionLogic.pure';
+import type { ChatUiMessage } from '@/features/chat/application/chatSessionLogic.pure';
 
 const message = (id: string, role: ChatUiMessage['role']): ChatUiMessage => ({
   id,
@@ -14,17 +11,17 @@ const message = (id: string, role: ChatUiMessage['role']): ChatUiMessage => ({
 
 describe('findLastAssistantMessage', () => {
   it('returns null for an empty conversation', () => {
-    assert.equal(findLastAssistantMessage([]), null);
+    expect(findLastAssistantMessage([])).toBeNull();
   });
 
   it('returns null when the assistant has not answered yet', () => {
-    assert.equal(findLastAssistantMessage([message('u1', 'user'), message('u2', 'user')]), null);
+    expect(findLastAssistantMessage([message('u1', 'user'), message('u2', 'user')])).toBeNull();
   });
 
   it('returns the latest assistant message even when the user spoke after it', () => {
     const latest = message('a2', 'assistant');
     const messages = [message('a1', 'assistant'), latest, message('u1', 'user')];
 
-    assert.equal(findLastAssistantMessage(messages), latest);
+    expect(findLastAssistantMessage(messages)).toBe(latest);
   });
 });
