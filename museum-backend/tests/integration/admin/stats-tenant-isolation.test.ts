@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
 import { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
@@ -40,7 +41,10 @@ describeIntegration(
       const { createApp } = await import('@src/app');
       const tokenHelpers = await import('tests/helpers/auth/token.helpers');
       makeToken = tokenHelpers.makeToken;
-      app = createApp({ healthCheck: async () => ({ database: 'up' }) });
+      app = createApp({
+        sessionReader: trustTokenClaims,
+        healthCheck: async () => ({ database: 'up' }),
+      });
       sessionRepo = harness.dataSource.getRepository(ChatSession);
       messageRepo = harness.dataSource.getRepository(ChatMessage);
     });

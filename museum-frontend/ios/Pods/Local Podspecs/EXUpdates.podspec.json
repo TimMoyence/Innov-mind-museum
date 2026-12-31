@@ -1,6 +1,6 @@
 {
   "name": "EXUpdates",
-  "version": "55.0.18",
+  "version": "55.0.33",
   "summary": "Fetches and manages remotely-hosted assets and updates to your app's JS bundle.",
   "description": "Fetches and manages remotely-hosted assets and updates to your app's JS bundle.",
   "license": "MIT",
@@ -74,7 +74,8 @@
   "script_phases": {
     "name": "Generate updates resources for expo-updates",
     "script": "bash -l -c \"$PODS_TARGET_SRCROOT/../scripts/create-updates-resources-ios.sh\"",
-    "execution_position": "before_compile"
+    "execution_position": "before_compile",
+    "always_out_of_date": "1"
   },
   "resource_bundles": {
     "EXUpdates": []
@@ -90,6 +91,7 @@
         "ExpoModulesTestCore": []
       },
       "pod_target_xcconfig": {
+        "OTHER_LDFLAGS": "$(inherited) -lc++",
         "USER_HEADER_SEARCH_PATHS": "\"${CONFIGURATION_TEMP_DIR}/EXUpdates.build/DerivedSources\"",
         "GCC_TREAT_INCOMPATIBLE_POINTER_TYPE_WARNINGS_AS_ERRORS": "YES",
         "GCC_TREAT_IMPLICIT_FUNCTION_DECLARATIONS_AS_ERRORS": "YES",

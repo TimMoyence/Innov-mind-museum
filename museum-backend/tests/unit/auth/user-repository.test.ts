@@ -1,10 +1,9 @@
 import crypto from 'node:crypto';
 
 import bcrypt from 'bcrypt';
-import type { DataSource, Repository, UpdateResult } from 'typeorm';
+import { type DataSource, IsNull, type Repository, type UpdateResult } from 'typeorm';
 
 import { User } from '@modules/auth/domain/user/user.entity';
-import { AppError } from '@shared/errors/app.error';
 
 import { UserRepositoryPg } from '@modules/auth/adapters/secondary/pg/user.repository.pg';
 import { makeUser } from 'tests/helpers/auth/user.fixtures';
@@ -57,7 +56,9 @@ describe('UserRepositoryPg', () => {
       const result = await sut.getUserByEmail('user@test.com');
 
       expect(result).toBe(user);
-      expect(repo.findOne).toHaveBeenCalledWith({ where: { email: 'user@test.com' } });
+      expect(repo.findOne).toHaveBeenCalledWith({
+        where: { email: 'user@test.com', guestSince: IsNull() },
+      });
     });
 
     it('returns null when not found', async () => {
@@ -90,76 +91,32 @@ describe('UserRepositoryPg', () => {
   });
 
   describe('registerUser', () => {
-    it('hashes password, creates and saves user', async () => {
-      repo.findOne.mockResolvedValue(null);
-      const created = makeUser({ email: 'new@test.com' });
-      repo.create.mockReturnValue(created);
-      repo.save.mockResolvedValue(created);
+    it('hashes the password, inserts once and returns the created user', async () => {
+      const created = makeUser({ id: 7, email: 'new@test.com' });
+      qb.execute.mockResolvedValue({ raw: [{ id: 7 }] });
+      repo.findOne.mockResolvedValue(created);
 
       const result = await sut.registerUser('new@test.com', 'plaintext123', 'Jane', 'Doe');
 
       expect(bcrypt.hash).toHaveBeenCalledWith('plaintext123', 12);
-      expect(repo.create).toHaveBeenCalledWith({
+      expect(qb.values).toHaveBeenCalledWith({
         email: 'new@test.com',
         password: '$2b$12$hashed_result',
         firstname: 'Jane',
         lastname: 'Doe',
         dateOfBirth: null,
       });
-      expect(repo.save).toHaveBeenCalledWith(created);
+      expect(qb.orIgnore).toHaveBeenCalledTimes(1);
+      expect(repo.findOne).toHaveBeenCalledWith({ where: { id: 7 } });
       expect(result).toBe(created);
     });
 
-    it('throws conflict when email already exists', async () => {
-      repo.findOne.mockResolvedValue(makeUser());
+    it('returns null and still hashes when the email is already taken', async () => {
+      qb.execute.mockResolvedValue({ raw: [] });
 
-      await expect(sut.registerUser('user@test.com', 'pass')).rejects.toThrow(AppError);
-      await expect(sut.registerUser('user@test.com', 'pass')).rejects.toMatchObject({
-        statusCode: 409,
-      });
-    });
-
-    it('does not create or save user when email already exists', async () => {
-      repo.findOne.mockResolvedValue(makeUser({ email: 'taken@test.com' }));
-
-      await expect(sut.registerUser('taken@test.com', 'pass', 'Jane', 'Doe')).rejects.toMatchObject(
-        {
-          statusCode: 409,
-          code: 'CONFLICT',
-        },
-      );
-
-      expect(repo.create).not.toHaveBeenCalled();
-      expect(repo.save).not.toHaveBeenCalled();
-      expect(bcrypt.hash).not.toHaveBeenCalled();
-    });
-
-    it('proceeds to create + save when no existing user is found', async () => {
-      repo.findOne.mockResolvedValue(null);
-      const created = makeUser({ email: 'fresh@test.com' });
-      repo.create.mockReturnValue(created);
-      repo.save.mockResolvedValue(created);
-
-      await sut.registerUser('fresh@test.com', 'plaintext');
-
-      expect(repo.create).toHaveBeenCalledTimes(1);
-      expect(repo.save).toHaveBeenCalledTimes(1);
-    });
-
-    it('handles optional firstname/lastname as undefined', async () => {
-      repo.findOne.mockResolvedValue(null);
-      const created = makeUser();
-      repo.create.mockReturnValue(created);
-      repo.save.mockResolvedValue(created);
-
-      await sut.registerUser('new@test.com', 'pass');
-
-      expect(repo.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          firstname: undefined,
-          lastname: undefined,
-        }),
-      );
+      expect(await sut.registerUser('taken@test.com', 'pass')).toBeNull();
+      expect(bcrypt.hash).toHaveBeenCalledTimes(1);
+      expect(repo.findOne).not.toHaveBeenCalled();
     });
   });
 

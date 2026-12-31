@@ -1,9 +1,10 @@
-import { normalize } from '@modules/chat/useCase/orchestration/sources-validator';
-
 interface WebPage {
   url: string;
   title: string;
 }
+
+export const normalize = (text: string): string =>
+  text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 
 const pageKey = ({ url, title }: WebPage): string | undefined => {
   const name = normalize(title);

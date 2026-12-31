@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as Location from 'expo-location';
 
+import { watchSession } from '@/features/settings/infrastructure/accountPreference';
 import { locationCache } from '../infrastructure/locationCache';
 import { getErrorMessage } from '@/shared/lib/errors';
 import { createAppError } from '@/shared/types/AppError';
@@ -42,6 +43,7 @@ export const useLocation = (): UseLocationResult => {
   useEffect(() => {
     let cancelled = false;
     const isCancelled = (): boolean => cancelled;
+    const isSameSession = watchSession();
 
     const run = async () => {
       const cached = await locationCache.load();
@@ -86,10 +88,7 @@ export const useLocation = (): UseLocationResult => {
         setLatitude(result.coords.latitude);
         setLongitude(result.coords.longitude);
         setPrecision('fresh');
-        void locationCache.save({
-          latitude: result.coords.latitude,
-          longitude: result.coords.longitude,
-        });
+        if (isSameSession()) void locationCache.save(result.coords);
       } catch (err) {
         if (isCancelled()) return;
         setError(

@@ -35,11 +35,7 @@ export function ErrorState({
       accessibilityLiveRegion="polite"
     >
       <View style={styles.iconRow}>
-        <Ionicons
-          name={errorStateTokens.iconName as keyof typeof Ionicons.glyphMap}
-          size={24}
-          color={theme.warningText}
-        />
+        <Ionicons name={errorStateTokens.iconName} size={24} color={theme.warningText} />
         <Text style={[styles.title, { color: theme.textPrimary }]} accessibilityRole="header">
           {title}
         </Text>

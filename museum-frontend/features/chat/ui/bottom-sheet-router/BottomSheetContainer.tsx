@@ -8,6 +8,7 @@ import { forceOpaque } from '@/shared/ui/colorUtils';
 import { useHardwareBack } from '@/shared/ui/hooks/useHardwareBack';
 import { useReducedMotion } from '@/shared/ui/hooks/useReducedMotion';
 import { useTheme } from '@/shared/ui/ThemeContext';
+import { semantic } from '@/shared/ui/tokens';
 
 import { BottomSheetBackdrop } from './BottomSheetBackdrop';
 import { dispatchBottomSheetEvent } from './bottomSheetStore';
@@ -223,7 +224,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 520,
-    maxHeight: '100%',
+    maxHeight: semantic.modal.maxHeight,
     borderRadius: 24,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',

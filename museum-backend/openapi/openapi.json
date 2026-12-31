@@ -111,7 +111,7 @@
           },
           "email": {
             "type": "string",
-            "format": "email"
+            "description": "Empty for a trial without an account."
           },
           "firstname": {
             "type": ["string", "null"]
@@ -121,6 +121,10 @@
           },
           "role": {
             "$ref": "#/components/schemas/UserRole"
+          },
+          "guest": {
+            "type": "boolean",
+            "description": "Present and true for a trial without an account."
           },
           "onboardingCompleted": {
             "type": "boolean",
@@ -404,7 +408,7 @@
               },
               "sources": {
                 "type": "array",
-                "description": "Citations v2 (C4 anti-hallucination) — user-verifiable sources with verbatim quote post-validated by the sources-validator use-case. Renders as inline `[n]` superscript + bottom-sheet preview on mobile.",
+                "description": "Citations v2 (C4 anti-hallucination) — user-verifiable sources with verbatim quote, limited to the web pages the server received. Renders as inline `[n]` superscript + bottom-sheet preview on mobile.",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -516,6 +520,10 @@
               }
             },
             "required": ["text", "model", "provider"]
+          },
+          "degraded": {
+            "type": "boolean",
+            "description": "True when the guide could not answer and a fallback text was returned."
           }
         }
       },
@@ -859,7 +867,7 @@
               },
               "email": {
                 "type": "string",
-                "format": "email"
+                "description": "Empty for a trial without an account."
               },
               "role": {
                 "$ref": "#/components/schemas/UserRole"
@@ -2614,20 +2622,11 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["user"],
+                  "required": ["email"],
                   "properties": {
-                    "user": {
-                      "type": "object",
-                      "required": ["id", "email"],
-                      "properties": {
-                        "id": {
-                          "type": "integer"
-                        },
-                        "email": {
-                          "type": "string",
-                          "format": "email"
-                        }
-                      }
+                    "email": {
+                      "type": "string",
+                      "format": "email"
                     }
                   }
                 }
@@ -2722,6 +2721,169 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/auth/guest": {
+      "post": {
+        "tags": ["Auth"],
+        "description": "Opens a trial without an account: 3 questions in total, erased 30 days after opening. The refresh token does not rotate and its expiry is never extended. Trials are capped at 60 per network and per UTC day.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["ageConfirmed"],
+                "properties": {
+                  "ageConfirmed": {
+                    "type": "boolean",
+                    "enum": [true],
+                    "description": "The visitor declares being 15 or older."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Trial session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "description": "GUEST_TRIAL_FULL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/guest/claim": {
+      "post": {
+        "tags": ["Auth"],
+        "description": "Moves the conversations, photos, feedback and choices of a trial to the signed-in account, then removes the trial. Replaying it, or claiming an erased trial, moves nothing and succeeds.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["refreshToken"],
+                "properties": {
+                  "refreshToken": {
+                    "type": "string",
+                    "description": "Refresh token of the trial."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Trial claimed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["conversations"],
+                  "properties": {
+                    "conversations": {
+                      "type": "integer",
+                      "description": "Conversations moved."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_GUEST_SESSION: not a trial, or a signed-out trial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "ACCOUNT_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/guest/conversations": {
+      "delete": {
+        "tags": ["Auth"],
+        "description": "Deletes the conversations of a trial, archived ones included, with their photos, cached answers and visitor memory. The trial stays open and keeps the count of its questions.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visit erased",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["conversations"],
+                  "properties": {
+                    "conversations": {
+                      "type": "integer",
+                      "description": "Conversations deleted."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_GUEST_SESSION: not a trial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -3545,7 +3707,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "402": {
-            "description": "Monthly free-tier session quota reached",
+            "description": "Monthly free visit days used up; a visit day lasts 24 hours from its first conversation",
             "content": {
               "application/json": {
                 "schema": {
@@ -3553,6 +3715,9 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       },
@@ -3804,6 +3969,16 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "description": "Trial without an account: GUEST_LIMIT_REACHED after 3 questions, GUEST_TRIAL_FULL when the daily total is reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
@@ -3851,6 +4026,16 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Trial without an account: GUEST_LIMIT_REACHED after 3 questions, GUEST_TRIAL_FULL when the daily total is reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -4185,11 +4370,7 @@
       "get": {
         "tags": ["Chat"],
         "summary": "List art keywords by locale, optionally filtered by creation date",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "in": "query",
@@ -4224,9 +4405,6 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -4296,11 +4474,7 @@
         "tags": ["DailyArt"],
         "summary": "Return today's curated artwork",
         "description": "Returns a single deterministic artwork for the current date. The funFact field is localized to the requested locale (query locale then Accept-Language, falling back to English).",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "name": "locale",
@@ -4323,9 +4497,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -5545,11 +5716,7 @@
       "get": {
         "tags": ["Museum"],
         "summary": "Search museums by location or text query",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "in": "query",
@@ -5696,9 +5863,6 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -5898,11 +6062,7 @@
       "get": {
         "tags": ["Museum"],
         "summary": "Public directory of active museums",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "responses": {
           "200": {
             "description": "Museum directory",
@@ -5922,9 +6082,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -6056,11 +6213,7 @@
       "get": {
         "tags": ["Museum"],
         "summary": "Get museum by ID or slug",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "security": [],
         "parameters": [
           {
             "in": "path",
@@ -6088,9 +6241,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -6124,6 +6274,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "minProperties": 1,
                 "properties": {
                   "name": {
                     "type": "string",
@@ -6925,6 +7076,16 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "description": "Trial without an account: GUEST_LIMIT_REACHED after 3 questions, GUEST_TRIAL_FULL when the daily total is reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Visual similarity encoder is temporarily unavailable (`error.code = COMPARE_ENCODER_UNAVAILABLE`). Surfaced when the use-case returns `fallbackReason: encoder_unavailable`.",
             "content": {
@@ -7060,7 +7221,8 @@
           "500": {
             "$ref": "#/components/responses/InternalError"
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/admin/museums/{id}/cache/purge": {

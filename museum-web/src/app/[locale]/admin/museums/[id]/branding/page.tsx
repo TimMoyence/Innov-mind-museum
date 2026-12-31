@@ -22,8 +22,8 @@ function asBranding(config: Record<string, unknown> | undefined): MuseumBranding
   return {};
 }
 
-interface GetMuseumResponse {
-  museum: MuseumDTO;
+interface ListMuseumsResponse {
+  museums: MuseumDTO[];
 }
 
 export default function MuseumBrandingPage() {
@@ -39,15 +39,16 @@ export default function MuseumBrandingPage() {
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof MuseumBranding, string>>>({});
 
   const {
-    data: museumResponse,
+    data: museum,
     loading,
     error,
     refetch: load,
-  } = useFetchData<GetMuseumResponse>(id ? `/api/museums/${id}` : null, {
+  } = useFetchData<MuseumDTO | null>(id ? '/api/museums' : null, {
     deps: [id],
+    parseData: (raw) =>
+      (raw as ListMuseumsResponse).museums.find((listed) => String(listed.id) === id) ?? null,
     errorFallback: copy.errorLoad,
   });
-  const museum = museumResponse?.museum ?? null;
   const combinedError = error ?? mutationError;
   const previewColor =
     branding.primaryColor && isHexColor(branding.primaryColor) ? branding.primaryColor : '#ffffff';
@@ -89,7 +90,7 @@ export default function MuseumBrandingPage() {
         ...museum.config,
         branding: pruneEmpty(branding),
       };
-      await apiPut<GetMuseumResponse>(`/api/museums/${museum.id}`, {
+      await apiPut(`/api/museums/${museum.id}`, {
         config: nextConfig,
       });
       void load();
@@ -217,7 +218,7 @@ export default function MuseumBrandingPage() {
             href="../../museums"
             className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            Cancel
+            {adminDict.common.cancel}
           </Link>
           <Button type="submit" variant="primary" size="sm" disabled={saving}>
             {saving ? copy.save.pending : copy.save.idle}

@@ -100,15 +100,21 @@ const buildContentPreferencesHint = (
   return `USER CONTENT PREFERENCES: the visitor prefers to learn about — ${labels}. Emphasize these angles when naturally relevant to the current topic, but do not force them if the question is about something else.`;
 };
 
-const resolveWordLimit = (
-  museumMode: boolean,
-  audioDescriptionMode?: boolean,
-  voiceMode?: boolean,
-): number => {
-  if (voiceMode) return 80;
-  if (audioDescriptionMode) return museumMode ? 300 : 400;
-  return museumMode ? 150 : 250;
+const resolveLength = ({
+  locale,
+  museumMode,
+  audioDescriptionMode,
+  voiceMode,
+}: BuildSummaryPromptInput): string => {
+  if (voiceMode) return 'under 80 words';
+  if (audioDescriptionMode) return museumMode ? 'under 300 words' : 'under 400 words';
+  return ['ja', 'zh'].includes(resolveLocale([locale]))
+    ? '150 to 270 characters, in seven or eight full sentences'
+    : '60 to 90 words';
 };
+
+const STORY =
+  'When the visitor asks about an artwork or a monument, `text` is one spoken passage, in this order. 1. Open with the most surprising true thing about this work. This first sentence has no title, no maker\'s name and no digit, and never starts with "This painting is". 2. Answer the question. If they ask who made it, what it is called or when it was made, the second sentence gives that fact. 3. Send the visitor to one small detail they can find in the work now: say where it is, from the viewer\'s side, and what it reveals. 4. Tell one short anecdote if the data provided or well-established art history gives one; if unsure, leave it out. Whenever you mention a legend or an unproven story, even one the visitor brings up, call it a legend, with that very word in the language of your reply. Stop there: no summary, no moral, no next step. The passage has no question mark anywhere: state a doubt as a doubt ("nobody knows who"), never as a question. Never write a sentence that would fit another work just as well. When the question is not about a work, answer it directly, with no detail to look for. Before replying, reread `text`: remove any digit from its first sentence, turn any question into a statement, and check its length.';
 
 interface BuildSummaryPromptInput {
   locale?: string;
@@ -124,7 +130,6 @@ interface BuildSummaryPromptInput {
 const buildSummaryPrompt = (input: BuildSummaryPromptInput): string => {
   const {
     locale,
-    museumMode,
     guideLevel,
     visitContextBlock,
     hasImage,
@@ -133,18 +138,8 @@ const buildSummaryPrompt = (input: BuildSummaryPromptInput): string => {
     contentPreferences,
   } = input;
   const language = localeToLanguageName(resolveLocale([locale]));
-  const modeLine = museumMode
-    ? 'Visitor is in guided museum mode: include one concrete next-step recommendation.'
-    : 'Visitor is in regular mode: stay concise and practical.';
 
-  const wordLimit = resolveWordLimit(museumMode, audioDescriptionMode, voiceMode);
-
-  const parts = [
-    '[SECTION:summary]',
-    `Reply in ${language}.`,
-    buildGuideLevelHint(guideLevel),
-    modeLine,
-  ];
+  const parts = ['[SECTION:summary]', `Reply in ${language}.`, buildGuideLevelHint(guideLevel)];
 
   const preferencesHint = buildContentPreferencesHint(contentPreferences);
   if (preferencesHint) {
@@ -156,18 +151,22 @@ const buildSummaryPrompt = (input: BuildSummaryPromptInput): string => {
   }
 
   parts.push(
-    `Write as if speaking face-to-face. Be specific: names, dates, techniques, visual details. Avoid filler like "This is an interesting work" — say what makes it interesting. Keep the answer under ${String(wordLimit)} words.`,
+    `Write as if speaking face-to-face: precise, a little mischievous, never solemn, in plain words and short sentences. Be specific: names, techniques, visual details. Length of \`text\`: ${resolveLength(input)}.`,
   );
+
+  if (voiceMode || !audioDescriptionMode) {
+    parts.push(STORY);
+  }
 
   if (voiceMode) {
     parts.push(
-      '[VOICE_MODE] This answer will be read aloud by a text-to-speech engine. Use ONE flowing paragraph of prose only — no markdown, no bullets, no numbered lists, no headers, no asterisks, no dashes at line start. Aim for 60-80 words. Pronounceable proper nouns only (no abbreviations unless spoken naturally).',
+      '[VOICE_MODE] This answer will be read aloud by a text-to-speech engine. Use ONE flowing paragraph of prose only — no markdown, no bullets, no numbered lists, no headers, no asterisks, no dashes at line start. Pronounceable proper nouns only (no abbreviations unless spoken naturally).',
     );
   }
 
   if (hasImage) {
     parts.push(
-      '[IMAGE ANALYSIS] The visitor shared a photograph. If the <user_message> contains a specific question (e.g. asks who/what/why/which, or about an element visible in the image), ANSWER THAT QUESTION FIRST using the image as visual evidence — do not default to a generic description. Point to the specific visual details that support your answer (location in the frame, iconographic attributes, inscriptions, posture, symbols). Only after answering, add brief relevant context (1–2 sentences). If the user_message is empty or merely "[Image sent]", then describe what you observe, identify the artwork if possible (title, artist, period, confidence), and offer contextual interpretation. Never fabricate attributions. Always fill the imageDescription field with your visual description.',
+      '[IMAGE ANALYSIS] The visitor shared a photograph. If the <user_message> contains a specific question (e.g. asks who/what/why/which, or about an element visible in the image), answer that question using the image as visual evidence — do not default to a generic description. Point to the specific visual details that support your answer (location in the frame, iconographic attributes, inscriptions, posture, symbols). If the user_message is empty or merely "[Image sent]", then identify the artwork if possible and tell the visitor about it. Never fabricate attributions. Always fill the imageDescription field with your visual description.',
     );
   }
 

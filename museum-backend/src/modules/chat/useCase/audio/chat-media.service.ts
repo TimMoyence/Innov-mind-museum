@@ -5,7 +5,6 @@ import { ensureMessageAccess } from '@modules/chat/useCase/session/session-acces
 import { AppError, badRequest, invalidInput, notFound } from '@shared/errors/app.error';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
-import { deriveTier } from '@shared/observability/derive-tier';
 import { env } from '@src/config/env';
 
 import type { ReportReason } from '@modules/chat/domain/chat.types';
@@ -178,6 +177,13 @@ export class ChatMediaService {
     }
   }
 
+  private async cachedSpeech(key: string): Promise<{ audio: Buffer; contentType: string } | null> {
+    const cached = await this.cache?.get<{ audio: string; contentType: string }>(key);
+    return cached
+      ? { audio: Buffer.from(cached.audio, 'base64'), contentType: cached.contentType }
+      : null;
+  }
+
   async synthesizeSpeech(
     messageId: string,
     currentUserId?: number,
@@ -203,19 +209,13 @@ export class ChatMediaService {
     const targetVoice = row.session.user?.ttsVoice ?? env.tts.voice;
 
     const cacheKey = `tts:v2:${messageId}:${targetVoice}`;
-    if (this.cache) {
-      const cached = await this.cache.get<{ audio: string; contentType: string }>(cacheKey);
-      if (cached) {
-        return { audio: Buffer.from(cached.audio, 'base64'), contentType: cached.contentType };
-      }
-    }
+    const cached = await this.cachedSpeech(cacheKey);
+    if (cached) return cached;
 
     const result = await this.tts.synthesize({
       text: row.message.text,
       voice: targetVoice,
       requestId: messageId,
-      ...(row.session.museumId != null ? { museumId: row.session.museumId } : {}),
-      tier: deriveTier(row.session.user?.id),
     });
 
     if (this.cache) {

@@ -8,7 +8,6 @@ import {
 
 jest.mock('@modules/auth/useCase', () => ({
   authSessionService: {
-    verifyAccessToken: jest.fn(),
     verifyAccessTokenWithClaims: jest.fn(),
   },
 }));
@@ -40,7 +39,6 @@ describe('isAuthenticated — cookie fallback (F7)', () => {
       role: 'admin',
       museumId: null,
       jti: 'jti-test',
-      expSec: 9999999999,
     });
 
     const req = makePartialRequest({
@@ -81,7 +79,6 @@ describe('isAuthenticated — cookie fallback (F7)', () => {
       role: 'visitor',
       museumId: null,
       jti: 'jti-test',
-      expSec: 9999999999,
     });
 
     const req = makePartialRequest({

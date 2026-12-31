@@ -1,5 +1,6 @@
 import { resolveNpsScaleEpoch } from '@modules/review/domain/review/nps-scale-epoch';
 import { Review } from '@modules/review/domain/review/review.entity';
+import { toCount } from '@shared/db/to-count';
 import { paginate } from '@shared/pagination/offset-paginate';
 
 import type { IReviewRepository } from '@modules/review/domain/review/review.repository.interface';
@@ -96,10 +97,10 @@ export class ReviewRepositoryPg implements IReviewRepository {
       count: string;
     }>();
 
-    const promoters = Number.parseInt(row?.promoters ?? '0', 10);
-    const passives = Number.parseInt(row?.passives ?? '0', 10);
-    const detractors = Number.parseInt(row?.detractors ?? '0', 10);
-    const count = Number.parseInt(row?.count ?? '0', 10);
+    const promoters = toCount(row?.promoters);
+    const passives = toCount(row?.passives);
+    const detractors = toCount(row?.detractors);
+    const count = toCount(row?.count);
 
     const nps = count === 0 ? 0 : Math.round(((promoters - detractors) / count) * 100);
 
@@ -140,7 +141,7 @@ export class ReviewRepositoryPg implements IReviewRepository {
 
     return {
       average: Number.parseFloat(result?.average ?? '0'),
-      count: Number.parseInt(result?.count ?? '0', 10),
+      count: toCount(result?.count),
     };
   }
 }

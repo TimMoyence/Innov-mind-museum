@@ -4,14 +4,6 @@ export interface PrivacyPolicySection {
   paragraphs: string[];
 }
 
-export interface PrivacySubprocessor {
-  name: string;
-  role: string;
-  jurisdiction: string;
-  transferMechanism: 'SCC' | 'adequacy' | 'none' | 'internal';
-  category: string;
-}
-
 export interface PrivacyPolicyContent {
   title: string;
   version: string;
@@ -23,144 +15,7 @@ export interface PrivacyPolicyContent {
   rightsSummary: string[];
   quickFacts: { label: string; value: string }[];
   sections: PrivacyPolicySection[];
-  subprocessors: PrivacySubprocessor[];
 }
-
-export const PRIVACY_SUBPROCESSORS: readonly PrivacySubprocessor[] = [
-  {
-    name: 'OpenAI',
-    role: 'LLM provider — text and vision',
-    jurisdiction: 'United States',
-    transferMechanism: 'SCC',
-    category: 'LLM',
-  },
-  {
-    name: 'Google Cloud',
-    role: 'Alternative LLM provider — Vertex AI',
-    jurisdiction: 'United States / EU',
-    transferMechanism: 'SCC',
-    category: 'LLM',
-  },
-  {
-    name: 'DeepSeek',
-    role: 'Alternative LLM provider (NOT enabled in EU production)',
-    jurisdiction: 'China',
-    transferMechanism: 'none',
-    category: 'LLM',
-  },
-  {
-    name: 'OVH SAS',
-    role: 'Server and database hosting',
-    jurisdiction: 'France',
-    transferMechanism: 'internal',
-    category: 'infra',
-  },
-  {
-    name: 'Amazon Web Services',
-    role: 'Object storage (S3) in EU regions',
-    jurisdiction: 'EU',
-    transferMechanism: 'internal',
-    category: 'infra',
-  },
-  {
-    name: 'Expo',
-    role: 'Mobile app distribution and over-the-air updates (EAS)',
-    jurisdiction: 'United States',
-    transferMechanism: 'SCC',
-    category: 'infra',
-  },
-  {
-    name: 'Brevo',
-    role: 'Transactional email delivery',
-    jurisdiction: 'France',
-    transferMechanism: 'internal',
-    category: 'email',
-  },
-  {
-    name: 'Sentry',
-    role: 'Error monitoring and performance telemetry',
-    jurisdiction: 'United States',
-    transferMechanism: 'SCC',
-    category: 'monitoring',
-  },
-  {
-    name: 'Apple',
-    role: 'Federated authentication (Sign in with Apple)',
-    jurisdiction: 'United States',
-    transferMechanism: 'SCC',
-    category: 'auth',
-  },
-  {
-    name: 'Tavily',
-    role: 'Web search backend (RAG)',
-    jurisdiction: 'United States',
-    transferMechanism: 'SCC',
-    category: 'search',
-  },
-  {
-    name: 'Brave',
-    role: 'Alternative web search backend',
-    jurisdiction: 'United States',
-    transferMechanism: 'SCC',
-    category: 'search',
-  },
-  {
-    name: 'Unsplash',
-    role: 'Public image library for cultural references',
-    jurisdiction: 'United States',
-    transferMechanism: 'SCC',
-    category: 'search',
-  },
-  {
-    name: 'OpenFreeMap',
-    role: 'Map tiles for the museum map view',
-    jurisdiction: 'Hungary',
-    transferMechanism: 'SCC',
-    category: 'mapping',
-  },
-  {
-    name: 'Wikidata',
-    role: 'Structured knowledge base for cultural references',
-    jurisdiction: 'Germany',
-    transferMechanism: 'internal',
-    category: 'search',
-  },
-  {
-    name: 'Wikimedia',
-    role: 'Wikipedia REST — encyclopedic content for cultural references',
-    jurisdiction: 'United States',
-    transferMechanism: 'SCC',
-    category: 'search',
-  },
-  {
-    name: 'Nominatim',
-    role: 'Reverse geocoding for museum/monument detection',
-    jurisdiction: 'Germany',
-    transferMechanism: 'internal',
-    category: 'mapping',
-  },
-  {
-    name: 'OpenStreetMap Foundation',
-    role: 'Spatial queries for monuments (Overpass API)',
-    jurisdiction: 'United Kingdom',
-    transferMechanism: 'adequacy',
-    category: 'mapping',
-  },
-  {
-    name: 'Better-Stack',
-    role: 'Uptime monitoring and incident alerting',
-    jurisdiction: 'Germany',
-    transferMechanism: 'internal',
-    category: 'uptime',
-  },
-  {
-    name: 'Plausible',
-    role: 'Website audience measurement, without cookies',
-    jurisdiction: 'Estonia',
-    transferMechanism: 'internal',
-    category: 'analytics',
-  },
-] as const;
 
 export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
   title: 'Privacy Policy (GDPR / RGPD)',
@@ -268,6 +123,7 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
       title: '7. Retention Periods',
       paragraphs: [
         'Account data: kept for the duration of service use and deleted on request.',
+        'Trial without an account: your questions, the answers, your photos and your choices are erased automatically 30 days after the trial starts. If you create an account or sign in before then, they move to your account.',
         'Conversations: messages and photos are erased 180 days after the last exchange. A conversation deleted from your notebook disappears from the app at once; its messages and photos are erased after the same period. The title, date, museum, artworks discussed and location sent remain stored until you delete your account. To request complete erasure sooner, write to contact@musaium.com. After any erasure, encrypted backup copies may still contain this data.',
         'Audio recordings (voice questions): not stored — transmitted for transcription then immediately deleted.',
         'Authentication tokens: access tokens valid for 15 minutes; refresh tokens valid for 14 days.',
@@ -336,5 +192,4 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
       ],
     },
   ],
-  subprocessors: [...PRIVACY_SUBPROCESSORS],
 };

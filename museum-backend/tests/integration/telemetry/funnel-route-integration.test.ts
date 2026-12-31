@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
 import { createApp } from '@src/app';
@@ -10,6 +11,7 @@ const emit = jest.fn<Promise<void>, [TelemetryEvent]>();
 const stubPort: TelemetryPort = { emit };
 
 const app = createApp({
+  sessionReader: trustTokenClaims,
   healthCheck: async () => ({ database: 'up' }),
 });
 

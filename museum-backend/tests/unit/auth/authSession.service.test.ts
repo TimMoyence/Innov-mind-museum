@@ -489,7 +489,7 @@ describe('AuthSessionService', () => {
 
       await service.logout(token);
 
-      expect(refreshTokenRepo.revokeByJti).toHaveBeenCalledWith('jti-logout');
+      expect(refreshTokenRepo.revokeFamily).toHaveBeenCalledWith('fam-logout');
     });
 
     it('returns silently when token is empty', async () => {
@@ -497,7 +497,7 @@ describe('AuthSessionService', () => {
 
       await service.logout('');
 
-      expect(refreshTokenRepo.revokeByJti).not.toHaveBeenCalled();
+      expect(refreshTokenRepo.revokeFamily).not.toHaveBeenCalled();
     });
 
     it('returns silently when token is undefined', async () => {
@@ -505,7 +505,7 @@ describe('AuthSessionService', () => {
 
       await service.logout(undefined);
 
-      expect(refreshTokenRepo.revokeByJti).not.toHaveBeenCalled();
+      expect(refreshTokenRepo.revokeFamily).not.toHaveBeenCalled();
     });
 
     it('catches silently when JWT is invalid', async () => {
@@ -513,11 +513,11 @@ describe('AuthSessionService', () => {
 
       await service.logout('not-a-valid-jwt');
 
-      expect(refreshTokenRepo.revokeByJti).not.toHaveBeenCalled();
+      expect(refreshTokenRepo.revokeFamily).not.toHaveBeenCalled();
     });
   });
 
-  describe('verifyAccessToken', () => {
+  describe('verifyAccessTokenWithClaims', () => {
     it('returns { id, role, museumId } for a valid access token', () => {
       const { service } = createService();
 
@@ -527,7 +527,7 @@ describe('AuthSessionService', () => {
         { expiresIn: '15m', issuer: 'musaium-access', audience: 'musaium-access' },
       );
 
-      const result = service.verifyAccessToken(token);
+      const result = service.verifyAccessTokenWithClaims(token);
 
       expect(result).toEqual({ id: 42, role: 'admin', museumId: 5 });
     });
@@ -541,7 +541,7 @@ describe('AuthSessionService', () => {
         { expiresIn: '15m', issuer: 'musaium-access', audience: 'musaium-access' },
       );
 
-      const result = service.verifyAccessToken(token);
+      const result = service.verifyAccessTokenWithClaims(token);
 
       expect(result).toEqual({ id: 1, role: 'visitor', museumId: null });
     });
@@ -555,7 +555,7 @@ describe('AuthSessionService', () => {
         { expiresIn: '15m', issuer: 'musaium-access', audience: 'musaium-access' },
       );
 
-      const result = service.verifyAccessToken(token);
+      const result = service.verifyAccessTokenWithClaims(token);
 
       expect(result.role).toBe('visitor');
     });
@@ -563,7 +563,7 @@ describe('AuthSessionService', () => {
     it('throws 401 for invalid access token', () => {
       const { service } = createService();
 
-      expect(() => service.verifyAccessToken('garbage')).toThrow(
+      expect(() => service.verifyAccessTokenWithClaims('garbage')).toThrow(
         expect.objectContaining({ statusCode: 401, code: 'INVALID_ACCESS_TOKEN' }),
       );
     });
@@ -577,7 +577,7 @@ describe('AuthSessionService', () => {
         { expiresIn: '0s' },
       );
 
-      expect(() => service.verifyAccessToken(token)).toThrow(
+      expect(() => service.verifyAccessTokenWithClaims(token)).toThrow(
         expect.objectContaining({ statusCode: 401, code: 'INVALID_ACCESS_TOKEN' }),
       );
     });
@@ -591,7 +591,7 @@ describe('AuthSessionService', () => {
         { expiresIn: '15m' },
       );
 
-      expect(() => service.verifyAccessToken(token)).toThrow(
+      expect(() => service.verifyAccessTokenWithClaims(token)).toThrow(
         expect.objectContaining({ statusCode: 401, code: 'INVALID_ACCESS_TOKEN' }),
       );
     });
@@ -603,7 +603,7 @@ describe('AuthSessionService', () => {
         expiresIn: '15m',
       });
 
-      expect(() => service.verifyAccessToken(token)).toThrow(
+      expect(() => service.verifyAccessTokenWithClaims(token)).toThrow(
         expect.objectContaining({ statusCode: 401, code: 'INVALID_ACCESS_TOKEN' }),
       );
     });
@@ -617,7 +617,7 @@ describe('AuthSessionService', () => {
         { expiresIn: '15m' },
       );
 
-      expect(() => service.verifyAccessToken(token)).toThrow(
+      expect(() => service.verifyAccessTokenWithClaims(token)).toThrow(
         expect.objectContaining({ statusCode: 401, code: 'INVALID_ACCESS_TOKEN' }),
       );
     });

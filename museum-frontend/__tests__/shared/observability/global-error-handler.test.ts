@@ -16,7 +16,7 @@ interface RNErrorUtils {
 }
 
 const stubErrorUtils = (originalHandler: GlobalErrorHandler): RNErrorUtils => {
-  let current: GlobalErrorHandler = originalHandler;
+  let current = originalHandler;
   return {
     getGlobalHandler: () => current,
     setGlobalHandler: (next) => {

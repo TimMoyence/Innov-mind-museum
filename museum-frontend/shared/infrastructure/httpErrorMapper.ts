@@ -43,7 +43,7 @@ export const toApiErrorPayload = (value: unknown): ApiErrorPayload | null => {
     return null;
   }
 
-  return value as ApiErrorPayload;
+  return value;
 };
 
 export const getApiErrorCode = (value: unknown): string | undefined => {

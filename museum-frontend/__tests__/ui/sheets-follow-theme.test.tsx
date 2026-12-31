@@ -30,7 +30,7 @@ import { darkTheme, lightTheme, type ThemePalette } from '@/shared/ui/themes';
 type Colors = { backgroundColor?: string; color?: string } | undefined;
 type Node = ReturnType<typeof screen.getByText>;
 
-const colorsOf = (node: Node): Colors => StyleSheet.flatten(node.props.style as object) as Colors;
+const colorsOf = (node: Node): Colors => StyleSheet.flatten(node.props.style as object);
 
 const channels = (color: string): number[] => {
   const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(color);

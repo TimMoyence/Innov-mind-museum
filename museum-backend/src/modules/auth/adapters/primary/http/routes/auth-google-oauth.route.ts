@@ -1,4 +1,4 @@
-import { type Request, type Response, Router } from 'express';
+import { type CookieOptions, type Request, type Response, Router } from 'express';
 
 import {
   setAuthCookies,
@@ -8,6 +8,7 @@ import { socialLoginLimiter } from '@modules/auth/adapters/primary/http/helpers/
 import { auditOwnAccount } from '@modules/auth/adapters/primary/http/helpers/auth-route.helpers';
 import {
   signGoogleOAuthState,
+  STATE_TTL_SECONDS,
   verifyGoogleOAuthState,
   type GoogleOAuthPlatform,
 } from '@modules/auth/adapters/secondary/social/google-oauth-state';
@@ -28,6 +29,15 @@ const MOBILE_DEEPLINK_ERROR = 'musaium://auth/google/error';
 
 const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_OAUTH_SCOPE = 'openid email profile';
+
+const BROWSER_COOKIE = 'google_oauth';
+const browserCookieOptions: CookieOptions = {
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: env.nodeEnv === 'production',
+  path: '/api/auth/google',
+  maxAge: STATE_TTL_SECONDS * 1000,
+};
 
 const authGoogleOauthRouter: Router = Router();
 
@@ -72,6 +82,9 @@ class OAuthCallbackError extends Error {
   }
 }
 
+const failureReason = (err: unknown): string =>
+  err instanceof OAuthCallbackError ? err.reason : 'login_failed';
+
 async function runStep<T>(reason: string, step: () => Promise<T> | T): Promise<T> {
   try {
     return await step();
@@ -91,29 +104,23 @@ type CallbackPrelude =
   | { kind: 'not_configured' }
   | { kind: 'ok'; ctx: CallbackContext };
 
+const queryText = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+function readOauthConfig(): CallbackContext['oauthConfig'] | null {
+  const { clientId, clientSecret, redirectUri } = env.auth.googleWebOauth ?? {};
+  return clientId && clientSecret && redirectUri ? { clientId, clientSecret, redirectUri } : null;
+}
+
 function parseCallback(req: Request): CallbackPrelude {
-  const oauthConfig = env.auth.googleWebOauth;
-  const clientId = oauthConfig?.clientId;
-  const clientSecret = oauthConfig?.clientSecret;
-  const redirectUri = oauthConfig?.redirectUri;
-  if (!clientId || !clientSecret || !redirectUri) {
-    return { kind: 'not_configured' };
-  }
+  const oauthConfig = readOauthConfig();
+  if (!oauthConfig) return { kind: 'not_configured' };
+  if (queryText(req.query.error)) return { kind: 'redirect', reason: 'cancelled' };
 
-  if (typeof req.query.error === 'string' && req.query.error.length > 0) {
-    return { kind: 'redirect', reason: 'cancelled' };
-  }
+  const code = queryText(req.query.code);
+  const stateRaw = queryText(req.query.state);
+  if (!code || !stateRaw) return { kind: 'redirect', reason: 'invalid_response' };
 
-  const code = typeof req.query.code === 'string' ? req.query.code : '';
-  const stateRaw = typeof req.query.state === 'string' ? req.query.state : '';
-  if (!code || !stateRaw) {
-    return { kind: 'redirect', reason: 'invalid_response' };
-  }
-
-  return {
-    kind: 'ok',
-    ctx: { code, stateRaw, oauthConfig: { clientId, clientSecret, redirectUri } },
-  };
+  return { kind: 'ok', ctx: { code, stateRaw, oauthConfig } };
 }
 
 interface VerifiedState {
@@ -188,6 +195,12 @@ authGoogleOauthRouter.get(
       throw googleOauthNotConfigured();
     }
 
+    const { host, origin } = new URL(redirectUri);
+    if (req.host !== host) {
+      res.redirect(302, `${origin}${req.originalUrl}`);
+      return;
+    }
+
     const platform = parsePlatformQuery(req.query.platform);
     const returnTo = sanitizeReturnTo(req.query.returnTo);
     const nonce = await nonceStore.issue();
@@ -205,6 +218,7 @@ authGoogleOauthRouter.get(
       include_granted_scopes: 'true',
     });
 
+    res.cookie(BROWSER_COOKIE, nonce, browserCookieOptions);
     res.redirect(302, `${GOOGLE_AUTH_ENDPOINT}?${params.toString()}`);
   },
 );
@@ -227,17 +241,17 @@ authGoogleOauthRouter.get(
     }
 
     const state = verifyState(prelude.ctx.stateRaw);
-    if (state === null) {
-      res.redirect(302, errorRedirectFor(null, 'session_expired'));
+    if (state === null || req.cookies[BROWSER_COOKIE] !== state.nonce) {
+      res.redirect(302, errorRedirectFor(state?.platform ?? null, 'session_expired'));
       return;
     }
+    res.clearCookie(BROWSER_COOKIE, browserCookieOptions);
 
     let outcome: CallbackOutcome;
     try {
       outcome = await loginFromVerifiedState(prelude.ctx, state);
     } catch (err) {
-      const reason = err instanceof OAuthCallbackError ? err.reason : 'login_failed';
-      res.redirect(302, errorRedirectFor(state.platform, reason));
+      res.redirect(302, errorRedirectFor(state.platform, failureReason(err)));
       return;
     }
 

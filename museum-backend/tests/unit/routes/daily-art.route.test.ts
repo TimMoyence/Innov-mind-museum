@@ -1,5 +1,4 @@
 import request from 'supertest';
-import jwt from 'jsonwebtoken';
 import {
   createRouteTestApp,
   resetRateLimits,
@@ -17,23 +16,6 @@ describe('Daily Art Routes — HTTP Layer', () => {
 
   afterAll(() => {
     stopRateLimitSweep();
-  });
-
-  describe('Unauthenticated access returns 401', () => {
-    it('GET /api/daily-art returns 401 without token', async () => {
-      const res = await request(app).get('/api/daily-art');
-      expect(res.status).toBe(401);
-    });
-
-    it('returns 401 for token signed with wrong secret', async () => {
-      const badToken = jwt.sign({ sub: '1', type: 'access', jti: 'jti' }, 'wrong-secret', {
-        expiresIn: '5m',
-      });
-      const res = await request(app)
-        .get('/api/daily-art')
-        .set('Authorization', `Bearer ${badToken}`);
-      expect(res.status).toBe(401);
-    });
   });
 
   describe('Authenticated access returns artwork', () => {
@@ -100,15 +82,6 @@ describe('Daily Art Routes — HTTP Layer', () => {
       expect(res.status).toBe(200);
       const enFunFacts = artworks.map((a) => a.funFact.en);
       expect(enFunFacts).toContain(res.body.artwork.funFact);
-    });
-  });
-
-  describe('Error response format', () => {
-    it('401 returns structured JSON with error field', async () => {
-      const res = await request(app).get('/api/daily-art');
-      expect(res.status).toBe(401);
-      expect(res.body).toHaveProperty('error');
-      expect(res.body.error).toHaveProperty('code', 'UNAUTHORIZED');
     });
   });
 });

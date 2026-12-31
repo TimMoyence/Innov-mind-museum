@@ -14,12 +14,13 @@ import {
 } from '@modules/chat/adapters/primary/http/schemas/chat-session.schemas';
 import { invalidInput } from '@shared/errors/app.error';
 import { requireUser } from '@shared/http/requireUser';
-import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
+import { isAuthenticatedOrGuest } from '@shared/middleware/authenticated.middleware';
 import { monthlySessionQuota } from '@shared/middleware/monthly-session-quota.middleware';
 import { parseStringParam } from '@shared/middleware/parseStringParam';
 import { byUserId, createRateLimitMiddleware } from '@shared/middleware/rate-limit.middleware';
 import { validateBody } from '@shared/middleware/validate-body.middleware';
 import { nonEmpty } from '@shared/utils/defaults';
+import { env } from '@src/config/env';
 
 import type { ChatService } from '@modules/chat/useCase/orchestration/chat.service';
 import type { UpdateSessionContextUseCase } from '@modules/chat/useCase/session/update-session-context.useCase';
@@ -83,11 +84,17 @@ export const createSessionRouter = (
   updateSessionContextUseCase?: UpdateSessionContextUseCase,
 ): Router => {
   const router = Router();
+  const userLimiter = createRateLimitMiddleware({
+    limit: env.rateLimit.userLimit,
+    windowMs: env.rateLimit.windowMs,
+    keyGenerator: byUserId,
+  });
 
   router.post(
     '/sessions',
-    isAuthenticated,
+    isAuthenticatedOrGuest,
     validateBody(createSessionSchema),
+    userLimiter,
     monthlySessionQuota,
     async (req, res) => {
       const currentUser = getRequestUser(req);
@@ -102,7 +109,7 @@ export const createSessionRouter = (
     },
   );
 
-  router.get('/sessions', isAuthenticated, async (req, res) => {
+  router.get('/sessions', isAuthenticatedOrGuest, async (req, res) => {
     const user = requireUser(req);
 
     const query = parseListSessionsQuery(req.query);
@@ -110,9 +117,9 @@ export const createSessionRouter = (
     res.status(200).json(result);
   });
 
-  router.get('/sessions/:id', isAuthenticated, buildGetSessionHandler(chatService));
+  router.get('/sessions/:id', isAuthenticatedOrGuest, buildGetSessionHandler(chatService));
 
-  router.delete('/sessions/:id', isAuthenticated, async (req, res) => {
+  router.delete('/sessions/:id', isAuthenticatedOrGuest, async (req, res) => {
     const currentUser = getRequestUser(req);
     const sessionId = parseStringParam(req, 'id');
     if (!sessionId) {
@@ -133,7 +140,7 @@ export const createSessionRouter = (
     });
     router.patch(
       '/sessions/:id/context',
-      isAuthenticated,
+      isAuthenticatedOrGuest,
       validateBody(updateSessionContextSchema),
       contextUpdateLimiter,
       buildUpdateSessionContextHandler(updateSessionContextUseCase),

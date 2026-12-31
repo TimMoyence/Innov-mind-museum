@@ -22,4 +22,5 @@ export const baseJwtPayloadSchema = z.object({
   id: z.union([z.string(), z.number()]).optional(),
   sub: z.union([z.string(), z.number()]).optional(),
   exp: z.number().optional(),
+  guest: z.boolean().optional(),
 });

@@ -1,3 +1,7 @@
+import {
+  onAccountChange,
+  watchSession,
+} from '@/features/settings/infrastructure/accountPreference';
 import { storage } from '@/shared/infrastructure/storage';
 
 const STORAGE_KEY = 'museum.lastKnownPosition.v1';
@@ -26,13 +30,14 @@ export const locationCache = {
   },
 
   async load(): Promise<CachedPosition | null> {
+    const isSameSession = watchSession();
     let raw: CachedPosition | null;
     try {
       raw = await storage.getJSON<CachedPosition>(STORAGE_KEY);
     } catch {
       return null;
     }
-    if (!raw) return null;
+    if (!raw || !isSameSession()) return null;
     if (
       typeof raw.latitude !== 'number' ||
       typeof raw.longitude !== 'number' ||
@@ -52,3 +57,7 @@ export const locationCache = {
     } catch {}
   },
 };
+
+onAccountChange(() => {
+  void locationCache.clear();
+});

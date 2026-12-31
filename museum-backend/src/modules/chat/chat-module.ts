@@ -9,7 +9,10 @@ import {
   TesseractOcrService,
   type DisabledOcrService,
 } from '@modules/chat/adapters/secondary/image/ocr-service';
-import { toModel } from '@modules/chat/adapters/secondary/llm/langchain-orchestrator-support';
+import {
+  toJudgeModel,
+  toModel,
+} from '@modules/chat/adapters/secondary/llm/langchain-orchestrator-support';
 import { LangChainChatOrchestrator } from '@modules/chat/adapters/secondary/llm/langchain.orchestrator';
 import { LlmCostCircuitBreaker } from '@modules/chat/adapters/secondary/llm/llm-cost-circuit-breaker';
 import { TypeOrmArtKeywordRepository } from '@modules/chat/adapters/secondary/persistence/artKeyword.repository.typeorm';
@@ -35,6 +38,7 @@ import { S3CompatibleAudioStorage } from '@modules/chat/adapters/secondary/stora
 import { LocalAudioStorage } from '@modules/chat/adapters/secondary/storage/audio-storage.stub';
 import { S3CompatibleImageStorage } from '@modules/chat/adapters/secondary/storage/image-storage.s3';
 import { LocalImageStorage } from '@modules/chat/adapters/secondary/storage/image-storage.stub';
+import { s3ConfigFromEnv } from '@modules/chat/adapters/secondary/storage/s3-config';
 import {
   GetMessageExplanationUseCase,
   TypeOrmAuditCorrelator,
@@ -291,47 +295,21 @@ export class ChatModule {
 
   private buildImageStorage(): LocalImageStorage | S3CompatibleImageStorage {
     if (env.storage.driver === 's3') {
-      const s3 = env.storage.s3;
-      if (!s3?.endpoint || !s3.region || !s3.bucket || !s3.accessKeyId || !s3.secretAccessKey) {
+      const config = s3ConfigFromEnv();
+      if (!config) {
         throw new Error(
           'OBJECT_STORAGE_DRIVER=s3 requires S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY',
         );
       }
-
-      return new S3CompatibleImageStorage({
-        endpoint: s3.endpoint,
-        region: s3.region,
-        bucket: s3.bucket,
-        accessKeyId: s3.accessKeyId,
-        secretAccessKey: s3.secretAccessKey,
-        signedUrlTtlSeconds: env.storage.signedUrlTtlSeconds,
-        publicBaseUrl: s3.publicBaseUrl,
-        sessionToken: s3.sessionToken,
-        objectKeyPrefix: s3.objectKeyPrefix,
-        requestTimeoutMs: env.requestTimeoutMs,
-      });
+      return new S3CompatibleImageStorage(config);
     }
     return new LocalImageStorage(env.storage.localUploadsDir);
   }
 
   private buildAudioStorage(): AudioStorage | undefined {
     if (env.storage.driver === 's3') {
-      const s3 = env.storage.s3;
-      if (!s3?.endpoint || !s3.region || !s3.bucket || !s3.accessKeyId || !s3.secretAccessKey) {
-        return undefined;
-      }
-      return new S3CompatibleAudioStorage({
-        endpoint: s3.endpoint,
-        region: s3.region,
-        bucket: s3.bucket,
-        accessKeyId: s3.accessKeyId,
-        secretAccessKey: s3.secretAccessKey,
-        signedUrlTtlSeconds: env.storage.signedUrlTtlSeconds,
-        publicBaseUrl: s3.publicBaseUrl,
-        sessionToken: s3.sessionToken,
-        objectKeyPrefix: s3.objectKeyPrefix,
-        requestTimeoutMs: env.requestTimeoutMs,
-      });
+      const config = s3ConfigFromEnv();
+      return config ? new S3CompatibleAudioStorage(config) : undefined;
     }
     return new LocalAudioStorage();
   }
@@ -474,6 +452,7 @@ export class ChatModule {
     this.buildArtKeywordRefresh(artKeywordRepo);
 
     const llmModel = toModel();
+    const judgeModel = toJudgeModel();
     const orchestrator = new LangChainChatOrchestrator({
       model: llmModel,
       costBreaker: this._llmCostCircuitBreaker,
@@ -491,7 +470,7 @@ export class ChatModule {
       reset: resetFriction,
     };
 
-    const knowledgeRouter = buildKnowledgeRouter(kbProvider, wsProvider, llmModel);
+    const knowledgeRouter = buildKnowledgeRouter(kbProvider, wsProvider, judgeModel);
     const locationResolver = museumRepository
       ? new LocationResolver(museumRepository, cache)
       : undefined;
@@ -510,7 +489,7 @@ export class ChatModule {
     const chatService = this.buildChatService({
       repository,
       effectiveOrchestrator,
-      judgeModel: llmModel,
+      judgeModel,
       imageStorage,
       audioStorage,
       tts,
@@ -563,6 +542,7 @@ export class ChatModule {
       siteQuestionService: buildSiteQuestionService({
         repository,
         model: llmModel,
+        judgeModel,
         knowledgeBase: kbProvider,
         webSearch,
         cache,
@@ -612,13 +592,8 @@ export class ChatModule {
       webSearch: deps.webSearch,
       llmJudgeEnabled: env.guardrails.budgetCentsPerDay > 0,
       frictionStore: deps.frictionStore,
-      llmJudge: async (message: string, scope?) =>
-        await judgeWithLlm(message, {
-          model: deps.judgeModel ?? undefined,
-          ...(scope?.museumId !== undefined ? { museumId: scope.museumId } : {}),
-          ...(scope?.tier !== undefined ? { tier: scope.tier } : {}),
-          ...(scope?.requestId !== undefined ? { requestId: scope.requestId } : {}),
-        }),
+      llmJudge: async (message: string) =>
+        await judgeWithLlm(message, { model: deps.judgeModel ?? undefined }),
       museumRepository: deps.museumRepository,
       dbLookup: deps.knowledgeExtraction.dbLookup,
       extractionQueue: deps.knowledgeExtraction.extractionQueue,
@@ -648,10 +623,6 @@ export const getActiveChatModule = (): ChatModule => active;
 
 export const setActiveChatModule = (next: ChatModule): void => {
   active = next;
-};
-
-export const resetActiveChatModule = (): void => {
-  active = new ChatModule();
 };
 
 export const getImageStorage = (): ImageStorage => getActiveChatModule().getBuilt().imageStorage;

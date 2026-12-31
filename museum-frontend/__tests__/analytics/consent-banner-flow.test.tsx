@@ -1,6 +1,6 @@
 import '@/__tests__/helpers/test-utils';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react-native';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
 
 const CONSENT_STORAGE_KEY = 'musaium.analytics.consent';
@@ -81,6 +81,4 @@ describe('TD-C5-MOBILE-CONSENT-01 — ConsentBanner UI flow', () => {
       expect(screen.queryByText('paywall.analyticsConsent.title')).toBeNull();
     });
   });
-
-  void act;
 });

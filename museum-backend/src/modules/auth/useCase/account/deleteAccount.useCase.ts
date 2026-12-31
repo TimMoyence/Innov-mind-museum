@@ -75,7 +75,7 @@ export class DeleteAccountUseCase {
       return (await accounts.softDeleteUser(userId))?.deletedAt ?? null;
     });
     try {
-      await this.erase(userId, user.email);
+      await this.erase(userId, user.guestSince ? null : user.email);
     } catch (error) {
       if (markedAt !== null) await this.removeErasureMark(userId, markedAt);
       throw error;
@@ -93,7 +93,7 @@ export class DeleteAccountUseCase {
     }
   }
 
-  private async erase(userId: number, email: string): Promise<void> {
+  private async erase(userId: number, email: string | null): Promise<void> {
     if (this.imageStorage) {
       try {
         const legacyFetcher = this.buildLegacyFetcher();
@@ -117,6 +117,12 @@ export class DeleteAccountUseCase {
       }
     }
 
+    if (email !== null) await this.eraseMarketing(userId, email);
+
+    await this.userRepository.deleteUser(userId);
+  }
+
+  private async eraseMarketing(userId: number, email: string): Promise<void> {
     if (this.brevoRemoval) {
       try {
         await this.brevoRemoval.removeContact(email);
@@ -150,8 +156,6 @@ export class DeleteAccountUseCase {
         });
       }
     }
-
-    await this.userRepository.deleteUser(userId);
   }
 
   private buildLegacyFetcher(): LegacyImageKeyFetcher | undefined {

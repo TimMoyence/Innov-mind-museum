@@ -1,6 +1,6 @@
 {
   "name": "ExpoLogBox",
-  "version": "55.0.10",
+  "version": "55.0.13",
   "summary": "Error overlay for universal Expo apps.",
   "description": "Error overlay for universal Expo apps.",
   "license": "MIT",

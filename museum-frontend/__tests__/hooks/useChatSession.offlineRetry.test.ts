@@ -25,7 +25,9 @@ jest.mock('@/features/chat/infrastructure/chatApi', () => ({
   chatApi: {
     getSession: () => mockGetSession() as unknown,
     postMessage: (params: { idempotencyKey?: string }) =>
-      (params.idempotencyKey ? mockPostMessage : mockSendLive)(params) as unknown,
+      (params.idempotencyKey?.startsWith('offline-') ? mockPostMessage : mockSendLive)(
+        params,
+      ) as unknown,
   },
 }));
 
@@ -156,6 +158,38 @@ describe('CHAT-REFUS-2 · a question being sent survives the end of the offline 
 
     expect([REFUSED, ANSWER, SECOND].map((text) => count(result, text))).toEqual([1, 1, 1]);
     expect(result.current.messages.some(({ sendFailed }) => sendFailed)).toBe(false);
+  });
+
+  it('retried while the offline queue is full: still shown, marked as failed', async () => {
+    mockOnline = true;
+    mockSendLive.mockRejectedValue(refusal);
+    serverHas();
+    const { result, rerender } = renderHook(() => useChatSession('full-session'), {
+      wrapper: OfflineQueueProvider,
+    });
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    await act(async () => {
+      await result.current.sendMessage({ text: REFUSED });
+    });
+    mockOnline = false;
+    rerender({});
+    let isQueued = true;
+    while (isQueued) {
+      await act(async () => {
+        isQueued = await result.current.sendMessage({ text: SECOND });
+      });
+    }
+    const failed = result.current.messages.find(({ sendFailed }) => sendFailed);
+    if (!failed) throw new Error('no failed message');
+    act(() => {
+      result.current.retryMessage(failed);
+    });
+    await settle();
+
+    expect(count(result, REFUSED)).toBe(1);
+    expect(result.current.messages.find(({ text }) => text === REFUSED)?.sendFailed).toBe(true);
   });
 
   it('a refresh that fails while a question is being sent is played again after it', async () => {

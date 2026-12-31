@@ -78,8 +78,8 @@ export async function bootstrapProfile(): Promise<BootstrapOutcome> {
   return inFlight;
 }
 
-export function resetBootstrapProfileGuard(): void {
+export function resetBootstrapProfileGuard(isSameVisitor = false): void {
   hasBootstrappedThisSession = false;
   inFlight = null;
-  forgetAcceptedPreferences();
+  forgetAcceptedPreferences(isSameVisitor);
 }

@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { onAccountChange } from '@/features/settings/infrastructure/accountPreference';
+
 import type { ChatUiMessage } from '../application/chatSessionLogic.pure';
 
 interface PersistedSession {
@@ -87,3 +89,7 @@ export const useChatSessionStore = create<ChatSessionState>()((set) => ({
     });
   },
 }));
+
+onAccountChange((isSameVisitor) => {
+  if (!isSameVisitor) useChatSessionStore.setState({ sessions: {} });
+});

@@ -43,7 +43,7 @@ describe('scan-prod-image action', () => {
     expect(action).toMatch(/severity: CRITICAL,HIGH/);
     expect(action).toMatch(/exit-code: '1'/);
     expect(action).toMatch(/ignore-unfixed: true/);
-    expect(action).toMatch(/trivyignores: \.trivyignore/);
+    expect(action).not.toContain('trivyignores');
   });
 });
 

@@ -5,8 +5,10 @@ import {
   buildS3SignedReadUrlFromRef,
   isS3ImageRef,
 } from '@modules/chat/adapters/secondary/storage/image-storage.s3';
+import { s3ConfigFromEnv } from '@modules/chat/adapters/secondary/storage/s3-config';
 import { CREDIT_TIMEOUT_MS } from '@modules/chat/domain/ports/image-source.port';
 import { invalidInput } from '@shared/errors/app.error';
+import { bodyReader } from '@shared/middleware/body-reader.middleware';
 import { nonEmpty } from '@shared/utils/defaults';
 import { env } from '@src/config/env';
 
@@ -28,6 +30,11 @@ export const extendTimeoutForUpload: RequestHandler = (req, res, next) => {
     ? Math.max(env.llm.totalBudgetMs + 10_000, chatRouteSocketCeilingMs)
     : chatRouteSocketCeilingMs;
   res.setTimeout(ceiling);
+  next();
+};
+
+export const extendTimeoutForAudio: RequestHandler = (_req, res, next) => {
+  res.setTimeout(chatRouteSocketCeilingMs + env.llm.timeoutMs);
   next();
 };
 
@@ -59,7 +66,7 @@ const singleFileUpload = (
   defaultTypes: readonly string[],
 ): multer.Multer => {
   let allowed: Set<string> | null = null;
-  return multer({
+  const reader = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: maxBytes, files: 1, fields: 10, parts: 20, headerPairs: 50 },
     fileFilter: (_req, file, cb) => {
@@ -71,6 +78,8 @@ const singleFileUpload = (
       cb(invalidInput(`Unsupported ${kind} content type: ${file.mimetype || 'unknown'}`));
     },
   });
+  const single = reader.single.bind(reader);
+  return Object.assign(reader, { single: (field: string) => bodyReader(single(field)) });
 };
 
 export const upload = singleFileUpload(
@@ -220,24 +229,8 @@ export const buildImageReadUrl = (params: {
   imageRef: string;
 }): { url: string; expiresAt: string } | null => {
   if (isS3ImageRef(params.imageRef)) {
-    const s3 = env.storage.s3;
-    if (!s3?.endpoint || !s3.region || !s3.bucket || !s3.accessKeyId || !s3.secretAccessKey) {
-      return null;
-    }
-
-    return buildS3SignedReadUrlFromRef({
-      imageRef: params.imageRef,
-      config: {
-        endpoint: s3.endpoint,
-        region: s3.region,
-        bucket: s3.bucket,
-        accessKeyId: s3.accessKeyId,
-        secretAccessKey: s3.secretAccessKey,
-        signedUrlTtlSeconds: env.storage.signedUrlTtlSeconds,
-        publicBaseUrl: s3.publicBaseUrl,
-        sessionToken: s3.sessionToken,
-      },
-    });
+    const config = s3ConfigFromEnv();
+    return config && buildS3SignedReadUrlFromRef({ imageRef: params.imageRef, config });
   }
 
   if (!params.baseUrl) {

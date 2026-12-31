@@ -13,6 +13,7 @@ import {
 import { resolveLocale, type SupportedLocale } from '@shared/i18n/locale';
 import { logger } from '@shared/logger/logger';
 
+import type { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
 import type { ChatRepository } from '@modules/chat/domain/session/chat.repository.interface';
 import type { DataSource } from 'typeorm';
 
@@ -89,49 +90,25 @@ export class GetMessageExplanationUseCase {
   async execute(input: GetMessageExplanationInput): Promise<MessageExplanation> {
     const locale = resolveLocale([input.locale]);
     const loaded = await this.repository.getMessageById(input.messageId);
-    if (!loaded) {
-      throw new MessageNotFoundForExplanationError(input.messageId);
-    }
-
-    const ownerId = loaded.session.user?.id;
-    if (ownerId !== input.userId || loaded.session.archivedAt) {
+    if (!loaded || loaded.session.user?.id !== input.userId || loaded.session.archivedAt) {
       throw new MessageNotFoundForExplanationError(input.messageId);
     }
 
     const { message } = loaded;
-    const decisionAt = message.createdAt.toISOString();
-
-    if (message.role === 'user') {
-      const strings = getExplanationStrings(locale, 'allowed');
-      return {
-        decision: 'allowed',
-        category: null,
-        reasonSummary: strings.summary,
-        recourse: this.buildRecourse(strings.recourse.type, strings.recourse.description),
-        auditRef: null,
-        providedBy: null,
-        decisionAt,
-        policyVersion: POLICY_VERSION_DEFAULT,
-      };
-    }
-
-    const metadata = message.metadata ?? {};
+    const metadata = assistantMetadataOf(message);
     const decision = extractDecision(metadata);
-    const category = decision === 'blocked' ? extractCategory(metadata) : null;
-    const providedBy = extractProvidedBy(metadata);
-    const policyVersion = extractPolicyVersion(metadata);
-
-    const explanationKey = decision === 'blocked' ? (category ?? 'unknown') : 'allowed';
+    const blocked = decision === 'blocked';
+    const category = blocked ? extractCategory(metadata) : null;
+    const explanationKey = blocked ? (category ?? 'unknown') : 'allowed';
     const strings = getExplanationStrings(locale, explanationKey);
 
-    let auditRef: string | null = null;
-    if (decision === 'blocked' && this.auditCorrelator) {
-      auditRef = await this.safeCorrelate({
-        userId: input.userId,
-        sessionId: loaded.session.id,
-        decisionAt: message.createdAt,
-      });
-    }
+    const auditRef = blocked
+      ? await this.safeCorrelate({
+          userId: input.userId,
+          sessionId: loaded.session.id,
+          decisionAt: message.createdAt,
+        })
+      : null;
 
     return {
       decision,
@@ -139,9 +116,9 @@ export class GetMessageExplanationUseCase {
       reasonSummary: strings.summary,
       recourse: this.buildRecourse(strings.recourse.type, strings.recourse.description),
       auditRef,
-      providedBy,
-      decisionAt,
-      policyVersion,
+      providedBy: extractProvidedBy(metadata),
+      decisionAt: message.createdAt.toISOString(),
+      policyVersion: extractPolicyVersion(metadata),
     };
   }
 
@@ -167,6 +144,13 @@ export class GetMessageExplanationUseCase {
       return null;
     }
   }
+}
+
+function assistantMetadataOf({
+  role,
+  metadata,
+}: Pick<ChatMessage, 'role' | 'metadata'>): Record<string, unknown> {
+  return role === 'user' ? {} : (metadata ?? {});
 }
 
 function extractDecision(metadata: Record<string, unknown>): ExplanationDecision {

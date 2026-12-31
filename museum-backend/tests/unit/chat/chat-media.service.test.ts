@@ -149,7 +149,6 @@ describe('ChatMediaService', () => {
         text: 'Hello world',
         voice: 'alloy',
         requestId: MESSAGE_ID,
-        tier: 'free',
       });
     });
 

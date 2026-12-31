@@ -1,8 +1,10 @@
 'use client';
 
 import { getImageProps } from 'next/image';
-import { type ReactNode, useRef, useState, useSyncExternalStore } from 'react';
+import { type CSSProperties, type ReactNode, useRef, useState, useSyncExternalStore } from 'react';
 
+import type { MuseumId } from '@/content/artworks';
+import previews from '@/content/facades.json';
 import type { Locale } from '@/lib/i18n';
 
 import Arret from './Arret';
@@ -63,20 +65,40 @@ export default function Parcours({ locale, stops, children }: ParcoursProps) {
   );
   const [first] = visit;
   const [quota, setQuota] = useState<Quota>({ remaining: null, closed: '' });
+  const [settledFront, setSettledFront] = useState<MuseumId>();
   const { scene, walking } = useScene(root, first?.museum.id);
   if (!first) return null;
+  const settleFront = () => {
+    setSettledFront(first.museum.id);
+  };
 
   return (
     <div ref={root} data-visite={scene ? '3d' : 'fixe'} data-marche={walking || undefined}>
       <section aria-labelledby="visite-titre" data-etape className="visite-rue">
-        <div className="visite-porte">
+        <div
+          className="visite-porte"
+          style={
+            {
+              '--apercu': `url(data:image/avif;base64,${previews[first.museum.id]})`,
+            } as CSSProperties
+          }
+        >
           <picture>
             <source
               media="(max-width: 1023px)"
               type="image/avif"
-              srcSet={`/images/visite/${first.museum.id}-etroit.avif`}
+              srcSet={`/images/visite/${first.museum.id}-telephone.avif`}
             />
-            <img {...posterOf(first.museum.id)} alt="" />
+            <img
+              {...posterOf(first.museum.id)}
+              ref={(image) => {
+                if (image?.complete) settleFront();
+              }}
+              alt=""
+              fetchPriority="high"
+              onLoad={settleFront}
+              onError={settleFront}
+            />
           </picture>
         </div>
         <div className="visite-seuil">
@@ -97,6 +119,7 @@ export default function Parcours({ locale, stops, children }: ParcoursProps) {
           key={stop.id}
           stop={stop}
           locale={locale}
+          isAwaited={settledFront === first.museum.id}
           quota={quota}
           onQuota={({ remaining, closed }) => {
             setQuota((known) => ({ remaining, closed: known.closed || closed }));

@@ -19,7 +19,7 @@ export interface IUserRepository {
     firstname?: string,
     lastname?: string,
     dateOfBirth?: string,
-  ): Promise<User>;
+  ): Promise<User | null>;
 
   setResetToken(email: string, token: string, expires: Date): Promise<User>;
 
@@ -28,6 +28,8 @@ export interface IUserRepository {
   updatePassword(userId: number, newPassword: string): Promise<User>;
 
   registerSocialUser(email: string, firstname?: string, lastname?: string): Promise<User>;
+
+  claimUnverifiedAccount(userId: number): Promise<void>;
 
   consumeResetTokenAndUpdatePassword(token: string, hashedPassword: string): Promise<User | null>;
 

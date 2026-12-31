@@ -8,7 +8,6 @@ import { resolveLocationForMessage } from '@modules/chat/useCase/location-resolv
 import { checkThirdPartyAiConsent } from '@modules/chat/useCase/orchestration/consent-gate';
 import { ensureSessionAccess } from '@modules/chat/useCase/session/session-access';
 import { invalidInput } from '@shared/errors/app.error';
-import { deriveTier } from '@shared/observability/derive-tier';
 import { maskPersonalData } from '@shared/pii/mask-personal-data';
 import { nonEmpty } from '@shared/utils/defaults';
 import { fireAndForget } from '@shared/utils/fire-and-forget';
@@ -39,7 +38,6 @@ import type { WebSearchService } from '@modules/chat/useCase/web-search/web-sear
 import type { ArtworkKnowledgeRepoPort } from '@modules/knowledge-extraction/domain/ports/artwork-knowledge-repo.port';
 import type { ExtractionQueuePort } from '@modules/knowledge-extraction/domain/ports/extraction-queue.port';
 import type { DbLookupService } from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
-import type { LlmJudgeScope } from '@shared/observability/derive-tier';
 
 export interface PrepareReady {
   kind: 'ready';
@@ -192,6 +190,7 @@ export class PrepareMessagePipeline {
     ip?: string,
   ): Promise<PrepareResult> {
     const text = input.text?.trim();
+    const { locale, preClassified } = input.context ?? {};
     this.validateMessageInput(text, input.image);
 
     const consentRefusal = await this.runConsentGate(sessionId, input, text, currentUserId);
@@ -199,18 +198,19 @@ export class PrepareMessagePipeline {
 
     const session = await ensureSessionAccess(sessionId, this.repository, currentUserId);
     const ownerId = session.user?.id;
+    const userId = ownerId ?? currentUserId;
 
     const { imageRef, orchestratorImage, imageContentHash } = await this.processInputImage(
       input.image,
       sessionId,
-      ownerId ?? currentUserId,
+      userId,
     );
 
-    const requestedLocale = nonEmpty(input.context?.locale?.trim()) ?? nonEmpty(session.locale);
+    const requestedLocale = nonEmpty(locale?.trim()) ?? nonEmpty(session.locale);
 
-    const userGuardrail = await this.guardrail.evaluateInput(text, input.context?.preClassified, {
+    const userGuardrail = await this.guardrail.evaluateInput(text, preClassified, {
       sessionId,
-      userId: ownerId ?? currentUserId,
+      userId,
       requestId,
       ip,
       locale: requestedLocale,
@@ -241,7 +241,6 @@ export class PrepareMessagePipeline {
       lookedAt,
       ownerId,
       currentUserId,
-      requestId,
     });
 
     return {
@@ -254,7 +253,7 @@ export class PrepareMessagePipeline {
       requestedLocale,
       history,
       ownerId,
-      ...(currentArtwork !== undefined ? { currentArtwork } : {}),
+      currentArtwork,
       ...enrichment,
     };
   }
@@ -292,10 +291,7 @@ export class PrepareMessagePipeline {
     }
   }
 
-  private async resolveRouterFacts(
-    sourceQuery: string | null,
-    scope?: LlmJudgeScope,
-  ): Promise<{
+  private async resolveRouterFacts(sourceQuery: string | null): Promise<{
     routerFacts: readonly string[];
     routerSources: readonly CitationSource[];
     routerSource: KnowledgeRouterSource;
@@ -304,7 +300,7 @@ export class PrepareMessagePipeline {
     if (!router || !sourceQuery) {
       return { routerFacts: [], routerSources: [], routerSource: 'none' };
     }
-    const result = await router.resolve(sourceQuery, undefined, scope);
+    const result = await router.resolve(sourceQuery);
     return {
       routerFacts: result.facts,
       routerSources: result.sources,
@@ -319,7 +315,6 @@ export class PrepareMessagePipeline {
     lookedAt: LookedAt;
     ownerId: number | undefined;
     currentUserId: number | undefined;
-    requestId: string | undefined;
   }): Promise<{
     userMemoryBlock: string | undefined;
     knowledgeBaseBlock: string | undefined;
@@ -330,12 +325,7 @@ export class PrepareMessagePipeline {
     routerSources: readonly CitationSource[];
     routerSource: KnowledgeRouterSource;
   }> {
-    const { input, session, requestedLocale, lookedAt, ownerId, currentUserId, requestId } = args;
-    const routerScope: LlmJudgeScope = {
-      ...(session.museumId != null ? { museumId: session.museumId } : {}),
-      tier: deriveTier(ownerId ?? currentUserId),
-      ...(requestId !== undefined ? { requestId } : {}),
-    };
+    const { input, session, requestedLocale, lookedAt, ownerId, currentUserId } = args;
     const searchText = input.text ? maskPersonalData(input.text).text.trim() : undefined;
     const [
       {
@@ -364,7 +354,7 @@ export class PrepareMessagePipeline {
         userId: ownerId ?? currentUserId,
         consentChecker: this.locationConsentChecker,
       }),
-      this.resolveRouterFacts(extractSourceQuery(lookedAt, searchText), routerScope),
+      this.resolveRouterFacts(extractSourceQuery(lookedAt, searchText)),
     ]);
 
     this.enqueueForExtraction(webSearchResults, requestedLocale);
@@ -387,6 +377,15 @@ export class PrepareMessagePipeline {
     userText: string,
     requestId?: string,
   ): OrchestratorInput {
+    const {
+      location,
+      guideLevel,
+      museumMode,
+      lowDataMode,
+      audioDescriptionMode,
+      voiceMode,
+      contentPreferences,
+    } = input.context ?? {};
     return {
       history: prep.history.map((message) =>
         message.text
@@ -402,25 +401,19 @@ export class PrepareMessagePipeline {
       text: maskPersonalData(userText).text,
       image: prep.orchestratorImage,
       locale: prep.requestedLocale,
-      museumMode: input.context?.museumMode ?? prep.session.museumMode,
-      context: {
-        location: input.context?.location,
-        guideLevel: input.context?.guideLevel,
-      },
+      museumMode: museumMode ?? prep.session.museumMode,
+      context: { location, guideLevel },
       visitContext: prep.session.visitContext,
       requestId,
       userMemoryBlock: prep.userMemoryBlock,
       knowledgeBaseBlock: prep.knowledgeBaseBlock,
       localKnowledgeBlock: prep.localKnowledgeBlock,
       webSearchBlock: prep.webSearchBlock,
-      audioDescriptionMode: input.context?.audioDescriptionMode,
-      voiceMode: input.context?.voiceMode,
-      lowDataMode: input.context?.lowDataMode ?? false,
+      audioDescriptionMode,
+      voiceMode,
+      lowDataMode: lowDataMode ?? false,
       resolvedLocation: prep.resolvedLocation,
-      contentPreferences: input.context?.contentPreferences,
-      museumId: prep.session.museumId ?? null,
-      userId: prep.ownerId ?? null,
-      sessionId: prep.session.id,
+      contentPreferences,
       intent: prep.session.intent,
       facts: prep.routerFacts,
       factsSource: prep.routerSource,

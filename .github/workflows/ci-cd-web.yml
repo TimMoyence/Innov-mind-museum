@@ -5,14 +5,12 @@ on:
     paths:
       - 'museum-web/**'
       - 'packages/musaium-shared/**'
-      - '.trivyignore'
       - '.github/actions/scan-prod-image/**'
       - '.github/workflows/ci-cd-web.yml'
   push:
     paths:
       - 'museum-web/**'
       - 'packages/musaium-shared/**'
-      - '.trivyignore'
       - '.github/actions/scan-prod-image/**'
       - '.github/workflows/ci-cd-web.yml'
     branches: ['main']
@@ -59,7 +57,6 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: '1'
           ignore-unfixed: true
-          trivyignores: .trivyignore
 
       - name: Verify OpenAPI types up to date
         run: pnpm run check:openapi-types
@@ -94,7 +91,6 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: '1'
           ignore-unfixed: true
-          trivyignores: .trivyignore
 
   playwright-pr:
     needs: quality
@@ -389,7 +385,7 @@ jobs:
     needs: quality
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
@@ -425,6 +421,9 @@ jobs:
           tag: museum-web:ci
           build-args: |
             NEXT_PUBLIC_PLAUSIBLE_DOMAIN=${{ vars.PLAUSIBLE_DOMAIN || 'musaium.com' }}
+
+      - name: Optimized images come from the cache
+        run: bash museum-web/deploy/smoke-image-cache.sh museum-web:ci
 
       - name: Push image to GHCR
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0

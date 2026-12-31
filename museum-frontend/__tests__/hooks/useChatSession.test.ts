@@ -252,7 +252,7 @@ describe('useChatSession', () => {
     );
     expect(mockSendLive).not.toHaveBeenCalled();
 
-    const offlineMsg = result.current.messages.find((m: ChatUiMessage) => m.id === 'queued-1');
+    const offlineMsg = result.current.messages.find((m) => m.id === 'queued-1');
     expect(offlineMsg).toBeDefined();
     expect(offlineMsg?.role).toBe('user');
   });
@@ -296,7 +296,7 @@ describe('useChatSession', () => {
     expect(mockGetMessageImageUrl).toHaveBeenCalledWith('msg-1');
     expect(signedResult).toEqual(signedUrlResponse);
 
-    const updatedMsg = result.current.messages.find((m: ChatUiMessage) => m.id === 'msg-1');
+    const updatedMsg = result.current.messages.find((m) => m.id === 'msg-1');
     expect(updatedMsg?.image).toEqual(signedUrlResponse);
   });
 
@@ -394,9 +394,7 @@ describe('useChatSession', () => {
     expect(callArgs.audioUri).toBe('file://voice.m4a');
     expect(mockSendLive).not.toHaveBeenCalled();
 
-    const assistantMsg = result.current.messages.find(
-      (m: ChatUiMessage) => m.id === 'audio-resp-1',
-    );
+    const assistantMsg = result.current.messages.find((m) => m.id === 'audio-resp-1');
     expect(assistantMsg).toBeDefined();
     expect(assistantMsg?.text).toBe('I heard your question about the painting.');
   });
@@ -452,10 +450,8 @@ describe('useChatSession', () => {
       await result.current.sendMessage({ audioUri: 'file://voice.m4a' });
     });
 
-    const userMessages = result.current.messages.filter((m: ChatUiMessage) => m.role === 'user');
-    const transcribedMsg = userMessages.find((m: ChatUiMessage) =>
-      m.text.includes('What is this painting?'),
-    );
+    const userMessages = result.current.messages.filter((m) => m.role === 'user');
+    const transcribedMsg = userMessages.find((m) => m.text.includes('What is this painting?'));
     expect(transcribedMsg).toBeDefined();
   });
 
@@ -498,7 +494,7 @@ describe('useChatSession', () => {
       await result.current.sendMessage({ text: 'will fail' });
     });
 
-    const failedMsg = result.current.messages.find((m: ChatUiMessage) => m.sendFailed === true);
+    const failedMsg = result.current.messages.find((m) => m.sendFailed === true);
     expect(failedMsg).toBeDefined();
     expect(failedMsg?.role).toBe('user');
   });
@@ -516,9 +512,7 @@ describe('useChatSession', () => {
       await result.current.sendMessage({ text: 'will fail' });
     });
 
-    const streamingMsgs = result.current.messages.filter((m: ChatUiMessage) =>
-      m.id.endsWith('-streaming'),
-    );
+    const streamingMsgs = result.current.messages.filter((m) => m.id.endsWith('-streaming'));
     expect(streamingMsgs).toHaveLength(0);
   });
 
@@ -535,7 +529,7 @@ describe('useChatSession', () => {
       await result.current.sendMessage({ text: 'retry me' });
     });
 
-    const failedMsg = result.current.messages.find((m: ChatUiMessage) => m.sendFailed === true);
+    const failedMsg = result.current.messages.find((m) => m.sendFailed === true);
     expect(failedMsg).toBeDefined();
 
     mockSendLive.mockResolvedValueOnce({
@@ -581,7 +575,7 @@ describe('useChatSession', () => {
       }),
     );
 
-    const offlineMsg = result.current.messages.find((m: ChatUiMessage) => m.id === 'queued-1');
+    const offlineMsg = result.current.messages.find((m) => m.id === 'queued-1');
     expect(offlineMsg).toBeDefined();
     expect(offlineMsg?.text).toBe('chat.optimistic.image_placeholder');
     expect(offlineMsg?.image).toEqual({ url: 'file://offline-photo.jpg', expiresAt: '' });
@@ -627,7 +621,7 @@ describe('useChatSession', () => {
     });
 
     const voiceMsg = result.current.messages.find(
-      (m: ChatUiMessage) => m.role === 'user' && m.text === 'chat.optimistic.voice_placeholder',
+      (m) => m.role === 'user' && m.text === 'chat.optimistic.voice_placeholder',
     );
     expect(voiceMsg).toBeDefined();
   });
@@ -783,9 +777,7 @@ describe('useChatSession', () => {
     expect(sendResult).toBe(false);
     expect(result.current.error).toBe('Please review your input and try again.');
     expect(result.current.isSending).toBe(false);
-    const streamingMsgs = result.current.messages.filter((m: ChatUiMessage) =>
-      m.id.endsWith('-streaming'),
-    );
+    const streamingMsgs = result.current.messages.filter((m) => m.id.endsWith('-streaming'));
     expect(streamingMsgs).toHaveLength(0);
   });
 
@@ -813,16 +805,12 @@ describe('useChatSession', () => {
       await result.current.sendMessage({ text: 'Hi' });
     });
 
-    expect(
-      result.current.messages.find((m: ChatUiMessage) => m.id === 'empty-text-msg'),
-    ).toBeUndefined();
+    expect(result.current.messages.find((m) => m.id === 'empty-text-msg')).toBeUndefined();
     const emptyAssistant = result.current.messages.filter(
-      (m: ChatUiMessage) => m.role === 'assistant' && (m.text ?? '').trim() === '',
+      (m) => m.role === 'assistant' && (m.text ?? '').trim() === '',
     );
     expect(emptyAssistant).toHaveLength(0);
-    const streamingMsgs = result.current.messages.filter((m: ChatUiMessage) =>
-      m.id.endsWith('-streaming'),
-    );
+    const streamingMsgs = result.current.messages.filter((m) => m.id.endsWith('-streaming'));
     expect(streamingMsgs).toHaveLength(0);
   });
 
@@ -950,9 +938,7 @@ describe('useChatSession', () => {
       expect(mockSendLive).not.toHaveBeenCalled();
 
       expect(result.current.messages).toHaveLength(2);
-      const assistantMsg = result.current.messages.find(
-        (m: ChatUiMessage) => m.role === 'assistant',
-      );
+      const assistantMsg = result.current.messages.find((m) => m.role === 'assistant');
       expect(assistantMsg?.text).toBe('Leonardo da Vinci');
       expect(assistantMsg?.cached).toBe(true);
     });
@@ -1100,18 +1086,16 @@ describe('useChatSession', () => {
       });
 
       const answered = result.current.messages.find(
-        (m: ChatUiMessage) => m.role === 'assistant' && m.text === answer,
+        (m) => m.role === 'assistant' && m.text === answer,
       );
       expect(answered).toBeDefined();
 
       const emptyAssistant = result.current.messages.filter(
-        (m: ChatUiMessage) => m.role === 'assistant' && m.text === '',
+        (m) => m.role === 'assistant' && m.text === '',
       );
       expect(emptyAssistant).toHaveLength(0);
 
-      const assistantBubbles = result.current.messages.filter(
-        (m: ChatUiMessage) => m.role === 'assistant',
-      );
+      const assistantBubbles = result.current.messages.filter((m) => m.role === 'assistant');
       expect(assistantBubbles.every((m) => m.text !== '')).toBe(true);
     });
 
@@ -1138,12 +1122,10 @@ describe('useChatSession', () => {
         await result.current.sendMessage({ text: 'When was it painted?' });
       });
 
-      const byServerId = result.current.messages.find((m: ChatUiMessage) => m.id === 'resp-text-2');
+      const byServerId = result.current.messages.find((m) => m.id === 'resp-text-2');
       expect(byServerId).toBeDefined();
 
-      const streamingIds = result.current.messages.filter((m: ChatUiMessage) =>
-        m.id.endsWith('-streaming'),
-      );
+      const streamingIds = result.current.messages.filter((m) => m.id.endsWith('-streaming'));
       expect(streamingIds).toHaveLength(0);
     });
 
@@ -1172,7 +1154,7 @@ describe('useChatSession', () => {
         await result.current.sendMessage({ text: 'Tell me about it' });
       });
 
-      const finalized = result.current.messages.find((m: ChatUiMessage) => m.id === 'resp-text-3');
+      const finalized = result.current.messages.find((m) => m.id === 'resp-text-3');
       expect(finalized).toBeDefined();
       expect(finalized?.metadata?.detectedArtwork?.title).toBe('Mona Lisa');
       expect(finalized?.suggestions).toEqual(['Who painted it?', 'When?']);
@@ -1203,12 +1185,12 @@ describe('useChatSession', () => {
       });
 
       const refusalBubble = result.current.messages.find(
-        (m: ChatUiMessage) => m.role === 'assistant' && m.text === refusal,
+        (m) => m.role === 'assistant' && m.text === refusal,
       );
       expect(refusalBubble).toBeDefined();
 
       const emptyAssistant = result.current.messages.filter(
-        (m: ChatUiMessage) => m.role === 'assistant' && m.text === '',
+        (m) => m.role === 'assistant' && m.text === '',
       );
       expect(emptyAssistant).toHaveLength(0);
     });
@@ -1236,9 +1218,7 @@ describe('useChatSession', () => {
         await result.current.sendMessage({ text: 'Anything else?' });
       });
 
-      const streamingIds = result.current.messages.filter((m: ChatUiMessage) =>
-        m.id.endsWith('-streaming'),
-      );
+      const streamingIds = result.current.messages.filter((m) => m.id.endsWith('-streaming'));
       expect(streamingIds).toHaveLength(0);
     });
 
@@ -1258,13 +1238,11 @@ describe('useChatSession', () => {
 
       expect(sendResult).toBe(false);
 
-      const streamingIds = result.current.messages.filter((m: ChatUiMessage) =>
-        m.id.endsWith('-streaming'),
-      );
+      const streamingIds = result.current.messages.filter((m) => m.id.endsWith('-streaming'));
       expect(streamingIds).toHaveLength(0);
 
       const failedUser = result.current.messages.find(
-        (m: ChatUiMessage) => m.role === 'user' && m.sendFailed === true,
+        (m) => m.role === 'user' && m.sendFailed === true,
       );
       expect(failedUser).toBeDefined();
     });

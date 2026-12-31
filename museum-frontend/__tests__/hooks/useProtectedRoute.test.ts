@@ -20,6 +20,7 @@ jest.mock('@/features/settings/infrastructure/userProfileStore', () => ({
 
 import { useSegments } from 'expo-router';
 import { useAuth } from '@/features/auth/application/AuthContext';
+import { useSession } from '@/features/auth/application/session';
 import { useUserProfileStore } from '@/features/settings/infrastructure/userProfileStore';
 
 const mockedUseSegments = useSegments as jest.Mock;
@@ -29,6 +30,7 @@ const mockedUseUserProfileStore = useUserProfileStore as unknown as jest.Mock;
 describe('useProtectedRoute', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    useSession.setState({ kind: 'none' });
     mockedUseUserProfileStore.mockImplementation(
       (selector: (s: { hasSeenOnboarding: boolean }) => unknown) =>
         selector({ hasSeenOnboarding: false }),
@@ -61,7 +63,8 @@ describe('useProtectedRoute', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it('redirects to AUTH_ROUTE when not authenticated and not on auth screen', () => {
+  it('sends an account whose session expired to the sign-in screen', () => {
+    useSession.setState({ kind: 'expired' });
     mockedUseAuth.mockReturnValue({
       isAuthenticated: false,
       isLoading: false,
@@ -211,13 +214,9 @@ describe('useProtectedRoute', () => {
 
     const publicPages = ['terms', 'privacy', 'onboarding'];
     expect(publicPages.map((page) => goesTo(page, true))).toEqual([[], [], []]);
-    const closedPages = ['settings', 'chat', 'preferences'];
-    expect(closedPages.map((page) => goesTo(page, false))).toEqual([
-      ['/auth'],
-      ['/auth'],
-      ['/auth'],
-    ]);
-    expect(goesTo('settings', null)).toEqual(['/auth']);
+    expect(goesTo('settings', false)).toEqual([]);
+    expect(goesTo('chat', false)).toEqual(['/(tabs)/home']);
+    expect(goesTo('tickets', null)).toEqual(['/auth']);
   });
 
   it('LIEN-FROID-1 · déconnecté, l’app attend l’adresse du lien avant de rediriger', () => {
@@ -236,18 +235,25 @@ describe('useProtectedRoute', () => {
     rerender({});
     expect(mockReplace).not.toHaveBeenCalled();
 
-    mockedUseSegments.mockReturnValue(['(stack)', 'settings']);
+    mockedUseSegments.mockReturnValue(['(stack)', 'change-email']);
     rerender({});
     expect(mockReplace).toHaveBeenCalledWith('/auth');
   });
 
-  it('still sends a signed-out visitor away from any other stack screen', () => {
+  it.each([
+    'change-email',
+    'change-password',
+    'create-ticket',
+    'reviews',
+    'ticket-detail',
+    'tickets',
+  ])('asks for an account on %s', (page) => {
     mockedUseAuth.mockReturnValue({
       isAuthenticated: false,
       isLoading: false,
       isFirstLaunch: false,
     });
-    mockedUseSegments.mockReturnValue(['(stack)', 'settings']);
+    mockedUseSegments.mockReturnValue(['(stack)', page]);
 
     renderHook(() => {
       useProtectedRoute();

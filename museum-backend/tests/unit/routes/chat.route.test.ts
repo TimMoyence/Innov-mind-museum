@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { createApp } from '@src/app';
@@ -27,6 +30,7 @@ const mockChatService: Partial<ChatService> = {
 };
 
 const app = createApp({
+  sessionReader: trustTokenClaims,
   chatService: mockChatService as ChatService,
   healthCheck: async () => ({ database: 'up' }),
 });
@@ -86,11 +90,6 @@ describe('Chat Routes — HTTP Layer', () => {
       expect(res.status).toBe(401);
     });
 
-    it('GET /api/chat/art-keywords returns 401 without token', async () => {
-      const res = await request(app).get('/api/chat/art-keywords');
-      expect(res.status).toBe(401);
-    });
-
     it('POST /api/chat/art-keywords returns 401 without token', async () => {
       const res = await request(app)
         .post('/api/chat/art-keywords')
@@ -101,7 +100,7 @@ describe('Chat Routes — HTTP Layer', () => {
 
   describe('Invalid token returns 401', () => {
     it('returns 401 for token signed with wrong secret', async () => {
-      const badToken = jwt.sign({ sub: '1', type: 'access', jti: 'jti' }, 'wrong-secret', {
+      const badToken = jwt.sign({ sub: '1', type: 'access', jti: 'jti' }, randomUUID(), {
         expiresIn: '5m',
       });
       const res = await request(app)

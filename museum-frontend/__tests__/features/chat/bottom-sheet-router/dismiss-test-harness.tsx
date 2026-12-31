@@ -126,7 +126,7 @@ export function installAllMockRoutes(): void {
     blocking: false,
     a11yAnnounceKey: 'a11y.attachmentPicker.opened',
     Content: MockAttachmentPickerContent,
-  } as BottomSheetRouteDefinition<BottomSheetRouteId>;
+  };
 
   routesModule.ROUTES.browser = {
     id: 'browser',
@@ -134,7 +134,7 @@ export function installAllMockRoutes(): void {
     blocking: false,
     a11yAnnounceKey: 'a11y.browser.opened',
     Content: MockBrowserContent,
-  } as BottomSheetRouteDefinition<BottomSheetRouteId>;
+  };
 
   routesModule.ROUTES.summary = {
     id: 'summary',
@@ -142,7 +142,7 @@ export function installAllMockRoutes(): void {
     blocking: false,
     a11yAnnounceKey: 'a11y.summary.opened',
     Content: MockSummaryContent,
-  } as BottomSheetRouteDefinition<BottomSheetRouteId>;
+  };
 
   routesModule.ROUTES['ai-disclosure'] = {
     id: 'ai-disclosure',
@@ -150,7 +150,7 @@ export function installAllMockRoutes(): void {
     blocking: false,
     a11yAnnounceKey: 'a11y.aiDisclosure.opened',
     Content: MockAiDisclosureContent,
-  } as BottomSheetRouteDefinition<BottomSheetRouteId>;
+  };
 
   routesModule.ROUTES['cartel-scanner'] = {
     id: 'cartel-scanner',
@@ -158,7 +158,7 @@ export function installAllMockRoutes(): void {
     blocking: false,
     a11yAnnounceKey: 'a11y.cartelScanner.opened',
     Content: MockCartelScannerContent,
-  } as BottomSheetRouteDefinition<BottomSheetRouteId>;
+  };
 
   routesModule.ROUTES['context-menu'] = {
     id: 'context-menu',
@@ -175,7 +175,7 @@ export function installAllMockRoutes(): void {
     blocking: true,
     a11yAnnounceKey: 'a11y.consent.opened',
     Content: MockConsentContent,
-  } as BottomSheetRouteDefinition<BottomSheetRouteId>;
+  };
 
   routesModule.ROUTES['voice-intro'] = {
     id: 'voice-intro',
@@ -183,7 +183,7 @@ export function installAllMockRoutes(): void {
     blocking: true,
     a11yAnnounceKey: 'a11y.voiceIntro.opened',
     Content: MockVoiceIntroContent,
-  } as BottomSheetRouteDefinition<BottomSheetRouteId>;
+  };
 
   routesModule.ROUTES['daily-limit'] = {
     id: 'daily-limit',
@@ -191,7 +191,7 @@ export function installAllMockRoutes(): void {
     blocking: true,
     a11yAnnounceKey: 'a11y.dailyLimit.opened',
     Content: MockDailyLimitContent,
-  } as BottomSheetRouteDefinition<BottomSheetRouteId>;
+  };
 }
 
 export interface DismissRouterHandle {

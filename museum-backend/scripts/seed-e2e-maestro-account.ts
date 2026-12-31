@@ -35,9 +35,12 @@ const linkTokens = (pages: string): Partial<User> => {
   };
 };
 
-const firstOfCurrentUtcMonthIso = (): string => {
+const closedVisitDayOfThisMonth = (): Date => {
   const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10);
+  const dayAgo = new Date(now.getTime() - ONE_DAY_MS);
+  return dayAgo.getUTCMonth() === now.getUTCMonth()
+    ? dayAgo
+    : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - 1);
 };
 
 const resolveFreeTierLimit = (): number => {
@@ -68,18 +71,18 @@ async function main(): Promise<void> {
 
     if (EXHAUST_QUOTA) {
       const limit = resolveFreeTierLimit();
-      const monthStart = firstOfCurrentUtcMonthIso();
+      const openedAt = closedVisitDayOfThisMonth();
       await AppDataSource.query(
         `UPDATE "users"
             SET "tier" = 'free',
                 "sessions_month_count" = $2,
-                "sessions_month_start" = $3
+                "visit_day_started_at" = $3
           WHERE "id" = $1`,
-        [userId, limit, monthStart],
+        [userId, limit, openedAt],
       );
       console.log(
         `[seed-e2e-maestro-account] ${EMAIL} ready (id=${userId}, verified, consented, fixed password) ` +
-          `— QUOTA EXHAUSTED (tier=free, sessions_month_count=${limit}, sessions_month_start=${monthStart}; next POST /api/sessions → 402)`,
+          `— QUOTA EXHAUSTED (tier=free, sessions_month_count=${limit}, visit_day_started_at=${openedAt.toISOString()}; next POST /api/sessions → 402)`,
       );
     } else {
       console.log(

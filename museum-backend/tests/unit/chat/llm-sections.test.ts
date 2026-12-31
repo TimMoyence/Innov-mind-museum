@@ -163,14 +163,14 @@ describe('llm-sections', () => {
     expect(plan[0].prompt).toContain('intermediate level');
   });
 
-  it('uses 150 word limit for museumMode and 250 for regular', () => {
+  it('gives the same 60 to 90 words in a museum and at home', () => {
     const museumPlan = createLlmSectionPlan({
       locale: 'en-US',
       museumMode: true,
       guideLevel: 'beginner',
       timeoutSummaryMs: 10000,
     });
-    expect(museumPlan[0].prompt).toContain('150 words');
+    expect(museumPlan[0].prompt).toContain('60 to 90 words');
 
     const regularPlan = createLlmSectionPlan({
       locale: 'en-US',
@@ -178,7 +178,7 @@ describe('llm-sections', () => {
       guideLevel: 'beginner',
       timeoutSummaryMs: 10000,
     });
-    expect(regularPlan[0].prompt).toContain('250 words');
+    expect(regularPlan[0].prompt).toContain('60 to 90 words');
   });
 
   it('omits the content-preferences hint when none are provided', () => {
@@ -323,7 +323,7 @@ describe('createSummaryFallback — edge cases', () => {
       });
 
       expect(plan[0].prompt).not.toContain('[VOICE_MODE]');
-      expect(plan[0].prompt).toContain('under 250 words');
+      expect(plan[0].prompt).toContain('60 to 90 words');
     });
 
     it('voiceMode overrides audioDescriptionMode word limit (80w wins)', () => {

@@ -2,6 +2,7 @@ import { Between } from 'typeorm';
 
 import { Museum } from '@modules/museum/domain/museum/museum.entity';
 import { withOptimisticLockRetry } from '@shared/db/optimistic-lock-retry';
+import { isUniqueViolation } from '@shared/db/unique-violation';
 import { conflict } from '@shared/errors/app.error';
 
 import type {
@@ -38,7 +39,7 @@ export class MuseumRepositoryPg implements IMuseumRepository {
       });
       return await this.repo.save(entity);
     } catch (err: unknown) {
-      if ((err as { code?: string }).code === '23505') {
+      if (isUniqueViolation(err)) {
         throw conflict('A museum with this slug already exists');
       }
       throw err;
@@ -65,7 +66,7 @@ export class MuseumRepositoryPg implements IMuseumRepository {
         context: `museum.update id=${id}`,
       });
     } catch (err: unknown) {
-      if ((err as { code?: string }).code === '23505') {
+      if (isUniqueViolation(err)) {
         throw conflict('A museum with this slug already exists');
       }
       throw err;

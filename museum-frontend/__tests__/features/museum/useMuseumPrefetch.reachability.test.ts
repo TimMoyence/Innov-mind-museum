@@ -24,6 +24,7 @@ jest.mock('@/features/chat/application/chatLocalCache', () => ({
 
 let mockIsLowData = false;
 jest.mock('@/features/chat/application/DataModeProvider', () => ({
+  ...jest.requireActual('@/features/chat/application/DataModeProvider'),
   useDataMode: () => ({ isLowData: mockIsLowData }),
 }));
 
@@ -78,6 +79,7 @@ describe('useMuseumPrefetch — reachability gate — T2.2 / spec R7 / TD-NI-02'
       type: 'wifi',
       isConnected: true,
       isInternetReachable: true,
+      details: { isConnectionExpensive: false },
     });
 
     renderHook(() => {

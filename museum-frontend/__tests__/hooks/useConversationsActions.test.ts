@@ -2,7 +2,15 @@ import { renderHook, act } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { useConversationsActions } from '@/features/conversation/application/useConversationsActions';
-import { makeDashboardSessionCard } from '@/__tests__/helpers/factories';
+import {
+  keepRefusedQuestion,
+  useRefusedQuestionsStore,
+} from '@/features/chat/application/refusedQuestions';
+import {
+  makeAppError,
+  makeChatUiMessage,
+  makeDashboardSessionCard,
+} from '@/__tests__/helpers/factories';
 import { nonNull } from '@/__tests__/helpers/nonNull';
 import type { DashboardSessionCard } from '@/features/chat/domain/dashboard-session';
 
@@ -76,6 +84,27 @@ describe('useConversationsActions', () => {
     ];
     mockStoreState.savedSessionIds = ['session-1'];
     mockStoreState.sortMode = 'recent';
+  });
+
+  it.each([
+    ['deleted', () => Promise.resolve({ deleted: true }), []],
+    ['already gone', () => Promise.reject(makeAppError({ kind: 'NotFound', status: 404 })), []],
+    ['still there', () => Promise.reject(makeAppError({ kind: 'Network' })), ['session-1']],
+  ])('a conversation %s and its refused questions', async (_state, answer, left) => {
+    useRefusedQuestionsStore.setState({ questions: [] });
+    keepRefusedQuestion('session-1', makeChatUiMessage({ id: 'refused' }));
+    mockArchiveSession.mockImplementationOnce(answer);
+    const { result } = renderHook(() => useConversationsActions());
+    act(() => {
+      result.current.confirmDelete(['session-1']);
+    });
+    const buttons = nonNull(mockAlertAlert.mock.calls[0])[2];
+    await act(async () => {
+      buttons?.find(({ style }) => style === 'destructive')?.onPress?.();
+    });
+
+    const { questions } = useRefusedQuestionsStore.getState();
+    expect(questions.map(({ sessionId }) => sessionId)).toEqual(left);
   });
 
   it('toggleSortMode shows an alert with sort options', () => {

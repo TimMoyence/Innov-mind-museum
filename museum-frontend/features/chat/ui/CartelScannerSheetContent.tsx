@@ -43,7 +43,7 @@ export function CartelScannerSheetContent({ onScanned, close }: CartelScannerShe
   }, [permission, requestPermission]);
 
   const handleBarcode = useCallback(
-    ({ data }: { data: string; type: string }) => {
+    ({ data }: { data: string }) => {
       if (scannedRef.current) return;
       const deeplink = parseMusaiumDeeplink(data);
       if (deeplink !== null) {

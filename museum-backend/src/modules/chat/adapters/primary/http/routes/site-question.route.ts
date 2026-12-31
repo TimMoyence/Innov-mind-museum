@@ -1,5 +1,6 @@
 import { type Request, type Response, Router } from 'express';
 
+import { extendTimeoutForUpload } from '@modules/chat/adapters/primary/http/helpers/chat-route.helpers';
 import {
   siteQuestionSchema,
   type SiteQuestionBody,
@@ -15,6 +16,7 @@ export const createSiteQuestionRouter = (service: () => SiteQuestionService): Ro
   router.post(
     '/questions',
     validateBody(siteQuestionSchema),
+    extendTimeoutForUpload,
     async (req: Request, res: Response): Promise<void> => {
       const { artwork, question, locale } = req.body as SiteQuestionBody;
       const remaining = await reserveSiteQuestion(byIp(req));

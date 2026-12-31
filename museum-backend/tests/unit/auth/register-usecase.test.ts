@@ -19,7 +19,6 @@ jest.mock('@src/config/env', () => ({
 import crypto from 'node:crypto';
 
 import { RegisterUseCase } from '@modules/auth/useCase/registration/register.useCase';
-import { conflict } from '@shared/errors/app.error';
 import { makeUser } from 'tests/helpers/auth/user.fixtures';
 import { makeUserRepo } from 'tests/helpers/auth/user-repo.mock';
 
@@ -45,7 +44,7 @@ describe('RegisterUseCase', () => {
       dateOfBirth: ADULT_DOB,
     });
 
-    expect(result.id).toBe(10);
+    expect(result.userId).toBe(10);
     expect(result.email).toBe('newuser@test.com');
     expect(userRepo.registerUser).toHaveBeenCalledTimes(1);
     expect(userRepo.registerUser).toHaveBeenCalledWith(
@@ -79,26 +78,23 @@ describe('RegisterUseCase', () => {
     );
   });
 
-  it('rejects registration when a soft-deleted account already holds the email', async () => {
-    const userRepo = makeUserRepo(null, {
-      registerUser: jest
-        .fn()
-        .mockRejectedValue(conflict('Un utilisateur avec cet email existe déjà.')),
+  it('answers the same and sends nothing when a soft-deleted account holds the email', async () => {
+    const userRepo = makeUserRepo(makeUser({ email: 'squatted@test.com', deletedAt: new Date() }), {
+      registerUser: jest.fn().mockResolvedValue(null),
+    });
+    const emailService = makeMockEmailService();
+
+    const useCase = new RegisterUseCase(userRepo, emailService, 'https://app.example.com');
+    const result = await useCase.execute({
+      email: 'squatted@test.com',
+      password: 'StrongP@ss1!',
+      dateOfBirth: ADULT_DOB,
     });
 
-    const useCase = new RegisterUseCase(userRepo);
-
-    await expect(
-      useCase.execute({
-        email: 'squatted@test.com',
-        password: 'StrongP@ss1!',
-        dateOfBirth: ADULT_DOB,
-      }),
-    ).rejects.toMatchObject({
-      statusCode: 409,
-      code: 'CONFLICT',
-    });
+    expect(result).toEqual({ email: 'squatted@test.com', userId: null });
     expect(userRepo.setVerificationToken).not.toHaveBeenCalled();
+    expect(userRepo.setResetToken).not.toHaveBeenCalled();
+    expect(emailService.sendEmail).not.toHaveBeenCalled();
   });
 
   it('rejects invalid email format', async () => {
@@ -231,7 +227,7 @@ describe('RegisterUseCase', () => {
       dateOfBirth: ADULT_DOB,
     });
 
-    expect(result.id).toBe(7);
+    expect(result.userId).toBe(7);
     expect(result.email).toBe('user@test.com');
   });
 
@@ -249,7 +245,7 @@ describe('RegisterUseCase', () => {
       dateOfBirth: ADULT_DOB,
     });
 
-    expect(result.id).toBe(8);
+    expect(result.userId).toBe(8);
   });
 
   it('skips email send when no email service or frontend URL is configured', async () => {
@@ -265,7 +261,7 @@ describe('RegisterUseCase', () => {
       dateOfBirth: ADULT_DOB,
     });
 
-    expect(result.id).toBe(9);
+    expect(result.userId).toBe(9);
     expect(userRepo.setVerificationToken).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,7 +1,10 @@
 jest.mock('@modules/auth/useCase', () => {
-  const jwtLib = require('jsonwebtoken');
-  const { env: envConfig } = require('@src/config/env');
-  const { makeUserConsentRepo: makeRepo } = require('../../helpers/auth/userConsent-repo.mock');
+  const jwtLib = jest.requireActual<typeof import('jsonwebtoken')>('jsonwebtoken');
+  const { env: envConfig } =
+    jest.requireActual<typeof import('@src/config/env')>('@src/config/env');
+  const { makeUserConsentRepo: makeRepo } = jest.requireActual<
+    typeof import('../../helpers/auth/userConsent-repo.mock')
+  >('../../helpers/auth/userConsent-repo.mock');
 
   const sharedRepo = makeRepo();
 
@@ -40,7 +43,6 @@ jest.mock('@modules/auth/useCase', () => {
           role: decoded.role ?? 'visitor',
           museumId: decoded.museumId ?? null,
           jti: decoded.jti ?? 'test-jti',
-          expSec: decoded.exp ?? 0,
         };
       },
       login: jest.fn(),
@@ -70,6 +72,7 @@ jest.mock('@shared/audit', () => ({
   auditService: { log: jest.fn() },
 }));
 
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
 import { createApp } from '@src/app';
@@ -79,11 +82,11 @@ import { makeConsentGranted, applyConsentGrantSpec } from 'tests/helpers/auth/co
 
 import type { ChatService } from '@modules/chat/useCase/orchestration/chat.service';
 
-const { userConsentRepository: sharedRepo } = require('@modules/auth/useCase') as {
+const { userConsentRepository: sharedRepo } = jest.requireMock<{
   userConsentRepository: ReturnType<
     typeof import('../../helpers/auth/userConsent-repo.mock').makeUserConsentRepo
   >;
-};
+}>('@modules/auth/useCase');
 
 const mockPostAudioMessage = jest.fn();
 const mockChatService: Partial<ChatService> = {
@@ -91,6 +94,7 @@ const mockChatService: Partial<ChatService> = {
 };
 
 const app = createApp({
+  sessionReader: trustTokenClaims,
   chatService: mockChatService as ChatService,
   healthCheck: async () => ({ database: 'up' }),
 });
@@ -154,10 +158,9 @@ describe('POST /api/chat/sessions/:id/audio — third_party_ai_audio_openai cons
   });
 
   it('returns 201 + transcription when third_party_ai_audio_openai is granted (happy path preserved)', async () => {
-    await applyConsentGrantSpec(
-      sharedRepo,
-      makeConsentGranted({ userId: TEST_USER_ID, scope: AUDIO_SCOPE }),
-    );
+    for (const scope of [AUDIO_SCOPE, 'third_party_ai_text_openai'] as const) {
+      await applyConsentGrantSpec(sharedRepo, makeConsentGranted({ userId: TEST_USER_ID, scope }));
+    }
     mockPostAudioMessage.mockResolvedValueOnce(successAudioReply);
 
     const res = await request(app)

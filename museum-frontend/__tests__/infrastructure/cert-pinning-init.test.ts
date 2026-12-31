@@ -84,11 +84,11 @@ describe('resolveKillSwitchState', () => {
     const fetchImpl = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ pinningEnabled: false }),
-    } as Response);
+    });
 
     const state = await resolveKillSwitchState({
       apiBaseUrl: 'https://api.example.test',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: store,
     });
     expect(state.pinningDisabled).toBe(true);
@@ -101,17 +101,17 @@ describe('resolveKillSwitchState', () => {
     const fetchImpl = jest.fn().mockRejectedValue(new Error('boom'));
     const state = await resolveKillSwitchState({
       apiBaseUrl: 'https://api.example.test',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: inMemoryStorage(),
     });
     expect(state).toEqual(FAIL_OPEN_STATE);
   });
 
   it('returns fail-open on a non-OK HTTP status', async () => {
-    const fetchImpl = jest.fn().mockResolvedValue({ ok: false, status: 503 } as Response);
+    const fetchImpl = jest.fn().mockResolvedValue({ ok: false, status: 503 });
     const state = await resolveKillSwitchState({
       apiBaseUrl: 'https://api.example.test',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: inMemoryStorage(),
     });
     expect(state).toEqual(FAIL_OPEN_STATE);
@@ -129,7 +129,7 @@ describe('resolveKillSwitchState', () => {
 
     const state = await resolveKillSwitchState({
       apiBaseUrl: 'https://api.example.test',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: store,
     });
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -148,11 +148,11 @@ describe('resolveKillSwitchState', () => {
     const fetchImpl = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ pinningEnabled: true }),
-    } as Response);
+    });
 
     const state = await resolveKillSwitchState({
       apiBaseUrl: 'https://api.example.test',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: store,
     });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -181,10 +181,10 @@ describe('initCertPinning', () => {
     const fetchImpl = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ pinningEnabled: false }),
-    } as Response);
+    });
     const result = await initCertPinning({
       apiBaseUrl: 'https://api.example.test',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: inMemoryStorage(),
     });
     expect(result).toEqual({ kind: 'skipped', reason: 'kill-switch-disabled' });
@@ -196,10 +196,10 @@ describe('initCertPinning', () => {
     const fetchImpl = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ pinningEnabled: true }),
-    } as Response);
+    });
     const result = await initCertPinning({
       apiBaseUrl: 'https://api.example.test',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: inMemoryStorage(),
     });
     expect(result).toEqual({ kind: 'initialized', killSwitchSource: 'network' });
@@ -226,11 +226,11 @@ describe('disposeCertPinning', () => {
     const fetchImpl = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ pinningEnabled: true }),
-    } as Response);
+    });
 
     const result = await initCertPinning({
       apiBaseUrl: 'https://api.example.test',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: inMemoryStorage(),
     });
     expect(result.kind).toBe('initialized');
@@ -255,11 +255,11 @@ describe('disposeCertPinning', () => {
     const fetchImpl = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ pinningEnabled: true }),
-    } as Response);
+    });
 
     await initCertPinning({
       apiBaseUrl: 'https://api.example.test',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: inMemoryStorage(),
     });
 
@@ -279,11 +279,11 @@ describe('disposeCertPinning', () => {
     const fetchImpl = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ pinningEnabled: true }),
-    } as Response);
+    });
 
     await initCertPinning({
       apiBaseUrl: 'https://api.example.test',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: inMemoryStorage(),
     });
     disposeCertPinning();
@@ -291,7 +291,7 @@ describe('disposeCertPinning', () => {
 
     await initCertPinning({
       apiBaseUrl: 'https://api.example.test',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       storageImpl: inMemoryStorage(),
     });
     expect(mockAddSslPinningErrorListener).toHaveBeenCalledTimes(2);

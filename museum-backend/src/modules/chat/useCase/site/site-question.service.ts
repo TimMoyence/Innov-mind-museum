@@ -1,5 +1,6 @@
 import { buildGuardrailRefusal } from '@modules/chat/useCase/guardrail/art-topic-guardrail';
 import { mapOrchestratorError } from '@modules/chat/useCase/message/chat-message.service';
+import { shownPages } from '@modules/chat/useCase/web-search/shown-pages';
 import { serviceUnavailable } from '@shared/errors/app.error';
 import { maskPersonalData } from '@shared/pii/mask-personal-data';
 import { env } from '@src/config/env';
@@ -40,7 +41,7 @@ export class SiteQuestionService {
 
   async ask(input: SiteQuestion): Promise<SiteAnswer> {
     const { guardrail, llmCache } = this.deps;
-    const { artwork, locale, requestId } = input;
+    const { artwork, locale } = input;
     const text = maskPersonalData(input.question).text;
 
     const keywords = await guardrail.evaluateInput(text);
@@ -58,7 +59,7 @@ export class SiteQuestionService {
     if (kept?.value) return kept.value;
 
     const [verdict, answer] = await Promise.all([
-      guardrail.evaluateInputSemantic(text, { requestId }),
+      guardrail.evaluateInputSemantic(text),
       this.generate(input, text),
     ]);
     if (verdict.verdict !== 'allow') return refusal(locale, verdict.reason);
@@ -97,7 +98,10 @@ export class SiteQuestionService {
       requestedLocale: locale,
     });
     const sources = checked.allowed
-      ? knowledge.sources.map(({ title, url }) => ({ title, url }))
+      ? shownPages(output.metadata.sources ?? [], knowledge.sources).map(({ title, url }) => ({
+          title,
+          url,
+        }))
       : [];
     return { allowed: checked.allowed, content: { text: checked.text, sources } };
   }

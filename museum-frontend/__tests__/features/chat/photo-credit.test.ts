@@ -1,4 +1,4 @@
-import { photoCredit } from '@/features/chat/application/chatSessionLogic.pure';
+import { photoCredit } from '@/features/chat/application/photoCredit';
 
 describe('photoCredit', () => {
   it.each([

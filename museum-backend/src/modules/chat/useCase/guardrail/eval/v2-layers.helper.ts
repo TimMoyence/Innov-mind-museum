@@ -5,7 +5,6 @@ import { judgeVerdictToReason } from '../guardrail-reason-mapping';
 
 import type { GuardrailBlockReason } from '../art-topic-guardrail';
 import type { LlmJudgeFn } from '../guardrail-evaluation.types';
-import type { LlmJudgeScope } from '@shared/observability/derive-tier';
 
 export interface RunLlmJudgeDeps {
   llmJudge?: LlmJudgeFn;
@@ -15,12 +14,11 @@ export interface RunLlmJudgeDeps {
 export async function runLlmJudge(
   text: string,
   deps: RunLlmJudgeDeps,
-  scope?: LlmJudgeScope,
 ): Promise<{ allow: true } | { allow: false; reason: GuardrailBlockReason }> {
   if (!deps.llmJudgeEnabled || !deps.llmJudge) return { allow: true };
   if (text.length <= env.guardrails.judgeMinMessageLength) return { allow: true };
 
-  const decision = await deps.llmJudge(text, scope);
+  const decision = await deps.llmJudge(text);
   if (!decision) return { allow: true };
 
   if (decision.decision === 'allow' || decision.confidence < 0.6) {

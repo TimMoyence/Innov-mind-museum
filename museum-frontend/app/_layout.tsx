@@ -19,8 +19,11 @@ import { installGlobalErrorHandler } from '@/shared/observability/global-error-h
 import { logInitPhase } from '@/shared/observability/init-phase-breadcrumbs';
 
 import '@/features/museum/infrastructure/mapLibreBootstrap';
+import '@/features/museum/infrastructure/locationCache';
+import '@/features/museum/infrastructure/mapCameraCache';
 
 import { AuthProvider } from '@/features/auth/application/AuthContext';
+import { GuestDoorHost } from '@/features/auth/ui/GuestDoorHost';
 import { BiometricGate } from '@/features/auth/ui/BiometricGate';
 import { useProtectedRoute } from '@/features/auth/useProtectedRoute';
 import { useArtKeywordsSync } from '@/features/art-keywords/application/useArtKeywordsSync';
@@ -42,7 +45,7 @@ import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { initCertPinning } from '@/shared/infrastructure/cert-pinning-init';
 import { readEnvString } from '@/shared/lib/env';
 
-const sentryDsn: string | undefined =
+const sentryDsn =
   Platform.OS === 'android'
     ? readEnvString(process.env.EXPO_PUBLIC_SENTRY_DSN_ANDROID)
     : readEnvString(process.env.EXPO_PUBLIC_SENTRY_DSN_IOS);
@@ -138,6 +141,7 @@ function RootLayout() {
                             <ThemedStatusBar />
                             <GlobalOfflineBannerHost />
                             <PaywallModalHost />
+                            <GuestDoorHost />
                             <ConsentBanner />
                           </AuthenticationGuard>
                         </BiometricGate>

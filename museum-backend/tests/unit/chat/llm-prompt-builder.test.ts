@@ -46,7 +46,7 @@ describe('buildSystemPrompt', () => {
   it('includes remote-mode guidance when museumMode is false', () => {
     const prompt = buildSystemPrompt('en', false, 'beginner');
     expect(prompt).toContain('exploring remotely');
-    expect(prompt).toContain('more expansive');
+    expect(prompt).not.toContain('more expansive');
   });
 
   it('includes beginner guidance for beginner level', () => {
@@ -67,7 +67,7 @@ describe('buildSystemPrompt', () => {
   it('includes greeting phase instructions when conversationPhase is greeting', () => {
     const prompt = buildSystemPrompt('en', false, 'beginner', { conversationPhase: 'greeting' });
     expect(prompt).toContain('start of the conversation');
-    expect(prompt).toContain('warm 2-4 sentence presentation');
+    expect(prompt).toContain('warm presentation of the museum');
   });
 
   it('includes deep phase instructions when conversationPhase is deep', () => {
@@ -103,7 +103,7 @@ describe('buildSystemPrompt', () => {
 
     expect(prompt).toContain('Museum description');
     expect(prompt).toContain('Founded in 1793');
-    expect(prompt).toContain('2-4 sentence presentation');
+    expect(prompt).toContain('presentation of the museum');
   });
 
   it('does not force museum presentation when visitor asks a specific question', () => {

@@ -122,11 +122,11 @@ const env: AppEnv = {
   },
   llm: {
     provider,
-    model: process.env.LLM_MODEL || 'gpt-4o-mini',
+    model: process.env.LLM_MODEL || 'gpt-6.1-terra',
     audioTranscriptionModel: process.env.LLM_AUDIO_TRANSCRIPTION_MODEL || 'gpt-4o-mini-transcribe',
     temperature: toNumber(process.env.LLM_TEMPERATURE, 0.3),
-    timeoutMs: toNumber(process.env.LLM_TIMEOUT_MS, 15000),
-    timeoutSummaryMs: toNumber(process.env.LLM_TIMEOUT_SUMMARY_MS, 10000),
+    timeoutMs: toNumber(process.env.LLM_TIMEOUT_MS, 20000),
+    timeoutSummaryMs: toNumber(process.env.LLM_TIMEOUT_SUMMARY_MS, 20000),
     totalBudgetMs: toNumber(process.env.LLM_TOTAL_BUDGET_MS, 25000),
     retries: toNumber(process.env.LLM_RETRIES, 1),
     retryBaseDelayMs: toNumber(process.env.LLM_RETRY_BASE_DELAY_MS, 250),
@@ -135,7 +135,7 @@ const env: AppEnv = {
     maxTextLength: toNumber(process.env.LLM_MAX_TEXT_LENGTH, 2000),
     maxImageBytes: toNumber(process.env.LLM_MAX_IMAGE_BYTES, 3 * 1024 * 1024),
     maxAudioBytes: toNumber(process.env.LLM_MAX_AUDIO_BYTES, 12 * 1024 * 1024),
-    maxOutputTokens: toNumber(process.env.LLM_MAX_OUTPUT_TOKENS, 800),
+    maxOutputTokens: toNumber(process.env.LLM_MAX_OUTPUT_TOKENS, 1200),
     includeDiagnostics:
       nodeEnv === 'development' ? toBoolean(process.env.LLM_INCLUDE_DIAGNOSTICS, true) : false,
     openAiApiKey: process.env.OPENAI_API_KEY,
@@ -143,7 +143,7 @@ const env: AppEnv = {
     googleApiKey: process.env.GOOGLE_API_KEY,
     costGuard: {
       killSwitch: toBoolean(process.env.LLM_KILL_SWITCH, false),
-      userDailyCapUsd: toNumber(process.env.OPENAI_USER_DAILY_USD_CAP, 0.5),
+      userDailyCapUsd: toNumber(process.env.OPENAI_USER_DAILY_USD_CAP, 1),
     },
   },
   rateLimit: {

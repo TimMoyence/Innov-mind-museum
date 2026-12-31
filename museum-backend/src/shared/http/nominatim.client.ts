@@ -158,16 +158,10 @@ function buildReverseUrl(lat: number, lng: number): URL {
 
 function mapReverseResponse(data: NominatimReverseResponseItem): NominatimReverseResult | null {
   if (!data.display_name) return null;
-  const city = data.address?.city ?? data.address?.town ?? data.address?.village;
+  const { road, neighbourhood, suburb, city, town, village, country } = data.address ?? {};
   return {
     displayName: data.display_name,
-    address: {
-      road: data.address?.road,
-      neighbourhood: data.address?.neighbourhood,
-      suburb: data.address?.suburb,
-      city,
-      country: data.address?.country,
-    },
+    address: { road, neighbourhood, suburb, city: city ?? town ?? village, country },
     name: data.name ?? undefined,
   };
 }

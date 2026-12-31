@@ -10,7 +10,7 @@ export const useFpsMeter = (enabled: boolean): void => {
   useEffect(() => {
     if (!enabled) return;
 
-    const deltas: number[] = new Array<number>(WINDOW_SIZE);
+    const deltas = new Array<number>(WINDOW_SIZE);
     for (let i = 0; i < WINDOW_SIZE; i += 1) {
       deltas[i] = 16.67;
     }

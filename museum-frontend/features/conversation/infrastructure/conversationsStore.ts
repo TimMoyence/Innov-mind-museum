@@ -28,7 +28,7 @@ export const useConversationsStore = create<ConversationsState>()(
       items: [],
       removedIds: [],
       savedSessionIds: [],
-      sortMode: 'recent' as SortMode,
+      sortMode: 'recent',
 
       setItems: (items) =>
         set(({ removedIds }) => ({ items: items.filter(({ id }) => !removedIds.includes(id)) })),
@@ -78,6 +78,6 @@ export const useConversationsStore = create<ConversationsState>()(
   ),
 );
 
-onAccountChange(() => {
-  useConversationsStore.setState({ items: [], removedIds: [] });
+onAccountChange((isSameVisitor) => {
+  if (!isSameVisitor) useConversationsStore.setState({ items: [], removedIds: [] });
 });

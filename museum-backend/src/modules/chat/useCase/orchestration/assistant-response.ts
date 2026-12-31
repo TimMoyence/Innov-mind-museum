@@ -15,7 +15,9 @@ const toCitations = (value: unknown): string[] | undefined => {
     return undefined;
   }
 
-  const filtered = value.filter((item): item is string => typeof item === 'string');
+  const filtered = value.filter(
+    (item): item is string => typeof item === 'string' && !item.startsWith('policy:'),
+  );
   return filtered.length ? filtered : undefined;
 };
 

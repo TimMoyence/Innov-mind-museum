@@ -51,7 +51,7 @@
     "fill_all_fields": "Please fill in all fields",
     "enter_email_for_reset": "Please enter your email address to reset your password",
     "login_failed": "Login failed - invalid auth response",
-    "registration_complete": "Registration complete. Please log in.",
+    "registration_complete": "Check your email to continue.",
     "forgot_password": "Forgot password?",
     "password_reset_title": "Password reset",
     "password_reset_confirm": "Would you like to receive a password reset email?",
@@ -227,7 +227,6 @@
     "password": "Current password",
     "submit": "Send verification",
     "success": "Check your new email for a verification link",
-    "error_taken": "This email is already in use",
     "error_password": "Incorrect password"
   },
   "preferences": {
@@ -485,9 +484,7 @@
     },
     "auth": {
       "password_breached": "This password appears in known data breaches. Choose a different one.",
-      "email_already_taken": "An account already exists with this email.",
-      "invalid_credentials": "Wrong email or password.",
-      "email_not_verified": "Verify your email before signing in. Check your inbox.",
+      "invalid_credentials": "Wrong email or password, or email not confirmed yet.",
       "account_suspended": "Your account has been suspended. Contact support.",
       "account_deleted": "This account has been deleted.",
       "locked_out": "Too many failed attempts. Try again in a few minutes.",
@@ -883,7 +880,8 @@
   },
   "paywall": {
     "modalTitle": "Free monthly limit reached",
-    "modalBody": "You've used all the chat sessions included in your free plan this month. Leave your email and we'll let you know the moment premium opens.",
+    "modalBody_one": "You've used your free visit day this month. Leave your email and we'll let you know the moment premium opens.",
+    "modalBody_other": "You've used your {{count}} free visit days this month. Leave your email and we'll let you know the moment premium opens.",
     "fieldEmail": "Email address",
     "submit": "Join the premium waitlist",
     "sending": "Sending…",
@@ -898,5 +896,15 @@
       "optIn": "I accept",
       "optOut": "Decline"
     }
+  },
+  "guest": {
+    "age": "I am 15 or older",
+    "have_account": "I already have an account",
+    "create_account": "Create an account",
+    "limit_title": "Create your account to continue.",
+    "limit_body": "Your visit will be waiting for you.",
+    "full_title": "The trial is full for today.",
+    "erase_visit": "Erase my visit",
+    "erase_visit_body": "Your conversations and photos will be deleted. Questions already asked still count."
   }
 }

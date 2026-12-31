@@ -6,7 +6,6 @@ import { isAppError } from '@/shared/lib/errors';
 import {
   scrubEvent,
   shouldDropBreadcrumb,
-  type ScrubbableBreadcrumb,
   type ScrubbableEvent,
 } from '@/shared/observability/sentry-scrubber';
 
@@ -35,7 +34,6 @@ export const initSentry = (dsn: string | null | undefined): void => {
       isAppError(originalException) && originalException.kind === 'Unauthorized'
         ? null
         : (scrubEvent(event as ScrubbableEvent) as typeof event),
-    beforeBreadcrumb: (breadcrumb) =>
-      shouldDropBreadcrumb(breadcrumb as ScrubbableBreadcrumb) ? null : breadcrumb,
+    beforeBreadcrumb: (breadcrumb) => (shouldDropBreadcrumb(breadcrumb) ? null : breadcrumb),
   });
 };

@@ -1,6 +1,6 @@
 {
   "name": "ExpoGlassEffect",
-  "version": "55.0.10",
+  "version": "55.0.11",
   "summary": "A component that renders a native glass effect view on iOS.",
   "description": "A component that renders a native glass effect view on iOS.",
   "license": "MIT",

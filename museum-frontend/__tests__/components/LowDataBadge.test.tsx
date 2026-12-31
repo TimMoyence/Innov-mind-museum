@@ -53,7 +53,7 @@ interface FlatStyle {
   marginBottom?: number;
   marginVertical?: number;
 }
-const flatten = (style: unknown): FlatStyle => (StyleSheet.flatten(style) ?? {}) as FlatStyle;
+const flatten = (style: unknown): FlatStyle => StyleSheet.flatten(style) ?? {};
 
 describe('LowDataBadge — TR-07 (D-R2, US-09/INV-12/INV-14)', () => {
   beforeEach(() => {

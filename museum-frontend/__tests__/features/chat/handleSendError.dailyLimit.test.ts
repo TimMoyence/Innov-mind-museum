@@ -1,5 +1,6 @@
 import { handleSendError } from '@/features/chat/application/sendStrategies/sendStrategy.shared';
 import type { SendMessageContext } from '@/features/chat/application/sendStrategies/sendStrategy.types';
+import { makeChatUiMessage } from '@/__tests__/helpers/factories';
 import { createAppError } from '@/shared/types/AppError';
 
 const makeContext = () => {
@@ -18,14 +19,18 @@ describe('LIMITE-CODE', () => {
     const limit = makeContext();
     handleSendError(
       createAppError({ kind: 'DailyLimitReached', message: 'Daily chat limit reached' }),
-      'm1',
+      makeChatUiMessage({ id: 'm1' }),
       limit.context,
     );
     expect(limit.setDailyLimitReached).toHaveBeenCalledWith(true);
     expect(limit.setError).not.toHaveBeenCalled();
 
     const text = makeContext();
-    handleSendError(new Error('Server: DAILY_LIMIT_REACHED — try tomorrow'), 'm2', text.context);
+    handleSendError(
+      new Error('Server: DAILY_LIMIT_REACHED — try tomorrow'),
+      makeChatUiMessage({ id: 'm2' }),
+      text.context,
+    );
     expect(text.setDailyLimitReached).not.toHaveBeenCalled();
     expect(text.setError).toHaveBeenCalledTimes(1);
   });

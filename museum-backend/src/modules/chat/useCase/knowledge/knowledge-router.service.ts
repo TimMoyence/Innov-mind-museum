@@ -1,6 +1,8 @@
 import { CitationSourceSchema } from '@modules/chat/domain/chat.types';
 import { logRerankFallback, runRerankWithSignal } from '@modules/chat/useCase/rerank/rerank-guard';
 import { distinctPages } from '@modules/chat/useCase/web-search/distinct-pages';
+import { isWikidataPage } from '@modules/chat/useCase/web-search/shown-pages';
+import { rankPages } from '@modules/chat/useCase/web-search/source-rank';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
 
@@ -10,7 +12,6 @@ import type { KnowledgeBaseProvider } from '@modules/chat/domain/ports/knowledge
 import type { RerankerPort } from '@modules/chat/domain/ports/reranker.port';
 import type { SearchResult, WebSearchProvider } from '@modules/chat/domain/ports/web-search.port';
 import type { LlmJudgePort } from '@modules/chat/useCase/llm/llm-judge-guardrail';
-import type { LlmJudgeScope } from '@shared/observability/derive-tier';
 
 export type { KnowledgeRouterSource };
 
@@ -31,11 +32,7 @@ export interface KnowledgeRouterResult {
 }
 
 export interface KnowledgeRouterPort {
-  resolve(
-    searchTerm: string,
-    signal?: AbortSignal,
-    scope?: LlmJudgeScope,
-  ): Promise<KnowledgeRouterResult>;
+  resolve(searchTerm: string, signal?: AbortSignal): Promise<KnowledgeRouterResult>;
 }
 
 export interface KnowledgeRouterConfig {
@@ -61,8 +58,8 @@ const toWebSource = ({ url, title, snippet }: SearchResult): CitationSource | un
   CitationSourceSchema.safeParse({
     url,
     type: 'web',
-    title: title.slice(0, 300),
-    quote: snippet.slice(0, 500),
+    title,
+    quote: snippet,
   }).data;
 
 const RERANK_CALLER_LABEL = 'knowledge-router';
@@ -125,18 +122,13 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
     });
   }
 
-  async resolve(
-    searchTerm: string,
-    parentSignal?: AbortSignal,
-    scope?: LlmJudgeScope,
-  ): Promise<KnowledgeRouterResult> {
-    return await this.resolveCore(searchTerm, parentSignal, scope);
+  async resolve(searchTerm: string, parentSignal?: AbortSignal): Promise<KnowledgeRouterResult> {
+    return await this.resolveCore(searchTerm, parentSignal);
   }
 
   private async resolveCore(
     searchTerm: string,
     parentSignal?: AbortSignal,
-    scope?: LlmJudgeScope,
   ): Promise<KnowledgeRouterResult> {
     const latencyMs: { kb?: number; judge?: number; web?: number } = {};
     const searchTermNormalised = searchTerm;
@@ -166,9 +158,15 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
     latencyMs.kb = performance.now() - kbStart;
 
     if (kbFacts) {
+      const { webFacts, webSources, latencyWeb } = await this.runWebSearchLeg(
+        searchTermNormalised,
+        parentSignal,
+      );
+      latencyMs.web = latencyWeb;
+
       return {
-        facts: formatKbFacts(kbFacts),
-        sources: [],
+        facts: [...formatKbFacts(kbFacts), ...webFacts],
+        sources: webSources,
         source: 'wikidata',
         fallback_triggered: false,
         metadata: { searchTerm: searchTermNormalised, latencyMs },
@@ -178,7 +176,7 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
     const judgeStart = performance.now();
     const judgeSignal = buildLegSignal(this.deps.config.judgeTimeoutMs, parentSignal);
     const judge = await this.deps.judge
-      .evaluate(searchTermNormalised, judgeSignal, scope)
+      .evaluate(searchTermNormalised, judgeSignal)
       .catch((err: unknown) => {
         logger.warn('knowledge_router_judge_error', {
           error: errorMessage(err),
@@ -234,17 +232,24 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
         return [];
       });
     const latencyWeb = performance.now() - webStart;
+    const pages = webResults
+      .filter((page) => !isWikidataPage(page))
+      .map(({ url, title, snippet }) => ({
+        url,
+        title: title.slice(0, 300),
+        snippet: snippet.slice(0, 500),
+      }));
 
     const orderedResults = await this.maybeRerankWebResults(
       searchTermNormalised,
-      distinctPages(webResults, (page) => toWebSource(page) !== undefined),
+      distinctPages(pages, (page) => toWebSource(page) !== undefined),
     );
 
-    const usedResults = orderedResults.slice(0, MAX_WEB_FACTS);
+    const usedResults = rankPages(orderedResults).slice(0, MAX_WEB_FACTS);
     const webFacts = usedResults.map((r) => `${r.title}: ${r.snippet}`);
     const webSources = usedResults.flatMap((r) => toWebSource(r) ?? []);
 
-    return { webFacts, webSources, webResultCount: webResults.length, latencyWeb };
+    return { webFacts, webSources, webResultCount: pages.length, latencyWeb };
   }
 
   private async maybeRerankWebResults(

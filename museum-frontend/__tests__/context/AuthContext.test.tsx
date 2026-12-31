@@ -95,6 +95,7 @@ const mockIsAccessTokenExpired = jest.fn();
 jest.mock('@/features/auth/domain/authLogic.pure', () => ({
   extractUserIdFromToken: jest.fn(() => 'user-123'),
   isAccessTokenExpired: (...args: unknown[]) => mockIsAccessTokenExpired(...args),
+  isGuestToken: () => false,
   isAuthInvalidError: (error: unknown): boolean => {
     if (!error || typeof error !== 'object') return false;
     const kind = (error as { kind?: string }).kind;
@@ -296,7 +297,7 @@ describe('AuthProvider / useAuth', () => {
 
     const registeredHandler = (httpClient.setUnauthorizedHandler as jest.Mock).mock.calls
       .map((call: unknown[]) => call[0])
-      .find((arg: unknown): arg is () => void => typeof arg === 'function');
+      .find((arg): arg is () => void => typeof arg === 'function');
 
     expect(registeredHandler).toBeDefined();
 
@@ -421,7 +422,7 @@ describe('AuthProvider / useAuth', () => {
 
     const handler = (httpClient.setAuthRefreshHandler as jest.Mock).mock.calls
       .map((call: unknown[]) => call[0])
-      .find((arg: unknown): arg is () => Promise<unknown> => typeof arg === 'function');
+      .find((arg): arg is () => Promise<unknown> => typeof arg === 'function');
 
     expect(handler).toBeDefined();
 
@@ -447,7 +448,7 @@ describe('AuthProvider / useAuth', () => {
 
     const handler = (httpClient.setAuthRefreshHandler as jest.Mock).mock.calls
       .map((call: unknown[]) => call[0])
-      .find((arg: unknown): arg is () => Promise<unknown> => typeof arg === 'function');
+      .find((arg): arg is () => Promise<unknown> => typeof arg === 'function');
 
     expect(handler).toBeDefined();
 

@@ -60,7 +60,7 @@ const TestConsumer = () => {
       <Pressable
         testID="set-ar"
         onPress={() => {
-          setLanguage('ar' as 'en');
+          setLanguage('ar');
         }}
       />
     </>

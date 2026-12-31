@@ -91,68 +91,38 @@ async function fetchLocalMuseumsWithCoords(
   }
 }
 
+const isSameMuseum = (a: OverpassMuseumResult, b: OverpassMuseumResult): boolean =>
+  haversineDistanceMeters(a.latitude, a.longitude, b.latitude, b.longitude) <=
+    DEDUP_OSM_OSM_METERS || museumNamesAreSimilar(a.name, b.name);
+
+const addressLength = (museum: OverpassMuseumResult): number => museum.address?.length ?? 0;
+
+const moreComplete = (
+  best: OverpassMuseumResult,
+  other: OverpassMuseumResult,
+): OverpassMuseumResult => {
+  const gain = addressLength(other) - addressLength(best) || other.name.length - best.name.length;
+  return gain > 0 ? other : best;
+};
+
 function dedupeOsmResults(osmResults: OverpassMuseumResult[]): OverpassMuseumResult[] {
-  const n = osmResults.length;
-  if (n <= 1) return [...osmResults];
-
-  const parent: number[] = Array.from({ length: n }, (_, i) => i);
-
-  const find = (i: number): number => {
-    let root = i;
-    while (parent[root] !== root) root = parent[root];
-    let cur = i;
-    while (parent[cur] !== root) {
-      const next = parent[cur];
-      parent[cur] = root;
-      cur = next;
-    }
-    return root;
-  };
-
-  const union = (i: number, j: number): void => {
-    const ri = find(i);
-    const rj = find(j);
-    if (ri !== rj) parent[rj] = ri;
-  };
-
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 1; j < n; j++) {
-      const a = osmResults[i];
-      const b = osmResults[j];
-      const distance = haversineDistanceMeters(a.latitude, a.longitude, b.latitude, b.longitude);
-      if (distance <= DEDUP_OSM_OSM_METERS || museumNamesAreSimilar(a.name, b.name)) {
-        union(i, j);
-      }
-    }
+  let clusters: OverpassMuseumResult[][] = [];
+  for (const museum of osmResults) {
+    const linked = clusters.filter((cluster) =>
+      cluster.some((other) => isSameMuseum(other, museum)),
+    );
+    const merged = [...linked.flat(), museum];
+    clusters =
+      linked.length === 0
+        ? [...clusters, merged]
+        : clusters
+            .map((cluster) => (cluster === linked[0] ? merged : cluster))
+            .filter((cluster) => !linked.includes(cluster));
   }
-
-  const clusters = new Map<number, number[]>();
-  for (let i = 0; i < n; i++) {
-    const root = find(i);
-    const bucket = clusters.get(root);
-    if (bucket) bucket.push(i);
-    else clusters.set(root, [i]);
-  }
-
-  const picked: OverpassMuseumResult[] = [];
-  for (const indices of clusters.values()) {
-    let bestIdx = indices[0];
-    let bestAddrLen = (osmResults[bestIdx].address ?? '').length;
-    let bestNameLen = osmResults[bestIdx].name.length;
-    for (let k = 1; k < indices.length; k++) {
-      const idx = indices[k];
-      const addrLen = (osmResults[idx].address ?? '').length;
-      const nameLen = osmResults[idx].name.length;
-      if (addrLen > bestAddrLen || (addrLen === bestAddrLen && nameLen > bestNameLen)) {
-        bestIdx = idx;
-        bestAddrLen = addrLen;
-        bestNameLen = nameLen;
-      }
-    }
-    picked.push(osmResults[bestIdx]);
-  }
-
-  return picked;
+  return clusters.map((cluster) => {
+    const [first, ...others] = osmResults.filter((museum) => cluster.includes(museum));
+    return others.reduce(moreComplete, first);
+  });
 }
 
 function osmDuplicatesLocal(

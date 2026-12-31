@@ -23,23 +23,23 @@ export function buildGuardrailBlockAuditEntry(params: {
 }): AuditLogEntry {
   const { phase, reason, fullText, context } = params;
   const { snippetPreview, snippetFingerprint } = redactSnippetForAudit(fullText);
-  const userId = context?.userId;
+  const { sessionId, userId, requestId, ip, locale } = context ?? {};
 
   return {
     action: phase === 'input' ? AUDIT_GUARDRAIL_BLOCKED_INPUT : AUDIT_GUARDRAIL_BLOCKED_OUTPUT,
     actorType: userId ? 'user' : 'anonymous',
     actorId: userId ?? null,
     targetType: 'chat_session',
-    targetId: context?.sessionId ?? null,
+    targetId: sessionId ?? null,
     metadata: {
       phase,
       reason: reason ?? null,
       snippetPreview,
       snippetFingerprint,
-      locale: context?.locale ?? null,
+      locale: locale ?? null,
       policyVersion: 'default-v0',
     },
-    ip: context?.ip ?? null,
-    requestId: context?.requestId ?? null,
+    ip: ip ?? null,
+    requestId: requestId ?? null,
   };
 }

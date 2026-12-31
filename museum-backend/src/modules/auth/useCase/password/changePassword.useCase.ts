@@ -14,7 +14,12 @@ export class ChangePasswordUseCase {
     private readonly refreshTokenRepository: IRefreshTokenRepository,
   ) {}
 
-  async execute(userId: number, currentPassword: string, newPassword: string): Promise<void> {
+  async execute(
+    userId: number,
+    currentPassword: string,
+    newPassword: string,
+    keptFamilyId?: string,
+  ): Promise<void> {
     const user = await assertPasswordReauth(this.userRepository, userId, currentPassword);
 
     const pw = validatePassword(newPassword);
@@ -30,6 +35,6 @@ export class ChangePasswordUseCase {
     }
 
     await this.userRepository.updatePassword(userId, newPassword);
-    await this.refreshTokenRepository.revokeAllForUser(userId);
+    await this.refreshTokenRepository.revokeAllForUser(userId, keptFamilyId);
   }
 }

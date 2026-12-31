@@ -1,10 +1,10 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { charCount, clampChars, TEXT_LIMITS } from '@musaium/shared/validation';
 import { apiPost } from '@/lib/api';
+import { useLinkToken } from '@/lib/hooks/useLinkToken';
 import type { Dictionary, Locale } from '@/lib/i18n';
 import { AuthTitle } from '@/components/auth/AuthTitle';
 
@@ -14,8 +14,7 @@ interface ResetPasswordFormProps {
 }
 
 function ResetPasswordFormInner({ dict, locale }: ResetPasswordFormProps) {
-  const searchParams = useSearchParams();
-  const token = searchParams.get('token');
+  const token = useLinkToken('reset-password');
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');

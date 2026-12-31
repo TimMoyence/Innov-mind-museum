@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { watchTrial } from '@/features/auth/application/session';
 import { useRuntimeSettings } from '@/features/settings/application/useRuntimeSettings';
 import { useLocation } from '@/features/museum/application/useLocation';
 import { useConnectivity } from '@/shared/infrastructure/connectivity/useConnectivity';
@@ -9,10 +10,12 @@ import { useAudioDescriptionMode } from '@/features/settings/application/useAudi
 import { useUserProfileStore } from '@/features/settings/infrastructure/userProfileStore';
 import { useDataMode } from './DataModeProvider';
 import { useChatLocalCacheStore } from './chatLocalCache';
+import { isPersistedOfflineImage } from './offlineImageStorage';
 import { useOfflineQueue } from './useOfflineQueue';
 import { chatApi } from '../infrastructure/chatApi';
 import { useChatSessionStore } from '../infrastructure/chatSessionStore';
 import {
+  appendMessage,
   formatLocation,
   isAnswerPlaceholder,
   type ChatUiMessage,
@@ -26,6 +29,11 @@ import {
   sendMessageStreaming,
   type SendMessageContext,
 } from './sendStrategies';
+import {
+  dropRefusedQuestion,
+  useRefusedQuestionsStore,
+  withRefusedQuestions,
+} from './refusedQuestions';
 import { useOfflineSync } from './useOfflineSync';
 import { useSessionLoader } from './useSessionLoader';
 
@@ -53,6 +61,11 @@ export const useChatSession = (sessionId: string) => {
   const cacheLookup = useChatLocalCacheStore((s) => s.lookup);
   const cacheStore = useChatLocalCacheStore((s) => s.store);
   const messagesLengthRef = useRef(0);
+  const refusedQuestions = useRefusedQuestionsStore(({ questions }) => questions);
+
+  useEffect(() => {
+    setMessages((prev) => withRefusedQuestions(sessionId, prev));
+  }, [refusedQuestions, sessionId]);
 
   const {
     isLoading,
@@ -84,6 +97,7 @@ export const useChatSession = (sessionId: string) => {
     isQueued,
     dequeue,
     setMessages,
+    imageFallbackLabel,
   });
 
   messagesLengthRef.current = messages.length;
@@ -140,6 +154,7 @@ export const useChatSession = (sessionId: string) => {
         setError,
         setDailyLimitReached,
         successfulSendsRef,
+        watchTrial,
       };
 
       const trimmedText = params.text?.trim();
@@ -156,13 +171,16 @@ export const useChatSession = (sessionId: string) => {
 
       if (strategy === 'audio') {
         return runWithSending(() =>
-          sendMessageAudio({ audioUri: params.audioUri, audioBlob: params.audioBlob }, context),
+          sendMessageAudio(
+            { id: params.id, audioUri: params.audioUri, audioBlob: params.audioBlob },
+            context,
+          ),
         );
       }
 
       return runWithSending(() =>
         sendMessageStreaming(
-          { text: trimmedText, imageUri: params.imageUri, isFirstTurn },
+          { id: params.id, text: trimmedText, imageUri: params.imageUri, isFirstTurn },
           context,
         ),
       );
@@ -190,17 +208,35 @@ export const useChatSession = (sessionId: string) => {
     ],
   );
 
+  const dropRefusedMessage = useCallback(({ id }: ChatUiMessage) => {
+    dropRefusedQuestion(id);
+    setMessages((prev) => prev.filter((message) => message.id !== id));
+  }, []);
+
   const retryMessage = useCallback(
     (failedMessage: ChatUiMessage) => {
       if (isSendingRef.current) return;
       setMessages((prev) => prev.filter((m) => m.id !== failedMessage.id));
+      const imageUri = failedMessage.image?.url;
       void sendMessage({
+        id: failedMessage.id,
         text: failedMessage.hasFallbackText ? undefined : failedMessage.text || undefined,
-        imageUri: failedMessage.image?.url ?? undefined,
+        imageUri,
         ...failedMessage.voice,
+      }).then(async (isSent) => {
+        if (!isSent) {
+          setMessages((prev) =>
+            prev.some(({ id }) => id === failedMessage.id)
+              ? prev
+              : appendMessage(prev, failedMessage),
+          );
+          return;
+        }
+        dropRefusedQuestion(failedMessage.id);
+        if (isConnected && imageUri && isPersistedOfflineImage(imageUri)) await loadSession();
       });
     },
-    [sendMessage],
+    [sendMessage, isConnected, loadSession],
   );
 
   const refreshMessageImageUrl = useCallback(async (messageId: string) => {
@@ -242,6 +278,7 @@ export const useChatSession = (sessionId: string) => {
     reload: loadSession,
     sendMessage,
     retryMessage,
+    dropRefusedMessage,
     refreshMessageImageUrl,
     locale,
     museumMode,

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
+import { getMuseumUseCase } from '@modules/museum/useCase';
 import { invalidInput } from '@shared/errors/app.error';
-import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
 import { parseStringParam } from '@shared/middleware/parseStringParam';
 import { byIp, createRateLimitMiddleware } from '@shared/middleware/rate-limit.middleware';
 
@@ -17,25 +17,21 @@ export function createLowDataPackRouter(service: LowDataPackService): Router {
     bucketName: 'low-data-pack',
   });
 
-  router.get(
-    '/museums/:id/low-data-pack',
-    isAuthenticated,
-    lowDataPackLimiter,
-    async (req, res, next) => {
-      try {
-        const museumId = parseStringParam(req, 'id');
-        if (!museumId) {
-          throw invalidInput('museum id param is required');
-        }
-        const locale = typeof req.query.locale === 'string' ? req.query.locale : 'fr';
-        const pack = await service.getLowDataPack(museumId, locale);
-        res.set('Cache-Control', 'public, max-age=3600');
-        res.json(pack);
-      } catch (error) {
-        next(error);
+  router.get('/museums/:id/low-data-pack', lowDataPackLimiter, async (req, res, next) => {
+    try {
+      const museumId = parseStringParam(req, 'id');
+      if (!museumId) {
+        throw invalidInput('museum id param is required');
       }
-    },
-  );
+      await getMuseumUseCase.execute(museumId);
+      const locale = typeof req.query.locale === 'string' ? req.query.locale : 'fr';
+      const pack = await service.getLowDataPack(museumId, locale);
+      res.set('Cache-Control', 'public, max-age=3600');
+      res.json(pack);
+    } catch (error) {
+      next(error);
+    }
+  });
 
   return router;
 }

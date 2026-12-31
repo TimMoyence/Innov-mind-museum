@@ -88,11 +88,8 @@ export interface paths {
           };
           content: {
             'application/json': {
-              user: {
-                id: number;
-                /** Format: email */
-                email: string;
-              };
+              /** Format: email */
+              email: string;
             };
           };
         };
@@ -190,6 +187,176 @@ export interface paths {
       };
     };
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/auth/guest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Opens a trial without an account: 3 questions in total, erased 30 days after opening. The refresh token does not rotate and its expiry is never extended. Trials are capped at 60 per network and per UTC day. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /**
+             * @description The visitor declares being 15 or older.
+             * @enum {boolean}
+             */
+            ageConfirmed: true;
+          };
+        };
+      };
+      responses: {
+        /** @description Trial session */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AuthSessionResponse'];
+          };
+        };
+        400: components['responses']['BadRequest'];
+        /** @description GUEST_TRIAL_FULL */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/auth/guest/claim': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Moves the conversations, photos, feedback and choices of a trial to the signed-in account, then removes the trial. Replaying it, or claiming an erased trial, moves nothing and succeeds. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @description Refresh token of the trial. */
+            refreshToken: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Trial claimed */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @description Conversations moved. */
+              conversations: number;
+            };
+          };
+        };
+        /** @description INVALID_GUEST_SESSION: not a trial, or a signed-out trial */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
+        401: components['responses']['Unauthorized'];
+        /** @description ACCOUNT_REQUIRED */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/auth/guest/conversations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Deletes the conversations of a trial, archived ones included, with their photos, cached answers and visitor memory. The trial stays open and keeps the count of its questions. */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Visit erased */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @description Conversations deleted. */
+              conversations: number;
+            };
+          };
+        };
+        /** @description INVALID_GUEST_SESSION: not a trial */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
+        401: components['responses']['Unauthorized'];
+      };
+    };
     options?: never;
     head?: never;
     patch?: never;
@@ -1011,7 +1178,7 @@ export interface paths {
         };
         400: components['responses']['BadRequest'];
         401: components['responses']['Unauthorized'];
-        /** @description Monthly free-tier session quota reached */
+        /** @description Monthly free visit days used up; a visit day lasts 24 hours from its first conversation */
         402: {
           headers: {
             [name: string]: unknown;
@@ -1020,6 +1187,7 @@ export interface paths {
             'application/json': components['schemas']['QuotaExceededError'];
           };
         };
+        429: components['responses']['TooManyRequests'];
       };
     };
     delete?: never;
@@ -1151,6 +1319,15 @@ export interface paths {
         };
         400: components['responses']['BadRequest'];
         401: components['responses']['Unauthorized'];
+        /** @description Trial without an account: GUEST_LIMIT_REACHED after 3 questions, GUEST_TRIAL_FULL when the daily total is reached */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
         404: components['responses']['NotFound'];
         409: components['responses']['Conflict'];
         429: components['responses']['TooManyRequests'];
@@ -1193,6 +1370,15 @@ export interface paths {
         };
         400: components['responses']['BadRequest'];
         401: components['responses']['Unauthorized'];
+        /** @description Trial without an account: GUEST_LIMIT_REACHED after 3 questions, GUEST_TRIAL_FULL when the daily total is reached */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
         404: components['responses']['NotFound'];
         409: components['responses']['Conflict'];
         429: components['responses']['TooManyRequests'];
@@ -1512,7 +1698,6 @@ export interface paths {
           };
         };
         400: components['responses']['BadRequest'];
-        401: components['responses']['Unauthorized'];
         404: components['responses']['NotFound'];
       };
     };
@@ -1586,7 +1771,6 @@ export interface paths {
             'application/json': components['schemas']['DailyArtResponse'];
           };
         };
-        401: components['responses']['Unauthorized'];
       };
     };
     put?: never;
@@ -2554,7 +2738,6 @@ export interface paths {
           };
         };
         400: components['responses']['BadRequest'];
-        401: components['responses']['Unauthorized'];
         429: components['responses']['TooManyRequests'];
       };
     };
@@ -2708,7 +2891,6 @@ export interface paths {
             };
           };
         };
-        401: components['responses']['Unauthorized'];
       };
     };
     put?: never;
@@ -2829,7 +3011,6 @@ export interface paths {
             };
           };
         };
-        401: components['responses']['Unauthorized'];
         404: components['responses']['NotFound'];
       };
     };
@@ -3440,6 +3621,15 @@ export interface paths {
           };
         };
         401: components['responses']['Unauthorized'];
+        /** @description Trial without an account: GUEST_LIMIT_REACHED after 3 questions, GUEST_TRIAL_FULL when the daily total is reached */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
         /** @description Visual similarity encoder is temporarily unavailable (`error.code = COMPARE_ENCODER_UNAVAILABLE`). Surfaced when the use-case returns `fallbackReason: encoder_unavailable`. */
         503: {
           headers: {
@@ -4203,11 +4393,13 @@ export interface components {
     UserRole: 'visitor' | 'moderator' | 'museum_manager' | 'admin' | 'super_admin';
     AuthUser: {
       id: number;
-      /** Format: email */
+      /** @description Empty for a trial without an account. */
       email: string;
       firstname?: string | null;
       lastname?: string | null;
       role: components['schemas']['UserRole'];
+      /** @description Present and true for a trial without an account. */
+      guest?: boolean;
       /** @description Whether the user has completed the onboarding flow */
       onboardingCompleted: boolean;
       /**
@@ -4321,7 +4513,7 @@ export interface components {
         expertiseSignal?: 'beginner' | 'intermediate' | 'expert';
         /** @description Legacy citations (string[]) — superseded by `sources` (Citations v2, C4). Kept for one release cycle so legacy clients/cached messages keep parsing. */
         citations?: string[];
-        /** @description Citations v2 (C4 anti-hallucination) — user-verifiable sources with verbatim quote post-validated by the sources-validator use-case. Renders as inline `[n]` superscript + bottom-sheet preview on mobile. */
+        /** @description Citations v2 (C4 anti-hallucination) — user-verifiable sources with verbatim quote, limited to the web pages the server received. Renders as inline `[n]` superscript + bottom-sheet preview on mobile. */
         sources?: {
           /**
            * Format: uri
@@ -4384,6 +4576,8 @@ export interface components {
         /** @enum {string} */
         provider: 'openai';
       };
+      /** @description True when the guide could not answer and a fallback text was returned. */
+      degraded?: boolean;
     };
     GetSessionResponse: {
       session: components['schemas']['SessionDTO'];
@@ -4516,7 +4710,7 @@ export interface components {
       schemaVersion: '1';
       user: {
         id: number;
-        /** Format: email */
+        /** @description Empty for a trial without an account. */
         email: string;
         role: components['schemas']['UserRole'];
         firstname: string | null;

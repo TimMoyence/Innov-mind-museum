@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { chatApi } from '@/features/chat';
 import { useChatSessionStore } from '@/features/chat/infrastructure/chatSessionStore';
 import { useConversationsStore } from '@/features/conversation/infrastructure/conversationsStore';
+import { dropRefusedQuestionsOf } from '@/features/chat/application/refusedQuestions';
 import { isNotFound } from '@/shared/lib/errors';
 
 const isGone = async (id: string): Promise<boolean> => {
@@ -73,6 +74,7 @@ export function useConversationsActions() {
       const removed = ids.filter((_, index) => answers[index]);
       removeItems(removed);
       removed.forEach(useChatSessionStore.getState().clearSession);
+      removed.forEach(dropRefusedQuestionsOf);
       setMenuStatus(removed.length < ids.length ? t('conversations.delete_failed') : '');
       setIsDeleting(false);
     },

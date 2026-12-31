@@ -5,16 +5,15 @@ import { env } from '@src/config/env';
 import type { CacheService } from '@shared/cache/cache.port';
 
 export interface IIdempotencyStore {
-  remember<T>(key: string, producer: () => Promise<T>): Promise<T>;
+  read<T>(key: string): Promise<T | null>;
+  write(key: string, value: unknown): Promise<void>;
 }
 
 let nowProvider: () => Date = () => new Date();
 
 const RESULT_PREFIX = 'idempotency:result:';
-const RESERVE_PREFIX = 'idempotency:reserve:';
 
 const resultKey = (key: string): string => `${RESULT_PREFIX}${key}`;
-const reserveKey = (key: string): string => `${RESERVE_PREFIX}${key}`;
 
 const ttlMs = (): number => env.idempotencyTtlMs;
 const ttlSec = (): number => Math.max(1, Math.floor(ttlMs() / 1000));
@@ -22,22 +21,18 @@ const ttlSec = (): number => Math.max(1, Math.floor(ttlMs() / 1000));
 class InProcessIdempotencyStore implements IIdempotencyStore {
   private readonly results = new Map<string, { value: unknown; expiresAt: number }>();
 
-  async remember<T>(key: string, producer: () => Promise<T>): Promise<T> {
-    const k = resultKey(key);
-    const existing = this.results.get(k);
-    if (
-      existing &&
-      nowProvider().getTime() <= existing.expiresAt &&
-      existing.value !== null &&
-      existing.value !== undefined
-    ) {
-      return existing.value as T;
+  read<T>(key: string): Promise<T | null> {
+    const existing = this.results.get(key);
+    if (existing && nowProvider().getTime() <= existing.expiresAt) {
+      return Promise.resolve(existing.value as T);
     }
-    if (existing) this.results.delete(k);
+    this.results.delete(key);
+    return Promise.resolve(null);
+  }
 
-    const value = await producer();
-    this.results.set(k, { value, expiresAt: nowProvider().getTime() + ttlMs() });
-    return value;
+  write(key: string, value: unknown): Promise<void> {
+    this.results.set(key, { value, expiresAt: nowProvider().getTime() + ttlMs() });
+    return Promise.resolve();
   }
 }
 
@@ -51,29 +46,21 @@ class RedisIdempotencyStore implements IIdempotencyStore {
     });
   }
 
-  async remember<T>(key: string, producer: () => Promise<T>): Promise<T> {
+  async read<T>(key: string): Promise<T | null> {
     try {
-      const stored = await this.cache.get<T>(resultKey(key));
-      if (stored !== null) return stored;
+      return await this.cache.get<T>(resultKey(key));
     } catch (error) {
       this.onFallback('get', error);
+      return null;
     }
+  }
 
-    try {
-      await this.cache.setNx(reserveKey(key), 1, ttlSec());
-    } catch (error) {
-      this.onFallback('setNx', error);
-    }
-
-    const value = await producer();
-
+  async write(key: string, value: unknown): Promise<void> {
     try {
       await this.cache.set(resultKey(key), value, ttlSec());
     } catch (error) {
       this.onFallback('set', error);
     }
-
-    return value;
   }
 }
 
@@ -88,8 +75,31 @@ function ensureStore(): IIdempotencyStore {
   return store;
 }
 
-export const remember = async <T>(key: string, producer: () => Promise<T>): Promise<T> => {
-  return await ensureStore().remember(key, producer);
+const isPresent = (value: unknown): boolean => value !== null && value !== undefined;
+
+const running = new Map<string, Promise<unknown>>();
+
+export const remember = async <T>(
+  key: string,
+  producer: () => Promise<T>,
+  isWorthKeeping: (value: T) => boolean = isPresent,
+): Promise<T> => {
+  const already = running.get(key);
+  if (already) return (await already) as T;
+
+  const work = (async (): Promise<T> => {
+    const stored = await ensureStore().read<T>(key);
+    if (stored !== null) return stored;
+    const value = await producer();
+    if (isWorthKeeping(value)) await ensureStore().write(key, value);
+    return value;
+  })();
+  running.set(key, work);
+  try {
+    return await work;
+  } finally {
+    running.delete(key);
+  }
 };
 
 export const __setNowForTest = (date: Date | undefined): void => {

@@ -55,7 +55,7 @@ beforeEach(() => {
   Platform.OS = 'ios';
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
     changeAppState = listener;
-    return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
+    return { remove: jest.fn() };
   });
   mockAskPermission.mockResolvedValue({ granted: true });
   mockSetAudioMode.mockResolvedValue(undefined);

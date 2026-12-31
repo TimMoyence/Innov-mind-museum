@@ -50,7 +50,6 @@ jest.mock('@modules/auth/useCase', () => {
       role: decoded.role ?? 'visitor',
       museumId: decoded.museumId ?? null,
       jti: decoded.jti ?? 'test-jti',
-      expSec: decoded.exp ?? Math.floor(Date.now() / 1000) + 600,
     };
   };
 

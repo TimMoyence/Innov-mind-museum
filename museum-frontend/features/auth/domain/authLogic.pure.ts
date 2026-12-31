@@ -9,6 +9,9 @@ export const extractUserIdFromToken = (accessToken: string): string | null => {
   return userId !== undefined ? String(userId) : null;
 };
 
+export const isGuestToken = (accessToken: string): boolean =>
+  decodeJwtPayload(accessToken, baseJwtPayloadSchema)?.guest === true;
+
 export const getTokenExpiryMs = (token: string): number | null => {
   const payload = decodeJwtPayload(token, baseJwtPayloadSchema);
   if (!payload?.exp) return null;

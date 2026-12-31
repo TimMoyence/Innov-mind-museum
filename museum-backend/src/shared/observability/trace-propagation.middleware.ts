@@ -15,6 +15,7 @@ const ATTR_BAGGAGE = 'musaium.parent.baggage';
 const BAGGAGE_MAX_BYTES = 8192;
 const BAGGAGE_MAX_MEMBERS = 180;
 
+const BAGGAGE_VALUE_RE = /^[\x21\x23-\x2b\x2d-\x3a\x3c-\x5b\x5d-\x7e]*$/;
 const TOKEN_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 function isOwsCode(code: number): boolean {
   return code === 0x20 || code === 0x09;
@@ -38,20 +39,7 @@ function stripLeadingOws(s: string): string {
 }
 
 function isBaggageValue(value: string): boolean {
-  for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
-    if (
-      code === 0x21 ||
-      (code >= 0x23 && code <= 0x2b) ||
-      (code >= 0x2d && code <= 0x3a) ||
-      (code >= 0x3c && code <= 0x5b) ||
-      (code >= 0x5d && code <= 0x7e)
-    ) {
-      continue;
-    }
-    return false;
-  }
-  return true;
+  return BAGGAGE_VALUE_RE.test(value);
 }
 
 function isValidProperty(raw: string): boolean {

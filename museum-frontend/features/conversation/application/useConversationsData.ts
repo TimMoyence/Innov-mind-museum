@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import i18n from 'i18next';
 
+import { isSignedOut } from '@/features/auth/application/session';
 import { chatApi, mapSessionsToDashboardCards, type DashboardSessionCard } from '@/features/chat';
 import { useConversationsStore } from '@/features/conversation/infrastructure/conversationsStore';
 import { watchSession } from '@/features/settings/infrastructure/accountPreference';
@@ -22,6 +23,11 @@ export function useConversationsData() {
   }, [migrateLegacy]);
 
   const load = useCallback(async () => {
+    if (isSignedOut()) {
+      setIsLoading(false);
+      setIsRefreshing(false);
+      return;
+    }
     const reading = Symbol('reading');
     readingRef.current = reading;
     setIsLoading(true);

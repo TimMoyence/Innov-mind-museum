@@ -98,6 +98,6 @@ describe.each(APPS)('NUIT-AUDIT-1 · $app', ({ workflow, app, events }) => {
     expect(gateStep).toContain('severity: HIGH,CRITICAL\n');
     expect(gateStep).toContain("exit-code: '1'\n");
     expect(gateStep).toContain('ignore-unfixed: true\n');
-    expect(gateStep).toMatch(/trivyignores: \S*\.trivyignore/);
+    expect(gateStep).not.toContain('trivyignores');
   });
 });

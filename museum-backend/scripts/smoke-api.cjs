@@ -367,7 +367,7 @@ async function ensureLogin(baseUrl, email, password, timeoutMs) {
       dateOfBirth: getEnv('SMOKE_TEST_DOB', '1990-06-13'),
     },
     timeoutMs,
-    expected: [201, 409],
+    expected: 201,
   });
 
   loginResult = await fetchJson({

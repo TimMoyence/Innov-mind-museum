@@ -6,7 +6,6 @@ import {
   initialQualityEngineState,
   resetQualityEngine,
   QUALITY_STALE_MS,
-  type QualityEngineState,
   type QualityState,
 } from './networkQuality';
 
@@ -18,7 +17,7 @@ interface NetworkIdentityInput {
   isConnected: boolean | null;
 }
 
-let engineState: QualityEngineState = initialQualityEngineState(Date.now());
+let engineState = initialQualityEngineState(Date.now());
 let lastIdentity: NetworkIdentityInput | null = null;
 const listeners = new Set<QualityListener>();
 let evictionTimer: ReturnType<typeof setTimeout> | null = null;

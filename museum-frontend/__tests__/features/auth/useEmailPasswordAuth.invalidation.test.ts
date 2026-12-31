@@ -120,30 +120,17 @@ describe('useEmailPasswordAuth — TD-TQ-02 invalidation', () => {
   });
 
   describe('register mutation', () => {
-    it('invalidates queries with queryKey ["user"] exactly once on auto-login happy path', async () => {
+    it('never signs in nor invalidates after a registration', async () => {
       mockRegister.mockResolvedValueOnce(undefined);
       mockLogin.mockResolvedValueOnce(makeAuthTokens());
-      const { result, invalidateSpy } = buildHarness();
+      const { result, invalidateSpy, loginWithSession, onRegistrationComplete } = buildHarness();
 
       await act(async () => {
         await result.current.handleRegister();
       });
 
-      await waitFor(() => {
-        expect(invalidateSpy).toHaveBeenCalledTimes(1);
-      });
-      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['user'] });
-    });
-
-    it('does NOT invalidate when auto-login throws (manual login fallback path)', async () => {
-      mockRegister.mockResolvedValueOnce(undefined);
-      mockLogin.mockRejectedValueOnce(new Error('email verification required'));
-      const { result, invalidateSpy, onRegistrationComplete } = buildHarness();
-
-      await act(async () => {
-        await result.current.handleRegister();
-      });
-
+      expect(mockLogin).not.toHaveBeenCalled();
+      expect(loginWithSession).not.toHaveBeenCalled();
       expect(invalidateSpy).not.toHaveBeenCalled();
       expect(onRegistrationComplete).toHaveBeenCalledTimes(1);
     });

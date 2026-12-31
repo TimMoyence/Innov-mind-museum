@@ -27,7 +27,7 @@ describe('PgMonthlyQuotaRepo.tryConsume — TypeORM UPDATE…RETURNING tuple sha
 
   it('returns the consumed counters when the UPDATE matched 1 row (tuple [[{…}], 1]) (AC2/AC4)', async () => {
     const { dataSource } = makeFakeDataSource([
-      [{ sessions_month_count: 2, sessions_month_start: '2026-06-01' }],
+      [{ sessions_month_count: 2, visit_day_started_at: monthStart }],
       1,
     ]);
     const repo = new PgMonthlyQuotaRepo(dataSource);
@@ -36,9 +36,9 @@ describe('PgMonthlyQuotaRepo.tryConsume — TypeORM UPDATE…RETURNING tuple sha
 
     expect(result).not.toBeNull();
     expect(result?.sessionsMonthCount).toBe(2);
-    expect(result?.sessionsMonthStart).toBeInstanceOf(Date);
-    expect(
-      Number.isNaN((result as { sessionsMonthStart: Date }).sessionsMonthStart.getTime()),
-    ).toBe(false);
+    expect(result?.visitDayStartedAt).toBeInstanceOf(Date);
+    expect(Number.isNaN((result as { visitDayStartedAt: Date }).visitDayStartedAt.getTime())).toBe(
+      false,
+    );
   });
 });

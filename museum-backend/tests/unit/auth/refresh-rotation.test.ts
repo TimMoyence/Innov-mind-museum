@@ -66,7 +66,9 @@ describe('SESSION-14J-2', () => {
     };
 
     expect({
-      access: lifetime(tokens.signAccessToken({ userId: 1, role: 'visitor', jti: 'a' })),
+      access: lifetime(
+        tokens.signAccessToken({ userId: 1, role: 'visitor', jti: 'a', familyId: 'family-1' }),
+      ),
       refresh: lifetime(tokens.signRefreshToken({ userId: 1, jti: 'r', familyId: 'f' })),
       announced: [tokens.accessTtlSeconds, tokens.refreshTtlSeconds],
     }).toEqual({ access: 900, refresh: 1_209_600, announced: [900, 1_209_600] });

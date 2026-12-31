@@ -21,6 +21,7 @@ export interface PostMessageResult {
     suggestions?: string[];
   };
   metadata: ChatAssistantMetadata;
+  degraded?: boolean;
 }
 
 export interface PostAudioMessageResult extends PostMessageResult {

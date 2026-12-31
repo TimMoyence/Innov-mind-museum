@@ -1,5 +1,9 @@
 import { createE2EHarness, E2EHarness } from 'tests/helpers/e2e/e2e-app-harness';
-import { markEmailVerified, registerAndLogin } from 'tests/helpers/e2e/e2e-auth.helpers';
+import {
+  grantVoiceConsent,
+  markEmailVerified,
+  registerAndLogin,
+} from 'tests/helpers/e2e/e2e-auth.helpers';
 
 const shouldRunE2E = process.env.RUN_E2E === 'true';
 const describeE2E = shouldRunE2E ? describe : describe.skip;
@@ -55,14 +59,7 @@ describeE2E(
         });
 
         expect(res.status).toBe(201);
-        expect(res.body).toEqual(
-          expect.objectContaining({
-            user: expect.objectContaining({
-              id: expect.any(Number),
-              email,
-            }),
-          }),
-        );
+        expect(res.body).toEqual({ email });
 
         await markEmailVerified(harness, email);
       });
@@ -257,15 +254,7 @@ describeE2E(
         expect(createRes.status).toBe(201);
         const sessionId = (createRes.body as { session: { id: string } }).session.id;
 
-        const grantRes = await harness.request(
-          '/api/auth/consent',
-          {
-            method: 'POST',
-            body: JSON.stringify({ scope: 'third_party_ai_audio_openai', version: '1.0.0' }),
-          },
-          token,
-        );
-        expect(grantRes.status).toBe(201);
+        await grantVoiceConsent(harness, token);
 
         const formData = new FormData();
         formData.append(

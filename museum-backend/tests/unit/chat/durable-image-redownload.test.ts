@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
 import { buildSignedChatImageReadUrl } from '@modules/chat/adapters/primary/http/chat.image-url';
@@ -23,6 +24,7 @@ const mockChatService: Partial<ChatService> = {
 };
 
 const app = createApp({
+  sessionReader: trustTokenClaims,
   chatService: mockChatService as ChatService,
   healthCheck: async () => ({ database: 'up' }),
 });

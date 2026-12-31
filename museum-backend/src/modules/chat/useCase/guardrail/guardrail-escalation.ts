@@ -1,4 +1,4 @@
-import { hashIp } from '@modules/chat/useCase/guardrail/guardrail-friction.store';
+import { hashIp } from '@shared/rate-limit/daily-count';
 import { env } from '@src/config/env';
 
 import type { OrchestratorOutput } from '@modules/chat/domain/ports/chat-orchestrator.port';
@@ -74,12 +74,7 @@ export class FrictionEscalationService {
     audit: FrictionAudit,
   ): Promise<FrictionTurnOutcome> {
     const [judgeRes, genRes] = await Promise.allSettled([
-      this.guardrail.evaluateInputSemantic(sanitizedText, {
-        sessionId: audit.sessionId,
-        userId: audit.userId,
-        requestId: audit.requestId,
-        ip: audit.ip,
-      }),
+      this.guardrail.evaluateInputSemantic(sanitizedText),
       generate(),
     ]);
 

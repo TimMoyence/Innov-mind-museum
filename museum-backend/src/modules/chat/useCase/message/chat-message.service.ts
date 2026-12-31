@@ -12,7 +12,6 @@ import { forgetSessionPages } from '@modules/chat/useCase/session/session-cache'
 import { AppError, badRequest, countedRefusal, serviceUnavailable } from '@shared/errors/app.error';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
-import { deriveTier } from '@shared/observability/derive-tier';
 import { nonEmpty } from '@shared/utils/defaults';
 import { env } from '@src/config/env';
 
@@ -259,16 +258,18 @@ export class ChatMessageService {
       sessionId,
       requestId,
     };
-    const cached = await this.tryLlmCacheLookup(cacheCtx);
-    if (cached) {
-      return await this.commitResponse(sessionId, prep, cached, {
+    const commit = async (output: OrchestratorOutput): Promise<PostMessageResult> =>
+      await this.commitResponse(sessionId, prep, output, {
         requestId,
         ip,
-        cacheKey: cacheCtx.cacheKey ?? null,
+        cacheKey: cacheCtx.cacheKey,
       });
-    }
 
-    const scopes = this.friction.scopesFor(sessionId, prep.ownerId ?? currentUserId, ip);
+    const cached = await this.tryLlmCacheLookup(cacheCtx);
+    if (cached) return await commit(cached);
+
+    const userId = prep.ownerId ?? currentUserId;
+    const scopes = this.friction.scopesFor(sessionId, userId, ip);
 
     if (await this.friction.isAnyScopeCoolingDown(scopes)) {
       return await this.buildCoolDownResult(sessionId, prep);
@@ -280,7 +281,7 @@ export class ChatMessageService {
         async () => await this.orchestrator.generate(orchestratorInput),
         sanitizedText,
         scopes,
-        { sessionId, userId: prep.ownerId ?? currentUserId, requestId, ip },
+        { sessionId, userId, requestId, ip },
       );
     } catch (err) {
       throw mapOrchestratorError(err, requestId);
@@ -290,14 +291,8 @@ export class ChatMessageService {
       return await this.buildCoolDownResult(sessionId, prep);
     }
 
-    const aiResult = friction.aiResult;
-    await this.tryLlmCacheStore(cacheCtx, aiResult);
-
-    return await this.commitResponse(sessionId, prep, aiResult, {
-      requestId,
-      ip,
-      cacheKey: cacheCtx.cacheKey ?? null,
-    });
+    await this.tryLlmCacheStore(cacheCtx, friction.aiResult);
+    return await commit(friction.aiResult);
   }
 
   private async recordSecurityStrikeOnRefusal(
@@ -390,8 +385,6 @@ export class ChatMessageService {
         locale: nonEmpty(input.context?.locale) ?? nonEmpty(session.locale),
         requestId,
         prompt: sttPromptBias,
-        ...(session.museumId != null ? { museumId: session.museumId } : {}),
-        tier: deriveTier(currentUserId),
       });
     } catch (err) {
       if (err instanceof AppError) throw err;

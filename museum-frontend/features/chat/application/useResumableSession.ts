@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
+import { isSignedOut } from '@/features/auth/application/session';
 import { dismissBanner, isBannerDismissed } from '@/features/chat/application/bannerDismissal';
 import type { SessionListItemDTO } from '@/features/chat/domain/contracts';
 import { chatApi } from '@/features/chat/infrastructure/chatApi';
@@ -24,6 +25,7 @@ export type ResumableSession = Pick<
 >;
 
 const findResumableSession = async (): Promise<ResumableSession | null> => {
+  if (isSignedOut()) return null;
   try {
     await migrateStorageKey(RESUMPTION_BANNER_DISMISS_STORAGE_KEY, LEGACY_RESUMPTION_KEY);
     if (await isBannerDismissed(RESUMPTION_BANNER_DISMISS_STORAGE_KEY)) return null;

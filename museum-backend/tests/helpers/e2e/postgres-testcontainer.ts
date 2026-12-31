@@ -8,6 +8,7 @@ const execFileAsync = promisify(execFile);
 if (typeof jest !== 'undefined') jest.setTimeout(180_000);
 
 interface ExecError extends Error {
+  stdout?: string;
   stderr?: string;
 }
 
@@ -15,13 +16,16 @@ const sleep = async (ms: number): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, ms));
 };
 
-const runDocker = async (...args: string[]): Promise<string> => {
+export const runDocker = async (...args: string[]): Promise<string> => {
   try {
-    const { stdout } = await execFileAsync('docker', args, { encoding: 'utf8' });
+    const { stdout } = await execFileAsync('docker', args, {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    });
     return stdout.trim();
   } catch (error) {
     const execError = error as ExecError;
-    const details = execError.stderr?.trim() || execError.message;
+    const details = [execError.stdout, execError.stderr].join('\n').trim() || execError.message;
     throw new Error(`docker ${args.join(' ')} failed: ${details}`);
   }
 };

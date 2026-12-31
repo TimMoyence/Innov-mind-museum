@@ -8,7 +8,6 @@ export const makeQueuedMessage = (overrides?: Partial<QueuedMessage>): QueuedMes
   sessionId: faker.string.uuid(),
   text: faker.lorem.sentence(),
   createdAt: faker.date.recent().getTime(),
-  retryCount: 0,
   ...overrides,
 });
 

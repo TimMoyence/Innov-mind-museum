@@ -1,6 +1,6 @@
 {
   "name": "ExpoSplashScreen",
-  "version": "55.0.15",
+  "version": "55.0.25",
   "summary": "Provides a module to allow keeping the native Splash Screen visible until you choose to hide it.",
   "description": "Provides a module to allow keeping the native Splash Screen visible until you choose to hide it.",
   "license": "MIT",

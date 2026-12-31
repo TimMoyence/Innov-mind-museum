@@ -1,4 +1,7 @@
+import { renderHook } from '@testing-library/react-native';
+
 import { optimizeImageAdaptive } from '@/features/chat/application/imageUploadOptimization';
+import { useOptimizedPhoto } from '@/features/chat/application/useOptimizedPhoto';
 import type { CompressionDecision } from '@/features/chat/application/compressionDecision.pure';
 
 const mockGetInfoAsync = jest.fn();
@@ -49,6 +52,10 @@ jest.mock('expo-image-manipulator', () => {
   };
 });
 
+jest.mock('@/features/chat/application/DataModeProvider', () => ({
+  useDataMode: () => ({ resolved: 'low', preference: 'auto', metered: false }),
+}));
+
 jest.mock('expo-image', () => ({
   Image: {
     loadAsync: (...args: unknown[]) => mockLoadAsync(...args),
@@ -56,12 +63,11 @@ jest.mock('expo-image', () => ({
 }));
 
 const EDGE_DECISION: CompressionDecision = {
-  upload: { maxDimensionPx: 1024, format: 'webp', quality: 0.6, targetBytes: 150_000 },
-  localDerivative: { maxDimensionPx: 1280, format: 'webp', quality: 0.7, targetBytes: 320_000 },
+  upload: { maxDimensionPx: 1024, format: 'webp', quality: 0.6 },
 };
 
 const FALLBACK_JPEG_DECISION: CompressionDecision = {
-  upload: { maxDimensionPx: 1024, format: 'jpeg', quality: 0.55, targetBytes: 220_000 },
+  upload: { maxDimensionPx: 1024, format: 'jpeg', quality: 0.55 },
 };
 
 const setDimensions = (width: number, height: number) => {
@@ -115,7 +121,7 @@ describe('optimizeImageAdaptive', () => {
     expect(jpegCall[2].compress).toBeLessThanOrEqual(0.6);
   });
 
-  it('honours an explicit JPEG fallback decision (webpSupported=false)', async () => {
+  it('encodes a JPEG profile as JPEG, without a second attempt', async () => {
     mockEncode(() => Promise.resolve({ uri: 'file:///tmp/upload.jpg' }));
 
     const result = await optimizeImageAdaptive('file:///tmp/source.jpg', FALLBACK_JPEG_DECISION);
@@ -126,35 +132,40 @@ describe('optimizeImageAdaptive', () => {
     if (!jpegCall) throw new Error('expected a JPEG context encode');
     expect(jpegCall[1]).toEqual([{ resize: { width: 1024 } }]);
     expect(jpegCall[2]).toEqual(expect.objectContaining({ format: 'jpeg' }));
+    expect(mockEncodeCalls).toHaveLength(1);
   });
 
-  it('emits a localDerivative (1280 WebP q~0.70) when the decision requests one', async () => {
-    mockEncode((encode) => {
-      const width = encode[1][0]?.resize.width;
-      return Promise.resolve({
-        uri: width === 1280 ? 'file:///tmp/derivative.webp' : 'file:///tmp/upload.webp',
-      });
-    });
+  it('resizes a portrait photo by its height', async () => {
+    setDimensions(3024, 4032);
+
+    await optimizeImageAdaptive('file:///tmp/source.jpg', EDGE_DECISION);
+
+    expect(mockEncodeCalls.map((call) => call[1])).toEqual([[{ resize: { height: 1024 } }]]);
+  });
+
+  it('sends the original photo when no encode succeeds', async () => {
+    mockEncode(() => Promise.reject(new Error('no encoder')));
 
     const result = await optimizeImageAdaptive('file:///tmp/source.jpg', EDGE_DECISION);
 
-    expect(result.uploadUri).toMatch(/\.webp$/);
-    expect(result.localDerivativeUri).toBeDefined();
-    expect(result.localDerivativeUri).toMatch(/\.webp$/);
-
-    const derivativeCall = mockEncodeCalls.find((call) => call[1][0]?.resize.width === 1280);
-    expect(derivativeCall).toBeDefined();
-    if (!derivativeCall) throw new Error('expected a 1280px localDerivative context encode');
-    expect(derivativeCall[2].format).toBe('webp');
-    expect(derivativeCall[2].compress).toBeGreaterThanOrEqual(0.65);
-    expect(derivativeCall[2].compress).toBeLessThanOrEqual(0.75);
+    expect(result.uploadUri).toBe('file:///tmp/source.jpg');
+    expect(mockEncodeCalls.map((call) => call[2].format)).toEqual(['webp', 'jpeg']);
   });
 
-  it('does not emit a localDerivative when the decision omits one', async () => {
-    mockEncode(() => Promise.resolve({ uri: 'file:///tmp/upload.jpg' }));
+  it('encode la photo une seule fois quand le réseau est faible', async () => {
+    mockEncode(() => Promise.resolve({ uri: 'file:///tmp/upload.webp' }));
+    const { result } = renderHook(() => useOptimizedPhoto());
 
-    const result = await optimizeImageAdaptive('file:///tmp/source.jpg', FALLBACK_JPEG_DECISION);
+    const uri = await result.current(() =>
+      Promise.resolve({
+        canceled: false,
+        assets: [{ uri: 'file:///tmp/source.jpg', width: 4032, height: 3024 }],
+      }),
+    );
 
-    expect(result.localDerivativeUri).toBeUndefined();
+    expect(uri).toBe('file:///tmp/upload.webp');
+    expect(mockEncodeCalls).toEqual([
+      ['file:///tmp/source.jpg', [{ resize: { width: 1024 } }], { format: 'webp', compress: 0.6 }],
+    ]);
   });
 });

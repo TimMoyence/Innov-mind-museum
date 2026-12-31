@@ -42,26 +42,41 @@ describe('TD-JWT-02 — access token iss/aud pinning', () => {
 
   it('signAccessToken produces a JWT with iss === "musaium-access"', () => {
     const service = new TokenJwtService();
-    const token = service.signAccessToken({ userId: 1, role: 'visitor', jti: 'jti-iss-1' });
+    const token = service.signAccessToken({
+      userId: 1,
+      role: 'visitor',
+      jti: 'jti-iss-1',
+      familyId: 'family-1',
+    });
     const decoded = jwt.decode(token) as JwtPayload;
     expect(decoded.iss).toBe('musaium-access');
   });
 
   it('signAccessToken produces a JWT with aud === "musaium-access"', () => {
     const service = new TokenJwtService();
-    const token = service.signAccessToken({ userId: 1, role: 'visitor', jti: 'jti-aud-1' });
+    const token = service.signAccessToken({
+      userId: 1,
+      role: 'visitor',
+      jti: 'jti-aud-1',
+      familyId: 'family-1',
+    });
     const decoded = jwt.decode(token) as JwtPayload;
     const aud = Array.isArray(decoded.aud) ? decoded.aud[0] : decoded.aud;
     expect(aud).toBe('musaium-access');
   });
 
-  it('verifyAccessToken accepts a correctly-issued access token (round-trip)', () => {
+  it('verifyAccessTokenWithClaims accepts a correctly-issued access token (round-trip)', () => {
     const service = new TokenJwtService();
-    const token = service.signAccessToken({ userId: 42, role: 'admin', jti: 'jti-rt' });
-    expect(() => service.verifyAccessToken(token)).not.toThrow();
+    const token = service.signAccessToken({
+      userId: 42,
+      role: 'admin',
+      jti: 'jti-rt',
+      familyId: 'family-1',
+    });
+    expect(() => service.verifyAccessTokenWithClaims(token)).not.toThrow();
   });
 
-  it('verifyAccessToken rejects a token with wrong iss (INVALID_ACCESS_TOKEN)', () => {
+  it('verifyAccessTokenWithClaims rejects a token with wrong iss (INVALID_ACCESS_TOKEN)', () => {
     const service = new TokenJwtService();
     const token = jwt.sign({ sub: '1', type: 'access', jti: 'bad-iss' }, ACCESS_SECRET, {
       algorithm: 'HS256',
@@ -69,30 +84,30 @@ describe('TD-JWT-02 — access token iss/aud pinning', () => {
       issuer: 'wrong-issuer',
       audience: 'musaium-access',
     });
-    const err = expectAppError(() => service.verifyAccessToken(token));
+    const err = expectAppError(() => service.verifyAccessTokenWithClaims(token));
     expect(err.statusCode).toBe(401);
     expect(err.code).toBe('INVALID_ACCESS_TOKEN');
   });
 
-  it('verifyAccessToken rejects a token with missing iss (INVALID_ACCESS_TOKEN)', () => {
+  it('verifyAccessTokenWithClaims rejects a token with missing iss (INVALID_ACCESS_TOKEN)', () => {
     const service = new TokenJwtService();
     const token = jwt.sign({ sub: '1', type: 'access', jti: 'no-iss' }, ACCESS_SECRET, {
       algorithm: 'HS256',
       expiresIn: '5m',
     });
-    const err = expectAppError(() => service.verifyAccessToken(token));
+    const err = expectAppError(() => service.verifyAccessTokenWithClaims(token));
     expect(err.statusCode).toBe(401);
     expect(err.code).toBe('INVALID_ACCESS_TOKEN');
   });
 
-  it('verifyAccessToken rejects a token with missing aud (INVALID_ACCESS_TOKEN)', () => {
+  it('verifyAccessTokenWithClaims rejects a token with missing aud (INVALID_ACCESS_TOKEN)', () => {
     const service = new TokenJwtService();
     const token = jwt.sign({ sub: '1', type: 'access', jti: 'no-aud' }, ACCESS_SECRET, {
       algorithm: 'HS256',
       expiresIn: '5m',
       issuer: 'musaium-access',
     });
-    const err = expectAppError(() => service.verifyAccessToken(token));
+    const err = expectAppError(() => service.verifyAccessTokenWithClaims(token));
     expect(err.statusCode).toBe(401);
     expect(err.code).toBe('INVALID_ACCESS_TOKEN');
   });
@@ -159,7 +174,7 @@ describe('TD-JWT-02 — refresh token iss/aud pinning', () => {
 });
 
 describe('TD-JWT-02 — cross-cast attack: access payload signed with refresh secret', () => {
-  it('verifyAccessToken rejects an access-shaped token signed with the refresh secret even if iss is "musaium-access"', async () => {
+  it('verifyAccessTokenWithClaims rejects an access-shaped token signed with the refresh secret even if iss is "musaium-access"', async () => {
     const { TokenJwtService } = await import('@modules/auth/useCase/session/token-jwt.service');
     const service = new TokenJwtService();
 
@@ -174,7 +189,7 @@ describe('TD-JWT-02 — cross-cast attack: access payload signed with refresh se
       },
     );
 
-    const err = expectAppError(() => service.verifyAccessToken(spoofedToken));
+    const err = expectAppError(() => service.verifyAccessTokenWithClaims(spoofedToken));
     expect(err.statusCode).toBe(401);
     expect(err.code).toBe('INVALID_ACCESS_TOKEN');
   });

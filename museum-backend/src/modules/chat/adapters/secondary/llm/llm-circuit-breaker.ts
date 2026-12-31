@@ -13,29 +13,25 @@ interface CircuitBreakerOptions {
   now?: () => number;
 }
 
-const DEFAULT_FAILURE_THRESHOLD = 5;
-const DEFAULT_WINDOW_MS = 60_000;
-const DEFAULT_OPEN_DURATION_MS = 30_000;
+const numberFromEnv = (name: string, fallback: number): number =>
+  Number(process.env[name] ?? fallback);
 
 export class LLMCircuitBreaker {
   private readonly windowMs: number;
   private readonly strategy: SlidingWindowFailureStrategy;
   private readonly circuit: ThreeStateCircuit<SlidingWindowFailureStrategy>;
 
-  constructor(options?: CircuitBreakerOptions) {
-    const failureThreshold =
-      options?.failureThreshold ??
-      Number(process.env.LLM_CB_FAILURE_THRESHOLD ?? DEFAULT_FAILURE_THRESHOLD);
-    this.windowMs = options?.windowMs ?? Number(process.env.LLM_CB_WINDOW_MS ?? DEFAULT_WINDOW_MS);
-    const openDurationMs =
-      options?.openDurationMs ??
-      Number(process.env.LLM_CB_OPEN_DURATION_MS ?? DEFAULT_OPEN_DURATION_MS);
-    const now = options?.now ?? Date.now;
-    const userOnStateChange = options?.onStateChange;
-
+  constructor({
+    failureThreshold = numberFromEnv('LLM_CB_FAILURE_THRESHOLD', 5),
+    windowMs = numberFromEnv('LLM_CB_WINDOW_MS', 60_000),
+    openDurationMs = numberFromEnv('LLM_CB_OPEN_DURATION_MS', 30_000),
+    onStateChange,
+    now = Date.now,
+  }: CircuitBreakerOptions = {}) {
+    this.windowMs = windowMs;
     this.strategy = new SlidingWindowFailureStrategy({
       threshold: failureThreshold,
-      windowMs: this.windowMs,
+      windowMs,
       now,
     });
     this.circuit = new ThreeStateCircuit({
@@ -53,7 +49,7 @@ export class LLMCircuitBreaker {
             windowMs: this.windowMs,
           });
         }
-        userOnStateChange?.(next, prev);
+        onStateChange?.(next, prev);
       },
     });
   }

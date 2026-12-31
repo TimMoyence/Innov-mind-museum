@@ -1,4 +1,5 @@
 import { THUMBNAIL_WIDTH_PX } from '@modules/chat/domain/ports/image-source.port';
+import { isRecord } from '@shared/utils/is-record';
 
 import { fetchMediaWiki, searchTitles } from './mediawiki-api';
 
@@ -58,8 +59,8 @@ export class WikimediaCommonsClient implements ImageSourceClient {
       url: info.url,
       thumbnailUrl: info.thumbnailUrl,
       caption: buildCaption(meta, page),
-      width: typeof info.width === 'number' ? info.width : 0,
-      height: typeof info.height === 'number' ? info.height : 0,
+      width: info.width,
+      height: info.height,
       ...toCredit(meta, page),
     };
   }
@@ -97,29 +98,24 @@ export function commonsPageUrl(title: string): string {
 interface ParsedImageInfo {
   url: string;
   thumbnailUrl: string;
-  width?: number;
-  height?: number;
-  extmetadata?: Record<string, { value?: unknown }>;
+  width: number;
+  height: number;
+  extmetadata: Record<string, unknown>;
 }
 
 function extractImageInfo(page: unknown): ParsedImageInfo | null {
-  if (!page || typeof page !== 'object') return null;
-  const p = page as Record<string, unknown>;
-  const infos = p.imageinfo;
-  if (!Array.isArray(infos) || infos.length === 0) return null;
-  const info = infos[0] as Record<string, unknown>;
-  const url = typeof info.url === 'string' ? info.url : null;
-  if (!url) return null;
-  const thumb = typeof info.thumburl === 'string' ? info.thumburl : url;
+  if (!isRecord(page) || !Array.isArray(page.imageinfo) || page.imageinfo.length === 0) return null;
+  const { url, thumburl, width, height, extmetadata } = page.imageinfo[0] as Record<
+    string,
+    unknown
+  >;
+  if (typeof url !== 'string' || !url) return null;
   return {
     url,
-    thumbnailUrl: thumb,
-    width: typeof info.width === 'number' ? info.width : undefined,
-    height: typeof info.height === 'number' ? info.height : undefined,
-    extmetadata:
-      info.extmetadata && typeof info.extmetadata === 'object'
-        ? (info.extmetadata as Record<string, { value?: unknown }>)
-        : undefined,
+    thumbnailUrl: typeof thumburl === 'string' ? thumburl : url,
+    width: typeof width === 'number' ? width : 0,
+    height: typeof height === 'number' ? height : 0,
+    extmetadata: isRecord(extmetadata) ? extmetadata : {},
   };
 }
 
@@ -131,7 +127,7 @@ interface CommonsMeta {
 }
 
 function extractMeta(info: ParsedImageInfo): CommonsMeta {
-  const meta = info.extmetadata ?? {};
+  const meta = info.extmetadata;
   return {
     description: readMetaValue(meta.ImageDescription),
     objectName: readMetaValue(meta.ObjectName),

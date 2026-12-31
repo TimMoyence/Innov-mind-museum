@@ -53,7 +53,6 @@ jobs:
               - 'museum-backend/**'
               - 'packages/musaium-shared/**'
               - 'tools/eslint-plugin-musaium-test-discipline/**'
-              - '.trivyignore'
               - '.github/actions/scan-prod-image/**'
               - '.github/workflows/ci-cd-backend.yml'
 
@@ -94,7 +93,6 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: '1'
           ignore-unfixed: true
-          trivyignores: .trivyignore
 
       - name: Generate SBOM
         run: npx @cyclonedx/cyclonedx-npm --ignore-npm-errors --output-file sbom.json --spec-version 1.5 --output-reproducible
@@ -159,7 +157,6 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: '1'
           ignore-unfixed: true
-          trivyignores: .trivyignore
 
   test-coverage:
     needs: [changes, quality]
@@ -306,7 +303,7 @@ jobs:
     needs: [quality, coverage-merge]
     if: github.event_name == 'pull_request' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: museum-backend
@@ -329,7 +326,10 @@ jobs:
         run: docker version
 
       - name: E2E Postgres (Testcontainers)
-        run: RUN_E2E=true pnpm exec jest --watchman=false --runInBand --coverage=false --testPathPattern='tests/e2e/'
+        env:
+          RUN_E2E: 'true'
+          RUN_FUZZ: ${{ github.event_name == 'schedule' }}
+        run: pnpm exec jest --watchman=false --runInBand --coverage=false --testPathPattern='tests/e2e/'
 
   ai-tests:
     needs: [changes, quality, coverage-merge]
@@ -344,7 +344,7 @@ jobs:
     env:
       RUN_AI_TESTS: 'true'
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      LLM_MODEL: gpt-4o-mini
+      LLM_MODEL: gpt-6.1-terra
       GUARDRAIL_V2_TEST_SIDECAR_URL: http://127.0.0.1:8081
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0

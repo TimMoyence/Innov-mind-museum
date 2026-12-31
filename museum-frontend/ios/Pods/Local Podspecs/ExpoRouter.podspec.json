@@ -1,6 +1,6 @@
 {
   "name": "ExpoRouter",
-  "version": "55.0.10",
+  "version": "55.0.18",
   "summary": "Expo Router is a file-based router for React Native and web applications.",
   "description": "Expo Router is a file-based router for React Native and web applications.",
   "license": "MIT",

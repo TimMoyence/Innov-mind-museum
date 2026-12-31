@@ -7,6 +7,7 @@ import { env } from '@src/config/env';
 import { ensureSessionAccess } from './session-access';
 import { forgetSessionPages } from './session-cache';
 import { toPageLimit, toSessionDTO, toSessionMessageView, withHttpsImages } from './session.view';
+import { emptyContext } from './visit-context';
 
 import type {
   CreateSessionInput,
@@ -40,11 +41,37 @@ export const deriveLastArtworkTitle = (
   return title.length > 0 ? title : null;
 };
 
+const toSessionSummary = ({
+  session,
+  preview,
+  messageCount,
+}: ChatSessionsPage['sessions'][number]): ListSessionsResult['sessions'][number] => ({
+  id: session.id,
+  locale: session.locale,
+  museumMode: session.museumMode,
+  title: session.title ?? null,
+  museumName: session.museumName ?? null,
+  museumId: session.museumId ?? null,
+  lastArtworkTitle: deriveLastArtworkTitle(session.visitContext),
+  createdAt: session.createdAt.toISOString(),
+  updatedAt: session.updatedAt.toISOString(),
+  intent: session.intent,
+  preview: preview && {
+    text: nonEmpty(preview.text) ?? '[Image message]',
+    createdAt: preview.createdAt.toISOString(),
+    role: preview.role,
+  },
+  messageCount,
+});
+
 interface ChatSessionServiceDeps {
   repository: ChatRepository;
   cache?: CacheService;
   museumRepository?: IMuseumRepository;
 }
+
+const onOneLine = (text: string | undefined): string | undefined =>
+  nonEmpty(text?.replace(/[\s\p{Cc}]+/gu, ' ').trim());
 
 export class ChatSessionService {
   private readonly repository: ChatRepository;
@@ -62,17 +89,15 @@ export class ChatSessionService {
       throw invalidInput('userId must be a positive integer');
     }
 
-    const { museumName, visitContext } = await this.resolveMuseumInfo(input);
+    const museum = await this.resolveMuseumInfo(input);
 
     const session = await this.repository.createSession({
       userId: input.userId,
       locale: input.locale,
       museumMode: input.museumMode,
       intent: input.intent ?? 'default',
-      museumId: input.museumId,
-      museumName,
       coordinates: input.coordinates,
-      visitContext,
+      ...museum,
     });
 
     if (this.cache && input.userId) {
@@ -82,58 +107,68 @@ export class ChatSessionService {
     return toSessionDTO(session);
   }
 
+  private async findMuseum({
+    museumId,
+    museumName,
+    museumAddress,
+  }: CreateSessionInput): Promise<
+    Pick<VisitContext, 'museumName' | 'museumAddress' | 'museumDescription'> & { museumId?: number }
+  > {
+    const museum = museumId ? await this.museumRepository?.findById(museumId) : null;
+    if (museum) {
+      return {
+        museumId: museum.id,
+        museumName: museum.name,
+        museumAddress: museum.address ?? undefined,
+        museumDescription: museum.description ?? undefined,
+      };
+    }
+    return {
+      museumId: this.museumRepository ? undefined : museumId,
+      museumName: onOneLine(museumName),
+      museumAddress: onOneLine(museumAddress),
+      museumDescription: undefined,
+    };
+  }
+
   private async resolveMuseumInfo(input: CreateSessionInput): Promise<{
+    museumId: number | undefined;
     museumName: string | undefined;
     visitContext: VisitContext | undefined;
   }> {
-    let museumName = input.museumName;
-    let museumAddress = input.museumAddress;
-    let museumDescription: string | undefined;
+    const { museumId, ...place } = await this.findMuseum(input);
+    const { museumName } = place;
+    const visitContext = museumName
+      ? { ...emptyContext(), ...place, museumConfidence: 1 }
+      : undefined;
 
-    if (input.museumId && this.museumRepository) {
-      const museum = await this.museumRepository.findById(input.museumId);
-      if (museum) {
-        museumName ??= museum.name;
-        museumAddress ??= museum.address ?? undefined;
-        museumDescription = museum.description ?? undefined;
-      }
-    }
+    const nearbyMuseums =
+      input.coordinates && this.museumRepository
+        ? await findNearbyMuseums(
+            input.coordinates.lat,
+            input.coordinates.lng,
+            this.museumRepository,
+          )
+        : [];
+    if (nearbyMuseums.length === 0) return { museumId, museumName, visitContext };
+    return {
+      museumId,
+      museumName,
+      visitContext: { ...(visitContext ?? emptyContext()), nearbyMuseums },
+    };
+  }
 
-    let visitContext: VisitContext | undefined;
-    if (museumName) {
-      visitContext = {
-        museumName,
-        museumAddress,
-        museumDescription,
-        museumConfidence: 1,
-        artworksDiscussed: [],
-        roomsVisited: [],
-        detectedExpertise: 'beginner',
-        expertiseSignals: 0,
-        lastUpdated: new Date().toISOString(),
-      };
-    }
-
-    if (input.coordinates && this.museumRepository) {
-      const nearby = await findNearbyMuseums(
-        input.coordinates.lat,
-        input.coordinates.lng,
-        this.museumRepository,
-      );
-      if (nearby.length > 0) {
-        visitContext ??= {
-          museumConfidence: 0,
-          artworksDiscussed: [],
-          roomsVisited: [],
-          detectedExpertise: 'beginner',
-          expertiseSignals: 0,
-          lastUpdated: new Date().toISOString(),
-        };
-        visitContext.nearbyMuseums = nearby;
-      }
-    }
-
-    return { museumName, visitContext };
+  private async cachedPage<T extends object>(
+    key: string,
+    ttlSeconds: number,
+    load: () => Promise<T>,
+  ): Promise<T> {
+    if (!this.cache) return await load();
+    const cached = await this.cache.get<T>(key);
+    if (cached) return cached;
+    const page = await load();
+    await this.cache.set(key, page, ttlSeconds);
+    return page;
   }
 
   async getSession(
@@ -146,9 +181,10 @@ export class ChatSessionService {
     const limit = toPageLimit(page.limit);
     const cacheKey = `session:${sessionId}:${page.cursor ?? 'first'}:${String(limit)}`;
 
-    const cached = this.cache ? await this.cache.get<SessionResult>(cacheKey) : null;
     return withHttpsImages(
-      cached ?? (await this.loadSessionPage(session, page.cursor, limit, cacheKey)),
+      await this.cachedPage(cacheKey, env.cache?.sessionTtlSeconds ?? 3600, () =>
+        this.loadSessionPage(session, page.cursor, limit),
+      ),
     );
   }
 
@@ -156,7 +192,6 @@ export class ChatSessionService {
     session: ChatSession,
     cursor: string | undefined,
     limit: number,
-    cacheKey: string,
   ): Promise<SessionResult> {
     const rows: SessionMessagesPage = await this.repository.listSessionMessages({
       sessionId: session.id,
@@ -164,7 +199,7 @@ export class ChatSessionService {
       cursor,
     });
 
-    const result: SessionResult = {
+    return {
       session: toSessionDTO(session),
       messages: rows.messages.map(toSessionMessageView),
       page: {
@@ -173,12 +208,6 @@ export class ChatSessionService {
         limit,
       },
     };
-
-    if (this.cache) {
-      await this.cache.set(cacheKey, result, env.cache?.sessionTtlSeconds ?? 3600);
-    }
-
-    return result;
   }
 
   async listSessions(page: MessagePageQuery, currentUserId?: number): Promise<ListSessionsResult> {
@@ -194,50 +223,14 @@ export class ChatSessionService {
     const limit = toPageLimit(page.limit);
     const cacheKey = `sessions:user:${String(userId)}:${page.cursor ?? 'first'}:${String(limit)}`;
 
-    if (this.cache) {
-      const cached = await this.cache.get<ListSessionsResult>(cacheKey);
-      if (cached) return cached;
-    }
-
-    const rows: ChatSessionsPage = await this.repository.listSessions({
-      userId,
-      limit,
-      cursor: page.cursor,
-    });
-
-    const result: ListSessionsResult = {
-      sessions: rows.sessions.map((row) => ({
-        id: row.session.id,
-        locale: row.session.locale,
-        museumMode: row.session.museumMode,
-        title: row.session.title ?? null,
-        museumName: row.session.museumName ?? null,
-        museumId: row.session.museumId ?? null,
-        lastArtworkTitle: deriveLastArtworkTitle(row.session.visitContext),
-        createdAt: row.session.createdAt.toISOString(),
-        updatedAt: row.session.updatedAt.toISOString(),
-        intent: row.session.intent,
-        preview: row.preview
-          ? {
-              text: nonEmpty(row.preview.text) ?? '[Image message]',
-              createdAt: row.preview.createdAt.toISOString(),
-              role: row.preview.role,
-            }
-          : undefined,
-        messageCount: row.messageCount,
-      })),
-      page: {
-        nextCursor: rows.nextCursor,
-        hasMore: rows.hasMore,
+    return await this.cachedPage(cacheKey, env.cache?.listTtlSeconds ?? 300, async () => {
+      const { sessions, nextCursor, hasMore } = await this.repository.listSessions({
+        userId,
         limit,
-      },
-    };
-
-    if (this.cache) {
-      await this.cache.set(cacheKey, result, env.cache?.listTtlSeconds ?? 300);
-    }
-
-    return result;
+        cursor: page.cursor,
+      });
+      return { sessions: sessions.map(toSessionSummary), page: { nextCursor, hasMore, limit } };
+    });
   }
 
   async deleteSessionIfEmpty(

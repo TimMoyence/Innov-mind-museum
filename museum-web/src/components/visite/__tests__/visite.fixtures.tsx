@@ -1,8 +1,9 @@
 import { render } from '@testing-library/react';
-import { ImageBitmapLoader } from 'three';
+import { BoxGeometry, Group, ImageBitmapLoader, Mesh } from 'three';
 import { vi } from 'vitest';
 
 import { createStream } from '@/components/visite/flux';
+import { Workshop } from '@/components/visite/formes';
 import Visite from '@/components/visite/Visite';
 import type { Locale } from '@/lib/i18n';
 
@@ -22,13 +23,41 @@ export const useBlankPen = () => {
   );
 };
 
+export const stubPictures = () => {
+  const drawn: { source: string; srcset: string }[] = [];
+  const page = HTMLImageElement.prototype;
+  const loaded = vi.spyOn(page, 'complete', 'get').mockReturnValue(true);
+  const width = vi.spyOn(page, 'naturalWidth', 'get').mockReturnValue(750);
+  const chosen = vi.spyOn(page, 'currentSrc', 'get').mockImplementation(function (
+    this: HTMLImageElement,
+  ) {
+    return this.src;
+  });
+  const decode = vi.fn<(source: string) => Promise<void>>(() => Promise.resolve());
+  page.decode = function (this: HTMLImageElement) {
+    return this.isConnected ? Promise.reject(new Error('source changée')) : decode(this.src);
+  };
+  vi.stubGlobal('createImageBitmap', (image: HTMLImageElement) => {
+    drawn.push({ source: image.src, srcset: image.srcset });
+    return Promise.resolve({ width: 1, height: 1, close: () => undefined });
+  });
+  return { drawn, loaded, width, chosen, decode };
+};
+
 export const stubStream = () => {
+  stubPictures();
   vi.spyOn(ImageBitmapLoader.prototype, 'loadAsync').mockResolvedValue({
     width: 1,
     height: 1,
     close: () => undefined,
   });
   return createStream();
+};
+
+export const useBareWalls = () => {
+  vi.spyOn(Workshop.prototype, 'build').mockImplementation(() =>
+    Promise.resolve(new Group().add(new Mesh(new BoxGeometry()))),
+  );
 };
 
 export const useTimeZone = (timeZone: string) => {

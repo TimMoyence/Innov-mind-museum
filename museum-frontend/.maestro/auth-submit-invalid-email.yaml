@@ -1,17 +1,7 @@
 appId: com.musaium.mobile.preview
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: 'Welcome back|Bon retour'
-    timeout: 40000
-- extendedWaitUntil:
-    visible:
-      id: 'analytics-consent-banner'
-    timeout: 15000
-- tapOn:
-    id: 'analytics-consent-decline'
+- runFlow:
+    file: helpers/first-launch.yaml
 
 - tapOn:
     id: 'email-input'

@@ -33,22 +33,21 @@ export interface SocialAccountExportPort {
 }
 
 type DateLike = Date | string;
-type NullableDateLike = Date | string | null;
 
 export interface UserMemorySource {
-  preferredExpertise?: string | null;
-  favoritePeriods?: string[] | null;
-  favoriteArtists?: string[] | null;
-  museumsVisited?: string[] | null;
-  totalArtworksDiscussed?: number | null;
-  notableArtworks?: unknown[] | null;
-  interests?: string[] | null;
-  summary?: string | null;
-  disabledByUser?: boolean | null;
-  sessionCount?: number | null;
-  languagePreference?: string | null;
-  createdAt?: NullableDateLike;
-  updatedAt?: NullableDateLike;
+  preferredExpertise: string;
+  favoritePeriods: string[];
+  favoriteArtists: string[];
+  museumsVisited: string[];
+  totalArtworksDiscussed: number;
+  notableArtworks: unknown[];
+  interests: string[];
+  summary: string | null;
+  disabledByUser: boolean;
+  sessionCount: number;
+  languagePreference: string | null;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface AuditLogSource {
@@ -109,21 +108,10 @@ export interface UserSupportTicketExportEntry {
   }[];
 }
 
-export interface UserMemoryExportEntry {
-  preferredExpertise: string | null;
-  favoritePeriods: string[];
-  favoriteArtists: string[];
-  museumsVisited: string[];
-  totalArtworksDiscussed: number;
-  notableArtworks: unknown[];
-  interests: string[];
-  summary: string | null;
-  disabledByUser: boolean;
-  sessionCount: number;
-  languagePreference: string | null;
-  createdAt: string | null;
-  updatedAt: string | null;
-}
+export type UserMemoryExportEntry = Omit<UserMemorySource, 'createdAt' | 'updatedAt'> & {
+  createdAt: string;
+  updatedAt: string;
+};
 
 export interface UserAuditLogExportEntry {
   action: string;

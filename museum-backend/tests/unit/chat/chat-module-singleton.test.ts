@@ -1,13 +1,8 @@
-import { ChatModule } from '@modules/chat/chat-module';
-import {
-  getActiveChatModule,
-  resetActiveChatModule,
-  setActiveChatModule,
-} from '@modules/chat/chat-module';
+import { ChatModule, getActiveChatModule, setActiveChatModule } from '@modules/chat/chat-module';
 
 describe('chat module registry', () => {
   afterEach(() => {
-    resetActiveChatModule();
+    setActiveChatModule(new ChatModule());
   });
 
   it('exposes a default ChatModule instance on import', () => {
@@ -18,13 +13,5 @@ describe('chat module registry', () => {
     const swap = new ChatModule();
     setActiveChatModule(swap);
     expect(getActiveChatModule()).toBe(swap);
-  });
-
-  it('resetActiveChatModule() restores a fresh instance', () => {
-    const swap = new ChatModule();
-    setActiveChatModule(swap);
-    resetActiveChatModule();
-    expect(getActiveChatModule()).not.toBe(swap);
-    expect(getActiveChatModule()).toBeInstanceOf(ChatModule);
   });
 });

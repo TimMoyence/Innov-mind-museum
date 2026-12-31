@@ -123,43 +123,20 @@ export const isReportMessageResponse = (payload: unknown): payload is ReportMess
   return typeof payload.messageId === 'string' && typeof payload.reported === 'boolean';
 };
 
-export const isListSessionsResponse = (payload: unknown): payload is ListSessionsResponse => {
-  if (!isRecord(payload) || !Array.isArray(payload.sessions) || !isRecord(payload.page)) {
-    return false;
-  }
+const isValidPreview = (preview: unknown): boolean =>
+  isRecord(preview) &&
+  typeof preview.text === 'string' &&
+  typeof preview.createdAt === 'string' &&
+  ['user', 'assistant', 'system'].includes(String(preview.role));
 
-  if (
-    !(payload.page.nextCursor === null || typeof payload.page.nextCursor === 'string') ||
-    typeof payload.page.hasMore !== 'boolean' ||
-    typeof payload.page.limit !== 'number'
-  ) {
-    return false;
-  }
+const isValidSessionItem = (item: unknown): boolean =>
+  isRecord(item) &&
+  isValidSessionInfo(item) &&
+  typeof item.messageCount === 'number' &&
+  (item.preview === undefined || isValidPreview(item.preview));
 
-  return payload.sessions.every((item) => {
-    if (!isRecord(item)) return false;
-
-    if (
-      typeof item.id !== 'string' ||
-      typeof item.museumMode !== 'boolean' ||
-      typeof item.createdAt !== 'string' ||
-      typeof item.updatedAt !== 'string' ||
-      typeof item.messageCount !== 'number'
-    ) {
-      return false;
-    }
-
-    if (item.preview !== undefined) {
-      if (!isRecord(item.preview)) return false;
-      if (
-        typeof item.preview.text !== 'string' ||
-        typeof item.preview.createdAt !== 'string' ||
-        !['user', 'assistant', 'system'].includes(String(item.preview.role))
-      ) {
-        return false;
-      }
-    }
-
-    return true;
-  });
-};
+export const isListSessionsResponse = (payload: unknown): payload is ListSessionsResponse =>
+  isRecord(payload) &&
+  Array.isArray(payload.sessions) &&
+  isValidPageInfo(payload.page) &&
+  payload.sessions.every(isValidSessionItem);

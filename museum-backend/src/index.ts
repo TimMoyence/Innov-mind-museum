@@ -7,12 +7,11 @@ import Redis from 'ioredis';
 
 import { AppDataSource, startPoolMonitor } from '@data/db/data-source';
 import { RefreshTokenRepositoryPg } from '@modules/auth/adapters/secondary/pg/refresh-token.repository.pg';
-import { RedisAccessTokenDenylist } from '@modules/auth/adapters/secondary/redis/redis-access-token-denylist';
 import {
   RedisNonceStore,
   setSocialNonceStore,
 } from '@modules/auth/adapters/secondary/social/nonce-store';
-import { authSessionService } from '@modules/auth/useCase';
+import { registerGuestRetentionCron } from '@modules/auth/jobs/guest-retention-cron.registrar';
 import { TokenCleanupService } from '@modules/auth/useCase/session/tokenCleanup.service';
 import {
   getOcrService,
@@ -22,6 +21,7 @@ import {
 } from '@modules/chat';
 import { shutdownEmbeddingsAdapter } from '@modules/chat/adapters/secondary/embeddings/embeddings.factory';
 import { registerArtKeywordsRetentionCron } from '@modules/chat/jobs/art-keywords-retention-cron.registrar';
+import { buildChatMediaPurgerFromEnv } from '@modules/chat/jobs/chat-media-purger';
 import {
   registerChatPurgeCron,
   type ChatPurgeCronHandle,
@@ -48,7 +48,6 @@ import { RedisCacheService } from '@shared/cache/redis-cache.service';
 import { errorMessage } from '@shared/errors/error-message';
 import { RedisLlmCostCounter } from '@shared/llm-cost-guard/redis-llm-cost-counter';
 import { logger } from '@shared/logger/logger';
-import { setAccessTokenDenylist } from '@shared/middleware/authenticated.middleware';
 import { setLlmCostCounter } from '@shared/middleware/llm-cost-guard.middleware';
 import { setMonthlyQuotaRepo } from '@shared/middleware/monthly-session-quota.middleware';
 import { PgMonthlyQuotaRepo } from '@shared/middleware/monthly-session-quota.repo.pg';
@@ -115,9 +114,6 @@ function initCacheAndRateLimit(): { cacheService: CacheService; redisClient: Red
     setRedisRateLimitStore(redisRateLimitStore);
     setLlmCostCounter(new RedisLlmCostCounter(redisClient));
     setSocialNonceStore(new RedisNonceStore(redisClient));
-    const accessTokenDenylist = new RedisAccessTokenDenylist(redisClient);
-    setAccessTokenDenylist(accessTokenDenylist);
-    authSessionService.setAccessTokenDenylist(accessTokenDenylist);
     logger.info('redis_rate_limit_store_enabled');
 
     return { cacheService: redisCacheService, redisClient };
@@ -349,7 +345,18 @@ async function startRedisCron<H>(
   }
 }
 
-async function startRetentionCrons(): Promise<ScheduledJobHandle[]> {
+const startGuestRetentionCron = async (cache: CacheService): Promise<ScheduledJobHandle> => {
+  const handle = registerGuestRetentionCron(AppDataSource, {
+    connection: createRedisConnectionOptions(),
+    cronPattern: env.retention.cronPattern,
+    mediaPurger: buildChatMediaPurgerFromEnv(),
+    cache,
+  });
+  await handle.start();
+  return handle;
+};
+
+async function startRetentionCrons(cache: CacheService): Promise<ScheduledJobHandle[]> {
   if (!env.cache?.enabled) {
     logger.info('retention_crons_disabled', {
       reason: 'redis_unavailable',
@@ -398,13 +405,12 @@ async function startRetentionCrons(): Promise<ScheduledJobHandle[]> {
       backoffCapMs: env.leads.backoffCapMs,
     });
 
-    await supportHandle.start();
-    await reviewHandle.start();
-    await artKeywordsHandle.start();
-    await leadsRedeliveryHandle.start();
+    const handles = [supportHandle, reviewHandle, artKeywordsHandle, leadsRedeliveryHandle];
+    for (const handle of handles) await handle.start();
+    handles.push(await startGuestRetentionCron(cache));
 
     logger.info('retention_crons_started', { cronPattern });
-    return [supportHandle, reviewHandle, artKeywordsHandle, leadsRedeliveryHandle];
+    return handles;
   } catch (err) {
     logger.warn('retention_crons_boot_skipped', {
       error: errorMessage(err),
@@ -438,7 +444,7 @@ async function bootBackgroundJobs(
     env.s3OrphanPurgeRetentionDays,
     's3_orphan_purge_cron_boot_skipped',
   );
-  const retentionCrons = await startRetentionCrons();
+  const retentionCrons = await startRetentionCrons(cacheService);
 
   return {
     tokenCleanup,

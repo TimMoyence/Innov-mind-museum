@@ -4,7 +4,7 @@ appId: com.musaium.mobile.preview
     clearState: true
 - extendedWaitUntil:
     visible:
-      text: 'Bon retour|Welcome back'
+      text: 'Que regardez-vous.*|What are you looking at.*'
     timeout: 40000
 - extendedWaitUntil:
     visible:
@@ -12,3 +12,11 @@ appId: com.musaium.mobile.preview
     timeout: 15000
 - tapOn:
     id: 'analytics-consent-decline'
+- runFlow:
+    file: open-link.yaml
+    env:
+      LINK: 'musaium:///auth'
+- extendedWaitUntil:
+    visible:
+      text: 'Bon retour|Welcome back'
+    timeout: 40000

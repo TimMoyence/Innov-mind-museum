@@ -91,12 +91,13 @@ const DEMO: Record<Feature, Opening | null> = {
 interface ArretProps {
   stop: Stop;
   locale: Locale;
+  isAwaited: boolean;
   quota: Quota;
   onQuota: (quota: Quota) => void;
   onFocus: (artworkId: string, focus: Focus | undefined) => void;
 }
 
-export default function Arret({ stop, locale, quota, onQuota, onFocus }: ArretProps) {
+export default function Arret({ stop, locale, isAwaited, quota, onQuota, onFocus }: ArretProps) {
   const copy = COPY[locale];
   const { id, title, artist, feature, answers } = stop;
   const [width, height] = stop.size;
@@ -298,6 +299,8 @@ export default function Arret({ stop, locale, quota, onQuota, onFocus }: ArretPr
             alt={`${title}, ${artist}`}
             width={width}
             height={height}
+            loading={isAwaited ? 'eager' : 'lazy'}
+            fetchPriority="low"
             sizes={`(min-width: 1024px) 56vw, min(92vw, ${String(Math.round((30 * width) / height))}vh)`}
             style={{
               scale: String(focus?.zoom ?? 1),

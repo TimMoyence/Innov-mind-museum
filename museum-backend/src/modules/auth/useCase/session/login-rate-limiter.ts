@@ -98,40 +98,47 @@ const isRedisDegraded = (key: string): boolean => {
   return true;
 };
 
+const assertNotLockedOut = (lockEntry: LockoutEntry | undefined, now: number): void => {
+  if (!lockEntry || lockEntry.failures < LOCKOUT_THRESHOLD) return;
+  const unlockAt = lockEntry.lastFailureAt + computeLockoutMs(lockEntry.failures);
+  if (now >= unlockAt) return;
+  const retryAfterSec = Math.max(1, Math.ceil((unlockAt - now) / 1000));
+  throw tooManyRequests(
+    'Account temporarily locked due to repeated failed attempts. Try again later.',
+    {
+      retryAfterSec,
+      code: 'AUTH_LOCKED_OUT',
+      details: { retryAfterSec, failures: lockEntry.failures },
+    },
+  );
+};
+
+const assertAttemptsLeft = (
+  key: string,
+  entry: SlidingWindowEntry | undefined,
+  now: number,
+): void => {
+  if (!entry) return;
+  const resetAt = entry.firstAttemptAt + WINDOW_MS;
+  if (now > resetAt) {
+    slidingStore.delete(key);
+    return;
+  }
+  if (entry.count < MAX_ATTEMPTS) return;
+  const retryAfterSec = Math.max(1, Math.ceil((resetAt - now) / 1000));
+  throw tooManyRequests('Too many login attempts. Please try again later.', {
+    retryAfterSec,
+    details: { retryAfterSec },
+  });
+};
+
 export const checkLoginRateLimit = (email: string): void => {
   const key = normalize(email);
   const now = Date.now();
-
   const lockEntry = lockoutStore.get(key);
-  if (lockEntry && lockEntry.failures >= LOCKOUT_THRESHOLD) {
-    const lockoutMs = computeLockoutMs(lockEntry.failures);
-    const unlockAt = lockEntry.lastFailureAt + lockoutMs;
-    if (now < unlockAt) {
-      const retryAfterSec = Math.max(1, Math.ceil((unlockAt - now) / 1000));
-      throw tooManyRequests(
-        'Account temporarily locked due to repeated failed attempts. Try again later.',
-        {
-          retryAfterSec,
-          code: 'AUTH_LOCKED_OUT',
-          details: { retryAfterSec, failures: lockEntry.failures },
-        },
-      );
-    }
-  }
-
+  assertNotLockedOut(lockEntry, now);
   const entry = slidingStore.get(key);
-  if (entry) {
-    if (now - entry.firstAttemptAt > WINDOW_MS) {
-      slidingStore.delete(key);
-    } else if (entry.count >= MAX_ATTEMPTS) {
-      const resetAt = entry.firstAttemptAt + WINDOW_MS;
-      const retryAfterSec = Math.max(1, Math.ceil((resetAt - now) / 1000));
-      throw tooManyRequests('Too many login attempts. Please try again later.', {
-        retryAfterSec,
-        details: { retryAfterSec },
-      });
-    }
-  }
+  assertAttemptsLeft(key, entry, now);
 
   if (resolveStore() && isRedisDegraded(key) && !entry && !lockEntry) {
     throw serviceUnavailable('Authentication temporarily unavailable. Please retry shortly.', {

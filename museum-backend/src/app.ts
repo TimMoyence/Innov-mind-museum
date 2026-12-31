@@ -4,6 +4,7 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 
 import { AppDataSource } from '@data/db/data-source';
+import { authSessionService } from '@modules/auth/useCase';
 import { buildChatService } from '@modules/chat';
 import { setActiveChatModule } from '@modules/chat/chat-module';
 import { museumRepository } from '@modules/museum';
@@ -15,6 +16,8 @@ import { resolveCorsOrigin } from '@shared/http/cors.config';
 import { setupSwagger } from '@shared/http/swagger';
 import { logger } from '@shared/logger/logger';
 import { acceptLanguageMiddleware } from '@shared/middleware/accept-language.middleware';
+import { setSessionReader, type SessionReader } from '@shared/middleware/authenticated.middleware';
+import { bodyReader } from '@shared/middleware/body-reader.middleware';
 import { cookieParserMiddleware } from '@shared/middleware/cookie-parser.middleware';
 import { csrfMiddleware } from '@shared/middleware/csrf.middleware';
 import { dataModeMiddleware } from '@shared/middleware/dataMode.middleware';
@@ -32,6 +35,7 @@ import { env } from '@src/config/env';
 import { shouldMountNetFault } from '@src/config/net-fault.config';
 
 import type { ChatModule } from '@modules/chat/chat-module';
+import type { ChatMediaPurger } from '@modules/chat/jobs/chat-media-purger';
 import type { CacheService } from '@shared/cache/cache.port';
 
 interface CreateAppOptions {
@@ -39,6 +43,8 @@ interface CreateAppOptions {
   chatModule?: ChatModule;
   healthCheck?: () => Promise<{ database: 'up' | 'down' }>;
   cacheService?: CacheService;
+  mediaPurger?: ChatMediaPurger;
+  sessionReader?: SessionReader;
 }
 
 const isProd = env.nodeEnv === 'production';
@@ -177,8 +183,7 @@ function applyGlobalMiddleware(app: Express): void {
 
   app.use(requestDecompression.requestDecompressionMiddleware);
 
-  app.use(express.json({ limit: env.jsonBodyLimit }));
-  app.use(express.urlencoded({ extended: true, limit: env.jsonBodyLimit }));
+  app.use(bodyReader(express.json({ limit: env.jsonBodyLimit })));
   app.use(cookieParserMiddleware);
   app.use(csrfMiddleware);
   app.use(acceptLanguageMiddleware);
@@ -221,6 +226,9 @@ export const createApp = (options: CreateAppOptions = {}): Express => {
     setActiveChatModule(options.chatModule);
   }
 
+  setSessionReader(
+    options.sessionReader ?? ((session) => authSessionService.findLiveAccount(session)),
+  );
   applyGlobalMiddleware(app);
 
   if (!isProd) {
@@ -232,7 +240,9 @@ export const createApp = (options: CreateAppOptions = {}): Express => {
     options.chatService ?? buildChatService(AppDataSource, cacheService, museumRepository);
   const healthCheck = options.healthCheck ?? createHealthCheck;
 
-  app.use('/api', createApiRouter({ chatService, healthCheck, cacheService }));
+  const { mediaPurger } = options;
+
+  app.use('/api', createApiRouter({ chatService, healthCheck, cacheService, mediaPurger }));
 
   setupSentryExpressErrorHandler(app);
   app.use(errorHandler);

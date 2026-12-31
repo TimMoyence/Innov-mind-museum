@@ -80,7 +80,7 @@ describe('chat-module knowledge router wiring (T3.3 composition unit)', () => {
     expect(router).toBeInstanceOf(KnowledgeRouterService);
   });
 
-  it('cascade case 1 — KB hit short-circuits to source=wikidata (judge + WS not called)', async () => {
+  it('cascade case 1 — KB hit skips the judge and adds the web (source=wikidata)', async () => {
     const facts: ArtworkFacts = {
       qid: 'Q12418',
       title: 'Mona Lisa',
@@ -88,6 +88,7 @@ describe('chat-module knowledge router wiring (T3.3 composition unit)', () => {
       date: '1503',
     };
     wikidataLookup.mockResolvedValueOnce(facts);
+    fallbackSearch.mockResolvedValueOnce([]);
 
     const result = await router.resolve('Mona Lisa');
 
@@ -96,7 +97,7 @@ describe('chat-module knowledge router wiring (T3.3 composition unit)', () => {
     expect(result.facts.length).toBeGreaterThan(0);
     expect(wikidataLookup).toHaveBeenCalledTimes(1);
     expect(judgeEvaluate).not.toHaveBeenCalled();
-    expect(fallbackSearch).not.toHaveBeenCalled();
+    expect(fallbackSearch).toHaveBeenCalledTimes(1);
   });
 
   it('cascade case 2 — KB miss + judge confident skips WebSearch (source=none, fallback=false)', async () => {

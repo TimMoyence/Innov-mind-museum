@@ -1,6 +1,4 @@
-import { Platform } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
-
+import { secureTokenStore } from '@/features/auth/infrastructure/secureTokenStore';
 import { storage } from '@/shared/infrastructure/storage';
 import { USER_PROFILE_STORAGE_KEY } from '@/features/settings/infrastructure/userProfileStore';
 
@@ -18,33 +16,6 @@ export const clearAccessToken = (): void => {
 
 const REFRESH_TOKEN_KEY = 'auth.refreshToken';
 const ACCESS_TOKEN_KEY = 'auth.accessToken';
-
-const secureStore = Platform.OS === 'web' ? null : SecureStore;
-
-const secureTokenStore = (key: string) => ({
-  async get(): Promise<string | null> {
-    if (secureStore) {
-      return secureStore.getItemAsync(key);
-    }
-    return storage.getItem(key);
-  },
-  async set(token: string): Promise<void> {
-    if (secureStore) {
-      await secureStore.setItemAsync(key, token, {
-        keychainAccessible: secureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-      });
-      return;
-    }
-    await storage.setItem(key, token);
-  },
-  async clear(): Promise<void> {
-    if (secureStore) {
-      await secureStore.deleteItemAsync(key);
-      return;
-    }
-    await storage.removeItem(key);
-  },
-});
 
 const refreshTokenStore = secureTokenStore(REFRESH_TOKEN_KEY);
 const accessTokenStore = secureTokenStore(ACCESS_TOKEN_KEY);

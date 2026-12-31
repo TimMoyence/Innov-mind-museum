@@ -150,8 +150,7 @@ describe('errors', () => {
   });
 
   describe('getErrorMessage — coded sub-categories', () => {
-    const make = (kind: AppError['kind'], code: string): AppError =>
-      ({ kind, code, message: '' }) as AppError;
+    const make = (kind: AppError['kind'], code: string): AppError => ({ kind, code, message: '' });
 
     describe('SocialAuth', () => {
       it.each([

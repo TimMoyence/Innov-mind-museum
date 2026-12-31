@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
 import { User } from '@modules/auth/domain/user/user.entity';
@@ -29,7 +30,10 @@ describeIntegration(
       harness.scheduleStop();
       const { createApp } = await import('@src/app');
       makeToken = (await import('tests/helpers/auth/token.helpers')).makeToken;
-      app = createApp({ healthCheck: async () => ({ database: 'up' }) });
+      app = createApp({
+        sessionReader: trustTokenClaims,
+        healthCheck: async () => ({ database: 'up' }),
+      });
     });
 
     beforeEach(async () => {

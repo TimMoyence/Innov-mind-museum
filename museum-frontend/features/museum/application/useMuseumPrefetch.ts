@@ -34,7 +34,7 @@ export function useMuseumPrefetch(museumId: string | null, locale: string): void
       }
 
       if (preference === 'low') return;
-      const details = (info.details ?? null) as { isConnectionExpensive?: boolean } | null;
+      const details = info.details as { isConnectionExpensive?: boolean } | null;
       if (preference !== 'normal' && details !== null && deriveMetered({ details })) return;
 
       void fetchLowDataPack(museumId, locale)

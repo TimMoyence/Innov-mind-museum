@@ -2,16 +2,17 @@ import * as Sentry from '@sentry/react-native';
 
 import type { PostMessageResponseDTO } from '@/features/chat/domain/contracts';
 import { incrementCompletedSessions } from '@/shared/infrastructure/inAppReview';
-import { getErrorMessage, isDailyLimitError } from '@/shared/lib/errors';
+import { generateRequestId } from '@/shared/infrastructure/requestId';
+import { getErrorMessage, guestRefusalOf, isDailyLimitError } from '@/shared/lib/errors';
 import {
   bumpSuccessfulSend,
   isAnswerPlaceholder,
   type ChatUiMessage,
-  type ChatUiMessageMetadata,
 } from '../chatSessionLogic.pure';
 import type { SendMessageContext } from './sendStrategy.types';
 
 export const requestOf = (context: SendMessageContext) => ({
+  idempotencyKey: generateRequestId(),
   sessionId: context.sessionId,
   museumMode: context.museumMode,
   guideLevel: context.guideLevel,
@@ -27,8 +28,8 @@ export const toAnswer = ({ message, metadata }: PostMessageResponseDTO): ChatUiM
   role: message.role,
   text: message.text,
   createdAt: message.createdAt,
-  metadata: metadata as ChatUiMessageMetadata,
-  suggestions: message.suggestions ?? undefined,
+  metadata,
+  suggestions: message.suggestions,
 });
 
 export const countSuccessfulSend = ({ successfulSendsRef }: SendMessageContext): void => {
@@ -44,7 +45,7 @@ export const logEmptyAssistantResponse = (strategy: 'streaming' | 'audio' | 'cac
 
 export const handleSendError = (
   error: unknown,
-  optimisticMessageId: string,
+  question: ChatUiMessage,
   context: SendMessageContext,
 ): void => {
   Sentry.captureException(error, { tags: { flow: 'chat.sendMessage' } });
@@ -52,9 +53,7 @@ export const handleSendError = (
   context.setMessages((prev) =>
     prev
       .filter((message) => !isAnswerPlaceholder(message))
-      .map((message) =>
-        message.id === optimisticMessageId ? { ...message, sendFailed: true } : message,
-      ),
+      .map((message) => (message.id === question.id ? { ...message, sendFailed: true } : message)),
   );
 
   if (isDailyLimitError(error)) {
@@ -62,5 +61,5 @@ export const handleSendError = (
     return;
   }
 
-  context.setError(getErrorMessage(error));
+  if (!guestRefusalOf(error)) context.setError(getErrorMessage(error));
 };

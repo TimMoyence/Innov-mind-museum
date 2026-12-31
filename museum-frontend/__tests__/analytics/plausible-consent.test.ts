@@ -9,8 +9,8 @@ beforeEach(() => {
     },
     json: () => Promise.resolve({}),
     text: () => Promise.resolve(''),
-  } as unknown as Response);
-  (globalThis as { fetch?: unknown }).fetch = fetchMock as unknown as typeof fetch;
+  });
+  (globalThis as { fetch?: unknown }).fetch = fetchMock as unknown;
 });
 
 const STAMPED_API_BASE_URL = 'https://musaium.com';

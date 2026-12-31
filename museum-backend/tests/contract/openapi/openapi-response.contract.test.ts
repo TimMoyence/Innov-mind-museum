@@ -48,7 +48,7 @@ describe('openapi response contracts (active API)', () => {
       path: '/api/auth/register',
       method: 'post',
       statusCode: 201,
-      payload: { user: { id: 42, email: 'new@test.com' } },
+      payload: { email: 'new@test.com' },
     });
     assertMatchesOpenApiResponse({
       path: '/api/auth/login',
@@ -398,12 +398,10 @@ describe('openapi response contracts (active API)', () => {
       { path: '/api/chat/messages/{messageId}/image', method: 'get', statusCode: 400 },
       { path: '/api/chat/messages/{messageId}/image', method: 'get', statusCode: 404 },
       { path: '/api/chat/art-keywords', method: 'get', statusCode: 400 },
-      { path: '/api/chat/art-keywords', method: 'get', statusCode: 401 },
       { path: '/api/chat/art-keywords', method: 'get', statusCode: 404 },
       { path: '/api/chat/art-keywords', method: 'post', statusCode: 400 },
       { path: '/api/chat/art-keywords', method: 'post', statusCode: 401 },
       { path: '/api/chat/art-keywords', method: 'post', statusCode: 404 },
-      { path: '/api/daily-art', method: 'get', statusCode: 401 },
       { path: '/api/support/contact', method: 'post', statusCode: 400 },
       { path: '/api/support/contact', method: 'post', statusCode: 429 },
       { path: '/api/reviews', method: 'post', statusCode: 400 },

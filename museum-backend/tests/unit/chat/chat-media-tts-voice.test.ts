@@ -55,7 +55,6 @@ describe('chat-media TTS voice resolution (Spec C T2.5)', () => {
       text: 'Hello world',
       voice: 'echo',
       requestId: MESSAGE_ID,
-      tier: 'free',
     });
   });
 
@@ -71,7 +70,6 @@ describe('chat-media TTS voice resolution (Spec C T2.5)', () => {
       text: 'Hello world',
       voice: 'alloy',
       requestId: MESSAGE_ID,
-      tier: 'free',
     });
   });
 
@@ -87,7 +85,6 @@ describe('chat-media TTS voice resolution (Spec C T2.5)', () => {
       text: 'Hello world',
       voice: 'alloy',
       requestId: MESSAGE_ID,
-      tier: 'free',
     });
   });
 });

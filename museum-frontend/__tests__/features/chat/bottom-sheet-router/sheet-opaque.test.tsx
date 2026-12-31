@@ -35,6 +35,7 @@ const SHEETS: [BottomSheetRouteId, object, string][] = [
       summary: {
         museumName: 'Louvre',
         artworks: [],
+        posters: [],
         roomsVisited: [],
         duration: { startedAt: '', endedAt: '', minutes: 3 },
         messageCount: 2,

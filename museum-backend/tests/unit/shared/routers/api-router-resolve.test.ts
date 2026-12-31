@@ -58,6 +58,12 @@ jest.mock('@modules/admin/adapters/primary/http/routes/admin.route', () => {
   const { Router } = jest.requireActual<typeof import('express')>('express');
   return { __esModule: true, default: Router() };
 });
+jest.mock('@modules/chat/adapters/primary/http/routes/site-question.route', () => ({
+  createSiteQuestionRouter: () => {
+    const { Router } = jest.requireActual<typeof import('express')>('express');
+    return Router();
+  },
+}));
 jest.mock('@modules/admin/adapters/primary/http/routes/cache-purge.route', () => ({
   createCachePurgeRouter: () => {
     const { Router } = jest.requireActual<typeof import('express')>('express');
@@ -72,6 +78,12 @@ jest.mock('@modules/auth/adapters/primary/http/routes/consent.route', () => {
   const { Router } = jest.requireActual<typeof import('express')>('express');
   return { __esModule: true, default: Router() };
 });
+jest.mock('@modules/auth/adapters/primary/http/routes/auth-guest.route', () => ({
+  createGuestRouter: () => {
+    const { Router } = jest.requireActual<typeof import('express')>('express');
+    return Router();
+  },
+}));
 jest.mock('@modules/auth/adapters/primary/http/routes/me.route', () => {
   const { Router } = jest.requireActual<typeof import('express')>('express');
   return { __esModule: true, default: Router() };

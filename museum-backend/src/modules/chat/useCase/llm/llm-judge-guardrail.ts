@@ -10,7 +10,6 @@ import { logger } from '@shared/logger/logger';
 import { env } from '@src/config/env';
 
 import type { ChatModel } from '@modules/chat/domain/llm/chat-model.port';
-import type { LlmJudgeScope, LlmPathTier } from '@shared/observability/derive-tier';
 
 export type LlmJudgeDecision = 'allow' | 'block' | 'review';
 
@@ -21,7 +20,7 @@ export interface LlmJudgeResult {
 }
 
 export interface LlmJudgePort {
-  evaluate(prompt: string, signal?: AbortSignal, scope?: LlmJudgeScope): Promise<LlmJudgeResult>;
+  evaluate(prompt: string, signal?: AbortSignal): Promise<LlmJudgeResult>;
 }
 
 export type JudgeVerdict = 'allow' | 'block:offtopic' | 'block:injection' | 'block:abuse';
@@ -52,9 +51,6 @@ const ESTIMATED_COST_CENTS_PER_CALL = 1;
 export interface JudgeWithLlmOptions {
   timeoutMs?: number;
   model?: ChatModel;
-  museumId?: number;
-  tier?: LlmPathTier;
-  requestId?: string;
   sharedBudget?: boolean;
 }
 
@@ -63,11 +59,18 @@ const isTimeoutError = (error: unknown): boolean =>
   error instanceof DOMException &&
   error.name === 'TimeoutError';
 
+const logJudgeFailure = (error: unknown, timeoutMs: number, startedAt: number): void => {
+  if (isTimeoutError(error)) {
+    logger.warn('guardrail_judge_timeout', { timeoutMs, elapsedMs: Date.now() - startedAt });
+  } else {
+    logger.warn('guardrail_judge_error', { error: errorMessage(error) });
+  }
+};
+
 export const judgeWithLlm = async (
   message: string,
-  opts: JudgeWithLlmOptions = {},
+  { model, sharedBudget = true, timeoutMs = env.guardrails.judgeTimeoutMs }: JudgeWithLlmOptions,
 ): Promise<JudgeDecision | null> => {
-  const sharedBudget = opts.sharedBudget ?? true;
   if (sharedBudget && (await getBudgetExhausted())) {
     logger.warn('guardrail_judge_budget_exceeded', {
       cap_cents: env.guardrails.budgetCentsPerDay,
@@ -75,7 +78,6 @@ export const judgeWithLlm = async (
     return null;
   }
 
-  const model = opts.model;
   if (!model?.withStructuredOutput) {
     logger.warn('guardrail_judge_misconfigured', {
       detail: model
@@ -84,8 +86,6 @@ export const judgeWithLlm = async (
     });
     return null;
   }
-
-  const timeoutMs = opts.timeoutMs ?? env.guardrails.judgeTimeoutMs;
 
   logger.info('guardrail_judge_invoked', { messageLength: message.length, timeoutMs });
 
@@ -102,16 +102,7 @@ export const judgeWithLlm = async (
     const decision = (await structured.invoke(messages, { signal })) as JudgeDecision;
     return decision;
   } catch (error) {
-    if (isTimeoutError(error)) {
-      logger.warn('guardrail_judge_timeout', {
-        timeoutMs,
-        elapsedMs: Date.now() - startedAt,
-      });
-    } else {
-      logger.warn('guardrail_judge_error', {
-        error: errorMessage(error),
-      });
-    }
+    logJudgeFailure(error, timeoutMs, startedAt);
     return null;
   }
 };
@@ -130,11 +121,7 @@ export class LlmJudgeGuardrail implements LlmJudgePort {
     this.timeoutMs = opts.timeoutMs;
   }
 
-  async evaluate(
-    prompt: string,
-    signal?: AbortSignal,
-    scope?: LlmJudgeScope,
-  ): Promise<LlmJudgeResult> {
+  async evaluate(prompt: string, signal?: AbortSignal): Promise<LlmJudgeResult> {
     if (signal?.aborted) {
       return { confidence: 0, decision: 'review', reason: 'aborted' };
     }
@@ -146,9 +133,6 @@ export class LlmJudgeGuardrail implements LlmJudgePort {
     const decision = await judgeWithLlm(prompt, {
       model: this.model,
       timeoutMs: this.timeoutMs,
-      ...(scope?.museumId !== undefined ? { museumId: scope.museumId } : {}),
-      ...(scope?.tier !== undefined ? { tier: scope.tier } : {}),
-      ...(scope?.requestId !== undefined ? { requestId: scope.requestId } : {}),
     });
 
     if (decision === null) {

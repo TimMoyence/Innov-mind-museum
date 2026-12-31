@@ -4,6 +4,7 @@ import { authStorage } from '@/features/auth/infrastructure/authTokenStore';
 import { getBiometricEnabled } from '@/features/auth/infrastructure/biometricStore';
 import { authSessionService } from '@/features/auth/infrastructure/authSessionService';
 
+import { useSession } from './session';
 import { useBiometricAuth } from './useBiometricAuth';
 
 interface UseFaceIdSessionRestoreResult {
@@ -18,6 +19,7 @@ export const useFaceIdSessionRestore = (): UseFaceIdSessionRestoreResult => {
   const [hasStoredRefreshToken, setHasStoredRefreshToken] = useState(false);
   const [hasBiometricPreference, setHasBiometricPreference] = useState(false);
   const [isReady, setIsReady] = useState(false);
+  const isGuest = useSession(({ kind }) => kind === 'guest');
 
   useEffect(() => {
     void (async () => {
@@ -37,7 +39,8 @@ export const useFaceIdSessionRestore = (): UseFaceIdSessionRestoreResult => {
     })();
   }, []);
 
-  const canRestore = biometric.isAvailable && hasBiometricPreference && hasStoredRefreshToken;
+  const canRestore =
+    !isGuest && biometric.isAvailable && hasBiometricPreference && hasStoredRefreshToken;
 
   const restore = useCallback(async (): Promise<boolean> => {
     const ok = await biometric.authenticate();

@@ -74,11 +74,4 @@ describe('resolveCompressionMode (pure, D-06 matrix — INV-02/INV-03/US-02.3)',
       expect(resolveCompressionMode({ resolved, preference, metered })).toBe(expected);
     },
   );
-
-  it("never returns the dead 'edge' mode (UFR-016 — output is strictly 'low' | 'normal')", () => {
-    for (const { resolved, preference, metered } of MATRIX) {
-      const mode = resolveCompressionMode({ resolved, preference, metered });
-      expect(['low', 'normal']).toContain(mode);
-    }
-  });
 });

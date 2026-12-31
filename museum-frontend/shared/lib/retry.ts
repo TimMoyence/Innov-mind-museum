@@ -1,9 +1,5 @@
 import { isAppError } from './errors';
 
-export type RetryableOperation<T> = () => Promise<T>;
-
-export type RetryDecision = 'retry' | 'fatal';
-
 export const isRetryableError = (error: unknown): boolean => {
   if (isAppError(error)) {
     switch (error.kind) {
@@ -34,7 +30,7 @@ const defaultSleep = (ms: number): Promise<void> =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export const runWithRetry = async <T>(
-  op: RetryableOperation<T>,
+  op: () => Promise<T>,
   options: RetryOptions = {},
 ): Promise<T> => {
   const backoff = options.backoff ?? DEFAULT_BACKOFF_MS;

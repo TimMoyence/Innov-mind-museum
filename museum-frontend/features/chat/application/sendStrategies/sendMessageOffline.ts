@@ -14,7 +14,7 @@ export const sendMessageOffline = async (
 
   const offlineMessage = buildOptimisticMessage({
     text: attempt.text,
-    imageUri: attempt.imageUri,
+    imageUri: queued.imageUri ?? attempt.imageUri,
     id: queued.id,
     imageFallbackLabel: context.imageFallbackLabel,
   });

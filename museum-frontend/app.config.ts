@@ -161,6 +161,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       },
     },
     android: {
+      allowBackup: false,
       package: variant === 'production' ? APP_ANDROID_PACKAGE : APP_ANDROID_PACKAGE_PREVIEW,
       intentFilters:
         variant === 'production'

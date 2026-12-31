@@ -119,7 +119,7 @@ describe('R10 — Chat routes: isAuthenticated before userLimiter (regression gu
   it('R10.1 — chat-message.route.ts: isAuthenticated appears before userLimiter', () => {
     const source = readFileSync(CHAT_MESSAGE_ROUTE, 'utf-8');
 
-    const isAuthIdx = source.indexOf('isAuthenticated,');
+    const isAuthIdx = source.indexOf('isAuthenticatedOrGuest,');
     const userLimiterIdx = source.indexOf('userLimiter,');
 
     expect(isAuthIdx).toBeGreaterThanOrEqual(0);
@@ -131,7 +131,7 @@ describe('R10 — Chat routes: isAuthenticated before userLimiter (regression gu
   it('R10.2 — chat-media.route.ts: isAuthenticated appears before userLimiter', () => {
     const source = readFileSync(CHAT_MEDIA_ROUTE, 'utf-8');
 
-    const isAuthIdx = source.indexOf('isAuthenticated,');
+    const isAuthIdx = source.indexOf('isAuthenticatedOrGuest,');
     const userLimiterIdx = source.indexOf('userLimiter,');
 
     expect(isAuthIdx).toBeGreaterThanOrEqual(0);
@@ -143,7 +143,7 @@ describe('R10 — Chat routes: isAuthenticated before userLimiter (regression gu
   it('R10.3 — chat-compare.route.ts: isAuthenticated appears before userLimiter', () => {
     const source = readFileSync(CHAT_COMPARE_ROUTE, 'utf-8');
 
-    const isAuthIdx = source.indexOf('isAuthenticated,');
+    const isAuthIdx = source.indexOf('isAuthenticatedOrGuest,');
     const userLimiterIdx = source.indexOf('userLimiter,');
 
     expect(isAuthIdx).toBeGreaterThanOrEqual(0);

@@ -38,6 +38,20 @@ describe('GetMuseumUseCase', () => {
     });
   });
 
+  it('un musée désactivé est introuvable', async () => {
+    await repo.update(1, { isActive: false });
+
+    await expect(useCase.execute('1')).rejects.toMatchObject({ statusCode: 404 });
+    await expect(useCase.execute('louvre')).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('des réglages, seule la charte sort', async () => {
+    expect((await useCase.execute('1')).config).toEqual({});
+    await repo.update(1, { config: { kbLocale: 'fr', branding: { primaryColor: '#aa0000' } } });
+
+    expect((await useCase.execute('1')).config).toEqual({ branding: { primaryColor: '#aa0000' } });
+  });
+
   it('distinguishes numeric id from slug', async () => {
     await repo.create({ name: 'Museum ABC', slug: 'abc' });
 

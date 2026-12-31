@@ -4,21 +4,25 @@ import { env } from '@src/config/env';
 
 import type { NextFunction, Request, Response } from 'express';
 
-export interface MonthlyQuotaUserRow {
+export interface VisitDays {
+  sessionsMonthCount: number;
+  visitDayStartedAt: Date | null;
+}
+
+export interface MonthlyQuotaUserRow extends VisitDays {
   id: number;
   tier: 'free' | 'premium';
-  sessionsMonthCount: number;
-  sessionsMonthStart: Date | null;
 }
 
 export interface MonthlyQuotaRepo {
   loadUser(userId: number): Promise<MonthlyQuotaUserRow | null>;
   tryConsume(
     userId: number,
-    monthStart: Date,
+    now: Date,
     limit: number,
-  ): Promise<{ sessionsMonthCount: number; sessionsMonthStart: Date } | null>;
-  revertConsume?(userId: number, monthStart: Date): Promise<void>;
+  ): Promise<{ sessionsMonthCount: number; visitDayStartedAt: Date } | null>;
+  keepDayCounted?(userId: number, openedAt: Date): Promise<void>;
+  revertConsume?(userId: number, openedAt: Date, before: VisitDays): Promise<void>;
 }
 
 let repo: MonthlyQuotaRepo | null = null;
@@ -32,10 +36,8 @@ export const setMonthlyQuotaRepo = (next: MonthlyQuotaRepo | null): void => {
 
 const loggedHits = new Set<string>();
 
-const firstOfCurrentUtcMonth = (): Date => {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-};
+export const firstOfUtcMonth = (date: Date): Date =>
+  new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 
 const firstOfNextUtcMonthIso = (): string => {
   const now = new Date();
@@ -93,7 +95,7 @@ const respondQuotaExceeded = (res: Response, currentCount: number, limit: number
     currentCount,
     limit,
     resetAt: firstOfNextUtcMonthIso(),
-    message: 'Monthly free-tier session limit reached',
+    message: 'Monthly free-tier visit-day limit reached',
   });
 };
 
@@ -103,7 +105,7 @@ export const monthlySessionQuota = async (
   next: NextFunction,
 ): Promise<void> => {
   const user = req.user;
-  if (!user?.id) {
+  if (!user?.id || user.guest) {
     next();
     return;
   }
@@ -121,32 +123,33 @@ export const monthlySessionQuota = async (
   }
 
   const limit = resolveLimit();
-  const monthStart = firstOfCurrentUtcMonth();
+  const now = new Date();
   const consumeRepo = repo;
-  const consumed = await consumeRepo.tryConsume(user.id, monthStart, limit);
+  const consumed = await consumeRepo.tryConsume(user.id, now, limit);
 
   if (consumed) {
-    let reverted = false;
-    const compensateOnServerError = (): void => {
-      if (reverted) return;
-      if (res.statusCode < 500) return;
-      reverted = true;
-      const revert = consumeRepo.revertConsume?.bind(consumeRepo);
-      if (!revert) return;
-      void revert(user.id, monthStart).catch((err: unknown) => {
-        logger.warn('monthly_quota_revert_failed', {
+    const openedAt = consumed.visitDayStartedAt;
+    const settleVisitDay = async (): Promise<void> => {
+      if (res.statusCode < 400) {
+        await consumeRepo.keepDayCounted?.(user.id, openedAt);
+      } else if (openedAt.getTime() === now.getTime()) {
+        await consumeRepo.revertConsume?.(user.id, openedAt, row);
+      }
+    };
+    res.on('finish', () => {
+      settleVisitDay().catch((err: unknown) => {
+        logger.warn('monthly_quota_settle_failed', {
           userId: user.id,
-          monthStart: monthStart.toISOString(),
+          openedAt: openedAt.toISOString(),
           error: err instanceof Error ? err.message : 'unknown',
         });
       });
-    };
-    res.on('finish', compensateOnServerError);
+    });
     next();
     return;
   }
 
-  logHitOnce(user.id, monthStart, row.sessionsMonthCount, limit);
+  logHitOnce(user.id, firstOfUtcMonth(now), row.sessionsMonthCount, limit);
   await emitQuotaExceeded(limit);
   respondQuotaExceeded(res, row.sessionsMonthCount, limit);
 };

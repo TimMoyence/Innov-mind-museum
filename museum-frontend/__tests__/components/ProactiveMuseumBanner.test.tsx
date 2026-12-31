@@ -25,7 +25,7 @@ describe('ProactiveMuseumBanner', () => {
 
   it.each([0.6, 0.8])('offers another museum when it is not sure (%d)', (confidence) => {
     const { onChooseAnother, onStart } = show(confidence);
-    expect(screen.getByText('Tu sembles proche du Louvre')).toBeTruthy();
+    expect(screen.getByText('Vous semblez proche du Louvre')).toBeTruthy();
     fireEvent.press(screen.getByText(ANOTHER));
 
     expect(onChooseAnother).toHaveBeenCalledTimes(1);

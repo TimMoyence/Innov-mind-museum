@@ -58,11 +58,11 @@ describe('assistant answers grounded on web pages always show their sources', ()
     ]);
   });
 
-  it('keeps the model citations when it gave valid ones', async () => {
+  it('GUI-4 · shows the received page the model cited, not the model wording', async () => {
     const llmSource: CitationSource = { ...routerSource, title: 'Cited by the model' };
 
     await expect(commit([llmSource], { routerSources: [routerSource] })).resolves.toEqual([
-      llmSource,
+      routerSource,
     ]);
   });
 

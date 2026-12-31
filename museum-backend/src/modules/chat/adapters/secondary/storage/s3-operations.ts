@@ -114,7 +114,6 @@ export const buildS3SignedHeadersForPut = (params: {
   now?: Date;
 }): { url: URL; headers: Record<string, string> } => {
   const endpoint = normalizeEndpoint(params.config.endpoint);
-  const host = endpoint.host;
   const objectPath = buildObjectPath({
     bucket: params.config.bucket,
     key: params.key,
@@ -124,58 +123,24 @@ export const buildS3SignedHeadersForPut = (params: {
   url.pathname = objectPath;
   url.search = '';
 
-  const now = params.now ?? new Date();
-  const { amzDate, dateStamp } = toAmzDate(now);
-  const payloadHash = sha256Hex(params.body);
-  const headersToSign: Record<string, string> = {
-    host,
-    'content-type': params.contentType,
-    'x-amz-content-sha256': payloadHash,
-    'x-amz-date': amzDate,
-  };
-  if (params.config.sessionToken) {
-    headersToSign['x-amz-security-token'] = params.config.sessionToken;
-  }
-  const { canonicalHeaders, signedHeaders } = buildCanonicalHeaders(headersToSign);
-
-  const canonicalRequest = [
-    'PUT',
-    objectPath,
-    '',
-    canonicalHeaders,
-    signedHeaders,
-    payloadHash,
-  ].join('\n');
-
-  const { scope, signature } = signString({
-    secretAccessKey: params.config.secretAccessKey,
-    dateStamp,
-    region: params.config.region,
-    amzDate,
-    canonicalRequest,
-  });
-
-  const authorization =
-    'AWS4-HMAC-SHA256 ' +
-    [
-      `Credential=${params.config.accessKeyId}/${scope}`,
-      `SignedHeaders=${signedHeaders}`,
-      `Signature=${signature}`,
-    ].join(', ');
-
   return {
     url,
     headers: {
       'Content-Type': params.contentType,
-      'X-Amz-Content-Sha256': payloadHash,
-      'X-Amz-Date': amzDate,
-      ...(params.config.sessionToken ? { 'X-Amz-Security-Token': params.config.sessionToken } : {}),
-      Authorization: authorization,
+      ...buildS3SignedHeaders({
+        config: params.config,
+        method: 'PUT',
+        path: objectPath,
+        queryString: '',
+        headers: { host: endpoint.host, 'content-type': params.contentType },
+        payloadHash: sha256Hex(params.body),
+        now: params.now,
+      }),
     },
   };
 };
 
-export const buildS3SignedHeaders = (params: {
+const buildS3SignedHeaders = (params: {
   config: S3ImageStorageConfig;
   method: string;
   path: string;
@@ -229,6 +194,43 @@ export const buildS3SignedHeaders = (params: {
   };
 };
 
+const requestBucket = async (
+  config: S3ImageStorageConfig,
+  method: 'GET' | 'POST',
+  queryString: string,
+  payload: { body?: Buffer; headers?: Record<string, string> } = {},
+): Promise<{ statusCode: number; body: string }> => {
+  const endpoint = normalizeEndpoint(config.endpoint);
+  const path =
+    `${trimTrailingSlashes(endpoint.pathname)}/${encodePathSegments(config.bucket)}`.replace(
+      /\/{2,}/g,
+      '/',
+    );
+  const url = new URL(endpoint.toString());
+  url.pathname = path;
+  url.search = queryString;
+  const signed = buildS3SignedHeaders({
+    config,
+    method,
+    path,
+    queryString,
+    headers: {
+      host: endpoint.host,
+      ...Object.fromEntries(
+        Object.entries(payload.headers ?? {}).map(([name, value]) => [name.toLowerCase(), value]),
+      ),
+    },
+    payloadHash: sha256Hex(payload.body ?? ''),
+  });
+  return await httpRequest({
+    method,
+    url,
+    headers: { ...signed, Host: endpoint.host, ...payload.headers },
+    body: payload.body,
+    timeoutMs: config.requestTimeoutMs,
+  });
+};
+
 export interface ListedObject {
   key: string;
   lastModifiedMs: number;
@@ -255,13 +257,6 @@ export const listObjectsByPrefix = async (
   prefix: string,
   continuationToken?: string,
 ): Promise<ListObjectsResult> => {
-  const endpoint = normalizeEndpoint(config.endpoint);
-  const bucketPath = `/${encodePathSegments(config.bucket)}`;
-  const objectPath = `${trimTrailingSlashes(endpoint.pathname)}${bucketPath}`.replace(
-    /\/{2,}/g,
-    '/',
-  );
-
   const queryPairs: [string, string][] = [
     ['list-type', '2'],
     ['max-keys', '1000'],
@@ -272,26 +267,7 @@ export const listObjectsByPrefix = async (
   }
   const qs = canonicalQueryString(queryPairs);
 
-  const url = new URL(endpoint.toString());
-  url.pathname = objectPath;
-  url.search = qs;
-
-  const payloadHash = sha256Hex('');
-  const signedHeaders = buildS3SignedHeaders({
-    config,
-    method: 'GET',
-    path: objectPath,
-    queryString: qs,
-    headers: { host: endpoint.host },
-    payloadHash,
-  });
-
-  const { statusCode, body } = await httpRequest({
-    method: 'GET',
-    url,
-    headers: { ...signedHeaders, Host: endpoint.host },
-    timeoutMs: config.requestTimeoutMs,
-  });
+  const { statusCode, body } = await requestBucket(config, 'GET', qs);
 
   if (statusCode < 200 || statusCode >= 300) {
     throw new Error(`S3 ListObjectsV2 failed (${statusCode}): ${body.slice(0, 500)}`);
@@ -330,44 +306,12 @@ export const deleteObjectsBatch = async (
   const xmlBody = `<?xml version="1.0" encoding="UTF-8"?><Delete><Quiet>true</Quiet>${objectsXml}</Delete>`;
   const bodyBuffer = Buffer.from(xmlBody, 'utf8');
 
-  const endpoint = normalizeEndpoint(config.endpoint);
-  const bucketPath = `/${encodePathSegments(config.bucket)}`;
-  const objectPath = `${trimTrailingSlashes(endpoint.pathname)}${bucketPath}`.replace(
-    /\/{2,}/g,
-    '/',
-  );
-
-  const qs = 'delete=';
-  const url = new URL(endpoint.toString());
-  url.pathname = objectPath;
-  url.search = qs;
-
-  const contentMd5 = crypto.createHash('md5').update(bodyBuffer).digest('base64');
-  const payloadHash = sha256Hex(bodyBuffer);
-  const signedHeaders = buildS3SignedHeaders({
-    config,
-    method: 'POST',
-    path: objectPath,
-    queryString: qs,
-    headers: {
-      host: endpoint.host,
-      'content-type': 'application/xml',
-      'content-md5': contentMd5,
-    },
-    payloadHash,
-  });
-
-  const { statusCode, body } = await httpRequest({
-    method: 'POST',
-    url,
-    headers: {
-      ...signedHeaders,
-      Host: endpoint.host,
-      'Content-Type': 'application/xml',
-      'Content-MD5': contentMd5,
-    },
+  const { statusCode, body } = await requestBucket(config, 'POST', 'delete=', {
     body: bodyBuffer,
-    timeoutMs: config.requestTimeoutMs,
+    headers: {
+      'Content-Type': 'application/xml',
+      'Content-MD5': crypto.createHash('md5').update(bodyBuffer).digest('base64'),
+    },
   });
 
   if (statusCode < 200 || statusCode >= 300) {

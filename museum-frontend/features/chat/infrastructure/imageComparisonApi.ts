@@ -1,4 +1,5 @@
 import { httpClient } from '@/shared/infrastructure/httpClient';
+import { generateRequestId } from '@/shared/infrastructure/requestId';
 import { appendRnFile } from '@/features/chat/infrastructure/chatApi/_internals';
 import type { components } from '@/shared/api/generated/openapi';
 
@@ -26,7 +27,10 @@ export const imageComparisonApi = {
     }
 
     const response = await httpClient.post<CompareResult>(COMPARE_ENDPOINT, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        'Idempotency-Key': generateRequestId(),
+      },
     });
     return response.data;
   },

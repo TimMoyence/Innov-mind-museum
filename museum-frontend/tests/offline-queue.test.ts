@@ -15,13 +15,12 @@ describe('OfflineQueue', () => {
     mock.timers.reset();
   });
 
-  it('enqueue adds an element with unique id, createdAt, and retryCount=0', () => {
+  it('enqueue adds an element with unique id, and createdAt', () => {
     const entry = queue.enqueue({ sessionId: 's1', text: 'hello' });
     assert.ok(entry !== null, 'enqueue should return a message');
 
     assert.ok(entry.id.startsWith('offline-'), 'id should start with "offline-"');
     assert.equal(typeof entry.createdAt, 'number');
-    assert.equal(entry.retryCount, 0);
     assert.equal(entry.sessionId, 's1');
     assert.equal(entry.text, 'hello');
   });
@@ -40,7 +39,7 @@ describe('OfflineQueue', () => {
 
     const item = queue.dequeue();
     assert.equal(item?.text, 'first');
-    assert.equal(queue.size(), 1);
+    assert.equal(queue.getAll().length, 1);
   });
 
   it('dequeue on empty queue returns undefined', () => {
@@ -53,28 +52,11 @@ describe('OfflineQueue', () => {
 
     const item = queue.peek();
     assert.equal(item?.text, 'peeked');
-    assert.equal(queue.size(), 1, 'peek should not remove the element');
+    assert.equal(queue.getAll().length, 1, 'peek should not remove the element');
   });
 
   it('peek on empty queue returns undefined', () => {
     assert.equal(queue.peek(), undefined);
-  });
-
-  it('size returns the number of elements', () => {
-    assert.equal(queue.size(), 0);
-    queue.enqueue({ sessionId: 's1', text: 'a' });
-    assert.equal(queue.size(), 1);
-    queue.enqueue({ sessionId: 's1', text: 'b' });
-    assert.equal(queue.size(), 2);
-  });
-
-  it('isEmpty returns true when queue is empty', () => {
-    assert.equal(queue.isEmpty(), true);
-  });
-
-  it('isEmpty returns false when queue has elements', () => {
-    queue.enqueue({ sessionId: 's1', text: 'x' });
-    assert.equal(queue.isEmpty(), false);
   });
 
   it('remove removes an element by id', () => {
@@ -84,31 +66,14 @@ describe('OfflineQueue', () => {
 
     queue.remove(entry.id);
 
-    assert.equal(queue.size(), 1);
+    assert.equal(queue.getAll().length, 1);
     assert.equal(queue.peek()?.text, 'stays');
   });
 
   it('remove on non-existent id does not throw', () => {
     queue.enqueue({ sessionId: 's1', text: 'a' });
     queue.remove('non-existent-id');
-    assert.equal(queue.size(), 1);
-  });
-
-  it('incrementRetry increments the retryCount of an element', () => {
-    const entry = queue.enqueue({ sessionId: 's1', text: 'retry-me' });
-    assert.ok(entry !== null);
-
-    queue.incrementRetry(entry.id);
-    assert.equal(queue.peek()?.retryCount, 1);
-
-    queue.incrementRetry(entry.id);
-    assert.equal(queue.peek()?.retryCount, 2);
-  });
-
-  it('incrementRetry on non-existent id does nothing', () => {
-    queue.enqueue({ sessionId: 's1', text: 'a' });
-    queue.incrementRetry('non-existent-id');
-    assert.equal(queue.peek()?.retryCount, 0);
+    assert.equal(queue.getAll().length, 1);
   });
 
   it('subscribe: listener is notified after enqueue', () => {
@@ -192,11 +157,11 @@ describe('OfflineQueue', () => {
       assert.ok(a !== null, 'first enqueue should succeed');
       assert.ok(b !== null, 'second enqueue should succeed');
       assert.ok(c !== null, 'third enqueue should succeed');
-      assert.equal(smallQueue.size(), 3);
+      assert.equal(smallQueue.getAll().length, 3);
 
       const d = smallQueue.enqueue({ sessionId: 's1', text: 'd' });
       assert.equal(d, null, 'enqueue should return null when queue is full');
-      assert.equal(smallQueue.size(), 3, 'queue size should remain at max');
+      assert.equal(smallQueue.getAll().length, 3, 'queue size should remain at max');
     });
 
     it('enqueue succeeds again after dequeue frees a slot', () => {
@@ -210,7 +175,7 @@ describe('OfflineQueue', () => {
       smallQueue.dequeue();
       const result = smallQueue.enqueue({ sessionId: 's1', text: 'c' });
       assert.ok(result !== null, 'enqueue should succeed after dequeue');
-      assert.equal(smallQueue.size(), 2);
+      assert.equal(smallQueue.getAll().length, 2);
     });
 
     it('defaults to 50 when maxQueueSize is not specified', () => {
@@ -233,8 +198,8 @@ describe('OfflineQueue', () => {
     it('hydrate filters out messages older than maxAgeMs', async () => {
       const now = Date.now();
       const stored = JSON.stringify([
-        { id: 'old-1', sessionId: 's1', text: 'old', createdAt: now - 90_000, retryCount: 0 },
-        { id: 'fresh-1', sessionId: 's1', text: 'fresh', createdAt: now - 10_000, retryCount: 0 },
+        { id: 'old-1', sessionId: 's1', text: 'old', createdAt: now - 90_000 },
+        { id: 'fresh-1', sessionId: 's1', text: 'fresh', createdAt: now - 10_000 },
       ]);
 
       const storage: QueueStorage = {
@@ -245,15 +210,15 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage, maxAgeMs: 60_000 });
       await q.hydrate();
 
-      assert.equal(q.size(), 1, 'only fresh message should survive hydration');
+      assert.equal(q.getAll().length, 1, 'only fresh message should survive hydration');
       assert.equal(q.peek()?.id, 'fresh-1');
     });
 
     it('hydrate keeps all messages when none are expired', async () => {
       const now = Date.now();
       const stored = JSON.stringify([
-        { id: 'a', sessionId: 's1', text: 'a', createdAt: now - 1_000, retryCount: 0 },
-        { id: 'b', sessionId: 's1', text: 'b', createdAt: now - 2_000, retryCount: 0 },
+        { id: 'a', sessionId: 's1', text: 'a', createdAt: now - 1_000 },
+        { id: 'b', sessionId: 's1', text: 'b', createdAt: now - 2_000 },
       ]);
 
       const storage: QueueStorage = {
@@ -264,7 +229,7 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage, maxAgeMs: 60_000 });
       await q.hydrate();
 
-      assert.equal(q.size(), 2);
+      assert.equal(q.getAll().length, 2);
     });
 
     it('hydrate calls onEvict with expired messages', async () => {
@@ -276,9 +241,8 @@ describe('OfflineQueue', () => {
           text: 'old',
           imageUri: 'file:///tmp/img.jpg',
           createdAt: now - 90_000,
-          retryCount: 0,
         },
-        { id: 'fresh-1', sessionId: 's1', text: 'fresh', createdAt: now - 10_000, retryCount: 0 },
+        { id: 'fresh-1', sessionId: 's1', text: 'fresh', createdAt: now - 10_000 },
       ]);
 
       const storage: QueueStorage = {
@@ -304,7 +268,7 @@ describe('OfflineQueue', () => {
     it('hydrate does not call onEvict when nothing is expired', async () => {
       const now = Date.now();
       const stored = JSON.stringify([
-        { id: 'a', sessionId: 's1', text: 'a', createdAt: now - 1_000, retryCount: 0 },
+        { id: 'a', sessionId: 's1', text: 'a', createdAt: now - 1_000 },
       ]);
 
       const storage: QueueStorage = {
@@ -340,7 +304,7 @@ describe('OfflineQueue', () => {
       mock.timers.tick(5);
 
       shortLived.prune();
-      assert.equal(shortLived.size(), 0, 'expired message should be pruned');
+      assert.equal(shortLived.getAll().length, 0, 'expired message should be pruned');
     });
 
     it('prune does not remove fresh messages', () => {
@@ -348,7 +312,7 @@ describe('OfflineQueue', () => {
       q.enqueue({ sessionId: 's1', text: 'fresh' });
 
       q.prune();
-      assert.equal(q.size(), 1, 'fresh message should survive prune');
+      assert.equal(q.getAll().length, 1, 'fresh message should survive prune');
     });
 
     it('prune notifies listeners when messages are removed', () => {
@@ -415,34 +379,6 @@ describe('OfflineQueue', () => {
     });
   });
 
-  describe('legacy constructor', () => {
-    it('accepts a QueueStorage directly (legacy API)', () => {
-      const storage: QueueStorage = {
-        getItem: () => Promise.resolve(null),
-        setItem: () => Promise.resolve(),
-      };
-
-      const q = new OfflineQueue(storage);
-      const entry = q.enqueue({ sessionId: 's1', text: 'legacy' });
-
-      assert.ok(entry !== null, 'enqueue should work with legacy constructor');
-      assert.equal(entry.text, 'legacy');
-    });
-
-    it('uses default maxQueueSize (50) with legacy constructor', () => {
-      const storage: QueueStorage = {
-        getItem: () => Promise.resolve(null),
-        setItem: () => Promise.resolve(),
-      };
-
-      const q = new OfflineQueue(storage);
-      for (let i = 0; i < 50; i++) {
-        assert.ok(q.enqueue({ sessionId: 's1', text: `msg-${i}` }) !== null);
-      }
-      assert.equal(q.enqueue({ sessionId: 's1', text: 'overflow' }), null);
-    });
-  });
-
   describe('hydrate with corrupted data', () => {
     it('starts fresh when storage contains invalid JSON', async () => {
       const storage: QueueStorage = {
@@ -453,7 +389,7 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage });
       await q.hydrate();
 
-      assert.equal(q.size(), 0, 'queue should be empty after corrupted hydration');
+      assert.equal(q.getAll().length, 0, 'queue should be empty after corrupted hydration');
     });
 
     it('starts fresh when storage rejects', async () => {
@@ -465,7 +401,7 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage });
       await q.hydrate();
 
-      assert.equal(q.size(), 0, 'queue should be empty after failed hydration');
+      assert.equal(q.getAll().length, 0, 'queue should be empty after failed hydration');
     });
 
     it('does nothing when storage returns null', async () => {
@@ -477,14 +413,14 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage });
       await q.hydrate();
 
-      assert.equal(q.size(), 0);
+      assert.equal(q.getAll().length, 0);
     });
 
     it('does nothing when no storage is configured', async () => {
       const q = new OfflineQueue();
       await q.hydrate();
 
-      assert.equal(q.size(), 0);
+      assert.equal(q.getAll().length, 0);
     });
   });
 
@@ -499,7 +435,7 @@ describe('OfflineQueue', () => {
       const entry = q.enqueue({ sessionId: 's1', text: 'persist-fail' });
 
       assert.ok(entry !== null, 'enqueue should succeed even if persist fails');
-      assert.equal(q.size(), 1, 'queue should still have the entry in memory');
+      assert.equal(q.getAll().length, 1, 'queue should still have the entry in memory');
     });
   });
 
@@ -513,7 +449,7 @@ describe('OfflineQueue', () => {
       const q = new OfflineQueue({ storage });
       await q.hydrate();
 
-      assert.equal(q.size(), 0, 'non-array data should be ignored');
+      assert.equal(q.getAll().length, 0, 'non-array data should be ignored');
     });
   });
 });

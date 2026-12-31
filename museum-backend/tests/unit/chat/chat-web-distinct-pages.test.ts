@@ -75,12 +75,12 @@ describe('CHAT-SRC-1 · une même page web n’apparaît qu’une fois dans les 
     expect(facts.filter((fact) => fact.includes('- Wikipedia'))).toHaveLength(1);
   });
 
-  it('CHAT-SRC-1 · un sixième résultat distinct prend une place libérée', async () => {
+  it('CHAT-SRC-1 · un sixième résultat distinct prend une place libérée, un musée la première', async () => {
     const sixth = makePage({ url: 'https://www.hamburger-kunsthalle.de/w', title: 'Kunsthalle' });
 
     const { urls } = await searchWeb([...MEASURED, sixth]);
 
-    expect(urls).toEqual([FIRST_WIKIPEDIA.url, BLOG.url, OPEN_MUSEUM.url, sixth.url]);
+    expect(urls).toEqual([sixth.url, FIRST_WIKIPEDIA.url, BLOG.url, OPEN_MUSEUM.url]);
   });
 
   it('CHAT-SRC-1 · dix résultats distincts sont demandés, cinq sont gardés', async () => {

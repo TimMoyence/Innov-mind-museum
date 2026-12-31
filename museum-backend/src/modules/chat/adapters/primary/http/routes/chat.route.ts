@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import { createExplanationHandler } from '@modules/chat/adapters/primary/http/explanation.controller';
-import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
+import { isAuthenticatedOrGuest } from '@shared/middleware/authenticated.middleware';
 import { createUploadAdmissionMiddleware } from '@shared/middleware/upload-admission.middleware';
 
 import { createCompareRouter } from './chat-compare.route';
@@ -53,7 +53,7 @@ export const createChatRouter = (
   if (getMessageExplanationUseCase) {
     router.get(
       '/messages/:id/explanation',
-      isAuthenticated,
+      isAuthenticatedOrGuest,
       createExplanationHandler(getMessageExplanationUseCase),
     );
   }

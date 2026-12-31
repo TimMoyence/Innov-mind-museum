@@ -1,7 +1,6 @@
 import { withPolicyCitation } from '@modules/chat/useCase/image/chat-image.helpers';
 import { AUDIT_SECURITY_GUARDRAIL_PASS } from '@shared/audit/audit.types';
 import { logger } from '@shared/logger/logger';
-import { deriveTier } from '@shared/observability/derive-tier';
 
 import {
   buildGuardrailRefusal,
@@ -27,7 +26,6 @@ import type {
 } from '@modules/chat/domain/session/chat.repository.interface';
 import type { PostMessageResult } from '@modules/chat/useCase/orchestration/chat.service.types';
 import type { AuditService } from '@shared/audit/audit.service';
-import type { LlmJudgeScope } from '@shared/observability/derive-tier';
 
 export type { GuardrailAuditContext, LlmJudgeFn };
 
@@ -58,13 +56,6 @@ export class GuardrailEvaluationService {
     return { llmJudge: this.llmJudge, llmJudgeEnabled: this.llmJudgeEnabled };
   }
 
-  private scopeFromContext(context?: GuardrailAuditContext): LlmJudgeScope {
-    return {
-      tier: deriveTier(context?.userId),
-      ...(context?.requestId !== undefined ? { requestId: context.requestId } : {}),
-    };
-  }
-
   async evaluateInput(
     text: string | undefined,
     preClassified?: 'art',
@@ -89,9 +80,8 @@ export class GuardrailEvaluationService {
 
   async evaluateInputSemantic(
     text: string,
-    context?: GuardrailAuditContext,
   ): Promise<{ verdict: 'allow' } | { verdict: 'offtopic'; reason: GuardrailBlockReason }> {
-    const judgeDecision = await runLlmJudge(text, this.judgeDeps(), this.scopeFromContext(context));
+    const judgeDecision = await runLlmJudge(text, this.judgeDeps());
     if (judgeDecision.allow) return { verdict: 'allow' };
     return { verdict: 'offtopic', reason: judgeDecision.reason };
   }

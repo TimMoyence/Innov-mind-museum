@@ -17,6 +17,7 @@ interface AccessTokenClaims extends JwtPayload {
   jti: string;
   role?: UserRole;
   museumId?: number | null;
+  familyId?: string;
 }
 
 export interface RefreshTokenClaims extends JwtPayload {
@@ -37,8 +38,7 @@ export class TokenJwtService {
     id: number;
     role: UserRole;
     museumId?: number | null;
-    jti: string;
-    expSec: number;
+    familyId?: string;
   } {
     try {
       const decoded = jwt.verify(token, env.auth.accessTokenSecret, {
@@ -49,13 +49,11 @@ export class TokenJwtService {
       if (decoded.type !== 'access' || !decoded.sub || typeof decoded.jti !== 'string') {
         throw unauthorized(INVALID_ACCESS_TOKEN_MSG, INVALID_ACCESS_TOKEN_CODE);
       }
-      const expSec = typeof decoded.exp === 'number' ? decoded.exp : 0;
       return {
         id: Number(decoded.sub),
         role: nonEmpty(decoded.role) ?? 'visitor',
         museumId: decoded.museumId ?? null,
-        jti: decoded.jti,
-        expSec,
+        familyId: decoded.familyId,
       };
     } catch (error) {
       if (error instanceof AppError) throw error;
@@ -88,12 +86,13 @@ export class TokenJwtService {
     }
   }
 
-  verifyRefreshToken(token: string): RefreshTokenClaims {
+  verifyRefreshToken(token: string, ignoreExpiration = false): RefreshTokenClaims {
     try {
       const decoded = jwt.verify(token, env.auth.refreshTokenSecret, {
         algorithms: ['HS256'],
         issuer: REFRESH_TOKEN_ISSUER,
         audience: REFRESH_TOKEN_ISSUER,
+        ignoreExpiration,
       }) as Partial<RefreshTokenClaims>;
       if (
         decoded.type !== 'refresh' ||
@@ -124,6 +123,7 @@ export class TokenJwtService {
     role: UserRole;
     museumId?: number | null;
     jti: string;
+    familyId: string;
   }): string {
     return jwt.sign(
       {
@@ -131,6 +131,7 @@ export class TokenJwtService {
         type: 'access',
         jti: params.jti,
         role: params.role,
+        familyId: params.familyId,
         ...(params.museumId ? { museumId: params.museumId } : {}),
       },
       env.auth.accessTokenSecret,
@@ -143,7 +144,12 @@ export class TokenJwtService {
     );
   }
 
-  signRefreshToken(params: { userId: number; jti: string; familyId: string }): string {
+  signRefreshToken(params: {
+    userId: number;
+    jti: string;
+    familyId: string;
+    expiresIn?: number;
+  }): string {
     return jwt.sign(
       {
         sub: String(params.userId),
@@ -154,7 +160,7 @@ export class TokenJwtService {
       env.auth.refreshTokenSecret,
       {
         algorithm: 'HS256',
-        expiresIn: this.refreshTtlSeconds,
+        expiresIn: params.expiresIn ?? this.refreshTtlSeconds,
         issuer: REFRESH_TOKEN_ISSUER,
         audience: REFRESH_TOKEN_ISSUER,
       },

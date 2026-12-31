@@ -143,7 +143,7 @@ export default function Composeur({
             className="barre"
           >
             {photo ? (
-              <Image src={photo} alt="" width={96} height={96} className="vignette" />
+              <Image src={photo} alt="" width={220} height={220} className="vignette" />
             ) : null}
             {onAttach ? (
               <button type="button" className="rond" aria-label={copy.attach} onClick={onAttach}>

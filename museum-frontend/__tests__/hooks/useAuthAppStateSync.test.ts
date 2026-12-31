@@ -33,8 +33,8 @@ describe('useAuthAppStateSync', () => {
     handlers = [];
     removeSpy = jest.fn();
     jest.spyOn(AppState, 'addEventListener').mockImplementation((evt, cb) => {
-      if (evt === 'change') handlers.push(cb as unknown as Handler);
-      return { remove: removeSpy } as ReturnType<typeof AppState.addEventListener>;
+      if (evt === 'change') handlers.push(cb);
+      return { remove: removeSpy };
     });
   });
 

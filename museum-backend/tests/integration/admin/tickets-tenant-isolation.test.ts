@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
 import { SupportRepositoryPg } from '@modules/support/adapters/secondary/pg/support.repository.pg';
@@ -49,7 +50,10 @@ describeIntegration(
       const { createApp } = await import('@src/app');
       const tokenHelpers = await import('tests/helpers/auth/token.helpers');
       makeToken = tokenHelpers.makeToken;
-      app = createApp({ healthCheck: async () => ({ database: 'up' }) });
+      app = createApp({
+        sessionReader: trustTokenClaims,
+        healthCheck: async () => ({ database: 'up' }),
+      });
       supportRepo = new SupportRepositoryPg(harness.dataSource);
       ticketRepo = harness.dataSource.getRepository(SupportTicket);
     });

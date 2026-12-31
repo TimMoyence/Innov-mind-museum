@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import type { Express } from 'express';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
@@ -237,7 +238,7 @@ async function bootHarnessWithMockedEnrichment(args: BootArgs): Promise<BootedHa
     knowledgeBase,
   });
 
-  const app: Express = createApp({ chatService });
+  const app: Express = createApp({ sessionReader: trustTokenClaims, chatService });
 
   let server: Server;
   await new Promise<void>((resolve) => {

@@ -21,7 +21,7 @@ export const useOptimizedPhoto = () => {
       if (!uri) return null;
 
       const mode = resolveCompressionMode({ resolved, preference, metered });
-      return optimizeImageAdaptive(uri, decideCompression(mode, true)).then(
+      return optimizeImageAdaptive(uri, decideCompression(mode)).then(
         ({ uploadUri }) => uploadUri,
         () => uri,
       );

@@ -4,6 +4,7 @@ import adminExportRouter from '@modules/admin/adapters/primary/http/routes/admin
 import { createAdminKeRouter } from '@modules/admin/adapters/primary/http/routes/admin-ke.route';
 import adminRouter from '@modules/admin/adapters/primary/http/routes/admin.route';
 import { createCachePurgeRouter } from '@modules/admin/adapters/primary/http/routes/cache-purge.route';
+import { createGuestRouter } from '@modules/auth/adapters/primary/http/routes/auth-guest.route';
 import authRouter from '@modules/auth/adapters/primary/http/routes/auth.route';
 import consentRouter from '@modules/auth/adapters/primary/http/routes/consent.route';
 import meRouter from '@modules/auth/adapters/primary/http/routes/me.route';
@@ -36,6 +37,7 @@ import telemetryRouter from '@modules/telemetry/adapters/primary/http/routes/fun
 import { NoopCacheService } from '@shared/cache/noop-cache.service';
 import { env } from '@src/config/env';
 
+import type { ChatMediaPurger } from '@modules/chat/jobs/chat-media-purger';
 import type { ChatService } from '@modules/chat/useCase/orchestration/chat.service';
 import type { EnrichMuseumUseCase } from '@modules/museum/useCase/enrichment/enrichMuseum.useCase';
 import type { CacheService } from '@shared/cache/cache.port';
@@ -44,7 +46,10 @@ interface ApiRouterDeps {
   chatService: ChatService;
   healthCheck: () => Promise<{ database: 'up' | 'down' }>;
   cacheService?: CacheService;
+  mediaPurger?: ChatMediaPurger;
 }
+
+type RedisStatus = 'up' | 'down' | 'skipped';
 
 type CircuitBreakerHealthState = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
 
@@ -53,7 +58,7 @@ export interface HealthPayload {
   checks: {
     database: 'up' | 'down';
     llmConfigured?: boolean;
-    redis?: 'up' | 'down' | 'skipped';
+    redis?: RedisStatus;
     llmCircuitBreaker?: CircuitBreakerHealthState;
     llmGuard?: CircuitBreakerHealthState;
   };
@@ -67,7 +72,7 @@ export interface HealthPayload {
 export const buildHealthPayload = (params: {
   checks: {
     database: 'up' | 'down';
-    redis?: 'up' | 'down' | 'skipped';
+    redis?: RedisStatus;
     llmCircuitBreaker?: CircuitBreakerHealthState;
     llmGuard?: CircuitBreakerHealthState;
   };
@@ -114,50 +119,53 @@ export const buildHealthPayload = (params: {
   return payload;
 };
 
+const REDIS_PING_TIMEOUT_MS = 2_000;
+
+const pingRedis = async (cacheService: CacheService | undefined): Promise<RedisStatus> => {
+  if (!cacheService || cacheService instanceof NoopCacheService) return 'skipped';
+  try {
+    const alive = await Promise.race([
+      cacheService.ping(),
+      new Promise<false>((resolve) =>
+        setTimeout(() => {
+          resolve(false);
+        }, REDIS_PING_TIMEOUT_MS),
+      ),
+    ]);
+    return alive ? 'up' : 'down';
+  } catch {
+    return 'down';
+  }
+};
+
+const isLlmConfigured = (): boolean => {
+  const { provider, openAiApiKey, deepseekApiKey, googleApiKey } = env.llm;
+  return Boolean(
+    { openai: openAiApiKey, deepseek: deepseekApiKey, google: googleApiKey }[provider],
+  );
+};
+
 export const createApiRouter = ({
   chatService,
   healthCheck,
   cacheService,
+  mediaPurger,
 }: ApiRouterDeps): Router => {
   const router = Router();
-
-  const REDIS_PING_TIMEOUT_MS = 2_000;
 
   router.get('/health', async (_req, res) => {
     res.set('Cache-Control', 'public, max-age=10, s-maxage=10');
     const start = Date.now();
 
-    const isNoop = !cacheService || cacheService instanceof NoopCacheService;
-
-    const [dbChecks, redisStatus] = await Promise.all([
-      healthCheck(),
-      isNoop
-        ? Promise.resolve('skipped' as const)
-        : Promise.race([
-            cacheService.ping().then((ok) => (ok ? ('up' as const) : ('down' as const))),
-            new Promise<'down'>((resolve) =>
-              setTimeout(() => {
-                resolve('down');
-              }, REDIS_PING_TIMEOUT_MS),
-            ),
-          ]).catch(() => 'down' as const),
-    ]);
-
+    const [dbChecks, redis] = await Promise.all([healthCheck(), pingRedis(cacheService)]);
     const responseTimeMs = Date.now() - start;
-    const llmConfigured =
-      (env.llm.provider === 'openai' && !!env.llm.openAiApiKey) ||
-      (env.llm.provider === 'deepseek' && !!env.llm.deepseekApiKey) ||
-      (env.llm.provider === 'google' && !!env.llm.googleApiKey);
-
-    const cbState = getLlmCircuitBreakerState();
-
     const payload = buildHealthPayload({
       checks: {
         database: dbChecks.database,
-        redis: redisStatus,
-        llmCircuitBreaker: cbState?.state,
+        redis,
+        llmCircuitBreaker: getLlmCircuitBreakerState()?.state,
       },
-      llmConfigured,
+      llmConfigured: isLlmConfigured(),
     });
     if (env.nodeEnv !== 'production') {
       payload.responseTimeMs = responseTimeMs;
@@ -167,7 +175,7 @@ export const createApiRouter = ({
     res.status(httpStatus).json(payload);
   });
 
-  mountDomainRouters(router, chatService, cacheService);
+  mountDomainRouters(router, { chatService, cacheService, mediaPurger });
 
   return router;
 };
@@ -200,8 +208,7 @@ function resolveEnrichMuseumUseCase(): EnrichMuseumUseCase | undefined {
 
 function mountDomainRouters(
   router: Router,
-  chatService: ChatService,
-  cacheService?: CacheService,
+  { chatService, cacheService, mediaPurger }: Omit<ApiRouterDeps, 'healthCheck'>,
 ): void {
   router.use(
     '/chat',
@@ -219,6 +226,7 @@ function mountDomainRouters(
     createSiteQuestionRouter(() => getActiveChatModule().getBuilt().siteQuestionService),
   );
   router.use('/auth/consent', consentRouter);
+  router.use('/auth/guest', createGuestRouter(cacheService, mediaPurger));
   router.use('/auth', authRouter);
   router.use('/users', meRouter);
   router.use('/daily-art', createDailyArtRouter(cacheService));

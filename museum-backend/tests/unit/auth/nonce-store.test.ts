@@ -1,5 +1,4 @@
 import {
-  createNonceStore,
   InMemoryNonceStore,
   RedisNonceStore,
   setSocialNonceStore,
@@ -50,13 +49,6 @@ describe('InMemoryNonceStore — F3 (OIDC nonce single-use)', () => {
     const nonce = await store.issue();
     nowMs += 30_000;
     await expect(store.consume(nonce)).resolves.toBe(true);
-    await expect(store.consume(nonce)).resolves.toBe(false);
-  });
-
-  it('clear() drops all entries (test helper contract)', async () => {
-    const store = new InMemoryNonceStore();
-    const nonce = await store.issue();
-    store.clear();
     await expect(store.consume(nonce)).resolves.toBe(false);
   });
 
@@ -151,16 +143,6 @@ describe('RedisNonceStore — F3 fallback semantics', () => {
 
     const nonce = await store.issue();
     await expect(store.consume(nonce)).resolves.toBe(true);
-  });
-});
-
-describe('createNonceStore — composition root branch coverage', () => {
-  it('returns InMemoryNonceStore when no Redis client is provided', () => {
-    expect(createNonceStore()).toBeInstanceOf(InMemoryNonceStore);
-  });
-
-  it('returns RedisNonceStore when a Redis client is provided', () => {
-    expect(createNonceStore(stubRedis({}))).toBeInstanceOf(RedisNonceStore);
   });
 });
 

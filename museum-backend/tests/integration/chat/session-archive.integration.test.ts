@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
 import { InMemoryCacheService } from 'tests/helpers/cache/inMemoryCacheService';
@@ -42,6 +43,7 @@ describeIntegration('APP-CARNET-6 · seul le propriétaire supprime sa conversat
     resetRateLimits();
     chatService = buildChatTestService({ repository, cache: new InMemoryCacheService() });
     app = createApp({
+      sessionReader: trustTokenClaims,
       chatService,
       healthCheck: async () => ({ database: 'up' }),
     });

@@ -17,6 +17,7 @@ const DAY_SECONDS = 86_400;
 export interface SiteQuestionDeps {
   repository: ChatRepository;
   model: ChatModel | null;
+  judgeModel: ChatModel | null;
   knowledgeBase: KnowledgeBaseProvider;
   webSearch: WebSearchService;
   cache?: CacheService;
@@ -25,6 +26,7 @@ export interface SiteQuestionDeps {
 export const buildSiteQuestionService = ({
   repository,
   model,
+  judgeModel,
   knowledgeBase,
   webSearch,
   cache,
@@ -35,7 +37,7 @@ export const buildSiteQuestionService = ({
       repository,
       llmJudgeEnabled: true,
       llmJudge: async (message) =>
-        await judgeWithLlm(message, { model: model ?? undefined, sharedBudget: false }),
+        await judgeWithLlm(message, { model: judgeModel ?? undefined, sharedBudget: false }),
     }),
     knowledgeRouter: buildKnowledgeRouter(
       knowledgeBase,

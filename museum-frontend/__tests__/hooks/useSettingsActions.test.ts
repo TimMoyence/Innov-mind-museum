@@ -186,10 +186,12 @@ describe('useSettingsActions', () => {
     jest
       .spyOn(Alert, 'alert')
       .mockImplementation(
-        (_title: string, _message?: string, buttons?: { onPress?: () => void }[]) => {
-          const deleteButton = buttons?.find(
-            (b) => 'style' in b && (b as { style?: string }).style === 'destructive',
-          ) as { onPress?: () => void } | undefined;
+        (
+          _title: string,
+          _message?: string,
+          buttons?: { style?: string; onPress?: () => void }[],
+        ) => {
+          const deleteButton = buttons?.find((b) => b.style === 'destructive');
           deleteButton?.onPress?.();
         },
       );
@@ -212,10 +214,12 @@ describe('useSettingsActions', () => {
     jest
       .spyOn(Alert, 'alert')
       .mockImplementation(
-        (_title: string, _message?: string, buttons?: { onPress?: () => void }[]) => {
-          const cancelButton = buttons?.find(
-            (b) => 'style' in b && (b as { style?: string }).style === 'cancel',
-          ) as { onPress?: () => void } | undefined;
+        (
+          _title: string,
+          _message?: string,
+          buttons?: { style?: string; onPress?: () => void }[],
+        ) => {
+          const cancelButton = buttons?.find((b) => b.style === 'cancel');
           cancelButton?.onPress?.();
         },
       );

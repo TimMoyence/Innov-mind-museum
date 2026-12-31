@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
+import { nonEmpty } from '@shared/utils/defaults';
 
 import type {
   LlmCacheKeyInput,
@@ -106,22 +107,17 @@ function sha256OfCanonicalInput(input: LlmCacheKeyInput): string {
     museumName: input.museumContext?.museumName ?? null,
     userPreferencesHash: input.userPreferencesHash ?? null,
     prompt: input.prompt,
+    imageContentHash: input.imageContentHash,
+    audioDescriptionMode: input.audioDescriptionMode ? true : undefined,
+    voiceMode: input.voiceMode ? true : undefined,
+    currentArtworkKey: nonEmpty(input.currentArtworkKey),
+    lowDataMode: input.lowDataMode ? true : undefined,
+    museumMode: input.museumMode ? true : undefined,
+    guideLevel: input.guideLevel,
+    contentPreferences: input.contentPreferences?.length
+      ? [...input.contentPreferences].sort((a, b) => a.localeCompare(b)).join(' ')
+      : undefined,
   };
-  if (input.imageContentHash !== undefined) {
-    canonical.imageContentHash = input.imageContentHash;
-  }
-  if (input.audioDescriptionMode) {
-    canonical.audioDescriptionMode = input.audioDescriptionMode;
-  }
-  if (input.voiceMode) {
-    canonical.voiceMode = input.voiceMode;
-  }
-  if (input.currentArtworkKey) {
-    canonical.currentArtworkKey = input.currentArtworkKey;
-  }
-  if (input.lowDataMode) {
-    canonical.lowDataMode = true;
-  }
   const sortedJson = JSON.stringify(
     canonical,
     Object.keys(canonical).sort((a, b) => a.localeCompare(b)),

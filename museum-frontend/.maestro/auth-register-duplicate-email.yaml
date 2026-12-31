@@ -11,15 +11,10 @@ appId: com.musaium.mobile.preview
 
 - extendedWaitUntil:
     visible:
-      id: 'auth-error-state'
-    timeout: 10000
+      text: 'Check your email to continue.|Consultez vos e-mails pour continuer.'
+    timeout: 40000
 
-- extendedWaitUntil:
-    visible:
-      text: '.*(already exists with this email|existe déjà avec cette adresse).*'
-    timeout: 10000
-
-- assertVisible:
+- assertNotVisible:
     text: 'Create your account|Créez votre compte'
 - assertNotVisible:
     text: 'Que regardez-vous.*|What are you looking at.*'

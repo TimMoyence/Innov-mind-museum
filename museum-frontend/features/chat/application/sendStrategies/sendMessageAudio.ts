@@ -6,6 +6,7 @@ import {
   type ChatUiMessage,
   type VoiceClip,
 } from '../chatSessionLogic.pure';
+import { keepUnanswered } from './keepUnanswered';
 import {
   countSuccessfulSend,
   handleSendError,
@@ -16,11 +17,13 @@ import {
 import type { SendMessageContext, SendResult } from './sendStrategy.types';
 
 export const sendMessageAudio = async (
-  voice: VoiceClip,
+  { id, ...voice }: VoiceClip & { id?: string },
   context: SendMessageContext,
 ): Promise<SendResult> => {
+  const readVisit = context.watchTrial();
   const optimisticMessage: ChatUiMessage = {
     ...buildOptimisticMessage({
+      id,
       hasAudio: true,
       audioFallbackLabel: context.audioFallbackLabel,
     }),
@@ -65,7 +68,8 @@ export const sendMessageAudio = async (
     countSuccessfulSend(context);
     return true;
   } catch (error) {
-    handleSendError(error, optimisticMessage.id, context);
+    keepUnanswered(error, context.sessionId, optimisticMessage, readVisit());
+    handleSendError(error, optimisticMessage, context);
     return false;
   }
 };

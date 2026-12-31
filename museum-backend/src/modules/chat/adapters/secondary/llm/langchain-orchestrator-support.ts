@@ -81,8 +81,6 @@ export interface InvokeSectionInput {
     schema: z.ZodType;
     name: string;
   };
-  museumId?: number | null;
-  tier?: string;
   requestId?: string;
 }
 
@@ -103,8 +101,22 @@ export interface LangChainChatOrchestratorDeps {
 }
 
 const LANGCHAIN_HTTP_RETRIES = 2;
+const JUDGE_MODEL = 'gpt-4o-mini';
+const REASONING_MODEL = /^(?:gpt-[5-9]|o\d)/;
 
-export const toModel = (): ChatModel | null => {
+const openAiModel = (model: string): ChatModel =>
+  new ChatOpenAI({
+    apiKey: env.llm.openAiApiKey,
+    model,
+    ...(REASONING_MODEL.test(model)
+      ? { reasoning: { effort: 'low' } }
+      : { temperature: env.llm.temperature }),
+    maxTokens: env.llm.maxOutputTokens,
+    maxRetries: LANGCHAIN_HTTP_RETRIES,
+    timeout: env.llm.timeoutMs,
+  });
+
+const toModelNamed = (openAiName: string): ChatModel | null => {
   if (env.llm.provider === 'google' && env.llm.googleApiKey) {
     return new ChatGoogleGenerativeAI({
       apiKey: env.llm.googleApiKey,
@@ -130,18 +142,29 @@ export const toModel = (): ChatModel | null => {
   }
 
   if (env.llm.openAiApiKey) {
-    return new ChatOpenAI({
-      apiKey: env.llm.openAiApiKey,
-      model: env.llm.model,
-      temperature: env.llm.temperature,
-      maxTokens: env.llm.maxOutputTokens,
-      maxRetries: LANGCHAIN_HTTP_RETRIES,
-      timeout: env.llm.timeoutMs,
-    });
+    return openAiModel(openAiName);
   }
 
   return null;
 };
+
+export const toModel = (): ChatModel | null => toModelNamed(env.llm.model);
+
+export const toJudgeModel = (): ChatModel | null => toModelNamed(JUDGE_MODEL);
+
+const RETRYABLE_SIGNS = [
+  'timeout',
+  'timed out',
+  'rate limit',
+  '429',
+  '503',
+  '502',
+  '504',
+  'temporar',
+  'econnreset',
+  'etimedout',
+  'abort',
+];
 
 export const isRetryableError = (error: unknown): boolean => {
   if (!(error instanceof Error)) {
@@ -149,19 +172,7 @@ export const isRetryableError = (error: unknown): boolean => {
   }
 
   const text = `${error.name} ${error.message}`.toLowerCase();
-  return (
-    text.includes('timeout') ||
-    text.includes('timed out') ||
-    text.includes('rate limit') ||
-    text.includes('429') ||
-    text.includes('503') ||
-    text.includes('502') ||
-    text.includes('504') ||
-    text.includes('temporar') ||
-    text.includes('econnreset') ||
-    text.includes('etimedout') ||
-    text.includes('abort')
-  );
+  return RETRYABLE_SIGNS.some((sign) => text.includes(sign));
 };
 
 interface SectionLogEvent {

@@ -45,7 +45,7 @@ function makeFixedRouter(result: KnowledgeRouterResult): KnowledgeRouterPort {
 }
 
 describe('chat citations end-to-end integration (T6.1)', () => {
-  it('case 1 — LLM returns 3 valid sources → response carries metadata.sources.length === 3', async () => {
+  it('GUI-4 · case 1 — LLM cites Wikidata, a web page and Commons → Wikidata is not shown', async () => {
     const validSources: CitationSource[] = [
       makeCitationSource({
         type: 'wikidata',
@@ -75,20 +75,29 @@ describe('chat citations end-to-end integration (T6.1)', () => {
     const response = await service.postMessage(session.id, { text: 'Tell me about Mona Lisa' });
 
     expect(response.metadata.sources).toBeDefined();
-    expect(response.metadata.sources).toHaveLength(3);
-    expect(response.metadata.sources?.[0].type).toBe('wikidata');
-    expect(response.metadata.sources?.[1].type).toBe('web');
-    expect(response.metadata.sources?.[2].type).toBe('commons');
+    expect(response.metadata.sources).toEqual(validSources.slice(1));
   });
 
-  it('case 2 — hallucinated quote is filtered by sources-validator', async () => {
+  it('GUI-4 · case 2 — of two received pages, only the one really quoted is shown', async () => {
     const routerFacts = [
       'Mona Lisa (Wikidata Q12418). Artist: Leonardo da Vinci.',
       'Painted in oil on a poplar wood panel between 1503 and 1519.',
     ];
+    const quotedPage = makeCitationSource({
+      type: 'web',
+      title: 'Louvre Mona Lisa entry',
+      quote: 'Painted in oil on a poplar wood panel between 1503 and 1519.',
+      url: 'https://www.louvre.fr/en/oeuvre-notices/mona-lisa-portrait-lisa-gherardini',
+    });
+    const otherPage = makeCitationSource({
+      type: 'web',
+      title: 'Another page',
+      quote: 'Stolen from the museum in 1911.',
+      url: 'https://example.org/theft',
+    });
     const router = makeFixedRouter({
       facts: routerFacts,
-      sources: [],
+      sources: [otherPage, quotedPage],
       source: 'wikidata',
       fallback_triggered: false,
       metadata: { searchTerm: 'Mona Lisa', latencyMs: { kb: 11 } },
@@ -117,8 +126,7 @@ describe('chat citations end-to-end integration (T6.1)', () => {
     const session = await service.createSession({ locale: 'en-US', museumMode: true });
     const response = await service.postMessage(session.id, { text: 'Tell me about Mona Lisa' });
 
-    expect(response.metadata.sources).toHaveLength(2);
-    expect(response.metadata.sources?.map((s) => s.quote)).not.toContain(hallucinatedSource.quote);
+    expect(response.metadata.sources).toEqual([quotedPage]);
   });
 
   it('case 3 — LLM omits sources[] → response metadata.sources is undefined (graceful)', async () => {

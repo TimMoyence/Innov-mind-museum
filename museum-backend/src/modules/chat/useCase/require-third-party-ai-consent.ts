@@ -20,7 +20,7 @@ export const missingThirdPartyAiScope = async (
 export const requireThirdPartyAiConsent = async (
   checker: ThirdPartyAiConsentChecker,
   userId: number | undefined | null,
-  channel: 'image' | 'audio',
+  channel: DispatchChannel,
 ): Promise<void> => {
   const scope = await missingThirdPartyAiScope(checker, userId, [channel]);
   if (scope !== null) {

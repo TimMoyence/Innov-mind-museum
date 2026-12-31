@@ -4,6 +4,7 @@ import {
   getRequestUser,
   upload,
 } from '@modules/chat/adapters/primary/http/helpers/chat-route.helpers';
+import { idempotencyMiddleware } from '@modules/chat/adapters/primary/http/middleware/idempotency.middleware';
 import { compareRequestSchema } from '@modules/chat/adapters/primary/http/schemas/compare.schemas';
 import { requireThirdPartyAiConsent } from '@modules/chat/useCase/require-third-party-ai-consent';
 import { buildThirdPartyAiConsentChecker } from '@modules/chat/useCase/third-party-ai-consent-checker';
@@ -15,13 +16,11 @@ import {
   invalidInput,
 } from '@shared/errors/app.error';
 import { extractLangCode } from '@shared/i18n/locale';
-import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
+import { isAuthenticatedOrGuest } from '@shared/middleware/authenticated.middleware';
 import { dailyChatLimit } from '@shared/middleware/daily-chat-limit.middleware';
-import {
-  bySession,
-  byUserId,
-  createRateLimitMiddleware,
-} from '@shared/middleware/rate-limit.middleware';
+import { guestQuestionLimit } from '@shared/middleware/guest-question-limit.middleware';
+import { byUserId, createRateLimitMiddleware } from '@shared/middleware/rate-limit.middleware';
+import { refuseCutRequest } from '@shared/middleware/upload-admission.middleware';
 import { formatZodIssues } from '@shared/validation/zod-issue.formatter';
 import { env } from '@src/config/env';
 
@@ -92,6 +91,19 @@ function mapUseCaseError(error: unknown): unknown {
   return compareInvalidImage(error.message, error.details, error.inputRejected);
 }
 
+function parseCompareBody(body: unknown): z.output<typeof compareRequestSchema> {
+  const parsed = compareRequestSchema.safeParse(
+    normaliseMuseumQids((body ?? {}) as Record<string, unknown>),
+  );
+  if (parsed.success) return parsed.data;
+
+  const { issues } = parsed.error;
+  const formatted = formatZodIssues(issues);
+  throw isTopKOnlyZodFailure(issues)
+    ? compareInvalidTopK(formatted, issues)
+    : invalidInput(formatted);
+}
+
 function createCompareHandler(deps: CompareRouterDeps, consentChecker: ThirdPartyAiConsentChecker) {
   return async (req: Request, res: Response): Promise<void> => {
     await requireThirdPartyAiConsent(consentChecker, getRequestUser(req)?.id, 'image');
@@ -100,18 +112,7 @@ function createCompareHandler(deps: CompareRouterDeps, consentChecker: ThirdPart
       throw compareInvalidImage('image file is required', undefined, true);
     }
 
-    const normalisedBody = normaliseMuseumQids((req.body ?? {}) as Record<string, unknown>);
-    const parsed = compareRequestSchema.safeParse(normalisedBody);
-    if (!parsed.success) {
-      const issues = parsed.error.issues;
-      const formatted = formatZodIssues(issues);
-      if (isTopKOnlyZodFailure(issues)) {
-        throw compareInvalidTopK(formatted, issues);
-      }
-      throw invalidInput(formatted);
-    }
-
-    const body = parsed.data;
+    const body = parseCompareBody(req.body);
     const locale = resolveLocale(body.locale, req);
     const ownerId = req.user?.id;
 
@@ -155,11 +156,6 @@ export const createCompareRouter = (deps: CompareRouterDeps): Router => {
 
   const consentChecker = deps.consentChecker ?? buildThirdPartyAiConsentChecker();
 
-  const sessionLimiter = createRateLimitMiddleware({
-    limit: env.rateLimit.sessionLimit,
-    windowMs: env.rateLimit.windowMs,
-    keyGenerator: bySession,
-  });
   const userLimiter = createRateLimitMiddleware({
     limit: env.rateLimit.userLimit,
     windowMs: env.rateLimit.windowMs,
@@ -168,12 +164,14 @@ export const createCompareRouter = (deps: CompareRouterDeps): Router => {
 
   router.post(
     '/compare',
-    isAuthenticated,
+    isAuthenticatedOrGuest,
     dailyChatLimit,
     userLimiter,
-    sessionLimiter,
+    idempotencyMiddleware(),
+    refuseCutRequest,
     ...(deps.uploadAdmission ? [deps.uploadAdmission] : []),
     upload.single('image'),
+    guestQuestionLimit,
     createCompareHandler(deps, consentChecker),
   );
 

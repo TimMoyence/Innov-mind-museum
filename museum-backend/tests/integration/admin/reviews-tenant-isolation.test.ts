@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
 import { Review } from '@modules/review/domain/review/review.entity';
@@ -37,7 +38,10 @@ describeIntegration(
       const { createApp } = await import('@src/app');
       const tokenHelpers = await import('tests/helpers/auth/token.helpers');
       makeToken = tokenHelpers.makeToken;
-      app = createApp({ healthCheck: async () => ({ database: 'up' }) });
+      app = createApp({
+        sessionReader: trustTokenClaims,
+        healthCheck: async () => ({ database: 'up' }),
+      });
       reviewRepo = harness.dataSource.getRepository(Review);
     });
 

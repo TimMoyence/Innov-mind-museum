@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
-import { isIPv4 } from 'node:net';
+import { isIP } from 'node:net';
 
 import { Readability } from '@mozilla/readability';
+import ipaddr from 'ipaddr.js';
 import { parseHTML } from 'linkedom';
+import { Agent } from 'undici';
 
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
@@ -32,99 +34,50 @@ const BLOCKED_HOSTNAMES = new Set([
   'instance-data',
 ]);
 
-function ipv6MappedToIpv4(address: string): string | null {
-  const HEX_FORM = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/;
-  const hexMatch = HEX_FORM.exec(address);
-  if (hexMatch) {
-    const high = Number.parseInt(hexMatch[1], 16);
-    const low = Number.parseInt(hexMatch[2], 16);
-    if (
-      Number.isFinite(high) &&
-      Number.isFinite(low) &&
-      high >= 0 &&
-      high <= 0xffff &&
-      low >= 0 &&
-      low <= 0xffff
-    ) {
-      const a = (high >> 8) & 0xff;
-      const b = high & 0xff;
-      const c = (low >> 8) & 0xff;
-      const d = low & 0xff;
-      return [a, b, c, d].join('.');
-    }
-  }
-  if (address.startsWith('::ffff:')) {
-    const tail = address.slice(7);
-    if (isIPv4(tail)) return tail;
-  }
-  return null;
-}
+const IPV4_COMPATIBLE = ipaddr.IPv6.parseCIDR('::/96');
 
-function normalizeIp(address: string): string {
-  let value = address.toLowerCase();
-  if (value.startsWith('[') && value.endsWith(']')) {
-    value = value.slice(1, -1);
-  }
-  const unwrapped = ipv6MappedToIpv4(value);
-  if (unwrapped) {
-    return unwrapped;
-  }
-  return value;
-}
-
-function isPrivateIpv4(ip: string): boolean {
-  if (ip.startsWith('127.') || ip.startsWith('10.') || ip.startsWith('0.')) return true;
-  if (ip.startsWith('192.168.')) return true;
-  if (ip.startsWith('169.254.')) return true;
-  if (ip.startsWith('172.')) {
-    const second = Number.parseInt(ip.split('.')[1] ?? '', 10);
-    if (Number.isFinite(second) && second >= 16 && second <= 31) return true;
-  }
-  return false;
-}
-
-function isPrivateIpv6(ip: string): boolean {
-  return ip === '::1' || ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80');
-}
-
-function isPrivateIp(rawIp: string): boolean {
-  const ip = normalizeIp(rawIp);
-  return isPrivateIpv4(ip) || isPrivateIpv6(ip);
+function isInternal(address: string): boolean {
+  const ip = ipaddr.process(address);
+  return ip.range() !== 'unicast' || (ip instanceof ipaddr.IPv6 && ip.match(IPV4_COMPATIBLE));
 }
 
 type HostnameCheck =
-  | { ok: true; address: string }
+  | { ok: true; addresses: string[] }
   | {
       ok: false;
       reason: 'blocked_hostname' | 'private_ip' | 'dns_resolution_failed';
       address?: string;
     };
 
-const IPV4_LITERAL = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
-
-async function validateHostname(hostname: string): Promise<HostnameCheck> {
-  if (BLOCKED_HOSTNAMES.has(hostname.toLowerCase())) {
+async function validateHostname(rawHostname: string): Promise<HostnameCheck> {
+  const hostname = rawHostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (BLOCKED_HOSTNAMES.has(hostname)) {
     return { ok: false, reason: 'blocked_hostname' };
   }
-  const isIpLiteral = IPV4_LITERAL.test(hostname) || hostname.includes(':');
-  if (isIpLiteral) {
-    const normalized = normalizeIp(hostname);
-    if (isPrivateIp(normalized)) {
-      return { ok: false, reason: 'private_ip', address: normalized };
+  let addresses = [hostname];
+  if (!isIP(hostname)) {
+    try {
+      addresses = (await lookup(hostname, { all: true })).map(({ address }) => address);
+    } catch {
+      return { ok: false, reason: 'dns_resolution_failed' };
     }
-    return { ok: true, address: normalized };
   }
-  try {
-    const { address } = await lookup(hostname);
-    const normalized = normalizeIp(address);
-    if (isPrivateIp(normalized)) {
-      return { ok: false, reason: 'private_ip', address: normalized };
-    }
-    return { ok: true, address: normalized };
-  } catch {
-    return { ok: false, reason: 'dns_resolution_failed' };
-  }
+  const internal = addresses.find(isInternal);
+  return internal === undefined
+    ? { ok: true, addresses }
+    : { ok: false, reason: 'private_ip', address: internal };
 }
+
+const pinnedTo = (addresses: string[]): Agent =>
+  new Agent({
+    connect: {
+      lookup: (_hostname, options, callback) => {
+        const verified = addresses.map((address) => ({ address, family: isIP(address) }));
+        if (options.all) callback(null, verified);
+        else callback(null, verified[0].address, verified[0].family);
+      },
+    },
+  });
 
 async function drainResponseBody(response: Response): Promise<void> {
   try {
@@ -195,11 +148,23 @@ async function readBodyWithCap(
 
 async function fetchWithSafeRedirects(
   initialUrl: string,
+  initialAddresses: string[],
   init: RequestInit,
 ): Promise<RedirectOutcome> {
   let currentUrl = initialUrl;
+  let addresses = initialAddresses;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    const response = await fetch(currentUrl, { ...init, redirect: 'manual' });
+    const dispatcher = pinnedTo(addresses);
+    let response: Response;
+    try {
+      response = await fetch(currentUrl, {
+        ...init,
+        redirect: 'manual',
+        dispatcher: dispatcher as unknown as RequestInit['dispatcher'],
+      });
+    } finally {
+      void dispatcher.close();
+    }
     const isRedirect =
       response.status >= 300 && response.status < 400 && response.headers.has('location');
     if (!isRedirect) {
@@ -228,20 +193,32 @@ async function fetchWithSafeRedirects(
     }
     await drainResponseBody(response);
     currentUrl = nextUrl.href;
+    addresses = check.addresses;
   }
   return { blocked: true, reason: 'too_many_redirects', hop: MAX_REDIRECTS };
+}
+
+const collapseSpaces = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+function readRawPage(html: string): { title: string | undefined; text: string } | null {
+  const { document } = parseHTML(html);
+  for (const el of document.querySelectorAll('script, style, nav, footer, header')) {
+    el.remove();
+  }
+  const text = collapseSpaces(document.body?.textContent ?? '');
+  return text ? { title: document.querySelector('title')?.textContent?.trim(), text } : null;
 }
 
 export class HtmlScraper implements ScraperPort {
   constructor(private readonly config: HtmlScraperConfig) {}
 
-  private async validateUrl(url: string): Promise<boolean> {
+  private async validateUrl(url: string): Promise<string[] | null> {
     let parsed: URL;
     try {
       parsed = new URL(url);
     } catch {
       logger.warn('scraper_ssrf_blocked', { url, reason: 'invalid_url' });
-      return false;
+      return null;
     }
 
     if (!ALLOWED_PROTOCOLS.has(parsed.protocol)) {
@@ -250,7 +227,7 @@ export class HtmlScraper implements ScraperPort {
         reason: 'disallowed_protocol',
         protocol: parsed.protocol,
       });
-      return false;
+      return null;
     }
 
     const check = await validateHostname(parsed.hostname);
@@ -260,17 +237,17 @@ export class HtmlScraper implements ScraperPort {
         reason: check.reason,
         ip: check.address,
       });
-      return false;
+      return null;
     }
-    return true;
+    return check.addresses;
   }
 
   async scrape(url: string, signal?: AbortSignal): Promise<ScrapedPage | null> {
     if (!url.trim()) return null;
 
     try {
-      const urlAllowed = await this.validateUrl(url);
-      if (!urlAllowed) return null;
+      const addresses = await this.validateUrl(url);
+      if (!addresses) return null;
       const controller = new AbortController();
       const timeout = setTimeout(() => {
         controller.abort();
@@ -287,7 +264,7 @@ export class HtmlScraper implements ScraperPort {
       }
 
       try {
-        const outcome = await fetchWithSafeRedirects(url, {
+        const outcome = await fetchWithSafeRedirects(url, addresses, {
           headers: { 'User-Agent': USER_AGENT },
           signal: controller.signal,
         });
@@ -319,6 +296,7 @@ export class HtmlScraper implements ScraperPort {
         return this.extractContent(finalUrl, bodyResult.html);
       } finally {
         clearTimeout(timeout);
+        controller.abort();
       }
     } catch (err) {
       logger.warn('scraper_exception', {
@@ -331,36 +309,16 @@ export class HtmlScraper implements ScraperPort {
 
   private extractContent(url: string, html: string): ScrapedPage | null {
     const { document } = parseHTML(html);
-    const clone = document.cloneNode(true);
-    const reader = new Readability(clone);
-    const article = reader.parse();
+    const article = new Readability(document.cloneNode(true)).parse();
+    const page = article?.textContent
+      ? { title: article.title, text: collapseSpaces(article.textContent) }
+      : readRawPage(html);
+    if (!page) return null;
 
-    if (!article?.textContent) {
-      const { document: fallbackDoc } = parseHTML(html);
-      for (const el of fallbackDoc.querySelectorAll('script, style, nav, footer, header')) {
-        el.remove();
-      }
-      const text = (fallbackDoc.body?.textContent ?? '').replace(/\s+/g, ' ').trim();
-      if (!text) return null;
-
-      const truncated = text.slice(0, this.config.maxContentBytes);
-      const title = nonEmpty(fallbackDoc.querySelector('title')?.textContent?.trim()) ?? url;
-      return {
-        url,
-        title,
-        textContent: truncated,
-        contentHash: createHash('sha256').update(truncated).digest('hex').slice(0, 16),
-      };
-    }
-
-    const textContent = article.textContent
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, this.config.maxContentBytes);
-
+    const textContent = page.text.slice(0, this.config.maxContentBytes);
     return {
       url,
-      title: nonEmpty(article.title) ?? url,
+      title: nonEmpty(page.title) ?? url,
       textContent,
       contentHash: createHash('sha256').update(textContent).digest('hex').slice(0, 16),
     };

@@ -21,6 +21,13 @@ const DEFAULT_QUEUE_NAME = 'knowledge-extraction';
 const resolveLogEventName = (queueName: string): string =>
   queueName === 'knowledge-extraction' ? 'extraction_job_failed' : `${queueName}_job_failed`;
 
+const countAttempts = (
+  job: FailedJobSnapshot<unknown> | null,
+): { attemptsMax: number; attemptsMade: number } => ({
+  attemptsMax: job?.opts.attempts ?? 0,
+  attemptsMade: job?.attemptsMade ?? 0,
+});
+
 const isFinalAttempt = (
   attemptsMax: number,
   attemptsMade: number,
@@ -64,8 +71,7 @@ export function handleJobFailure<TData = Record<string, unknown>>(
   options?: HandleJobFailureOptions<TData>,
 ): void {
   const queueName = options?.queueName ?? DEFAULT_QUEUE_NAME;
-  const attemptsMax = job?.opts.attempts ?? 0;
-  const attemptsMade = job?.attemptsMade ?? 0;
+  const { attemptsMax, attemptsMade } = countAttempts(job);
   const finalAttempt = isFinalAttempt(
     attemptsMax,
     attemptsMade,

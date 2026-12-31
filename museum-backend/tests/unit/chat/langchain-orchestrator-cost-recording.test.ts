@@ -90,8 +90,6 @@ function makeInput(overrides: Partial<OrchestratorInput> = {}): OrchestratorInpu
     museumMode: false,
     locale: 'en',
     requestId: 'test-req-cost',
-    userId: 42,
-    museumId: 7,
     ...overrides,
   };
 }

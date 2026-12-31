@@ -1,8 +1,8 @@
 import bcrypt from 'bcrypt';
-import { type DataSource, MoreThan, type Repository } from 'typeorm';
+import { type DataSource, type EntityManager, IsNull, MoreThan, type Repository } from 'typeorm';
 
 import { User } from '@modules/auth/domain/user/user.entity';
-import { conflict } from '@shared/errors/app.error';
+import { isUniqueViolation } from '@shared/db/unique-violation';
 import { BCRYPT_ROUNDS } from '@shared/security/bcrypt';
 
 import type { ContentPreference } from '@modules/auth/domain/consent/content-preference';
@@ -10,6 +10,21 @@ import type {
   IUserRepository,
   ProfilePreferencesPatch,
 } from '@modules/auth/domain/user/user.repository.interface';
+
+export const deleteUserRows = async (manager: EntityManager, userId: number): Promise<void> => {
+  await manager
+    .createQueryBuilder()
+    .delete()
+    .from('chat_sessions')
+    .where('"userId" = :userId', { userId })
+    .execute();
+  await manager
+    .createQueryBuilder()
+    .delete()
+    .from(User)
+    .where('id = :userId', { userId })
+    .execute();
+};
 
 export class UserRepositoryPg implements IUserRepository {
   private readonly repo: Repository<User>;
@@ -21,7 +36,7 @@ export class UserRepositoryPg implements IUserRepository {
   }
 
   async getUserByEmail(email: string): Promise<User | null> {
-    return await this.repo.findOne({ where: { email } });
+    return await this.repo.findOne({ where: { email, guestSince: IsNull() } });
   }
 
   async getUserById(id: number): Promise<User | null> {
@@ -34,21 +49,24 @@ export class UserRepositoryPg implements IUserRepository {
     firstname?: string,
     lastname?: string,
     dateOfBirth?: string,
-  ): Promise<User> {
-    const existingUser = await this.getUserByEmail(email);
-    if (existingUser) {
-      throw conflict('Un utilisateur avec cet email existe déjà.');
-    }
-
+  ): Promise<User | null> {
     const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
-    const entity = this.repo.create({
-      email,
-      password: hashedPassword,
-      firstname: firstname ?? undefined,
-      lastname: lastname ?? undefined,
-      dateOfBirth: dateOfBirth ? new Date(`${dateOfBirth}T00:00:00Z`) : null,
-    });
-    return await this.repo.save(entity);
+    const inserted = await this.repo
+      .createQueryBuilder()
+      .insert()
+      .values({
+        email,
+        password: hashedPassword,
+        firstname,
+        lastname,
+        dateOfBirth: dateOfBirth ? new Date(`${dateOfBirth}T00:00:00Z`) : null,
+      })
+      .orIgnore()
+      .returning('id')
+      .updateEntity(false)
+      .execute();
+    const created = (inserted.raw as { id: number }[]).at(0);
+    return created ? await this.getUserById(created.id) : null;
   }
 
   async setResetToken(email: string, token: string, expires: Date): Promise<User> {
@@ -88,8 +106,11 @@ export class UserRepositoryPg implements IUserRepository {
       .update(User)
       .set({
         password: hashedPassword,
+        email_verified: true,
         reset_token: () => 'NULL',
         reset_token_expires: () => 'NULL',
+        verification_token: () => 'NULL',
+        verification_token_expires: () => 'NULL',
       })
       .where('reset_token = :token AND reset_token_expires > NOW()', { token })
       .returning('*')
@@ -136,6 +157,18 @@ export class UserRepositoryPg implements IUserRepository {
     return await this.repo.save(entity);
   }
 
+  async claimUnverifiedAccount(userId: number): Promise<void> {
+    await this.repo.update(
+      { id: userId, email_verified: false },
+      {
+        password: () => 'NULL',
+        email_verified: true,
+        verification_token: () => 'NULL',
+        verification_token_expires: () => 'NULL',
+      },
+    );
+  }
+
   async setEmailChangeToken(
     userId: number,
     hashedToken: string,
@@ -163,9 +196,13 @@ export class UserRepositoryPg implements IUserRepository {
         hashedToken,
       })
       .returning('*')
-      .execute();
+      .execute()
+      .catch((error: unknown) => {
+        if (isUniqueViolation(error)) return null;
+        throw error;
+      });
 
-    const raw = result.raw as User[] | undefined;
+    const raw = result?.raw as User[] | undefined;
     return raw?.[0] ?? null;
   }
 
@@ -195,18 +232,7 @@ export class UserRepositoryPg implements IUserRepository {
 
   async deleteUser(userId: number): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      await manager
-        .createQueryBuilder()
-        .delete()
-        .from('chat_sessions')
-        .where('"userId" = :userId', { userId })
-        .execute();
-      await manager
-        .createQueryBuilder()
-        .delete()
-        .from(User)
-        .where('id = :userId', { userId })
-        .execute();
+      await deleteUserRows(manager, userId);
     });
   }
 }

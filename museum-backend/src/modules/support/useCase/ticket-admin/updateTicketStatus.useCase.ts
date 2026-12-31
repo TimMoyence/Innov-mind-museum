@@ -22,22 +22,22 @@ export interface UpdateTicketStatusInput {
   scopeMuseumId?: number | null;
 }
 
+function assertValidChange({ status, priority, assignedTo }: UpdateTicketStatusInput): void {
+  if (status) assertOneOf('status', TICKET_STATUSES, status);
+  if (priority) assertOneOf('priority', TICKET_PRIORITIES, priority);
+  if (!status && !priority && assignedTo === undefined) {
+    throw invalidInput('At least one of status, priority, or assignedTo must be provided');
+  }
+}
+
 export class UpdateTicketStatusUseCase {
   constructor(private readonly repository: ISupportRepository) {}
 
   async execute(input: UpdateTicketStatusInput): Promise<TicketDTO> {
-    if (input.status) assertOneOf('status', TICKET_STATUSES, input.status);
-    if (input.priority) assertOneOf('priority', TICKET_PRIORITIES, input.priority);
-
-    if (!input.status && !input.priority && input.assignedTo === undefined) {
-      throw invalidInput('At least one of status, priority, or assignedTo must be provided');
-    }
+    assertValidChange(input);
 
     const existing = await this.repository.getTicketById(input.ticketId);
-    if (!existing) {
-      throw notFound('Ticket not found');
-    }
-    if (isOutsideMuseumScope(input.scopeMuseumId, existing.museumId)) {
+    if (!existing || isOutsideMuseumScope(input.scopeMuseumId, existing.museumId)) {
       throw notFound('Ticket not found');
     }
 

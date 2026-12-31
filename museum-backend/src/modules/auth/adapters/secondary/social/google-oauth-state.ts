@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '@src/config/env';
 
 const STATE_ISSUER = 'oauth-google-state';
-const STATE_TTL_SECONDS = 5 * 60;
+export const STATE_TTL_SECONDS = 5 * 60;
 
 export type GoogleOAuthPlatform = 'web' | 'mobile';
 

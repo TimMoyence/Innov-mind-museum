@@ -96,7 +96,6 @@ jobs:
           exit-code: '1'
           ignore-unfixed: true
           skip-dirs: museum-frontend/node_modules,museum-frontend/ios/Pods
-          trivyignores: museum-frontend/.trivyignore
 
       - name: Generate mobile SBOM (CycloneDX)
         continue-on-error: true
@@ -148,7 +147,6 @@ jobs:
           exit-code: '1'
           ignore-unfixed: true
           skip-dirs: museum-frontend/node_modules,museum-frontend/ios/Pods
-          trivyignores: museum-frontend/.trivyignore
 
   prebuild:
     needs: quality

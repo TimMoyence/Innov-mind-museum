@@ -18,6 +18,11 @@ interface CachedHarness {
 }
 
 let cached: CachedHarness | undefined;
+let isStoppedAtEnd = false;
+
+afterAll(async () => {
+  if (isStoppedAtEnd) await cached?.harness.stop();
+});
 
 const setEnvForContainer = (container: StartedPostgresTestContainer): void => {
   process.env.NODE_ENV = 'test';
@@ -78,12 +83,7 @@ const buildHarness = async (
   };
 
   const scheduleStop = (): void => {
-    container.scheduleStop();
-    process.once('exit', () => {
-      if (AppDataSource.isInitialized) {
-        AppDataSource.destroy().catch(() => undefined);
-      }
-    });
+    isStoppedAtEnd = true;
   };
 
   return { dataSource: AppDataSource, reset, stop, scheduleStop };

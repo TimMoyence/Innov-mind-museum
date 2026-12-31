@@ -491,14 +491,7 @@ describe('AdminRepositoryPg', () => {
 
       sessionQb.getRawMany.mockResolvedValue([{ name: 'Louvre', c: '50' }]);
 
-      const totalQb = makeMockQb();
-      totalQb.getRawOne.mockResolvedValue({ total: '1000' });
-      const blockedQb = makeMockQb();
-      blockedQb.getRawOne.mockResolvedValue({ total: '10' });
-
-      auditRepo.createQueryBuilder
-        .mockReturnValueOnce(totalQb as never)
-        .mockReturnValueOnce(blockedQb as never);
+      messageQb.getRawOne.mockResolvedValue({ total: '1000', refused: '10' });
 
       const origGetRepo = dataSource.getRepository as jest.Mock;
       origGetRepo.mockImplementation((entity: unknown) => {
@@ -525,24 +518,17 @@ describe('AdminRepositoryPg', () => {
       expect(result.guardrailBlockRate).toBeCloseTo(0.01);
     });
 
-    it('returns 0 guardrail rate when no audit logs', async () => {
+    it('returns 0 guardrail rate when the chat has not answered yet', async () => {
       const artworkQb = makeMockQb();
       artworkQb.getRawMany.mockResolvedValue([]);
       sessionQb.getRawMany.mockResolvedValue([]);
 
-      const totalQb = makeMockQb();
-      totalQb.getRawOne.mockResolvedValue({ total: '0' });
-      const blockedQb = makeMockQb();
-      blockedQb.getRawOne.mockResolvedValue({ total: '0' });
-
-      auditRepo.createQueryBuilder
-        .mockReturnValueOnce(totalQb as never)
-        .mockReturnValueOnce(blockedQb as never);
+      messageQb.getRawOne.mockResolvedValue({ total: '0', refused: '0' });
 
       const origGetRepo = dataSource.getRepository as jest.Mock;
       origGetRepo.mockImplementation((entity: unknown) => {
-        if (entity === AuditLog) return auditRepo;
         if (entity === ChatSession) return { createQueryBuilder: jest.fn(() => sessionQb) };
+        if (entity === ChatMessage) return { createQueryBuilder: jest.fn(() => messageQb) };
         return { createQueryBuilder: jest.fn(() => artworkQb) };
       });
 

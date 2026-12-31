@@ -52,7 +52,7 @@ const same = (text: string): Localized => ({ fr: text, en: text });
 export const ARTWORKS: readonly Artwork[] = [
   {
     id: 'liberty-leading-the-people',
-    size: [1280, 1027],
+    size: [1266, 1015],
     title: { fr: 'La Liberté guidant le peuple', en: 'Liberty Leading the People' },
     artist: same('Eugène Delacroix'),
     artistDied: 1863,
@@ -62,7 +62,7 @@ export const ARTWORKS: readonly Artwork[] = [
   },
   {
     id: 'arnolfini-portrait',
-    size: [1280, 1751],
+    size: [1256, 1717],
     title: { fr: 'Les Époux Arnolfini', en: 'The Arnolfini Portrait' },
     artist: same('Jan van Eyck'),
     artistDied: 1441,
@@ -72,7 +72,7 @@ export const ARTWORKS: readonly Artwork[] = [
   },
   {
     id: 'night-watch',
-    size: [1280, 1072],
+    size: [1224, 1024],
     title: { fr: 'La Ronde de nuit', en: 'The Night Watch' },
     artist: { fr: 'Rembrandt', en: 'Rembrandt van Rijn' },
     artistDied: 1669,
@@ -82,7 +82,7 @@ export const ARTWORKS: readonly Artwork[] = [
   },
   {
     id: 'wanderer-above-the-sea-of-fog',
-    size: [1280, 1639],
+    size: [1268, 1623],
     title: {
       fr: 'Le Voyageur contemplant une mer de nuages',
       en: 'Wanderer above the Sea of Fog',
@@ -95,7 +95,7 @@ export const ARTWORKS: readonly Artwork[] = [
   },
   {
     id: 'birth-of-venus',
-    size: [1280, 804],
+    size: [1264, 796],
     title: { fr: 'La Naissance de Vénus', en: 'The Birth of Venus' },
     artist: same('Sandro Botticelli'),
     artistDied: 1510,
@@ -105,7 +105,7 @@ export const ARTWORKS: readonly Artwork[] = [
   },
   {
     id: 'garden-of-earthly-delights',
-    size: [1280, 729],
+    size: [1271, 723],
     title: { fr: 'Le Jardin des délices', en: 'The Garden of Earthly Delights' },
     artist: { fr: 'Jérôme Bosch', en: 'Hieronymus Bosch' },
     artistDied: 1516,

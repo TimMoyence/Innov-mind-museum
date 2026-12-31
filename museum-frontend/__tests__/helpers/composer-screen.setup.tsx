@@ -3,9 +3,12 @@ import { useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Modal, type AppStateStatus } from 'react-native';
 
+import { resetPhone, setNetwork, wait, type PhoneSetup } from './phone.setup';
 import { act, fireEvent, render, screen } from './render-chat-screen';
 import { speakAppLanguage } from './real-i18n';
 import { makeAppError, makePostMessageResponse } from '@/__tests__/helpers/factories';
+
+export { microphone, phone, setNetwork, speaker, wait } from './phone.setup';
 
 export const mockServer = {
   createSession: jest.fn(),
@@ -22,7 +25,9 @@ jest.mock('@/features/chat/infrastructure/chatApi', () => ({
     createSession: (...args: unknown[]) => mockServer.createSession(...args),
     getSession: (...args: unknown[]) => mockServer.getSession(...args),
     postMessage: (params: { idempotencyKey?: string }) =>
-      (params.idempotencyKey ? mockServer.postMessage : mockServer.sendLive)(params),
+      (params.idempotencyKey?.startsWith('offline-')
+        ? mockServer.postMessage
+        : mockServer.sendLive)(params),
     postAudioMessage: (...args: unknown[]) => mockServer.postAudioMessage(...args),
     synthesizeSpeech: (...args: unknown[]) => mockServer.synthesizeSpeech(...args),
     deleteSessionIfEmpty: (...args: unknown[]) => mockServer.deleteSessionIfEmpty(...args),
@@ -66,14 +71,6 @@ jest.mock('@react-navigation/native', () => ({
   },
 }));
 
-const mockNetwork = { isOnline: true };
-export const setNetwork = (isOnline: boolean): void => {
-  mockNetwork.isOnline = isOnline;
-};
-jest.mock('@/shared/infrastructure/connectivity/useConnectivity', () => ({
-  useConnectivity: () => mockNetwork,
-}));
-
 jest.mock('@/features/chat/application/DataModeProvider', () => ({
   useDataMode: () => ({ isLowData: false, resolved: 'normal', preference: 'auto', metered: false }),
 }));
@@ -85,13 +82,6 @@ jest.mock('@/features/settings/application/useRuntimeSettings', () => ({
 jest.mock('@/features/museum/application/useMuseumPrefetch', () => ({
   useMuseumPrefetch: jest.fn(),
 }));
-
-jest.mock('@/shared/ui/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
-
-jest.mock('expo-image', () => {
-  const { View } = require('react-native');
-  return { Image: (props: Record<string, unknown>) => <View {...props} /> };
-});
 
 const mockConsent = { read: jest.fn() };
 jest.mock('@/features/chat/infrastructure/consentStorageService', () => ({
@@ -105,132 +95,6 @@ jest.mock('@/features/chat/infrastructure/consentStorageService', () => ({
   clearConsentAcceptedFlag: jest.fn(),
 }));
 
-const mockSecureStore = { voiceIntroAccepted: true };
-jest.mock('expo-secure-store', () => ({
-  getItemAsync: () => Promise.resolve(mockSecureStore.voiceIntroAccepted ? 'true' : null),
-  setItemAsync: () => Promise.resolve(),
-}));
-
-const mockVoices = { started: [] as string[], playing: [] as string[], isUnreadable: false };
-const mockStartVoice = (voice: string) => {
-  mockVoices.started.push(voice);
-  mockVoices.playing.push(voice);
-};
-const mockStopVoice = (isStopped: (voice: string) => boolean) => {
-  mockVoices.playing = mockVoices.playing.filter((voice) => !isStopped(voice));
-};
-export const speaker = {
-  playing: () => mockVoices.playing,
-  started: () => mockVoices.started,
-  breakFiles: () => {
-    mockVoices.isUnreadable = true;
-  },
-};
-jest.mock('expo-speech', () => ({
-  speak: (text: string) => {
-    mockStartVoice(`phone: ${text}`);
-  },
-  stop: () => {
-    mockStopVoice((voice) => voice.startsWith('phone: '));
-    return Promise.resolve();
-  },
-}));
-
-jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: null }));
-
-const mockPhone = {
-  openGallery: jest.fn(),
-  openCamera: jest.fn(),
-  cameraAccess: 'granted',
-};
-export const phone = mockPhone;
-jest.mock('expo-image-picker', () => ({
-  requestCameraPermissionsAsync: () => Promise.resolve({ status: mockPhone.cameraAccess }),
-  launchImageLibraryAsync: () => mockPhone.openGallery(),
-  launchCameraAsync: () => mockPhone.openCamera(),
-}));
-
-jest.mock('@/features/chat/application/imageUploadOptimization', () => ({
-  optimizeImageAdaptive: (uri: string) => Promise.resolve({ uploadUri: uri }),
-}));
-
-jest.mock('expo-camera', () => ({
-  PermissionStatus: { UNDETERMINED: 'undetermined', GRANTED: 'granted' },
-  CameraView: () => null,
-  useCameraPermissions: () => [{ status: 'granted', granted: true }, jest.fn()],
-}));
-
-const mockMicrophone = {
-  isAllowed: true,
-  file: 0,
-  startedAt: null as number | null,
-  sessionAllowsRecording: false,
-  stopped: Promise.resolve(),
-};
-export const microphone = {
-  holdStop: () => {
-    let release: () => void = () => undefined;
-    mockMicrophone.stopped = new Promise((resolve) => {
-      release = resolve;
-    });
-    return async () => {
-      release();
-      await wait();
-    };
-  },
-  isOpen: () => mockMicrophone.startedAt !== null || mockMicrophone.sessionAllowsRecording,
-  recordingsStarted: jest.fn(),
-};
-const mockRecordingsStarted = microphone.recordingsStarted;
-const mockRecorder = {
-  get uri() {
-    return `file:///voice-${String(mockMicrophone.file)}.m4a`;
-  },
-  prepareToRecordAsync: (options?: unknown) => {
-    if (options || mockMicrophone.file === 0) mockMicrophone.file += 1;
-    return Promise.resolve();
-  },
-  record: () => {
-    mockMicrophone.startedAt = Date.now();
-    mockRecordingsStarted();
-  },
-  stop: () => {
-    mockMicrophone.startedAt = null;
-    return mockMicrophone.stopped;
-  },
-  getStatus: () => ({
-    isRecording: mockMicrophone.startedAt !== null,
-    durationMillis: mockMicrophone.startedAt === null ? 0 : Date.now() - mockMicrophone.startedAt,
-    metering: -20,
-  }),
-};
-jest.mock('expo-audio', () => ({
-  RecordingPresets: { HIGH_QUALITY: { extension: '.m4a' } },
-  useAudioRecorder: () => mockRecorder,
-  createAudioPlayer: ({ uri }: { uri: string }) => {
-    const voice = atob(uri.split(',')[1] ?? '');
-    return {
-      isLoaded: !mockVoices.isUnreadable,
-      play: () => {
-        if (mockVoices.isUnreadable) return;
-        mockStartVoice(voice);
-      },
-      remove: () => {
-        mockStopVoice((other) => other === voice);
-      },
-      addListener: jest.fn(),
-    };
-  },
-  setAudioModeAsync: ({ allowsRecording = false }: { allowsRecording?: boolean }) => {
-    mockMicrophone.sessionAllowsRecording = allowsRecording;
-    if (!allowsRecording) mockMicrophone.startedAt = null;
-    return Promise.resolve();
-  },
-  AudioModule: {
-    requestRecordingPermissionsAsync: () => Promise.resolve({ granted: mockMicrophone.isAllowed }),
-  },
-}));
-
 import ChatSessionScreen from '@/app/(stack)/chat/[sessionId]';
 import { OfflineQueueProvider } from '@/features/chat/application/useOfflineQueue';
 import type { ApiMessage } from '@/features/chat/application/chatSessionLogic.pure';
@@ -241,11 +105,8 @@ import { resetBootstrapProfileGuard } from '@/shared/infrastructure/bootstrapPro
 
 type ConsentState = 'given' | 'never' | 'unread';
 
-export interface ComposerScreenSetup {
+export interface ComposerScreenSetup extends PhoneSetup {
   consent?: ConsentState;
-  isVoiceIntroAccepted?: boolean;
-  isMicrophoneAllowed?: boolean;
-  isOnline?: boolean;
   intent?: 'audio' | 'walk';
   savedIntent?: 'default' | 'walk';
   isSessionSlow?: boolean;
@@ -273,11 +134,6 @@ const startApp = async ({ isReadAloud = false, sottoVoce }: ComposerScreenSetup)
 export const speechOf = (messageId: string): ArrayBuffer =>
   new TextEncoder().encode(messageId).buffer;
 
-export const wait = (milliseconds = 1_000): Promise<void> =>
-  act(async () => {
-    await jest.advanceTimersByTimeAsync(milliseconds);
-  });
-
 let isSettingOn = false;
 export const settingIsOn = (): boolean => isSettingOn;
 const AudioDescriptionSetting = () => {
@@ -295,7 +151,6 @@ export const prepareComposerScreen = async (setup: ComposerScreenSetup) => {
   speakAppLanguage('fr');
   useChatSessionStore.setState({ sessions: {} });
   await startApp(setup);
-  Object.assign(mockVoices, { started: [], playing: [], isUnreadable: false });
 
   let finishLoading: () => void = () => undefined;
   const loaded = new Promise<void>((resolve) => {
@@ -316,25 +171,8 @@ export const prepareComposerScreen = async (setup: ComposerScreenSetup) => {
   );
   mockServer.deleteSessionIfEmpty.mockResolvedValue(undefined);
   mockAccount.save.mockResolvedValue({});
-  mockPhone.cameraAccess = 'granted';
-  mockPhone.openGallery.mockResolvedValue({
-    canceled: false,
-    assets: [{ uri: 'file:///galerie.jpg' }],
-  });
-  mockPhone.openCamera.mockResolvedValue({
-    canceled: false,
-    assets: [{ uri: 'file:///photo.jpg' }],
-  });
 
-  mockNetwork.isOnline = setup.isOnline ?? true;
-  mockSecureStore.voiceIntroAccepted = setup.isVoiceIntroAccepted ?? true;
-  Object.assign(mockMicrophone, {
-    isAllowed: setup.isMicrophoneAllowed ?? true,
-    file: 0,
-    startedAt: null,
-    sessionAllowsRecording: false,
-    stopped: Promise.resolve(),
-  });
+  resetPhone(setup);
 
   const consent = setup.consent ?? 'given';
   const pendingReads: ((value: string | null) => void)[] = [];
@@ -351,7 +189,7 @@ export const prepareComposerScreen = async (setup: ComposerScreenSetup) => {
       remove: () => {
         appStateListeners = appStateListeners.filter((other) => other !== listener);
       },
-    } as ReturnType<typeof AppState.addEventListener>;
+    };
   });
 
   return {
@@ -392,7 +230,7 @@ export const openComposerScreen = async (setup: ComposerScreenSetup = {}) => {
     },
     ...answers,
     setOnline: async (isOnline: boolean) => {
-      mockNetwork.isOnline = isOnline;
+      setNetwork(isOnline);
       view.rerender(
         <OfflineQueueProvider>
           <AudioDescriptionSetting />

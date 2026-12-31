@@ -7,7 +7,7 @@ import type {
 } from '@modules/chat/domain/chat.types';
 import type { ChatSession } from '@modules/chat/domain/session/chatSession.entity';
 
-const emptyContext = (): VisitContext => ({
+export const emptyContext = (): VisitContext => ({
   museumConfidence: 0,
   artworksDiscussed: [],
   roomsVisited: [],
@@ -15,6 +15,16 @@ const emptyContext = (): VisitContext => ({
   expertiseSignals: 0,
   lastUpdated: new Date().toISOString(),
 });
+
+const recordMuseum = (ctx: VisitContext, museum: string): void => {
+  if (ctx.museumName?.toLowerCase() === museum.toLowerCase()) {
+    ctx.museumConfidence = Math.min(1, ctx.museumConfidence + 0.3);
+    return;
+  }
+  ctx.museumName = museum;
+  ctx.museumConfidence = 0.3;
+  ctx.museumDescription = undefined;
+};
 
 export const updateVisitContext = (
   existing: VisitContext | null | undefined,
@@ -44,15 +54,7 @@ export const updateVisitContext = (
       ctx.roomsVisited.push(artwork.room);
     }
 
-    if (artwork.museum) {
-      if (ctx.museumName?.toLowerCase() === artwork.museum.toLowerCase()) {
-        ctx.museumConfidence = Math.min(1, ctx.museumConfidence + 0.3);
-      } else {
-        ctx.museumName = artwork.museum;
-        ctx.museumConfidence = 0.3;
-        ctx.museumDescription = undefined;
-      }
-    }
+    if (artwork.museum) recordMuseum(ctx, artwork.museum);
   }
 
   if (metadata.expertiseSignal) {
@@ -97,34 +99,35 @@ const MAX_MUSEUM_DESCRIPTION_CHARS = 600;
 
 const MAX_VISIT_CONTEXT_BLOCK_CHARS = 1600;
 
+const museumLines = (ctx: VisitContext): string[] => {
+  const description = sanitizePromptInput(
+    ctx.museumDescription ?? '',
+    MAX_MUSEUM_DESCRIPTION_CHARS,
+  );
+  return [
+    ctx.museumName && `Museum: ${sanitizePromptInput(ctx.museumName)}`,
+    ctx.museumAddress && `Address: ${sanitizePromptInput(ctx.museumAddress)}`,
+    description && `Museum description: ${description}`,
+  ].filter((line): line is string => Boolean(line));
+};
+
+const artworkLine = ({ title, artist, room }: VisitedArtwork): string => {
+  const parts = [sanitizePromptInput(title)];
+  if (artist) parts.push(`by ${sanitizePromptInput(artist)}`);
+  if (room) parts.push(`(${sanitizePromptInput(room)})`);
+  return `- ${parts.join(' ')}`;
+};
+
 export const buildVisitContextPromptBlock = (ctx: VisitContext | null | undefined): string => {
   if (!ctx || (!ctx.museumName && ctx.artworksDiscussed.length === 0)) {
     return '';
   }
 
-  const lines: string[] = ['[VISIT CONTEXT]'];
-
-  if (ctx.museumName) {
-    lines.push(`Museum: ${sanitizePromptInput(ctx.museumName)}`);
-  }
-
-  if (ctx.museumAddress) {
-    lines.push(`Address: ${sanitizePromptInput(ctx.museumAddress)}`);
-  }
-
-  if (ctx.museumDescription) {
-    const truncated = sanitizePromptInput(ctx.museumDescription, MAX_MUSEUM_DESCRIPTION_CHARS);
-    if (truncated) {
-      lines.push(`Museum description: ${truncated}`);
-    }
-  }
-
-  for (const artwork of ctx.artworksDiscussed.slice(-5)) {
-    const parts = [sanitizePromptInput(artwork.title)];
-    if (artwork.artist) parts.push(`by ${sanitizePromptInput(artwork.artist)}`);
-    if (artwork.room) parts.push(`(${sanitizePromptInput(artwork.room)})`);
-    lines.push(`- ${parts.join(' ')}`);
-  }
+  const lines: string[] = [
+    '[VISIT CONTEXT]',
+    ...museumLines(ctx),
+    ...ctx.artworksDiscussed.slice(-5).map(artworkLine),
+  ];
 
   if (ctx.roomsVisited.length) {
     lines.push(

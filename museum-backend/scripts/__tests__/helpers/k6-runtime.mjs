@@ -26,7 +26,7 @@ const musaium = ({ refuse }) => {
   return ({ method, path, body, token }) => {
     const refusal = refuse?.({ method, path, body, token });
     if (refusal) return reply(refusal, { error: { code: 'REFUSED' } });
-    if (path === '/api/auth/register') return reply(201, { user: { id: 9, email: body.email } });
+    if (path === '/api/auth/register') return reply(201, { email: body.email });
     if (path === '/api/auth/login') {
       issued += 1;
       accounts[`login-A${issued}`] = body.email;

@@ -33,9 +33,7 @@ interface ChatLocalCacheStore {
   lookup: (input: LookupInput) => CachedAnswer | null;
   store: (entry: CachedAnswer) => void;
   bulkStore: (entries: CachedAnswer[]) => void;
-  clearMuseum: (museumId: string) => void;
   clearAll: () => Promise<void>;
-  pruneExpired: () => void;
 }
 
 function evictOldest(entries: Record<string, CachedAnswer>): Record<string, CachedAnswer> {
@@ -109,37 +107,12 @@ export const useChatLocalCacheStore = create<ChatLocalCacheStore>()(
         });
       },
 
-      clearMuseum: (museumId: string): void => {
-        set((state) => {
-          const filtered: Record<string, CachedAnswer> = {};
-          for (const [key, entry] of Object.entries(state.entries)) {
-            if (entry.museumId !== museumId) {
-              filtered[key] = entry;
-            }
-          }
-          return { entries: filtered };
-        });
-      },
-
       clearAll: async (): Promise<void> => {
         set({ entries: {} });
         try {
           useChatLocalCacheStore.persist.clearStorage();
         } catch {}
         return Promise.resolve();
-      },
-
-      pruneExpired: (): void => {
-        const now = Date.now();
-        set((state) => {
-          const kept: Record<string, CachedAnswer> = {};
-          for (const [key, entry] of Object.entries(state.entries)) {
-            if (now - entry.cachedAt <= LOCAL_CACHE_TTL_MS) {
-              kept[key] = entry;
-            }
-          }
-          return { entries: kept };
-        });
       },
     }),
     {

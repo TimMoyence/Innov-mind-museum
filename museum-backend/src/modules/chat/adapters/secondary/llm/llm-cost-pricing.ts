@@ -13,6 +13,7 @@ export interface ModelPriceCents {
 }
 
 export const PRICING: Record<string, ModelPriceCents> = {
+  'gpt-6.1-terra': { inputPer1kCents: 0.1, outputPer1kCents: 0.5 },
   'gpt-4o-mini': { inputPer1kCents: 0.015, outputPer1kCents: 0.06 },
   'gpt-4o': { inputPer1kCents: 0.25, outputPer1kCents: 1 },
   'deepseek-chat': { inputPer1kCents: 0.014, outputPer1kCents: 0.028 },

@@ -47,6 +47,7 @@ describe('TokenJwtService — signAccessToken', () => {
       role: user.role,
       museumId: user.museumId,
       jti: 'jti-access-1',
+      familyId: 'family-1',
     });
 
     const decoded = jwt.verify(token, env.auth.accessTokenSecret, {
@@ -67,6 +68,7 @@ describe('TokenJwtService — signAccessToken', () => {
       role: 'visitor',
       museumId: null,
       jti: 'jti-no-museum',
+      familyId: 'family-1',
     });
     const decoded = jwt.decode(token) as Record<string, unknown>;
     expect(decoded).not.toHaveProperty('museumId');
@@ -79,6 +81,7 @@ describe('TokenJwtService — signAccessToken', () => {
       role: user.role,
       museumId: user.museumId,
       jti: 'jti-mm',
+      familyId: 'family-1',
     });
     const decoded = jwt.decode(token) as Record<string, unknown>;
     expect(decoded.museumId).toBe(99);
@@ -90,6 +93,7 @@ describe('TokenJwtService — signAccessToken', () => {
       userId: 1,
       role: 'visitor',
       jti: 'jti-alg',
+      familyId: 'family-1',
     });
     const [headerB64] = token.split('.');
     const header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8')) as {
@@ -103,6 +107,7 @@ describe('TokenJwtService — signAccessToken', () => {
       userId: 1,
       role: 'visitor',
       jti: 'jti-bounds',
+      familyId: 'family-1',
     });
     const decoded = jwt.decode(token) as JwtPayload;
     expect(decoded.exp).toBeGreaterThan(decoded.iat!);
@@ -113,7 +118,9 @@ describe('TokenJwtService — signAccessToken', () => {
     const original = env.auth.accessTokenSecret;
     (env.auth as { accessTokenSecret: string }).accessTokenSecret = '';
     try {
-      expect(() => service.signAccessToken({ userId: 1, role: 'visitor', jti: 'x' })).toThrow();
+      expect(() =>
+        service.signAccessToken({ userId: 1, role: 'visitor', jti: 'x', familyId: 'family-1' }),
+      ).toThrow();
     } finally {
       (env.auth as { accessTokenSecret: string }).accessTokenSecret = original;
     }
@@ -151,6 +158,7 @@ describe('TokenJwtService — signRefreshToken', () => {
       userId: 1,
       role: 'visitor',
       jti: 'a',
+      familyId: 'family-1',
     });
     const refreshToken = service.signRefreshToken({
       userId: 1,
@@ -182,7 +190,7 @@ describe('TokenJwtService — signRefreshToken', () => {
   });
 });
 
-describe('TokenJwtService — verifyAccessToken', () => {
+describe('TokenJwtService — verifyAccessTokenWithClaims', () => {
   let service: TokenJwtService;
 
   beforeEach(() => {
@@ -196,9 +204,10 @@ describe('TokenJwtService — verifyAccessToken', () => {
       role: user.role,
       museumId: user.museumId,
       jti: 'rt-1',
+      familyId: 'family-1',
     });
-    const result = service.verifyAccessToken(token);
-    expect(result).toEqual({ id: 42, role: 'admin', museumId: 7 });
+    const result = service.verifyAccessTokenWithClaims(token);
+    expect(result).toEqual({ id: 42, role: 'admin', museumId: 7, familyId: 'family-1' });
   });
 
   it('falls back museumId to null when not present in the token', () => {
@@ -206,8 +215,9 @@ describe('TokenJwtService — verifyAccessToken', () => {
       userId: 1,
       role: 'visitor',
       jti: 'rt-2',
+      familyId: 'family-1',
     });
-    const result = service.verifyAccessToken(token);
+    const result = service.verifyAccessTokenWithClaims(token);
     expect(result.museumId).toBeNull();
   });
 
@@ -217,7 +227,7 @@ describe('TokenJwtService — verifyAccessToken', () => {
       env.auth.accessTokenSecret,
       { algorithm: 'HS256', expiresIn: '5m', issuer: 'musaium-access', audience: 'musaium-access' },
     );
-    const result = service.verifyAccessToken(token);
+    const result = service.verifyAccessTokenWithClaims(token);
     expect(result.role).toBe('visitor');
   });
 
@@ -231,11 +241,12 @@ describe('TokenJwtService — verifyAccessToken', () => {
         userId: 1,
         role: 'visitor',
         jti: 'expiring',
+        familyId: 'family-1',
       });
 
       jest.setSystemTime(new Date(baseTime.getTime() + (service.accessTtlSeconds + 1) * 1000));
 
-      const err = expectAppError(() => service.verifyAccessToken(token));
+      const err = expectAppError(() => service.verifyAccessTokenWithClaims(token));
       expect(err.statusCode).toBe(401);
       expect(err.code).toBe('INVALID_ACCESS_TOKEN');
     } finally {
@@ -249,7 +260,7 @@ describe('TokenJwtService — verifyAccessToken', () => {
       'totally-different-secret-' + 'x'.repeat(40),
       { algorithm: 'HS256', expiresIn: '5m' },
     );
-    const err = expectAppError(() => service.verifyAccessToken(token));
+    const err = expectAppError(() => service.verifyAccessTokenWithClaims(token));
     expect(err.statusCode).toBe(401);
     expect(err.code).toBe('INVALID_ACCESS_TOKEN');
   });
@@ -259,6 +270,7 @@ describe('TokenJwtService — verifyAccessToken', () => {
       userId: 1,
       role: 'visitor',
       jti: 'tampered',
+      familyId: 'family-1',
     });
     const parts = token.split('.');
     const signature = parts[2];
@@ -267,19 +279,19 @@ describe('TokenJwtService — verifyAccessToken', () => {
       : 'A' + signature.slice(1);
     const tampered = `${parts[0]}.${parts[1]}.${tamperedSig}`;
 
-    const err = expectAppError(() => service.verifyAccessToken(tampered));
+    const err = expectAppError(() => service.verifyAccessTokenWithClaims(tampered));
     expect(err.statusCode).toBe(401);
     expect(err.code).toBe('INVALID_ACCESS_TOKEN');
   });
 
   it('rejects a malformed (non-JWT) string', () => {
-    const err = expectAppError(() => service.verifyAccessToken('not.a.jwt'));
+    const err = expectAppError(() => service.verifyAccessTokenWithClaims('not.a.jwt'));
     expect(err.statusCode).toBe(401);
     expect(err.code).toBe('INVALID_ACCESS_TOKEN');
   });
 
   it('rejects an empty string', () => {
-    const err = expectAppError(() => service.verifyAccessToken(''));
+    const err = expectAppError(() => service.verifyAccessTokenWithClaims(''));
     expect(err.statusCode).toBe(401);
     expect(err.code).toBe('INVALID_ACCESS_TOKEN');
   });
@@ -290,7 +302,9 @@ describe('TokenJwtService — verifyAccessToken', () => {
       env.auth.accessTokenSecret,
       { algorithm: 'HS256', expiresIn: '5m' },
     );
-    const err = expectAppError(() => service.verifyAccessToken(refreshShapedAccessSigned));
+    const err = expectAppError(() =>
+      service.verifyAccessTokenWithClaims(refreshShapedAccessSigned),
+    );
     expect(err.statusCode).toBe(401);
     expect(err.code).toBe('INVALID_ACCESS_TOKEN');
   });
@@ -300,7 +314,7 @@ describe('TokenJwtService — verifyAccessToken', () => {
       algorithm: 'HS256',
       expiresIn: '5m',
     });
-    const err = expectAppError(() => service.verifyAccessToken(token));
+    const err = expectAppError(() => service.verifyAccessTokenWithClaims(token));
     expect(err.statusCode).toBe(401);
     expect(err.code).toBe('INVALID_ACCESS_TOKEN');
   });
@@ -311,7 +325,7 @@ describe('TokenJwtService — verifyAccessToken', () => {
       jti: 'rt-as-access',
       familyId: 'fam',
     });
-    const err = expectAppError(() => service.verifyAccessToken(refreshToken));
+    const err = expectAppError(() => service.verifyAccessTokenWithClaims(refreshToken));
     expect(err.statusCode).toBe(401);
     expect(err.code).toBe('INVALID_ACCESS_TOKEN');
   });
@@ -440,6 +454,7 @@ describe('TokenJwtService — verifyRefreshToken', () => {
       userId: 1,
       role: 'visitor',
       jti: 'access-as-refresh',
+      familyId: 'family-1',
     });
     const err = expectAppError(() => service.verifyRefreshToken(accessToken));
     expect(err.statusCode).toBe(401);

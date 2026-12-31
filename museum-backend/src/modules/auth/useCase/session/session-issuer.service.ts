@@ -17,6 +17,7 @@ export interface SafeUser {
   role: UserRole;
   museumId?: number | null;
   onboardingCompleted: boolean;
+  guest?: boolean;
 }
 
 export interface AuthSessionResponse {
@@ -26,6 +27,8 @@ export interface AuthSessionResponse {
   refreshExpiresIn: number;
   user: SafeUser;
 }
+
+const secondsUntil = (date: Date): number => Math.round((date.getTime() - Date.now()) / 1000);
 
 export class SessionIssuerService {
   constructor(
@@ -37,24 +40,19 @@ export class SessionIssuerService {
     user: SafeUser;
     familyId?: string;
     rotateFrom?: StoredRefreshTokenRow;
+    expiresAt?: Date;
   }): Promise<AuthSessionResponse> {
-    const accessJti = crypto.randomUUID();
     const refreshJti = crypto.randomUUID();
     const familyId = params.familyId ?? crypto.randomUUID();
     const issuedAt = new Date();
-    const refreshExpiresAt = new Date(Date.now() + this.tokenJwt.refreshTtlSeconds * 1000);
-
-    const accessToken = this.tokenJwt.signAccessToken({
-      userId: params.user.id,
-      role: params.user.role,
-      museumId: params.user.museumId,
-      jti: accessJti,
-    });
+    const refreshExpiresAt =
+      params.expiresAt ?? new Date(issuedAt.getTime() + this.tokenJwt.refreshTtlSeconds * 1000);
 
     const refreshToken = this.tokenJwt.signRefreshToken({
       userId: params.user.id,
       jti: refreshJti,
       familyId,
+      expiresIn: secondsUntil(refreshExpiresAt),
     });
 
     const nextTokenRow = {
@@ -66,20 +64,41 @@ export class SessionIssuerService {
       expiresAt: refreshExpiresAt,
     };
 
-    await (params.rotateFrom
+    const stored = await (params.rotateFrom
       ? this.refreshTokenRepository.rotate({
           currentTokenId: params.rotateFrom.id,
           next: nextTokenRow,
         })
       : this.refreshTokenRepository.insert(nextTokenRow));
+    if (stored === null) return await this.refuseReuse(familyId);
 
+    return this.sessionOf(params.user, familyId, refreshToken, refreshExpiresAt);
+  }
+
+  sessionOf(
+    user: SafeUser,
+    familyId: string,
+    refreshToken: string,
+    refreshExpiresAt: Date,
+  ): AuthSessionResponse {
     return {
-      accessToken,
+      accessToken: this.tokenJwt.signAccessToken({
+        userId: user.id,
+        role: user.role,
+        museumId: user.museumId,
+        jti: crypto.randomUUID(),
+        familyId,
+      }),
       refreshToken,
       expiresIn: this.tokenJwt.accessTtlSeconds,
-      refreshExpiresIn: this.tokenJwt.refreshTtlSeconds,
-      user: params.user,
+      refreshExpiresIn: secondsUntil(refreshExpiresAt),
+      user,
     };
+  }
+
+  private async refuseReuse(familyId: string): Promise<never> {
+    await this.refreshTokenRepository.revokeFamily(familyId, true);
+    throw unauthorized('Refresh token reuse detected', 'REFRESH_TOKEN_REUSE_DETECTED');
   }
 
   async assertRefreshTokenUsable(
@@ -87,14 +106,13 @@ export class SessionIssuerService {
     providedToken: string,
   ): Promise<void> {
     const providedHash = this.tokenJwt.sha256(providedToken);
-    if (stored.tokenHash !== providedHash) {
-      await this.refreshTokenRepository.revokeFamily(stored.familyId, true);
-      throw unauthorized('Refresh token reuse detected', 'REFRESH_TOKEN_REUSE_DETECTED');
-    }
-
-    if (stored.revokedAt || stored.rotatedAt || stored.reuseDetectedAt) {
-      await this.refreshTokenRepository.revokeFamily(stored.familyId, true);
-      throw unauthorized('Refresh token reuse detected', 'REFRESH_TOKEN_REUSE_DETECTED');
+    if (
+      stored.tokenHash !== providedHash ||
+      stored.revokedAt ||
+      stored.rotatedAt ||
+      stored.reuseDetectedAt
+    ) {
+      await this.refuseReuse(stored.familyId);
     }
 
     if (stored.expiresAt.getTime() <= Date.now()) {

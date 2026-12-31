@@ -86,7 +86,7 @@ export function QuotaUpsellModal({ visible, reason, onClose }: QuotaUpsellModalP
           onClose={onClose}
           closeTestID="quota-upsell-dismiss"
         />
-        <SheetText>{t('paywall.modalBody')}</SheetText>
+        <SheetText>{t('paywall.modalBody', { count: reason?.limit ?? 0 })}</SheetText>
         {formattedReset ? (
           <SheetText>{t('paywall.resetsOn', { date: formattedReset })}</SheetText>
         ) : null}

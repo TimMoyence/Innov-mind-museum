@@ -88,7 +88,7 @@ describe('openapiClient', () => {
       await openApiRequest({
         path: '/api/auth/login' as never,
         method: 'post' as never,
-        json: { email: 'a@b.com' } as never,
+        json: { email: 'a@b.com' },
         headers: { 'X-Custom': 'value' },
         requiresAuth: false,
       });

@@ -2,14 +2,33 @@ import { useEffect } from 'react';
 import { useRouter, useSegments } from 'expo-router';
 
 import { useAuth } from '@/features/auth/application/AuthContext';
+import { useSession, type SessionKind } from '@/features/auth/application/session';
 import { useUserProfileStore } from '@/features/settings/infrastructure/userProfileStore';
 import { AUTH_ROUTE, HOME_ROUTE, ONBOARDING_ROUTE } from './routes';
 
 const MAGIC_LINK_SCREENS = new Set(['reset-password', 'verify-email', 'confirm-email-change']);
 const PUBLIC_SCREENS = new Set(['terms', 'privacy', 'onboarding']);
+const ACCOUNT_SCREENS = new Set([
+  'change-email',
+  'change-password',
+  'create-ticket',
+  'reviews',
+  'ticket-detail',
+  'tickets',
+]);
+
+const wayOutWithoutAccount = (
+  kind: SessionKind,
+  stackScreen: string,
+): typeof AUTH_ROUTE | typeof HOME_ROUTE | null => {
+  if (PUBLIC_SCREENS.has(stackScreen)) return null;
+  if (kind === 'expired' || ACCOUNT_SCREENS.has(stackScreen)) return AUTH_ROUTE;
+  return kind === 'none' && stackScreen === 'chat' ? HOME_ROUTE : null;
+};
 
 export const useProtectedRoute = (): void => {
   const { isAuthenticated, isLoading, isFirstLaunch } = useAuth();
+  const sessionKind = useSession(({ kind }) => kind);
   const hasSeenOnboarding = useUserProfileStore((s) => s.hasSeenOnboarding);
   const segments = useSegments();
   const router = useRouter();
@@ -30,9 +49,8 @@ export const useProtectedRoute = (): void => {
     }
 
     if (!isAuthenticated) {
-      if (!isAuthRoute && !PUBLIC_SCREENS.has(stackScreen)) {
-        router.replace(AUTH_ROUTE);
-      }
+      const wayOut = isAuthRoute ? null : wayOutWithoutAccount(sessionKind, stackScreen);
+      if (wayOut) router.replace(wayOut);
       return;
     }
 
@@ -52,5 +70,5 @@ export const useProtectedRoute = (): void => {
     if (isFirstLaunch && !hasSeenOnboarding && !isOnboardingRoute) {
       router.replace(ONBOARDING_ROUTE);
     }
-  }, [isAuthenticated, isLoading, isFirstLaunch, hasSeenOnboarding, router, segments]);
+  }, [isAuthenticated, isLoading, isFirstLaunch, sessionKind, hasSeenOnboarding, router, segments]);
 };

@@ -1,6 +1,9 @@
-import { createUploadAdmissionMiddleware } from '@shared/middleware/upload-admission.middleware';
+import {
+  createUploadAdmissionMiddleware,
+  refuseCutRequest,
+} from '@shared/middleware/upload-admission.middleware';
 
-import type { Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import { makePartialRequest } from '../../helpers/http/express-mock.helpers';
 
 interface MockResponse extends Response {
@@ -159,5 +162,25 @@ describe('uploadAdmissionMiddleware', () => {
     middleware(req3, res3, next3);
     expect(next3).not.toHaveBeenCalled();
     expect(res3.status).toHaveBeenCalledWith(503);
+  });
+});
+
+describe('refuseCutRequest', () => {
+  const pass = (request: { destroyed: boolean; complete: boolean }): jest.Mock => {
+    const next = jest.fn();
+    refuseCutRequest(request as Request, {} as Response, next);
+    return next;
+  };
+
+  it('une requête coupée avant la fin est refusée', () => {
+    expect(() => pass({ destroyed: true, complete: false })).toThrow('Request interrupted');
+  });
+
+  it.each([
+    { destroyed: false, complete: false },
+    { destroyed: false, complete: true },
+    { destroyed: true, complete: true },
+  ])('en cours ou entièrement reçue, elle passe : %o', (request) => {
+    expect(pass(request)).toHaveBeenCalledWith();
   });
 });

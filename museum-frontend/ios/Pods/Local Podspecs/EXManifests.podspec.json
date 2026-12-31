@@ -1,6 +1,6 @@
 {
   "name": "EXManifests",
-  "version": "55.0.13",
+  "version": "55.0.21",
   "summary": "Code to parse and use Expo and Expo Updates manifests.",
   "description": "Code to parse and use Expo and Expo Updates manifests.",
   "license": "MIT",

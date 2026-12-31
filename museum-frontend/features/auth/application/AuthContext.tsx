@@ -8,7 +8,6 @@ import * as Sentry from '@sentry/react-native';
 import { authService } from '@/features/auth/infrastructure/authApi';
 import {
   clearAccessToken,
-  setAccessToken,
   getAccessToken,
   authStorage,
   purgeStaleCredentialsOnFreshInstall,
@@ -17,9 +16,21 @@ import {
   clearBiometricPreference,
   getBiometricEnabled,
 } from '@/features/auth/infrastructure/biometricStore';
+import { closeGuestDoor } from '@/features/auth/application/guestDoor';
+import {
+  enterSession,
+  keepTrialFor,
+  persistSessionTokens,
+  useSession,
+} from '@/features/auth/application/session';
 import { AUTH_ROUTE } from '@/features/auth/routes';
 import { useChatLocalCacheStore } from '@/features/chat/application/chatLocalCache';
-import { forgetOpeningQuestion } from '@/features/chat/application/openingQuestion';
+import {
+  bringUnsentQuestionHome,
+  changeHomeDraft,
+  forgetOpeningQuestion,
+  useOpeningQuestionStore,
+} from '@/features/chat/application/openingQuestion';
 import { clearConsentAcceptedFlag } from '@/features/chat/application/useAiConsent';
 import { clearDailyArtStorage } from '@/features/daily-art/application/logoutCleanup';
 import {
@@ -43,6 +54,7 @@ import {
   extractUserIdFromToken,
   isAccessTokenExpired,
   isAuthInvalidError,
+  isGuestToken,
 } from '../domain/authLogic.pure';
 import { useAuthAppStateSync } from './useAuthAppStateSync';
 
@@ -95,11 +107,6 @@ export const useAuth = (): AuthContextType => {
   return context;
 };
 
-const persistSessionTokens = async (accessToken: string, refreshToken: string): Promise<void> => {
-  await authStorage.setRefreshToken(refreshToken);
-  await authStorage.setPersistedAccessToken(accessToken);
-};
-
 const clearPersistedTokens = async (): Promise<void> => {
   await authStorage.clearRefreshToken().catch(() => undefined);
   await authStorage.clearPersistedAccessToken().catch(() => undefined);
@@ -123,15 +130,22 @@ const clearPerUserFeatureStorage = async (): Promise<void> => {
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const kind = useSession((session) => session.kind);
+  const isAuthenticated = kind === 'account';
   const [isBiometricLocked, setIsBiometricLocked] = useState(false);
   const [isFirstLaunch, setIsFirstLaunch] = useState<boolean | null>(null);
 
   const loginWithSession = useCallback(async (session: SessionData) => {
+    const isFromTrial = await keepTrialFor(session.accessToken);
+    if (isFromTrial) forgetAcceptedPreferences(true);
     await persistSessionTokens(session.accessToken, session.refreshToken);
-    setAccessToken(session.accessToken);
-    setIsAuthenticated(true);
     setIsFirstLaunch(!session.user.onboardingCompleted);
+    await enterSession(session.accessToken);
+    closeGuestDoor();
+    if (isFromTrial) {
+      resetBootstrapProfileGuard(true);
+      void queryClient.invalidateQueries({ queryKey: ['user'] });
+    }
     identifySentryUser(session.accessToken);
   }, []);
 
@@ -149,19 +163,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const refreshToken = await authStorage.getRefreshToken();
         if (!refreshToken) {
           await clearPersistedTokens();
-          setIsAuthenticated(false);
+          useSession.setState({ kind: 'none', isClaimPending: false });
           setIsFirstLaunch(true);
           bootstrapBreadcrumb('no_refresh_token');
           return;
         }
 
         const cachedAccess = await authStorage.getPersistedAccessToken();
+        const isTrial = cachedAccess !== null && isGuestToken(cachedAccess);
+        setIsBiometricLocked(!isTrial && (await getBiometricEnabled()));
         if (cachedAccess) {
-          setAccessToken(cachedAccess);
+          await enterSession(cachedAccess);
           identifySentryUser(cachedAccess);
+        } else {
+          useSession.setState({ kind: 'account', isClaimPending: false });
         }
-        setIsBiometricLocked(await getBiometricEnabled());
-        setIsAuthenticated(true);
         setIsFirstLaunch(false);
         bootstrapBreadcrumb(cachedAccess ? 'token_hydrated' : 'token_pending_refresh', {
           duration_ms: Date.now() - startedAt,
@@ -169,7 +185,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         });
       } catch (error) {
         reportError(error, { context: 'auth_bootstrap' });
-        setIsAuthenticated(false);
+        useSession.setState({ kind: 'none', isClaimPending: false });
         setIsFirstLaunch(true);
       } finally {
         setIsLoading(false);
@@ -184,8 +200,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated && !isBiometricLocked) void bootstrapProfile();
-  }, [isAuthenticated, isBiometricLocked]);
+    if ((kind === 'account' || kind === 'guest') && !isBiometricLocked) void bootstrapProfile();
+  }, [kind, isBiometricLocked]);
 
   const silentRefresh = useCallback(async (): Promise<string | null> => {
     if (isBiometricLocked) return null;
@@ -216,8 +232,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const session = await authService.refresh(refreshToken);
         if (!isSameSession()) return { kind: 'transient' };
         await persistSessionTokens(session.accessToken, session.refreshToken);
-        setAccessToken(session.accessToken);
-        setIsAuthenticated(true);
+        if (!isSameSession()) return { kind: 'transient' };
+        await enterSession(session.accessToken);
         setIsFirstLaunch(!session.user.onboardingCompleted);
         identifySentryUser(session.accessToken);
         return { kind: 'success', accessToken: session.accessToken };
@@ -230,10 +246,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     });
 
     setUnauthorizedHandler(() => {
+      const closed = useSession.getState().kind;
+      if (closed === 'none' || closed === 'expired') return;
+      bringUnsentQuestionHome();
+      const { draft } = useOpeningQuestionStore.getState();
       void clearPerUserFeatureStorage();
+      if (closed === 'guest') changeHomeDraft(draft);
       void clearPersistedTokens();
       void resetPersistedCache();
-      setIsAuthenticated(false);
+      useSession.setState({ kind: closed === 'guest' ? 'none' : 'expired', isClaimPending: false });
       setIsFirstLaunch(null);
       resetBootstrapProfileGuard();
       Sentry.setUser(null);
@@ -260,7 +281,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } catch {}
 
     await resetPersistedCache();
-    setIsAuthenticated(false);
+    useSession.setState({ kind: 'none', isClaimPending: false });
     setIsFirstLaunch(null);
     resetBootstrapProfileGuard();
     Sentry.setUser(null);

@@ -21,10 +21,18 @@ export function buildLlmCacheInput(
   input: PostMessageInput,
 ): LlmCacheKeyInput | null {
   if (!sanitizedText) return null;
+  const {
+    voiceMode,
+    audioDescriptionMode,
+    lowDataMode,
+    guideLevel,
+    contentPreferences,
+    museumMode = prep.session.museumMode,
+  } = input.context ?? {};
   return {
     model: env.llm.model,
     userId: prep.ownerId ?? 'anon',
-    systemSection: 'chat-default',
+    systemSection: prep.session.intent === 'walk' ? 'chat-walk' : 'chat-default',
     locale: prep.requestedLocale ?? 'en',
     museumContext: {
       museumId: prep.session.museumId ?? null,
@@ -33,9 +41,12 @@ export function buildLlmCacheInput(
     userPreferencesHash: prep.userMemoryBlock ? hashString16(prep.userMemoryBlock) : undefined,
     prompt: sanitizedText,
     imageContentHash: prep.imageContentHash,
-    voiceMode: input.context?.voiceMode,
-    audioDescriptionMode: input.context?.audioDescriptionMode,
-    lowDataMode: input.context?.lowDataMode,
+    voiceMode,
+    audioDescriptionMode,
+    lowDataMode,
+    museumMode,
+    guideLevel,
+    contentPreferences,
     currentArtworkKey: currentArtworkKey(prep),
   };
 }

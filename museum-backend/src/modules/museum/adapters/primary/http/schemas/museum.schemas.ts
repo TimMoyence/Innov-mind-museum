@@ -45,17 +45,21 @@ export const createMuseumSchema = z.object({
   museumType: museumTypeSchema.optional(),
 });
 
-export const updateMuseumSchema = z.object({
-  name: museumNameSchema.optional(),
-  slug: museumSlugSchema.optional(),
-  address: museumAddressSchema.nullable().optional(),
-  description: museumDescriptionSchema.nullable().optional(),
-  latitude: latitudeSchema.optional(),
-  longitude: longitudeSchema.optional(),
-  config: museumConfigSchema.optional(),
-  isActive: z.boolean().optional(),
-  museumType: museumTypeSchema.optional(),
-});
+export const updateMuseumSchema = z
+  .object({
+    name: museumNameSchema.optional(),
+    slug: museumSlugSchema.optional(),
+    address: museumAddressSchema.nullable().optional(),
+    description: museumDescriptionSchema.nullable().optional(),
+    latitude: latitudeSchema.optional(),
+    longitude: longitudeSchema.optional(),
+    config: museumConfigSchema.optional(),
+    isActive: z.boolean().optional(),
+    museumType: museumTypeSchema.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: 'at least one museum field is required',
+  });
 
 const isDigits = (value: string): boolean =>
   value.length > 0 && Array.from(value).every((char) => char >= '0' && char <= '9');

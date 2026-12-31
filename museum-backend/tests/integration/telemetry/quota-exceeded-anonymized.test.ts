@@ -1,5 +1,7 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
+import * as telemetryModule from '@modules/telemetry';
 import { createApp } from '@src/app';
 import {
   setMonthlyQuotaRepo,
@@ -23,6 +25,7 @@ const mockChatService: Partial<ChatService> = {
 };
 
 const app = createApp({
+  sessionReader: trustTokenClaims,
   chatService: mockChatService as ChatService,
   healthCheck: async () => ({ database: 'up' }),
 });
@@ -32,22 +35,8 @@ const firstOfThisUtcMonth = (): Date => {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 };
 
-function loadTelemetryModuleSafely(): {
-  setTelemetryPort: (p: unknown) => void;
-} | null {
-  try {
-    const mod = require('@modules/telemetry');
-    return {
-      setTelemetryPort: mod.setTelemetryPort,
-    };
-  } catch {
-    return null;
-  }
-}
-
 describe('C3.1 / T1.1 — `quota_exceeded` emitted WITHOUT clientIp/userAgent (RGPD anonymised)', () => {
-  const telemetryModule = loadTelemetryModuleSafely();
-  const emit = jest.fn<Promise<void>, [Record<string, unknown>]>();
+  const emit = jest.fn<Promise<void>, [telemetryModule.TelemetryEvent]>();
 
   let repo: jest.Mocked<MonthlyQuotaRepo>;
 
@@ -62,22 +51,18 @@ describe('C3.1 / T1.1 — `quota_exceeded` emitted WITHOUT clientIp/userAgent (R
         id: 1,
         tier: 'free',
         sessionsMonthCount: 3,
-        sessionsMonthStart: firstOfThisUtcMonth(),
+        visitDayStartedAt: firstOfThisUtcMonth(),
       }),
       tryConsume: jest.fn().mockResolvedValue(null),
     };
     setMonthlyQuotaRepo(repo);
 
-    if (telemetryModule) {
-      telemetryModule.setTelemetryPort({ emit });
-    }
+    telemetryModule.setTelemetryPort({ emit });
   });
 
   afterEach(() => {
     setMonthlyQuotaRepo(null);
-    if (telemetryModule) {
-      telemetryModule.setTelemetryPort(null);
-    }
+    telemetryModule.setTelemetryPort(null);
   });
 
   afterAll(() => {
@@ -86,7 +71,7 @@ describe('C3.1 / T1.1 — `quota_exceeded` emitted WITHOUT clientIp/userAgent (R
 
   it('telemetry module surface (`setTelemetryPort`) must be present — precondition', () => {
     expect(telemetryModule).not.toBeNull();
-    expect(typeof telemetryModule?.setTelemetryPort).toBe('function');
+    expect(typeof telemetryModule.setTelemetryPort).toBe('function');
   });
 
   it('AC-C3.1.a — emitted event has NEITHER clientIp NOR userAgent even when the request carries User-Agent + X-Forwarded-For', async () => {

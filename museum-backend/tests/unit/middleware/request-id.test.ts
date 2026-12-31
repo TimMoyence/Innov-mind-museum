@@ -18,15 +18,18 @@ const mockRes = (): MockRes => {
 };
 
 describe('requestIdMiddleware', () => {
-  it('uses the inbound x-request-id header when present', () => {
-    const req = mockReq({ 'x-request-id': 'incoming-id-123' });
+  it('uses the inbound x-request-id header when it is a UUID', () => {
+    const req = mockReq({ 'x-request-id': '3f2c9a54-7a1b-4c0e-9d55-0a4f6b1c2d3e' });
     const res = mockRes();
     const next = jest.fn() as NextFunction;
 
     requestIdMiddleware(req, res, next);
 
-    expect(req.requestId).toBe('incoming-id-123');
-    expect(res.setHeader).toHaveBeenCalledWith('x-request-id', 'incoming-id-123');
+    expect(req.requestId).toBe('3f2c9a54-7a1b-4c0e-9d55-0a4f6b1c2d3e');
+    expect(res.setHeader).toHaveBeenCalledWith(
+      'x-request-id',
+      '3f2c9a54-7a1b-4c0e-9d55-0a4f6b1c2d3e',
+    );
     expect(next).toHaveBeenCalledTimes(1);
   });
 
@@ -53,5 +56,13 @@ describe('requestIdMiddleware', () => {
     const requestId = req.requestId;
     expect(requestId).toMatch(/^[0-9a-f]{8}-/);
     expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it('replaces an inbound x-request-id that is not a UUID', () => {
+    const req = mockReq({ 'x-request-id': 'incoming-id-123' });
+
+    requestIdMiddleware(req, mockRes(), jest.fn() as NextFunction);
+
+    expect(req.requestId).toMatch(/^[0-9a-f]{8}-/);
   });
 });

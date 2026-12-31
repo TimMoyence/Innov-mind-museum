@@ -88,6 +88,7 @@ const mockIsAccessTokenExpired = jest.fn();
 jest.mock('@/features/auth/domain/authLogic.pure', () => ({
   extractUserIdFromToken: jest.fn(() => 'user-A'),
   isAccessTokenExpired: (...args: unknown[]) => mockIsAccessTokenExpired(...args),
+  isGuestToken: () => false,
   isAuthInvalidError: (error: unknown): boolean => {
     if (!error || typeof error !== 'object') return false;
     const kind = (error as { kind?: string }).kind;
@@ -138,7 +139,7 @@ describe('AuthContext — consent memo cleared on logout (B8)', () => {
 
     const registeredHandler = (httpClient.setUnauthorizedHandler as jest.Mock).mock.calls
       .map((call: unknown[]) => call[0])
-      .find((arg: unknown): arg is () => void => typeof arg === 'function');
+      .find((arg): arg is () => void => typeof arg === 'function');
 
     expect(registeredHandler).toBeDefined();
 

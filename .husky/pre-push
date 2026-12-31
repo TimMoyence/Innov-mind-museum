@@ -22,6 +22,7 @@ if command -v ast-grep >/dev/null 2>&1; then
 fi
 
 ( cd museum-backend && pnpm run test:contract:openapi && node scripts/check-migration-down.cjs )
+( cd museum-backend && pnpm run test:attacks )
 
 touched_be=$(git diff --name-only --diff-filter=d "$push_base..HEAD" -- 'museum-backend/src/**/*.ts' | grep -vE '\.d\.ts$' || true)
 touched_fe=$(git diff --name-only --diff-filter=d "$push_base..HEAD" -- 'museum-frontend/**/*.ts' 'museum-frontend/**/*.tsx' | grep -vE '\.d\.ts$|/__tests__/|/shared/api/generated/' || true)

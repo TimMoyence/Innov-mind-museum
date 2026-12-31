@@ -105,47 +105,20 @@ const jitteredDelay = (baseMs: number, attempt: number, remainingBudgetMs: numbe
   return Math.min(exponential + jitter, Math.max(0, remainingBudgetMs - 1));
 };
 
-interface AttemptContext {
-  taskName: string;
-  attempt: number;
-  timeoutMs: number;
-  payloadBytes: number;
-  requestId?: string;
-}
-
-const buildFailureResult = (
-  ctx: AttemptContext,
+const toFailure = (
+  event: SectionStartEvent,
+  status: SectionRunFailure['status'],
+  error: string,
   latencyMs: number,
-  isTimeout: boolean,
-  errorMsg: string,
-  hooks?: SectionRunnerHooks,
-): SectionRunFailure => {
-  const event = {
-    name: ctx.taskName,
-    attempt: ctx.attempt,
-    timeoutMs: ctx.timeoutMs,
-    payloadBytes: ctx.payloadBytes,
-    latencyMs,
-    error: errorMsg,
-    requestId: ctx.requestId,
-  };
-
-  if (isTimeout) {
-    hooks?.onTimeout?.(event);
-  } else {
-    hooks?.onError?.(event);
-  }
-
-  return {
-    name: ctx.taskName,
-    status: isTimeout ? 'timeout' : 'error',
-    error: errorMsg,
-    attempts: ctx.attempt,
-    latencyMs,
-    timeoutMs: ctx.timeoutMs,
-    payloadBytes: ctx.payloadBytes,
-  };
-};
+): SectionRunFailure => ({
+  name: event.name,
+  status,
+  error,
+  attempts: event.attempt,
+  latencyMs,
+  timeoutMs: event.timeoutMs,
+  payloadBytes: event.payloadBytes,
+});
 
 const createTimeoutRace = (
   effectiveTimeoutMs: number,
@@ -161,49 +134,17 @@ const createTimeoutRace = (
   return { controller, timeoutId, timeoutPromise };
 };
 
-const classifyAttemptError = (
-  controller: AbortController,
-  error: unknown,
-): { isTimeout: boolean; status: SectionRunStatus; message: string } => {
-  const isTimeout = controller.signal.aborted || isTimeoutError(error);
-  return {
-    isTimeout,
-    status: isTimeout ? 'timeout' : 'error',
-    message: toErrorMessage(error),
-  };
-};
+const failureStatus = (controller: AbortController, error: unknown): SectionRunFailure['status'] =>
+  controller.signal.aborted || isTimeoutError(error) ? 'timeout' : 'error';
 
-const fireRetryHooks = (
-  hooks: SectionRunnerHooks | undefined,
-  ctx: AttemptContext,
-  latencyMs: number,
-  isTimeout: boolean,
-  errorMsg: string,
+const notifyFailure = (
+  hooks: SectionRunnerHooks,
+  status: SectionRunFailure['status'],
+  failure: SectionFailureEvent,
 ): void => {
-  const event = {
-    name: ctx.taskName,
-    attempt: ctx.attempt,
-    timeoutMs: ctx.timeoutMs,
-    payloadBytes: ctx.payloadBytes,
-    latencyMs,
-    error: errorMsg,
-    requestId: ctx.requestId,
-  };
-  if (isTimeout) {
-    hooks?.onTimeout?.(event);
-  } else {
-    hooks?.onError?.(event);
-  }
-  hooks?.onRetry?.(event);
+  if (status === 'timeout') hooks.onTimeout?.(failure);
+  else hooks.onError?.(failure);
 };
-
-const toStartEvent = (ctx: AttemptContext): SectionStartEvent => ({
-  name: ctx.taskName,
-  attempt: ctx.attempt,
-  timeoutMs: ctx.timeoutMs,
-  payloadBytes: ctx.payloadBytes,
-  requestId: ctx.requestId,
-});
 
 const sleepWithBackoff = async (
   sleepFn: (ms: number) => Promise<void>,
@@ -219,85 +160,63 @@ const sleepWithBackoff = async (
 
 const executeTask = async <TValue>(
   task: SectionTask<TValue>,
-  options: SectionRunnerOptions,
+  options: SectionRunnerOptions & Required<Pick<SectionRunnerOptions, 'hooks' | 'now' | 'sleep'>>,
   deadlineMs: number,
 ): Promise<SectionRunResult<TValue>> => {
-  const now = options.now ?? defaultNow;
-  const sleep = options.sleep ?? defaultSleep;
-  const maxAttempts = Math.max(0, options.retries) + 1;
-  const shouldRetry = options.shouldRetry ?? (() => false);
-  let attempts = 0;
+  const { hooks, now, sleep } = options;
 
-  while (attempts < maxAttempts) {
-    attempts += 1;
-    const remainingBudget = deadlineMs - now();
-    if (remainingBudget <= 0) {
-      return {
-        name: task.name,
-        status: 'timeout',
-        error: 'Total LLM budget exhausted before section execution',
-        attempts,
-        latencyMs: 0,
-        timeoutMs: task.timeoutMs,
-        payloadBytes: task.payloadBytes,
-      };
-    }
-    const effectiveTimeoutMs = Math.max(1, Math.min(task.timeoutMs, remainingBudget));
-    const startedAt = now();
-    const ctx: AttemptContext = {
-      taskName: task.name,
-      attempt: attempts,
-      timeoutMs: effectiveTimeoutMs,
-      payloadBytes: task.payloadBytes,
+  for (let attempt = 1; ; attempt += 1) {
+    const { name, payloadBytes } = task;
+    const planned: SectionStartEvent = {
+      name,
+      attempt,
+      timeoutMs: task.timeoutMs,
+      payloadBytes,
       requestId: options.requestId,
     };
+    const remainingBudget = deadlineMs - now();
+    if (remainingBudget <= 0) {
+      return toFailure(
+        planned,
+        'timeout',
+        'Total LLM budget exhausted before section execution',
+        0,
+      );
+    }
+    const timeoutMs = Math.max(1, Math.min(task.timeoutMs, remainingBudget));
+    const start = { ...planned, timeoutMs };
+    const startedAt = now();
 
-    options.hooks?.onStart?.(toStartEvent(ctx));
-    const { controller, timeoutId, timeoutPromise } = createTimeoutRace(effectiveTimeoutMs);
+    hooks.onStart?.(start);
+    const { controller, timeoutId, timeoutPromise } = createTimeoutRace(timeoutMs);
 
     try {
       const value = await Promise.race([task.run(controller.signal), timeoutPromise]);
       clearTimeout(timeoutId);
       const latencyMs = now() - startedAt;
-      options.hooks?.onSuccess?.({ ...toStartEvent(ctx), latencyMs });
+      hooks.onSuccess?.({ ...start, latencyMs });
       return {
-        name: task.name,
+        name,
         status: 'success',
         value,
-        attempts,
+        attempts: attempt,
         latencyMs,
-        timeoutMs: effectiveTimeoutMs,
-        payloadBytes: task.payloadBytes,
+        timeoutMs,
+        payloadBytes,
       };
     } catch (error) {
       clearTimeout(timeoutId);
-      const latencyMs = now() - startedAt;
-      const classified = classifyAttemptError(controller, error);
+      const status = failureStatus(controller, error);
+      const failure = { ...start, latencyMs: now() - startedAt, error: toErrorMessage(error) };
+      const willRetry = attempt <= options.retries && options.shouldRetry?.(error, status);
 
-      if (attempts >= maxAttempts || !shouldRetry(error, classified.status)) {
-        return buildFailureResult(
-          ctx,
-          latencyMs,
-          classified.isTimeout,
-          classified.message,
-          options.hooks,
-        );
-      }
+      notifyFailure(hooks, status, failure);
+      if (!willRetry) return toFailure(start, status, failure.error, failure.latencyMs);
 
-      fireRetryHooks(options.hooks, ctx, latencyMs, classified.isTimeout, classified.message);
-      await sleepWithBackoff(sleep, options.retryBaseDelayMs, attempts, deadlineMs - now());
+      hooks.onRetry?.(failure);
+      await sleepWithBackoff(sleep, options.retryBaseDelayMs, attempt, deadlineMs - now());
     }
   }
-
-  return {
-    name: task.name,
-    status: 'error',
-    error: 'Unknown section execution failure',
-    attempts: Math.max(1, options.retries + 1),
-    latencyMs: 0,
-    timeoutMs: task.timeoutMs,
-    payloadBytes: task.payloadBytes,
-  };
 };
 
 export const runSectionTasks = async <TValue>(
@@ -308,11 +227,12 @@ export const runSectionTasks = async <TValue>(
     return [];
   }
 
-  const now = options.now ?? defaultNow;
+  const { hooks = {}, now = defaultNow, sleep = defaultSleep } = options;
+  const resolved = { ...options, hooks, now, sleep };
   const deadlineMs = now() + Math.max(1, options.totalBudgetMs);
   const limiter = new Semaphore(Math.max(1, options.maxConcurrent));
 
-  const scheduled = tasks.map((task) => limiter.use(() => executeTask(task, options, deadlineMs)));
+  const scheduled = tasks.map((task) => limiter.use(() => executeTask(task, resolved, deadlineMs)));
 
   const settled = await Promise.allSettled(scheduled);
 

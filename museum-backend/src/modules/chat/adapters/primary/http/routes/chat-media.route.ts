@@ -10,20 +10,23 @@ import {
 import { verifySignedChatImageReadUrl } from '@modules/chat/adapters/primary/http/chat.image-url';
 import {
   audioUpload,
+  extendTimeoutForAudio,
   parseContext,
   getRequestUser,
   resolveRequestBaseUrl,
   buildImageReadUrl,
   contentTypeByExtension,
 } from '@modules/chat/adapters/primary/http/helpers/chat-route.helpers';
+import { idempotencyMiddleware } from '@modules/chat/adapters/primary/http/middleware/idempotency.middleware';
 import { isS3ImageRef } from '@modules/chat/adapters/secondary/storage/image-storage.s3';
 import { resolveLocalImageFilePath } from '@modules/chat/adapters/secondary/storage/image-storage.stub';
 import { requireThirdPartyAiConsent } from '@modules/chat/useCase/require-third-party-ai-consent';
 import { buildThirdPartyAiConsentChecker } from '@modules/chat/useCase/third-party-ai-consent-checker';
 import { badRequest, invalidInput } from '@shared/errors/app.error';
 import { requireUser } from '@shared/http/requireUser';
-import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
+import { isAuthenticatedOrGuest } from '@shared/middleware/authenticated.middleware';
 import { dailyChatLimit } from '@shared/middleware/daily-chat-limit.middleware';
+import { guestQuestionLimit } from '@shared/middleware/guest-question-limit.middleware';
 import { llmCostGuard } from '@shared/middleware/llm-cost-guard.middleware';
 import { parseStringParam } from '@shared/middleware/parseStringParam';
 import {
@@ -31,6 +34,7 @@ import {
   byUserId,
   createRateLimitMiddleware,
 } from '@shared/middleware/rate-limit.middleware';
+import { refuseCutRequest } from '@shared/middleware/upload-admission.middleware';
 import { nonEmpty } from '@shared/utils/defaults';
 import { env } from '@src/config/env';
 
@@ -59,6 +63,7 @@ function createAudioHandler(chatService: ChatService, consentChecker: ThirdParty
     }
 
     await requireThirdPartyAiConsent(consentChecker, currentUser?.id, 'audio');
+    await requireThirdPartyAiConsent(consentChecker, currentUser?.id, 'text');
 
     const result = await chatService.postAudioMessage(
       sessionId,
@@ -77,6 +82,15 @@ function createAudioHandler(chatService: ChatService, consentChecker: ThirdParty
 
     res.status(201).json(result);
   };
+}
+
+function imageContentType(image: { fileName?: string; contentType?: string }): string {
+  const ext = image.fileName?.split('.').pop()?.toLowerCase() ?? '';
+  return (
+    nonEmpty(image.contentType) ??
+    nonEmpty(contentTypeByExtension[ext]) ??
+    'application/octet-stream'
+  );
 }
 
 function createImageServeHandler(chatService: ChatService) {
@@ -122,13 +136,7 @@ function createImageServeHandler(chatService: ChatService) {
     }
 
     const fileStat = await stat(imagePath);
-    const ext = image.fileName?.split('.').pop()?.toLowerCase() ?? '';
-    const contentType =
-      nonEmpty(image.contentType) ??
-      nonEmpty(contentTypeByExtension[ext]) ??
-      'application/octet-stream';
-
-    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Type', imageContentType(image));
     res.setHeader('Content-Length', String(fileStat.size));
     res.setHeader('Cache-Control', 'private, max-age=60');
 
@@ -231,38 +239,41 @@ export const createMediaRouter = (
 
   router.post(
     '/sessions/:id/audio',
-    isAuthenticated,
+    isAuthenticatedOrGuest,
     dailyChatLimit,
     userLimiter,
     sessionLimiter,
     llmCostGuard,
+    idempotencyMiddleware(),
+    refuseCutRequest,
     ...(uploadAdmission ? [uploadAdmission] : []),
+    extendTimeoutForAudio,
     audioUpload.single('audio'),
+    guestQuestionLimit,
     createAudioHandler(chatService, consentChecker),
   );
   router.post(
     '/messages/:messageId/report',
-    isAuthenticated,
+    isAuthenticatedOrGuest,
     userLimiter,
     createReportHandler(chatService),
   );
   router.post(
     '/messages/:messageId/feedback',
-    isAuthenticated,
+    isAuthenticatedOrGuest,
     userLimiter,
     createFeedbackHandler(chatService),
   );
   router.post(
     '/messages/:messageId/image-url',
-    isAuthenticated,
+    isAuthenticatedOrGuest,
     userLimiter,
     createImageUrlHandler(chatService),
   );
   router.post(
     '/messages/:messageId/tts',
-    isAuthenticated,
+    isAuthenticatedOrGuest,
     userLimiter,
-    sessionLimiter,
     llmCostGuard,
     createTtsHandler(chatService, consentChecker),
   );

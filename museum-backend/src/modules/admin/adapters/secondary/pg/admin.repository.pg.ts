@@ -5,6 +5,7 @@ import { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
 import { MessageReport } from '@modules/chat/domain/message/messageReport.entity';
 import { ChatSession } from '@modules/chat/domain/session/chatSession.entity';
 import { AuditLog } from '@shared/audit/auditLog.entity';
+import { toCount } from '@shared/db/to-count';
 import { paginate } from '@shared/pagination/offset-paginate';
 
 import {
@@ -50,6 +51,14 @@ function mapUser(user: User): AdminUserDTO {
   };
 }
 
+const reportedMessage = (
+  message?: ChatMessage,
+): Pick<AdminReportDTO, 'messageText' | 'messageRole' | 'sessionId'> => ({
+  messageText: message?.text ?? null,
+  messageRole: message?.role ?? 'unknown',
+  sessionId: message?.sessionId ?? '',
+});
+
 function mapReport(report: MessageReport, message?: ChatMessage): AdminReportDTO {
   return {
     id: report.id,
@@ -62,9 +71,7 @@ function mapReport(report: MessageReport, message?: ChatMessage): AdminReportDTO
     reviewedAt: report.reviewedAt ? report.reviewedAt.toISOString() : null,
     reviewerNotes: report.reviewerNotes ?? null,
     createdAt: report.createdAt.toISOString(),
-    messageText: message?.text ?? null,
-    messageRole: message?.role ?? 'unknown',
-    sessionId: message?.sessionId ?? '',
+    ...reportedMessage(message),
   };
 }
 
@@ -126,19 +133,24 @@ export class AdminRepositoryPg implements IAdminRepository {
     }
 
     qb.andWhere('u.deleted_at IS NULL');
+    qb.andWhere('u.guest_since IS NULL');
 
     qb.orderBy('u.createdAt', 'DESC');
 
     return await paginate(qb, filters.pagination, mapUser);
   }
 
+  private async findAccount(userId: number): Promise<User | null> {
+    return await this.userRepo.findOneBy({ id: userId, guestSince: IsNull() });
+  }
+
   async getUserById(userId: number): Promise<AdminUserDTO | null> {
-    const user = await this.userRepo.findOneBy({ id: userId });
+    const user = await this.findAccount(userId);
     return user ? mapUser(user) : null;
   }
 
   async changeUserRole(userId: number, newRole: UserRole): Promise<AdminUserDTO | null> {
-    const user = await this.userRepo.findOneBy({ id: userId });
+    const user = await this.findAccount(userId);
     if (!user) return null;
 
     user.role = newRole;
@@ -147,7 +159,7 @@ export class AdminRepositoryPg implements IAdminRepository {
   }
 
   async changeUserTier(userId: number, newTier: 'free' | 'premium'): Promise<AdminUserDTO | null> {
-    const user = await this.userRepo.findOneBy({ id: userId });
+    const user = await this.findAccount(userId);
     if (!user) return null;
     user.tier = newTier;
     const saved = await this.userRepo.save(user);
@@ -155,7 +167,7 @@ export class AdminRepositoryPg implements IAdminRepository {
   }
 
   async suspendUser(userId: number): Promise<AdminUserDTO | null> {
-    const user = await this.userRepo.findOneBy({ id: userId });
+    const user = await this.findAccount(userId);
     if (!user) return null;
     user.suspended = true;
     const saved = await this.userRepo.save(user);
@@ -163,7 +175,7 @@ export class AdminRepositoryPg implements IAdminRepository {
   }
 
   async unsuspendUser(userId: number): Promise<AdminUserDTO | null> {
-    const user = await this.userRepo.findOneBy({ id: userId });
+    const user = await this.findAccount(userId);
     if (!user) return null;
     user.suspended = false;
     const saved = await this.userRepo.save(user);
@@ -171,7 +183,7 @@ export class AdminRepositoryPg implements IAdminRepository {
   }
 
   async softDeleteUser(userId: number): Promise<AdminUserDTO | null> {
-    const user = await this.userRepo.findOneBy({ id: userId });
+    const user = await this.findAccount(userId);
     if (!user) return null;
     user.deletedAt = new Date();
     const saved = await this.userRepo.save(user);
@@ -237,51 +249,43 @@ export class AdminRepositoryPg implements IAdminRepository {
       messagesQb
         .innerJoin('message.session', 'ms')
         .andWhere('ms.museum_id = :scope', { scope: museumId });
-
-      const [sessionsResult, messagesResult] = await Promise.all([
-        sessionsQb.getRawOne<{ total: string; recent: string }>(),
-        messagesQb.getRawOne<{ total: string }>(),
-      ]);
-
-      return {
-        totalSessions: Number.parseInt(sessionsResult?.total ?? '0', 10),
-        totalMessages: Number.parseInt(messagesResult?.total ?? '0', 10),
-        recentSessions: Number.parseInt(sessionsResult?.recent ?? '0', 10),
-      };
     }
 
-    const [usersResult, sessionsResult, messagesResult] = await Promise.all([
-      this.userRepo
-        .createQueryBuilder('u')
-        .select('u.role', 'role')
-        .addSelect('COUNT(*)', 'total')
-        .addSelect('COUNT(*) FILTER (WHERE u."createdAt" >= NOW() - INTERVAL \'7 days\')', 'recent')
-        .groupBy('u.role')
-        .getRawMany<{ role: string; total: string; recent: string }>(),
+    const [accounts, sessions, messages] = await Promise.all([
+      museumId === undefined ? this.countAccounts() : undefined,
       sessionsQb.getRawOne<{ total: string; recent: string }>(),
       messagesQb.getRawOne<{ total: string }>(),
     ]);
 
+    return {
+      ...accounts,
+      totalSessions: toCount(sessions?.total),
+      totalMessages: toCount(messages?.total),
+      recentSessions: toCount(sessions?.recent),
+    };
+  }
+
+  private async countAccounts(): Promise<
+    Pick<AdminStats, 'totalUsers' | 'usersByRole' | 'recentSignups'>
+  > {
+    const rows = await this.userRepo
+      .createQueryBuilder('u')
+      .select('u.role', 'role')
+      .addSelect('COUNT(*)', 'total')
+      .addSelect('COUNT(*) FILTER (WHERE u."createdAt" >= NOW() - INTERVAL \'7 days\')', 'recent')
+      .where('u.guest_since IS NULL')
+      .groupBy('u.role')
+      .getRawMany<{ role: string; total: string; recent: string }>();
+
     let totalUsers = 0;
     let recentSignups = 0;
     const usersByRole: Record<string, number> = {};
-
-    for (const row of usersResult) {
-      const count = Number.parseInt(row.total, 10);
-      const recent = Number.parseInt(row.recent, 10);
-      totalUsers += count;
-      recentSignups += recent;
-      usersByRole[row.role] = count;
+    for (const row of rows) {
+      usersByRole[row.role] = toCount(row.total);
+      totalUsers += usersByRole[row.role];
+      recentSignups += toCount(row.recent);
     }
-
-    return {
-      totalUsers,
-      usersByRole,
-      totalSessions: Number.parseInt(sessionsResult?.total ?? '0', 10),
-      totalMessages: Number.parseInt(messagesResult?.total ?? '0', 10),
-      recentSignups,
-      recentSessions: Number.parseInt(sessionsResult?.recent ?? '0', 10),
-    };
+    return { totalUsers, usersByRole, recentSignups };
   }
 
   async listReports(filters: ListReportsFilters): Promise<PaginatedResult<AdminReportDTO>> {
@@ -333,7 +337,6 @@ export class AdminRepositoryPg implements IAdminRepository {
         dataSource: this.dataSource,
         sessionRepo: this.sessionRepo,
         messageRepo: this.messageRepo,
-        auditRepo: this.auditRepo,
       },
       filters,
     );
@@ -345,7 +348,6 @@ export class AdminRepositoryPg implements IAdminRepository {
         dataSource: this.dataSource,
         sessionRepo: this.sessionRepo,
         messageRepo: this.messageRepo,
-        auditRepo: this.auditRepo,
       },
       filters,
     );
@@ -357,7 +359,6 @@ export class AdminRepositoryPg implements IAdminRepository {
         dataSource: this.dataSource,
         sessionRepo: this.sessionRepo,
         messageRepo: this.messageRepo,
-        auditRepo: this.auditRepo,
       },
       filters,
     );

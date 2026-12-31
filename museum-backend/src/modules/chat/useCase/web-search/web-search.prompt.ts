@@ -21,7 +21,7 @@ export function buildWebSearchPromptBlock(results: SearchResult[] | null): strin
   }
 
   lines.push(
-    'Use these results to ground your answer with current facts. Cite sources as markdown links [text](url).',
+    'Use these results to ground your answer with current facts. Never write a link or an address in your answer: the app shows the pages.',
   );
 
   const block = lines.join('\n');

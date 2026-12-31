@@ -1,50 +1,33 @@
-import crypto from 'node:crypto';
-
 import { toPositiveInt } from '@src/config/env-helpers';
+
+import { generateCode, InMemorySocialOtcStore, type InMemoryOptions } from './social-otc-store';
 
 import type { NonceStore } from '@modules/auth/domain/ports/nonce-store.port';
 import type Redis from 'ioredis';
 
-const NONCE_BYTES = 16;
 const KEY_PREFIX = 'oidc:nonce:';
-
-const generateNonce = (): string => crypto.randomBytes(NONCE_BYTES).toString('base64url');
 
 const resolveTtlSeconds = (override?: number): number =>
   override !== undefined && override > 0
     ? override
     : toPositiveInt(process.env.SOCIAL_NONCE_TTL_SECONDS, 300);
 
-interface InMemoryOptions {
-  ttlSeconds?: number;
-  now?: () => number;
-}
-
 export class InMemoryNonceStore implements NonceStore {
-  private readonly entries = new Map<string, number>();
-  private readonly ttlMs: number;
-  private readonly now: () => number;
+  private readonly codes: InMemorySocialOtcStore<true>;
 
   constructor(options: InMemoryOptions = {}) {
-    this.ttlMs = resolveTtlSeconds(options.ttlSeconds) * 1000;
-    this.now = options.now ?? Date.now;
+    this.codes = new InMemorySocialOtcStore({
+      ...options,
+      ttlSeconds: resolveTtlSeconds(options.ttlSeconds),
+    });
   }
 
-  issue(): Promise<string> {
-    const nonce = generateNonce();
-    this.entries.set(nonce, this.now() + this.ttlMs);
-    return Promise.resolve(nonce);
+  async issue(): Promise<string> {
+    return await this.codes.issue(true);
   }
 
-  consume(nonce: string): Promise<boolean> {
-    const expiresAt = this.entries.get(nonce);
-    if (expiresAt === undefined) return Promise.resolve(false);
-    this.entries.delete(nonce);
-    return Promise.resolve(expiresAt > this.now());
-  }
-
-  clear(): void {
-    this.entries.clear();
+  async consume(nonce: string): Promise<boolean> {
+    return (await this.codes.consume(nonce)) !== null;
   }
 }
 
@@ -60,7 +43,7 @@ export class RedisNonceStore implements NonceStore {
   }
 
   async issue(): Promise<string> {
-    const nonce = generateNonce();
+    const nonce = generateCode();
     const key = `${KEY_PREFIX}${nonce}`;
     try {
       await this.redis.set(key, '1', 'EX', this.ttlSeconds, 'NX');
@@ -81,13 +64,6 @@ export class RedisNonceStore implements NonceStore {
     }
   }
 }
-
-export const createNonceStore = (redis?: Redis): NonceStore => {
-  if (redis) {
-    return new RedisNonceStore(redis);
-  }
-  return new InMemoryNonceStore();
-};
 
 class DelegatingNonceStore implements NonceStore {
   private inner: NonceStore = new InMemoryNonceStore();

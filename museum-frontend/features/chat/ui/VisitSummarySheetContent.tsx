@@ -5,9 +5,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import type { VisitSummary } from '@/features/chat/application/chatSessionLogic.pure';
+import { LiquidButton } from '@/shared/ui/LiquidButton';
 import { RoundButton } from '@/shared/ui/RoundButton';
 import { useTheme } from '@/shared/ui/ThemeContext';
 import { semantic, space, radius, fontSize } from '@/shared/ui/tokens';
+
+import { VisitPosterPreview } from './VisitPosterPreview';
 
 interface VisitSummarySheetContentProps {
   summary: VisitSummary;
@@ -22,6 +25,7 @@ export const VisitSummarySheetContent = React.memo(function VisitSummarySheetCon
 }: VisitSummarySheetContentProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const [isSharing, setIsSharing] = useState(false);
 
   return (
     <View style={styles.card}>
@@ -40,98 +44,117 @@ export const VisitSummarySheetContent = React.memo(function VisitSummarySheetCon
         />
       </View>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {summary.artworks.length > 0 ? (
-          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-            {t('visitSummary.artworksDiscussed')}
-          </Text>
-        ) : null}
-        {summary.artworks.map((artwork) => (
-          <View
-            key={artwork.title}
-            style={[styles.artworkRow, { borderBottomColor: theme.separator }]}
-          >
-            {artwork.imageUrl ? <Thumbnail uri={artwork.imageUrl} label={artwork.title} /> : null}
-            <View style={styles.artworkInfo}>
-              <Text style={[styles.artworkTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-                {artwork.title}
-              </Text>
-              {artwork.artist ? (
-                <Text
-                  style={[styles.artworkDetail, { color: theme.textTertiary }]}
-                  numberOfLines={1}
-                >
-                  {artwork.artist}
-                </Text>
-              ) : null}
-              {artwork.room ? (
-                <Text
-                  style={[styles.artworkDetail, { color: theme.textTertiary }]}
-                  numberOfLines={1}
-                >
-                  {artwork.room}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-        ))}
-
-        {summary.roomsVisited.length > 0 ? (
-          <>
-            <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-              {t('visitSummary.roomsVisited')}
-            </Text>
-            <View style={styles.chipRow}>
-              {summary.roomsVisited.map((room) => (
-                <View
-                  key={room}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: theme.primaryTint,
-                      borderColor: theme.primaryBorderSubtle,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.chipText, { color: theme.primary }]}>{room}</Text>
-                </View>
-              ))}
-            </View>
-          </>
-        ) : null}
-
-        <View style={styles.statsRow}>
-          {summary.duration.minutes > 0 ? (
-            <StatItem
-              icon="time-outline"
-              label={t('carnet.minutesShort', { count: summary.duration.minutes })}
-              color={theme.textPrimary}
-              iconColor={theme.primary}
-            />
-          ) : null}
-          <StatItem
-            icon="chatbubbles-outline"
-            label={t('visitSummary.messages', { count: summary.messageCount })}
-            color={theme.textPrimary}
-            iconColor={theme.primary}
+      {isSharing ? (
+        <VisitPosterPreview posters={summary.posters} />
+      ) : (
+        <SummaryDetails summary={summary} />
+      )}
+      {summary.posters.length > 0 && !isSharing ? (
+        <View style={styles.share}>
+          <LiquidButton
+            testID="visit-summary-share"
+            iconName="share-outline"
+            label={t('chat.share_response')}
+            onPress={() => {
+              setIsSharing(true);
+            }}
           />
-          {summary.expertiseLevel ? (
-            <StatItem
-              icon="school-outline"
-              label={t(`guideLevel.${summary.expertiseLevel}`)}
-              color={theme.textPrimary}
-              iconColor={theme.primary}
-            />
-          ) : null}
         </View>
-      </ScrollView>
+      ) : null}
     </View>
   );
 });
+
+function SummaryDetails({ summary }: { summary: VisitSummary }) {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+
+  return (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
+      {summary.artworks.length > 0 ? (
+        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+          {t('visitSummary.artworksDiscussed')}
+        </Text>
+      ) : null}
+      {summary.artworks.map((artwork) => (
+        <View
+          key={artwork.title}
+          style={[styles.artworkRow, { borderBottomColor: theme.separator }]}
+        >
+          {artwork.imageUrl ? <Thumbnail uri={artwork.imageUrl} label={artwork.title} /> : null}
+          <View style={styles.artworkInfo}>
+            <Text style={[styles.artworkTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+              {artwork.title}
+            </Text>
+            {artwork.artist ? (
+              <Text style={[styles.artworkDetail, { color: theme.textTertiary }]} numberOfLines={1}>
+                {artwork.artist}
+              </Text>
+            ) : null}
+            {artwork.room ? (
+              <Text style={[styles.artworkDetail, { color: theme.textTertiary }]} numberOfLines={1}>
+                {artwork.room}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      ))}
+
+      {summary.roomsVisited.length > 0 ? (
+        <>
+          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+            {t('visitSummary.roomsVisited')}
+          </Text>
+          <View style={styles.chipRow}>
+            {summary.roomsVisited.map((room) => (
+              <View
+                key={room}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: theme.primaryTint,
+                    borderColor: theme.primaryBorderSubtle,
+                  },
+                ]}
+              >
+                <Text style={[styles.chipText, { color: theme.primary }]}>{room}</Text>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      <View style={styles.statsRow}>
+        {summary.duration.minutes > 0 ? (
+          <StatItem
+            icon="time-outline"
+            label={t('carnet.minutesShort', { count: summary.duration.minutes })}
+            color={theme.textPrimary}
+            iconColor={theme.primary}
+          />
+        ) : null}
+        <StatItem
+          icon="chatbubbles-outline"
+          label={t('visitSummary.messages', { count: summary.messageCount })}
+          color={theme.textPrimary}
+          iconColor={theme.primary}
+        />
+        {summary.expertiseLevel ? (
+          <StatItem
+            icon="school-outline"
+            label={t(`guideLevel.${summary.expertiseLevel}`)}
+            color={theme.textPrimary}
+            iconColor={theme.primary}
+          />
+        ) : null}
+      </View>
+    </ScrollView>
+  );
+}
 
 function Thumbnail({ uri, label }: { uri: string; label: string }) {
   const [isMissing, setIsMissing] = useState(false);
@@ -171,7 +194,7 @@ function StatItem({
 const styles = StyleSheet.create({
   card: {
     width: '100%',
-    maxHeight: semantic.modal.maxHeight,
+    flexShrink: 1,
   },
   header: {
     flexDirection: 'row',
@@ -194,6 +217,10 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexShrink: 1,
+  },
+  share: {
+    paddingHorizontal: semantic.screen.padding,
+    paddingBottom: semantic.modal.padding,
   },
   scrollContent: {
     paddingHorizontal: semantic.screen.padding,

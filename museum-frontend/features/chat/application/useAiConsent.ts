@@ -6,7 +6,11 @@ import {
   THIRD_PARTY_AI_SCOPES,
   type ThirdPartyAiScope,
 } from '@/features/chat/domain/consentScopes';
-import { settleWrite, watchSession } from '@/features/settings/infrastructure/accountPreference';
+import {
+  onAccountChange,
+  settleWrite,
+  watchSession,
+} from '@/features/settings/infrastructure/accountPreference';
 
 export { clearConsentAcceptedFlag } from '@/features/chat/infrastructure/consentStorageService';
 
@@ -28,6 +32,13 @@ const recordChoice = async (chosen: readonly ThirdPartyAiScope[]): Promise<boole
     }
   }
   return isSameSession() && refusals.every((refusal) => refusal === null);
+};
+
+export const recordAgreement = async (
+  grantedScopes?: readonly ThirdPartyAiScope[],
+): Promise<void> => {
+  if (grantedScopes?.length && !(await recordChoice(grantedScopes))) return;
+  await consentStorageService.setAccepted();
 };
 
 export const useAiConsent = () => {
@@ -55,12 +66,13 @@ export const useAiConsent = () => {
 
   useEffect(() => {
     recheckConsent();
+    return onAccountChange((isSameVisitor) => {
+      if (isSameVisitor) recheckConsent();
+    });
   }, [recheckConsent]);
 
   const acceptAiConsent = useCallback(async (grantedScopes?: readonly ThirdPartyAiScope[]) => {
-    if (!grantedScopes?.length || (await recordChoice(grantedScopes))) {
-      await consentStorageService.setAccepted();
-    }
+    await recordAgreement(grantedScopes);
     setIsConsentShown(false);
   }, []);
 

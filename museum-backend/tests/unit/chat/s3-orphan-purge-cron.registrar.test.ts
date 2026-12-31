@@ -1,7 +1,10 @@
 import { Queue, Worker } from 'bullmq';
 
 import { runS3OrphanPurge } from '@modules/chat/jobs/s3-orphan-purge.job';
+import { logger } from '@shared/logger/logger';
+import { env } from '@src/config/env';
 import { loadRegisterS3OrphanPurgeCron } from 'tests/helpers/chat/orphan-cron.accessor';
+import { makeS3Config } from 'tests/helpers/chat/s3-config.fixtures';
 
 import type { ConnectionOptions } from 'bullmq';
 import type { DataSource } from 'typeorm';
@@ -83,12 +86,59 @@ describe('registerS3OrphanPurgeCron (B5 / R10–R11)', () => {
 
   it('invokes the injected runS3OrphanPurge stub on a worker tick', async () => {
     const register = await loadRegisterS3OrphanPurgeCron();
-    await register(FAKE_DATA_SOURCE, baseConfig());
+    const s3Config = makeS3Config();
+    await register(FAKE_DATA_SOURCE, { ...baseConfig(), s3Config });
 
     expect(capturedWorker).toBeDefined();
     await capturedWorker!.callback({ id: 'tick-1' });
 
     expect(runS3OrphanPurge).toHaveBeenCalledTimes(1);
+    expect(runS3OrphanPurge).toHaveBeenCalledWith(FAKE_DATA_SOURCE, {
+      s3Config,
+      retentionDays: 180,
+    });
+  });
+
+  describe('with the settings of the server', () => {
+    const initial = { driver: env.storage.driver, s3: env.storage.s3 };
+    const complete = makeS3Config({
+      signedUrlTtlSeconds: env.storage.signedUrlTtlSeconds,
+      requestTimeoutMs: env.requestTimeoutMs,
+    });
+
+    afterEach(() => {
+      Object.assign(env.storage, initial);
+    });
+
+    const tickWith = async (storage: Partial<typeof env.storage>) => {
+      Object.assign(env.storage, storage);
+      const register = await loadRegisterS3OrphanPurgeCron();
+      await register(FAKE_DATA_SOURCE, baseConfig());
+      await capturedWorker!.callback({ id: 'tick' });
+    };
+
+    it('sweeps the bucket when S3 stores the photos', async () => {
+      await tickWith({ driver: 's3', s3: complete });
+
+      expect(runS3OrphanPurge).toHaveBeenCalledTimes(1);
+      expect(runS3OrphanPurge).toHaveBeenCalledWith(FAKE_DATA_SOURCE, {
+        s3Config: expect.objectContaining({ bucket: complete.bucket }),
+        retentionDays: 180,
+      });
+    });
+
+    it.each([
+      ['a setting is missing', { driver: 's3' as const, s3: { ...complete, bucket: '' } }],
+      ['photos are stored locally', { driver: 'local' as const, s3: complete }],
+    ])('deletes nothing and warns when %s', async (_case, storage) => {
+      await tickWith(storage);
+
+      expect(runS3OrphanPurge).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith(
+        's3_orphan_purge_s3_misconfigured',
+        expect.anything(),
+      );
+    });
   });
 
   it('attaches a mandatory worker "error" listener (TD-BMQ-01)', async () => {

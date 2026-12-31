@@ -31,36 +31,14 @@ function emitSection(section, indent) {
   ].join('\n');
 }
 
-function emitSubprocessor(sub, indent) {
-  const inner = indent + '  ';
-  return [
-    `${indent}{`,
-    `${inner}name: ${tsString(sub.name)},`,
-    `${inner}role: ${tsString(sub.role)},`,
-    `${inner}jurisdiction: ${tsString(sub.jurisdiction)},`,
-    `${inner}transferMechanism: ${tsString(sub.transferMechanism)},`,
-    `${inner}category: ${tsString(sub.category)},`,
-    `${indent}},`,
-  ].join('\n');
-}
-
 function renderSource(canonical) {
   const en = canonical.locales.en;
   const sectionsBlock = en.sections.map((s) => emitSection(s, '    ')).join('\n');
-  const subprocessorsBlock = en.recipients.map((r) => emitSubprocessor(r, '  ')).join('\n');
 
   return `export interface PrivacyPolicySection {
   id: string;
   title: string;
   paragraphs: string[];
-}
-
-export interface PrivacySubprocessor {
-  name: string;
-  role: string;
-  jurisdiction: string;
-  transferMechanism: 'SCC' | 'adequacy' | 'none' | 'internal';
-  category: string;
 }
 
 export interface PrivacyPolicyContent {
@@ -74,12 +52,7 @@ export interface PrivacyPolicyContent {
   rightsSummary: string[];
   quickFacts: { label: string; value: string }[];
   sections: PrivacyPolicySection[];
-  subprocessors: PrivacySubprocessor[];
 }
-
-export const PRIVACY_SUBPROCESSORS: readonly PrivacySubprocessor[] = [
-${subprocessorsBlock}
-] as const;
 
 export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
   title: 'Privacy Policy (GDPR / RGPD)',
@@ -107,7 +80,6 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
   sections: [
 ${sectionsBlock}
   ],
-  subprocessors: [...PRIVACY_SUBPROCESSORS],
 };
 `;
 }

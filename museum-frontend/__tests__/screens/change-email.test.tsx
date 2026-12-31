@@ -64,7 +64,7 @@ describe('ChangeEmailScreen', () => {
     });
   });
 
-  it('shows error message on API failure', async () => {
+  it('never says that an email already has an account', async () => {
     mockChangeEmail.mockRejectedValue(
       makeAppError({ kind: 'Validation', code: 'CONFLICT', message: 'Email already taken' }),
     );
@@ -75,7 +75,7 @@ describe('ChangeEmailScreen', () => {
     fireEvent.press(screen.getByLabelText('change_email.submit'));
 
     await waitFor(() => {
-      expect(screen.getByText('An account already exists with this email.')).toBeTruthy();
+      expect(screen.getByText('Please review your input and try again.')).toBeTruthy();
     });
   });
 });

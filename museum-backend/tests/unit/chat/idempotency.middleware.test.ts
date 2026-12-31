@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import { createHash } from 'node:crypto';
 
 import request from 'supertest';
@@ -39,6 +40,7 @@ describe('idempotency middleware — POST /api/chat/sessions/:id/messages', () =
       postMessage: mockPostMessage,
     };
     app = createApp({
+      sessionReader: trustTokenClaims,
       chatService: mockChatService as ChatService,
       healthCheck: async () => ({ database: 'up' }),
     });

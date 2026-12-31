@@ -1,5 +1,6 @@
 import { logger } from '@shared/logger/logger';
 import { REDACTED, SENSITIVE_QUERY_KEYS } from '@shared/observability/sentry-scrubber';
+import { safeDecode } from '@shared/utils/safe-decode';
 
 import type { Request, Response, NextFunction } from 'express';
 
@@ -18,9 +19,7 @@ function redactQueryString(originalUrl: string): string {
       const eqIndex = pair.indexOf('=');
       if (eqIndex < 0) return pair;
       const key = pair.slice(0, eqIndex);
-      return SENSITIVE_QUERY_KEYS.has(decodeURIComponent(key).toLowerCase())
-        ? `${key}=${REDACTED}`
-        : pair;
+      return SENSITIVE_QUERY_KEYS.has(safeDecode(key).toLowerCase()) ? `${key}=${REDACTED}` : pair;
     })
     .join('&');
 

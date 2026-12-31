@@ -48,7 +48,7 @@ const hashFromStoredKey = async (
   if (!lastCall) {
     throw new Error('cache.set was not called — service.store contract changed');
   }
-  const key = String(lastCall[0]);
+  const key = lastCall[0];
   const match = /^llm:v5:[a-z-]+:[0-9a-z-]+:[0-9a-z-]+:([0-9a-f]{32})$/.exec(key);
   if (!match) {
     throw new Error(`cache key shape unexpected : ${key}`);
@@ -73,6 +73,27 @@ describe('I-FIX2 — LlmCacheServiceImpl folds currentArtworkKey (R-IFIX2)', () 
     const hashB = await hashFromStoredKey(service, cache, inputWithArtwork(baseInput, 'B'));
 
     expect(hashA).not.toBe(hashB);
+  });
+
+  it.each<[string, Partial<LlmCacheKeyInput>]>([
+    ['le lieu de visite', { museumMode: true }],
+    ['le niveau du guide', { guideLevel: 'expert' }],
+    ['les sujets préférés', { contentPreferences: ['history'] }],
+  ])('GUI-2 · %s change la clé', async (_case, setting) => {
+    const cache = buildMockCache();
+    const service = new LlmCacheServiceImpl(cache);
+
+    expect(await hashFromStoredKey(service, cache, { ...baseInput, ...setting })).not.toBe(
+      legacyHashSnapshot,
+    );
+  });
+
+  it('GUI-2 · l’ordre des sujets préférés ne change pas la clé', async () => {
+    const service = new LlmCacheServiceImpl(buildMockCache());
+
+    expect(service.computeKey({ ...baseInput, contentPreferences: ['technique', 'history'] })).toBe(
+      service.computeKey({ ...baseInput, contentPreferences: ['history', 'technique'] }),
+    );
   });
 
   it('Test 2 — input with currentArtworkKey:undefined produces a hash BYTE-IDENTICAL to the legacy snapshot (no-regression, R-IFIX2 R8/AC6-mirror)', async () => {
