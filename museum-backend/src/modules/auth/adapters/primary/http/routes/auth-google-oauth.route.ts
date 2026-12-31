@@ -36,6 +36,7 @@ const browserCookieOptions: CookieOptions = {
   sameSite: 'lax',
   secure: env.nodeEnv === 'production',
   path: '/api/auth/google',
+  maxAge: STATE_TTL_SECONDS * 1000,
 };
 
 const authGoogleOauthRouter: Router = Router();
@@ -217,10 +218,7 @@ authGoogleOauthRouter.get(
       include_granted_scopes: 'true',
     });
 
-    res.cookie(BROWSER_COOKIE, nonce, {
-      ...browserCookieOptions,
-      maxAge: STATE_TTL_SECONDS * 1000,
-    });
+    res.cookie(BROWSER_COOKIE, nonce, browserCookieOptions);
     res.redirect(302, `${GOOGLE_AUTH_ENDPOINT}?${params.toString()}`);
   },
 );

@@ -29,23 +29,7 @@ export interface GuestSession {
   user: { id: number; email: string };
 }
 
-export const setClock = (at: string | number): void => {
-  jest.useFakeTimers({
-    now: new Date(at),
-    doNotFake: [
-      'hrtime',
-      'nextTick',
-      'performance',
-      'queueMicrotask',
-      'setImmediate',
-      'clearImmediate',
-      'setInterval',
-      'clearInterval',
-      'setTimeout',
-      'clearTimeout',
-    ],
-  });
-};
+export { setClock } from 'tests/helpers/clock';
 
 export const guideAnswer = (degraded = false) => ({
   text: 'Le peintre a signé sur le mur.',

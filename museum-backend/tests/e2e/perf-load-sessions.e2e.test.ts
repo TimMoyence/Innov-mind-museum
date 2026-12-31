@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 
 import type { AddressInfo } from 'node:net';
 
+import { setClock } from 'tests/helpers/clock';
 import * as auth from 'tests/helpers/e2e/e2e-auth.helpers';
 import { startLoadServer, type LoadServer, type LoadSession } from 'tests/perf/load-server';
 import { runLoadTest } from 'tests/perf/run-k6';
@@ -73,6 +74,22 @@ describeE2E('load test sessions e2e', () => {
     return responses;
   };
 
+  const openOnSeparateDays = async (days: number) => {
+    const { email, password } = await auth.registerAndLogin(server.harness);
+    const today = new Date();
+    const responses = [];
+    try {
+      for (let index = 0; index < days; index += 1) {
+        setClock(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 10 + 2 * index));
+        const { accessToken } = await auth.loginUser(server.harness.request, email, password);
+        responses.push(...(await openConversations(accessToken, 1)));
+      }
+    } finally {
+      jest.useRealTimers();
+    }
+    return responses;
+  };
+
   const inBatches = async <T>(count: number, action: () => Promise<T>): Promise<T[]> => {
     const results: T[] = [];
     while (results.length < count) {
@@ -91,8 +108,7 @@ describeE2E('load test sessions e2e', () => {
       expect((me.body as { user: { email: string } }).user.email).toBe(email);
     }
 
-    const free = await auth.registerAndLogin(harness);
-    const refused = await openConversations(free.token, 4);
+    const refused = await openOnSeparateDays(4);
     expect(refused.map(({ status }) => status)).toEqual([201, 201, 201, 402]);
     expect(refused[3].body).toEqual(expect.objectContaining({ code: 'QUOTA_EXCEEDED' }));
 

@@ -15,6 +15,7 @@ import { env } from '@src/config/env';
 import { makeToken } from 'tests/helpers/auth/token.helpers';
 import { makeUser } from 'tests/helpers/auth/user.fixtures';
 import { makeSession, makeSessionUser } from 'tests/helpers/chat/message.fixtures';
+import { setClock } from 'tests/helpers/clock';
 import { resetRateLimits, stopRateLimitSweep } from 'tests/helpers/http/route-test-setup';
 import {
   createIntegrationHarness,
@@ -42,24 +43,6 @@ const gate = (): { passed: Promise<void>; open: () => void } => {
     open = resolve;
   });
   return { passed, open };
-};
-
-const setClock = (iso: string | number): void => {
-  jest.useFakeTimers({
-    now: new Date(iso),
-    doNotFake: [
-      'hrtime',
-      'nextTick',
-      'performance',
-      'queueMicrotask',
-      'setImmediate',
-      'clearImmediate',
-      'setInterval',
-      'clearInterval',
-      'setTimeout',
-      'clearTimeout',
-    ],
-  });
 };
 
 describeIntegration('VIS-1 · trois jours de visite gratuits par mois [vraie base]', () => {

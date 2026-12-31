@@ -1,5 +1,23 @@
 import { test, expect } from '@playwright/test';
 
+test.use({
+  storageState: {
+    cookies: [
+      {
+        name: 'admin-authz',
+        value: '1',
+        domain: 'localhost',
+        path: '/',
+        expires: -1,
+        httpOnly: false,
+        secure: false,
+        sameSite: 'Lax',
+      },
+    ],
+    origins: [],
+  },
+});
+
 test('admin 401 does not loop between /admin/users and /admin/login', async ({ page }) => {
   await page.route('**/api/auth/me', (route) =>
     route.fulfill({ status: 401, contentType: 'application/json', body: '{"message":"expired"}' }),

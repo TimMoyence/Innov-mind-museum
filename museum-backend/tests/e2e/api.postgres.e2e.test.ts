@@ -1,5 +1,5 @@
 import { createE2EHarness, type E2EHarness } from 'tests/helpers/e2e/e2e-app-harness';
-import { markEmailVerified } from 'tests/helpers/e2e/e2e-auth.helpers';
+import { grantVoiceConsent, markEmailVerified } from 'tests/helpers/e2e/e2e-auth.helpers';
 
 const shouldRunE2E = process.env.RUN_E2E === 'true';
 const describeE2E = shouldRunE2E ? describe : describe.skip;
@@ -206,15 +206,7 @@ describeE2E('api e2e (express + postgres container)', () => {
     expect(createSession.status).toBe(201);
     const sessionId = (createSession.body as { session: { id: string } }).session.id;
 
-    const grant = await request(
-      '/api/auth/consent',
-      {
-        method: 'POST',
-        body: JSON.stringify({ scope: 'third_party_ai_audio_openai', version: '1.0.0' }),
-      },
-      token,
-    );
-    expect(grant.status).toBe(201);
+    await grantVoiceConsent(harness, token);
 
     const formData = new FormData();
     formData.append(

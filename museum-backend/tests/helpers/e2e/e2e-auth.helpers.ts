@@ -68,6 +68,17 @@ export async function registerUser(
   return { userId: id, email };
 }
 
+export async function grantVoiceConsent(harness: E2EHarness, token: string): Promise<void> {
+  for (const scope of ['third_party_ai_audio_openai', 'third_party_ai_text_openai']) {
+    const { status } = await harness.request(
+      '/api/auth/consent',
+      { method: 'POST', body: JSON.stringify({ scope, version: '1.0.0' }) },
+      token,
+    );
+    if (status !== 201) throw new Error(`grantVoiceConsent failed: ${scope} status=${status}`);
+  }
+}
+
 export async function loginUser(
   request: RequestFn,
   email: string,
