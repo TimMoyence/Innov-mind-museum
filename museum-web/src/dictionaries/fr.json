@@ -316,7 +316,7 @@
       "actionUnsuspend": "Réactiver",
       "actionDelete": "Supprimer",
       "confirmSuspendTitle": "Suspendre cet utilisateur ?",
-      "confirmSuspendBody": "L'utilisateur ne pourra plus se connecter jusqu'à la levée de la suspension. Les jetons d'accès existants expirent sous 15 minutes.",
+      "confirmSuspendBody": "L'utilisateur est déconnecté tout de suite et ne pourra plus se connecter jusqu'à la levée de la suspension.",
       "confirmSuspendButton": "Suspendre",
       "confirmUnsuspendTitle": "Lever la suspension ?",
       "confirmUnsuspendBody": "L'utilisateur pourra de nouveau se connecter dès sa prochaine tentative.",

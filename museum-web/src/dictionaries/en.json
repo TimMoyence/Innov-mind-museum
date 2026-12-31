@@ -316,7 +316,7 @@
       "actionUnsuspend": "Unsuspend",
       "actionDelete": "Delete",
       "confirmSuspendTitle": "Suspend this user?",
-      "confirmSuspendBody": "The user will not be able to log in until you lift the suspension. Existing access tokens expire within 15 minutes.",
+      "confirmSuspendBody": "The user is signed out immediately and will not be able to log in until you lift the suspension.",
       "confirmSuspendButton": "Suspend",
       "confirmUnsuspendTitle": "Lift suspension?",
       "confirmUnsuspendBody": "The user will be able to log in again on their next attempt.",

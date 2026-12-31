@@ -68,44 +68,43 @@ function Messages({ messages }: { messages: TicketMessage[] }) {
   );
 }
 
-function useReply(
-  ticketId: string | undefined,
-  onSent: () => Promise<void>,
-  onError: (message: string | null) => void,
-) {
+interface Draft {
+  text: string;
+  sending: boolean;
+  sent: number;
+  error: string | null;
+}
+
+const NO_DRAFT: Draft = { text: '', sending: false, sent: 0, error: null };
+
+interface TicketProps {
+  ticketId: string;
+  draft: Draft;
+  onDraft: (change: Partial<Draft>) => void;
+}
+
+function Reply({ ticketId, draft, onDraft }: TicketProps) {
   const adminDict = useAdminDict();
-  const [replyText, setReplyText] = useState('');
-  const [sending, setSending] = useState(false);
+  const text = draft.text.trim();
 
   async function send() {
-    if (!ticketId || !replyText.trim()) return;
-    setSending(true);
-    onError(null);
+    onDraft({ sending: true, error: null });
     try {
-      await apiPost('/api/support/tickets/' + ticketId + '/messages', {
-        text: replyText.trim(),
-      });
-      setReplyText('');
-      void onSent();
+      await apiPost('/api/support/tickets/' + ticketId + '/messages', { text });
+      onDraft({ text: '', sending: false, sent: draft.sent + 1 });
     } catch {
-      onError(adminDict.supportPage.errorSend);
-    } finally {
-      setSending(false);
+      onDraft({ sending: false, error: adminDict.supportPage.errorSend });
     }
   }
 
-  return { replyText, setReplyText, sending, send };
-}
-
-function Reply({ replyText, setReplyText, sending, send }: ReturnType<typeof useReply>) {
-  const adminDict = useAdminDict();
   return (
     <div className="mt-6 rounded-xl border border-primary-100 bg-white p-6">
       <h3 className="text-sm font-semibold text-text-primary">{adminDict.supportPage.reply}</h3>
       <textarea
-        value={replyText}
+        value={draft.text}
+        readOnly={draft.sending}
         onChange={(e) => {
-          setReplyText(clampChars(e.target.value, TEXT_LIMITS.ticketMessage.max));
+          onDraft({ text: clampChars(e.target.value, TEXT_LIMITS.ticketMessage.max) });
         }}
         rows={4}
         placeholder={adminDict.supportPage.replyPlaceholder}
@@ -114,59 +113,31 @@ function Reply({ replyText, setReplyText, sending, send }: ReturnType<typeof use
       <div className="mt-3 flex justify-end">
         <button
           type="button"
-          disabled={sending || !replyText.trim()}
+          disabled={draft.sending || !text}
           onClick={() => void send()}
           className="rounded-lg bg-primary-600 px-5 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
         >
-          {sending ? adminDict.supportPage.sending : adminDict.supportPage.send}
+          {draft.sending ? adminDict.supportPage.sending : adminDict.supportPage.send}
         </button>
       </div>
     </div>
   );
 }
 
-export default function AdminSupportPage() {
+function Ticket({ ticketId, draft, onDraft }: TicketProps) {
   const adminDict = useAdminDict();
-  const searchParams = useSearchParams();
-
   const locale = useAdminLocale();
   const dateLocale = useDateLocale();
-  const ticketId = ticketIdIn(searchParams.get('ticket'));
-
-  const [mutationError, setMutationError] = useState<string | null>(null);
-
   const {
     data: ticket,
     loading,
     error,
-    refetch: fetchTicket,
-  } = useFetchData<TicketDetail>(ticketId ? '/api/support/tickets/' + ticketId : null, {
-    deps: [ticketId],
+  } = useFetchData<TicketDetail>('/api/support/tickets/' + ticketId, {
+    deps: [draft.sent],
     parseData: (raw) => (raw as { ticket: TicketDetail }).ticket,
     errorFallback: adminDict.supportPage.errorLoad,
   });
-  const reply = useReply(ticketId, fetchTicket, setMutationError);
-  const combinedError = error ?? mutationError;
-
-  if (!ticketId) {
-    return (
-      <div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <h1 className="text-2xl font-bold text-text-primary">{adminDict.supportAdmin}</h1>
-          <ExportCsvButton kind="tickets" />
-        </div>
-        <div className="mt-8 rounded-xl border border-primary-100 bg-white p-12 text-center text-text-muted">
-          <p>{adminDict.supportPage.selectTicket}</p>
-          <Link
-            href={`/${locale}/admin/tickets`}
-            className="mt-4 inline-block rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 transition-colors"
-          >
-            {adminDict.supportPage.viewTickets}
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const combinedError = error ?? draft.error;
 
   if (loading && !ticket) {
     return (
@@ -239,7 +210,45 @@ export default function AdminSupportPage() {
 
       <Messages messages={ticket.messages} />
 
-      <Reply {...reply} />
+      <Reply ticketId={ticketId} draft={draft} onDraft={onDraft} />
     </div>
+  );
+}
+
+export default function AdminSupportPage() {
+  const adminDict = useAdminDict();
+  const locale = useAdminLocale();
+  const ticketId = ticketIdIn(useSearchParams().get('ticket'));
+  const [drafts, setDrafts] = useState<Partial<Record<string, Draft>>>({});
+
+  if (!ticketId) {
+    return (
+      <div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <h1 className="text-2xl font-bold text-text-primary">{adminDict.supportAdmin}</h1>
+          <ExportCsvButton kind="tickets" />
+        </div>
+        <div className="mt-8 rounded-xl border border-primary-100 bg-white p-12 text-center text-text-muted">
+          <p>{adminDict.supportPage.selectTicket}</p>
+          <Link
+            href={`/${locale}/admin/tickets`}
+            className="mt-4 inline-block rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 transition-colors"
+          >
+            {adminDict.supportPage.viewTickets}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Ticket
+      key={ticketId}
+      ticketId={ticketId}
+      draft={drafts[ticketId] ?? NO_DRAFT}
+      onDraft={(change) => {
+        setDrafts((all) => ({ ...all, [ticketId]: { ...NO_DRAFT, ...all[ticketId], ...change } }));
+      }}
+    />
   );
 }
