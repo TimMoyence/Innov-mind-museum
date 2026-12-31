@@ -20,11 +20,6 @@ const getImageDimensions = async (uri: string): Promise<ImageDimensions | null> 
   }
 };
 
-export interface AdaptiveOptimizationResult {
-  uploadUri: string;
-  localDerivativeUri?: string;
-}
-
 const SaveFormatByProfile: Record<ImageProfile['format'], ImageManipulator.SaveFormat> = {
   webp: ImageManipulator.SaveFormat.WEBP,
   jpeg: ImageManipulator.SaveFormat.JPEG,
@@ -40,57 +35,33 @@ const buildProfileResizeAction = (
   return { resize: { width: profile.maxDimensionPx } };
 };
 
-const encodeToProfile = async (
+const encode = async (
   uri: string,
   profile: ImageProfile,
   dimensions: ImageDimensions | null,
-): Promise<string | null> => {
-  const resizeAction = buildProfileResizeAction(profile, dimensions);
-  try {
-    const ref = await ImageManipulator.ImageManipulator.manipulate(uri)
-      .resize(resizeAction.resize)
-      .renderAsync();
-    const out = await ref.saveAsync({
-      compress: profile.quality,
-      format: SaveFormatByProfile[profile.format],
-    });
-    return out.uri;
-  } catch {
-    if (profile.format !== 'webp') {
-      return null;
-    }
-    try {
-      const fallbackRef = await ImageManipulator.ImageManipulator.manipulate(uri)
-        .resize(resizeAction.resize)
-        .renderAsync();
-      const fallback = await fallbackRef.saveAsync({
-        compress: 0.55,
-        format: ImageManipulator.SaveFormat.JPEG,
-      });
-      return fallback.uri;
-    } catch {
-      return null;
-    }
-  }
+): Promise<string> => {
+  const { resize } = buildProfileResizeAction(profile, dimensions);
+  const image = await ImageManipulator.ImageManipulator.manipulate(uri)
+    .resize(resize)
+    .renderAsync();
+  const saved = await image.saveAsync({
+    compress: profile.quality,
+    format: SaveFormatByProfile[profile.format],
+  });
+  return saved.uri;
 };
 
 export const optimizeImageAdaptive = async (
   uri: string,
-  decision: CompressionDecision,
-): Promise<AdaptiveOptimizationResult> => {
+  { upload }: CompressionDecision,
+): Promise<{ uploadUri: string }> => {
   const dimensions = await getImageDimensions(uri);
-
-  const encodedUpload = await encodeToProfile(uri, decision.upload, dimensions);
-  const uploadUri = encodedUpload ?? uri;
-
-  if (!decision.localDerivative) {
-    return { uploadUri };
-  }
-
-  const encodedDerivative = await encodeToProfile(uri, decision.localDerivative, dimensions);
-  if (encodedDerivative === null) {
-    return { uploadUri };
-  }
-
-  return { uploadUri, localDerivativeUri: encodedDerivative };
+  const uploadUri = await encode(uri, upload, dimensions)
+    .catch(() =>
+      upload.format === 'webp'
+        ? encode(uri, { ...upload, format: 'jpeg', quality: 0.55 }, dimensions)
+        : uri,
+    )
+    .catch(() => uri);
+  return { uploadUri };
 };
