@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import request from 'supertest';
 
 import { createApp } from '@src/app';
@@ -17,6 +18,7 @@ const validBody = (): Record<string, unknown> => ({
 });
 
 const app = createApp({
+  sessionReader: trustTokenClaims,
   healthCheck: async () => ({ database: 'up' }),
 });
 

@@ -222,6 +222,9 @@ describe('SocialLoginUseCase', () => {
     const newUser = makeUser({ id: 20, email: 'abc123@privaterelay.appleid.com' });
 
     socialAccountRepo.findByProviderAndProviderUserId.mockResolvedValue(null);
+    userRepo.getUserByEmail.mockResolvedValue(
+      makeUser({ id: 19, email: 'abc123@privaterelay.appleid.com' }),
+    );
     userRepo.registerSocialUser.mockResolvedValue(newUser);
     socialAccountRepo.create.mockResolvedValue({
       id: 'sa-pr',
@@ -246,8 +249,12 @@ describe('SocialLoginUseCase', () => {
 
     await useCase.execute('apple', 'apple-token');
 
-    expect(userRepo.getUserByEmail).not.toHaveBeenCalled();
-    expect(userRepo.registerSocialUser).toHaveBeenCalled();
+    expect(userRepo.registerSocialUser).toHaveBeenCalledWith(
+      'apple-pr-1@apple.social',
+      undefined,
+      undefined,
+    );
+    expect(socialAccountRepo.create).toHaveBeenCalledWith(expect.objectContaining({ userId: 20 }));
   });
 
   it('does not link by email when emailVerified is false', async () => {

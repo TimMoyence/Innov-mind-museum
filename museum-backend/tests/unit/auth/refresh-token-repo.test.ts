@@ -1,4 +1,4 @@
-import type { DataSource, Repository } from 'typeorm';
+import { IsNull, type DataSource, type Repository, type UpdateResult } from 'typeorm';
 
 import { AuthRefreshToken } from '@modules/auth/domain/refresh-token/authRefreshToken.entity';
 import { RefreshTokenRepositoryPg } from '@modules/auth/adapters/secondary/pg/refresh-token.repository.pg';
@@ -175,6 +175,7 @@ describe('RefreshTokenRepositoryPg', () => {
       const nextInput = makeInsertInput({ jti: 'jti-next', familyId: 'family-xyz-789' });
       const savedEntity = makeRefreshTokenEntity({ id: 'uuid-next', jti: 'jti-next' });
       txRepo.save.mockResolvedValue(savedEntity);
+      txRepo.update.mockResolvedValue({ affected: 1 } as UpdateResult);
 
       const result = await sut.rotate({
         currentTokenId: 'uuid-token-1',
@@ -191,15 +192,25 @@ describe('RefreshTokenRepositoryPg', () => {
         expiresAt: nextInput.expiresAt,
       });
       expect(txRepo.save).toHaveBeenCalled();
-      expect(txRepo.update).toHaveBeenCalledWith(
-        'uuid-token-1',
-        expect.objectContaining({
-          rotatedAt: expect.any(Date),
-          replacedByTokenId: 'uuid-next',
-        }),
+      expect(txRepo.update).toHaveBeenNthCalledWith(
+        1,
+        { id: 'uuid-token-1', rotatedAt: IsNull(), revokedAt: IsNull() },
+        { rotatedAt: expect.any(Date) },
       );
-      expect(result.jti).toBe('jti-next');
-      expect(result.id).toBe('uuid-next');
+      expect(txRepo.update).toHaveBeenNthCalledWith(2, 'uuid-token-1', {
+        replacedByTokenId: 'uuid-next',
+      });
+      expect(result?.jti).toBe('jti-next');
+      expect(result?.id).toBe('uuid-next');
+    });
+
+    it('returns null and inserts nothing when the token was already rotated or revoked', async () => {
+      txRepo.update.mockResolvedValue({ affected: 0 } as UpdateResult);
+
+      const result = await sut.rotate({ currentTokenId: 'uuid-token-1', next: makeInsertInput() });
+
+      expect(result).toBeNull();
+      expect(txRepo.save).not.toHaveBeenCalled();
     });
 
     it('returns the newly inserted token row', async () => {
@@ -209,11 +220,12 @@ describe('RefreshTokenRepositoryPg', () => {
         user: makeUser({ id: 5 }),
       });
       txRepo.save.mockResolvedValue(savedEntity);
+      txRepo.update.mockResolvedValue({ affected: 1 } as UpdateResult);
 
       const result = await sut.rotate({ currentTokenId: 'old-id', next: nextInput });
 
-      expect(result.userId).toBe(5);
-      expect(result.id).toBe('uuid-rotated');
+      expect(result?.userId).toBe(5);
+      expect(result?.id).toBe('uuid-rotated');
     });
   });
 
@@ -278,10 +290,12 @@ describe('RefreshTokenRepositoryPg', () => {
       expect(qb.execute).toHaveBeenCalled();
     });
 
-    it('excludes a specific JTI when provided', async () => {
-      await sut.revokeAllForUser(42, 'jti-keep');
+    it('keeps the given session family when provided', async () => {
+      await sut.revokeAllForUser(42, 'family-keep');
 
-      expect(qb.andWhere).toHaveBeenCalledWith('jti != :excludeJti', { excludeJti: 'jti-keep' });
+      expect(qb.andWhere).toHaveBeenCalledWith('"familyId" != :exceptFamilyId', {
+        exceptFamilyId: 'family-keep',
+      });
       expect(qb.execute).toHaveBeenCalled();
     });
   });

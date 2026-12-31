@@ -1,7 +1,10 @@
 import { resolveSsrfDns } from 'tests/helpers/network/ssrf-fixtures';
 
 jest.mock('node:dns/promises', () => ({
-  lookup: (hostname: string) => resolveSsrfDns(hostname),
+  lookup: async (hostname: string, options?: { all?: boolean }) => {
+    const answer = await resolveSsrfDns(hostname);
+    return options?.all ? [answer] : answer;
+  },
 }));
 
 jest.mock('linkedom', () => ({

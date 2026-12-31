@@ -1,3 +1,5 @@
+import type { UserJwtPayload } from '@shared/types/auth/user-jwt-payload';
+
 export interface StoredRefreshTokenRow {
   id: string;
   userId: number;
@@ -23,6 +25,8 @@ export interface InsertRefreshTokenInput {
 }
 
 export interface IRefreshTokenRepository {
+  findLiveAccount(userId: number, familyId: string): Promise<UserJwtPayload | null>;
+
   insert(input: InsertRefreshTokenInput): Promise<StoredRefreshTokenRow>;
 
   findByJti(jti: string): Promise<StoredRefreshTokenRow | null>;
@@ -30,13 +34,13 @@ export interface IRefreshTokenRepository {
   rotate(params: {
     currentTokenId: string;
     next: InsertRefreshTokenInput;
-  }): Promise<StoredRefreshTokenRow>;
+  }): Promise<StoredRefreshTokenRow | null>;
 
   revokeByJti(jti: string): Promise<void>;
 
   deleteExpiredTokens(limit?: number): Promise<number>;
 
-  revokeAllForUser(userId: number, excludeJti?: string): Promise<void>;
+  revokeAllForUser(userId: number, exceptFamilyId?: string): Promise<void>;
 
   revokeFamily(familyId: string, reuseDetected?: boolean): Promise<void>;
 }

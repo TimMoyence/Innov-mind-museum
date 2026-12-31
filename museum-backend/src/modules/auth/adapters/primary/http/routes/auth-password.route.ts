@@ -36,7 +36,7 @@ authPasswordRouter.put(
   async (req: Request, res: Response) => {
     const jwtUser = requireUser(req);
     const { currentPassword, newPassword } = req.body;
-    await changePasswordUseCase.execute(jwtUser.id, currentPassword, newPassword);
+    await changePasswordUseCase.execute(jwtUser.id, currentPassword, newPassword, jwtUser.familyId);
     await auditOwnAccount(req, jwtUser.id, AUDIT_AUTH_PASSWORD_CHANGE);
     res.status(200).json({ message: 'Password changed successfully.' });
   },

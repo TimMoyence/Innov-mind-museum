@@ -1,12 +1,6 @@
-import type { NextFunction, Request, Response } from 'express';
+import { safeDecode } from '@shared/utils/safe-decode';
 
-function safeDecode(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
+import type { NextFunction, Request, Response } from 'express';
 
 export function parseCookieHeader(header: string | undefined): Record<string, string> {
   const out = new Map<string, string>();

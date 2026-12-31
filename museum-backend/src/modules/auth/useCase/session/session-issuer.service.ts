@@ -49,6 +49,7 @@ export class SessionIssuerService {
       role: params.user.role,
       museumId: params.user.museumId,
       jti: accessJti,
+      familyId,
     });
 
     const refreshToken = this.tokenJwt.signRefreshToken({
@@ -66,12 +67,13 @@ export class SessionIssuerService {
       expiresAt: refreshExpiresAt,
     };
 
-    await (params.rotateFrom
+    const stored = await (params.rotateFrom
       ? this.refreshTokenRepository.rotate({
           currentTokenId: params.rotateFrom.id,
           next: nextTokenRow,
         })
       : this.refreshTokenRepository.insert(nextTokenRow));
+    if (stored === null) return await this.refuseReuse(familyId);
 
     return {
       accessToken,
@@ -82,19 +84,23 @@ export class SessionIssuerService {
     };
   }
 
+  private async refuseReuse(familyId: string): Promise<never> {
+    await this.refreshTokenRepository.revokeFamily(familyId, true);
+    throw unauthorized('Refresh token reuse detected', 'REFRESH_TOKEN_REUSE_DETECTED');
+  }
+
   async assertRefreshTokenUsable(
     stored: StoredRefreshTokenRow,
     providedToken: string,
   ): Promise<void> {
     const providedHash = this.tokenJwt.sha256(providedToken);
-    if (stored.tokenHash !== providedHash) {
-      await this.refreshTokenRepository.revokeFamily(stored.familyId, true);
-      throw unauthorized('Refresh token reuse detected', 'REFRESH_TOKEN_REUSE_DETECTED');
-    }
-
-    if (stored.revokedAt || stored.rotatedAt || stored.reuseDetectedAt) {
-      await this.refreshTokenRepository.revokeFamily(stored.familyId, true);
-      throw unauthorized('Refresh token reuse detected', 'REFRESH_TOKEN_REUSE_DETECTED');
+    if (
+      stored.tokenHash !== providedHash ||
+      stored.revokedAt ||
+      stored.rotatedAt ||
+      stored.reuseDetectedAt
+    ) {
+      await this.refuseReuse(stored.familyId);
     }
 
     if (stored.expiresAt.getTime() <= Date.now()) {

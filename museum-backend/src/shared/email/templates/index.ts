@@ -1,4 +1,5 @@
 export { renderEmailLayout, type EmailLayoutInput } from './layout';
+export { buildAccountExistsEmail, type AccountExistsEmailInput } from './account-exists.template';
 export { buildVerifyEmail, type VerifyEmailInput } from './verify-email.template';
 export { buildResetPasswordEmail, type ResetPasswordEmailInput } from './reset-password.template';
 export { buildChangeEmailEmail, type ChangeEmailEmailInput } from './change-email.template';

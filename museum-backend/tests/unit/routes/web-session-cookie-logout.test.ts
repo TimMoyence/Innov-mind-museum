@@ -22,7 +22,7 @@ describe('WEB-SESSION-LOGOUT', () => {
 
   it('WEB-SESSION-LOGOUT · la déconnexion par cookies révoque le refresh token et le jeton d’accès du cookie', async () => {
     const logout = jest.spyOn(authSessionService, 'logout').mockResolvedValue(undefined);
-    const accessToken = makeToken({ jti: 'jti-web-admin' });
+    const accessToken = makeToken({ familyId: 'family-web-admin' });
     const csrf = computeCsrfToken(accessToken);
     const { app } = createRouteTestApp();
 
@@ -37,9 +37,6 @@ describe('WEB-SESSION-LOGOUT', () => {
       .send({});
 
     expect(res.status).toBe(200);
-    expect(logout).toHaveBeenCalledWith('rt-from-cookie', {
-      accessJti: 'jti-web-admin',
-      accessExpSec: expect.any(Number),
-    });
+    expect(logout).toHaveBeenCalledWith('rt-from-cookie', 'family-web-admin');
   });
 });

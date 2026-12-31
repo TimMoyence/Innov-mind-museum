@@ -22,6 +22,8 @@ export function makeMockQb(overrides: Record<string, jest.Mock> = {}): Record<st
     into: jest.fn().mockReturnThis(),
     values: jest.fn().mockReturnThis(),
     orUpdate: jest.fn().mockReturnThis(),
+    orIgnore: jest.fn().mockReturnThis(),
+    updateEntity: jest.fn().mockReturnThis(),
     update: jest.fn().mockReturnThis(),
     set: jest.fn().mockReturnThis(),
     returning: jest.fn().mockReturnThis(),

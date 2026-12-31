@@ -61,7 +61,6 @@ describe('isAuthenticated middleware', () => {
       role: 'visitor',
       museumId: null,
       jti: 'jti-test',
-      expSec: 9999999999,
     });
 
     const req = makePartialRequest({ headers: { authorization: 'Bearer valid-jwt' } });
@@ -80,7 +79,6 @@ describe('isAuthenticated middleware', () => {
       role: 'museum_manager',
       museumId: 42,
       jti: 'jti-test',
-      expSec: 9999999999,
     });
 
     const req = makePartialRequest({ headers: { authorization: 'Bearer valid-jwt' } });
@@ -111,7 +109,6 @@ describe('isAuthenticated middleware', () => {
       role: 'visitor',
       museumId: null,
       jti: 'jti-test',
-      expSec: 9999999999,
     });
 
     const req = makePartialRequest({ headers: { authorization: 'Bearer valid-jwt' } });

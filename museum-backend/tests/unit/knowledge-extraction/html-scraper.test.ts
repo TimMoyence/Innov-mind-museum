@@ -22,7 +22,7 @@ jest.mock('@shared/logger/logger', () => ({
 
 const mockLookup = jest.fn<Promise<{ address: string; family: number }>, [string]>();
 jest.mock('node:dns/promises', () => ({
-  lookup: (...args: unknown[]) => mockLookup(args[0] as string),
+  lookup: async (hostname: string) => [await mockLookup(hostname)],
 }));
 
 import { HtmlScraper } from '@modules/knowledge-extraction/adapters/secondary/scraper/html-scraper';

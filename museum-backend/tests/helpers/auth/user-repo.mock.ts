@@ -17,6 +17,7 @@ export const makeUserRepo = (
     getUserByResetToken: jest.fn().mockResolvedValue(user),
     updatePassword: jest.fn().mockResolvedValue(user),
     registerSocialUser: jest.fn().mockResolvedValue(user),
+    claimUnverifiedAccount: jest.fn().mockResolvedValue(undefined),
     consumeResetTokenAndUpdatePassword: jest.fn().mockResolvedValue(user),
     deleteUser: jest.fn().mockResolvedValue(undefined),
     setVerificationToken: jest.fn().mockResolvedValue(undefined),
@@ -39,6 +40,7 @@ export const makeRefreshTokenRepo = (
   const repo: jest.Mocked<IRefreshTokenRepository> = {
     insert: jest.fn().mockResolvedValue(undefined),
     findByJti: jest.fn().mockResolvedValue(null),
+    findLiveAccount: jest.fn().mockResolvedValue(null),
     rotate: jest.fn().mockResolvedValue(undefined),
     revokeByJti: jest.fn().mockResolvedValue(undefined),
     deleteExpiredTokens: jest.fn().mockResolvedValue(0),

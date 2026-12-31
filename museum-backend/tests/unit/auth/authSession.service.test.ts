@@ -489,7 +489,7 @@ describe('AuthSessionService', () => {
 
       await service.logout(token);
 
-      expect(refreshTokenRepo.revokeByJti).toHaveBeenCalledWith('jti-logout');
+      expect(refreshTokenRepo.revokeFamily).toHaveBeenCalledWith('fam-logout');
     });
 
     it('returns silently when token is empty', async () => {
@@ -497,7 +497,7 @@ describe('AuthSessionService', () => {
 
       await service.logout('');
 
-      expect(refreshTokenRepo.revokeByJti).not.toHaveBeenCalled();
+      expect(refreshTokenRepo.revokeFamily).not.toHaveBeenCalled();
     });
 
     it('returns silently when token is undefined', async () => {
@@ -505,7 +505,7 @@ describe('AuthSessionService', () => {
 
       await service.logout(undefined);
 
-      expect(refreshTokenRepo.revokeByJti).not.toHaveBeenCalled();
+      expect(refreshTokenRepo.revokeFamily).not.toHaveBeenCalled();
     });
 
     it('catches silently when JWT is invalid', async () => {
@@ -513,7 +513,7 @@ describe('AuthSessionService', () => {
 
       await service.logout('not-a-valid-jwt');
 
-      expect(refreshTokenRepo.revokeByJti).not.toHaveBeenCalled();
+      expect(refreshTokenRepo.revokeFamily).not.toHaveBeenCalled();
     });
   });
 

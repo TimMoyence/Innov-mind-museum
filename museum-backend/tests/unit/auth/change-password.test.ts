@@ -58,16 +58,16 @@ describe('ChangePasswordUseCase', () => {
     });
   });
 
-  it('updates password and revokes all tokens on success', async () => {
+  it('updates password and revokes every session but the current one', async () => {
     (bcrypt.compare as jest.Mock).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     const repo = makeUserRepo(makeUser());
     const refreshRepo = makeRefreshTokenRepo();
     const useCase = new ChangePasswordUseCase(repo, refreshRepo);
 
-    await useCase.execute(1, 'OldPass1', 'NewValid1');
+    await useCase.execute(1, 'OldPass1', 'NewValid1', 'family-current');
 
     expect(repo.updatePassword).toHaveBeenCalledWith(1, 'NewValid1');
-    expect(refreshRepo.revokeAllForUser).toHaveBeenCalledWith(1);
+    expect(refreshRepo.revokeAllForUser).toHaveBeenCalledWith(1, 'family-current');
   });
 
   it('throws 404 for non-existent user', async () => {

@@ -47,6 +47,7 @@ describe('TokenJwtService — signAccessToken', () => {
       role: user.role,
       museumId: user.museumId,
       jti: 'jti-access-1',
+      familyId: 'family-1',
     });
 
     const decoded = jwt.verify(token, env.auth.accessTokenSecret, {
@@ -67,6 +68,7 @@ describe('TokenJwtService — signAccessToken', () => {
       role: 'visitor',
       museumId: null,
       jti: 'jti-no-museum',
+      familyId: 'family-1',
     });
     const decoded = jwt.decode(token) as Record<string, unknown>;
     expect(decoded).not.toHaveProperty('museumId');
@@ -79,6 +81,7 @@ describe('TokenJwtService — signAccessToken', () => {
       role: user.role,
       museumId: user.museumId,
       jti: 'jti-mm',
+      familyId: 'family-1',
     });
     const decoded = jwt.decode(token) as Record<string, unknown>;
     expect(decoded.museumId).toBe(99);
@@ -90,6 +93,7 @@ describe('TokenJwtService — signAccessToken', () => {
       userId: 1,
       role: 'visitor',
       jti: 'jti-alg',
+      familyId: 'family-1',
     });
     const [headerB64] = token.split('.');
     const header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8')) as {
@@ -103,6 +107,7 @@ describe('TokenJwtService — signAccessToken', () => {
       userId: 1,
       role: 'visitor',
       jti: 'jti-bounds',
+      familyId: 'family-1',
     });
     const decoded = jwt.decode(token) as JwtPayload;
     expect(decoded.exp).toBeGreaterThan(decoded.iat!);
@@ -113,7 +118,9 @@ describe('TokenJwtService — signAccessToken', () => {
     const original = env.auth.accessTokenSecret;
     (env.auth as { accessTokenSecret: string }).accessTokenSecret = '';
     try {
-      expect(() => service.signAccessToken({ userId: 1, role: 'visitor', jti: 'x' })).toThrow();
+      expect(() =>
+        service.signAccessToken({ userId: 1, role: 'visitor', jti: 'x', familyId: 'family-1' }),
+      ).toThrow();
     } finally {
       (env.auth as { accessTokenSecret: string }).accessTokenSecret = original;
     }
@@ -151,6 +158,7 @@ describe('TokenJwtService — signRefreshToken', () => {
       userId: 1,
       role: 'visitor',
       jti: 'a',
+      familyId: 'family-1',
     });
     const refreshToken = service.signRefreshToken({
       userId: 1,
@@ -196,6 +204,7 @@ describe('TokenJwtService — verifyAccessToken', () => {
       role: user.role,
       museumId: user.museumId,
       jti: 'rt-1',
+      familyId: 'family-1',
     });
     const result = service.verifyAccessToken(token);
     expect(result).toEqual({ id: 42, role: 'admin', museumId: 7 });
@@ -206,6 +215,7 @@ describe('TokenJwtService — verifyAccessToken', () => {
       userId: 1,
       role: 'visitor',
       jti: 'rt-2',
+      familyId: 'family-1',
     });
     const result = service.verifyAccessToken(token);
     expect(result.museumId).toBeNull();
@@ -231,6 +241,7 @@ describe('TokenJwtService — verifyAccessToken', () => {
         userId: 1,
         role: 'visitor',
         jti: 'expiring',
+        familyId: 'family-1',
       });
 
       jest.setSystemTime(new Date(baseTime.getTime() + (service.accessTtlSeconds + 1) * 1000));
@@ -259,6 +270,7 @@ describe('TokenJwtService — verifyAccessToken', () => {
       userId: 1,
       role: 'visitor',
       jti: 'tampered',
+      familyId: 'family-1',
     });
     const parts = token.split('.');
     const signature = parts[2];
@@ -440,6 +452,7 @@ describe('TokenJwtService — verifyRefreshToken', () => {
       userId: 1,
       role: 'visitor',
       jti: 'access-as-refresh',
+      familyId: 'family-1',
     });
     const err = expectAppError(() => service.verifyRefreshToken(accessToken));
     expect(err.statusCode).toBe(401);

@@ -1,4 +1,4 @@
-import { type Request, type Response, Router } from 'express';
+import { type CookieOptions, type Request, type Response, Router } from 'express';
 
 import {
   setAuthCookies,
@@ -8,6 +8,7 @@ import { socialLoginLimiter } from '@modules/auth/adapters/primary/http/helpers/
 import { auditOwnAccount } from '@modules/auth/adapters/primary/http/helpers/auth-route.helpers';
 import {
   signGoogleOAuthState,
+  STATE_TTL_SECONDS,
   verifyGoogleOAuthState,
   type GoogleOAuthPlatform,
 } from '@modules/auth/adapters/secondary/social/google-oauth-state';
@@ -28,6 +29,14 @@ const MOBILE_DEEPLINK_ERROR = 'musaium://auth/google/error';
 
 const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_OAUTH_SCOPE = 'openid email profile';
+
+const BROWSER_COOKIE = 'google_oauth';
+const browserCookieOptions: CookieOptions = {
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: env.nodeEnv === 'production',
+  path: '/api/auth/google',
+};
 
 const authGoogleOauthRouter: Router = Router();
 
@@ -188,6 +197,12 @@ authGoogleOauthRouter.get(
       throw googleOauthNotConfigured();
     }
 
+    const { host, origin } = new URL(redirectUri);
+    if (req.host !== host) {
+      res.redirect(302, `${origin}${req.originalUrl}`);
+      return;
+    }
+
     const platform = parsePlatformQuery(req.query.platform);
     const returnTo = sanitizeReturnTo(req.query.returnTo);
     const nonce = await nonceStore.issue();
@@ -205,6 +220,10 @@ authGoogleOauthRouter.get(
       include_granted_scopes: 'true',
     });
 
+    res.cookie(BROWSER_COOKIE, nonce, {
+      ...browserCookieOptions,
+      maxAge: STATE_TTL_SECONDS * 1000,
+    });
     res.redirect(302, `${GOOGLE_AUTH_ENDPOINT}?${params.toString()}`);
   },
 );
@@ -227,10 +246,11 @@ authGoogleOauthRouter.get(
     }
 
     const state = verifyState(prelude.ctx.stateRaw);
-    if (state === null) {
-      res.redirect(302, errorRedirectFor(null, 'session_expired'));
+    if (state === null || req.cookies[BROWSER_COOKIE] !== state.nonce) {
+      res.redirect(302, errorRedirectFor(state?.platform ?? null, 'session_expired'));
       return;
     }
+    res.clearCookie(BROWSER_COOKIE, browserCookieOptions);
 
     let outcome: CallbackOutcome;
     try {

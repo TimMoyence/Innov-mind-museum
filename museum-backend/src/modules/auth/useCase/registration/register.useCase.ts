@@ -1,8 +1,9 @@
 import { isEmail } from '@musaium/shared';
 
 import { DEFAULT_EMAIL_LOCALE, type EmailLocale } from '@shared/email/email-locale';
-import { buildVerifyEmail } from '@shared/email/templates';
+import { buildAccountExistsEmail, buildVerifyEmail } from '@shared/email/templates';
 import { AppError, invalidInput } from '@shared/errors/app.error';
+import { errorMessage } from '@shared/errors/error-message';
 import { POLICY_VERSION } from '@shared/legal/policy-version';
 import { logger } from '@shared/logger/logger';
 import { issueEmailToken } from '@shared/security/single-use-email-token';
@@ -10,7 +11,6 @@ import { validateNameField } from '@shared/validation/input';
 import { validatePassword } from '@shared/validation/password';
 import { assertPasswordNotBreached } from '@shared/validation/password-breach-check';
 
-import type { User } from '@modules/auth/domain/user/user.entity';
 import type { IUserRepository } from '@modules/auth/domain/user/user.repository.interface';
 import type { GrantConsentUseCase } from '@modules/auth/useCase/consent/grantConsent.useCase';
 import type { EmailService } from '@shared/email/email.port';
@@ -37,6 +37,11 @@ export interface RegisterInput {
   requestId?: string | null;
 }
 
+export interface RegisterResult {
+  email: string;
+  userId: number | null;
+}
+
 export class RegisterUseCase {
   constructor(
     private readonly userRepository: IUserRepository,
@@ -45,7 +50,7 @@ export class RegisterUseCase {
     private readonly grantConsentUseCase?: GrantConsentUseCase,
   ) {}
 
-  async execute(input: RegisterInput): Promise<User> {
+  async execute(input: RegisterInput): Promise<RegisterResult> {
     const normalizedEmail = input.email.trim().toLowerCase();
 
     if (!isEmail(normalizedEmail)) {
@@ -78,17 +83,19 @@ export class RegisterUseCase {
       input.dateOfBirth,
     );
 
+    const locale = input.locale ?? DEFAULT_EMAIL_LOCALE;
+    if (!user) {
+      await this.sendAccountExistsEmail(normalizedEmail, locale);
+      return { email: normalizedEmail, userId: null };
+    }
+
     await this.recordTosConsent(user.id, {
       ip: input.ip ?? null,
       requestId: input.requestId ?? null,
     });
-    await this.sendVerificationEmail(
-      user.id,
-      normalizedEmail,
-      input.locale ?? DEFAULT_EMAIL_LOCALE,
-    );
+    await this.sendVerificationEmail(user.id, normalizedEmail, locale);
 
-    return user;
+    return { email: normalizedEmail, userId: user.id };
   }
 
   private assertDigitalMajority(dateOfBirth: string | undefined): void {
@@ -131,20 +138,50 @@ export class RegisterUseCase {
     }
   }
 
+  private async sendAccountExistsEmail(email: string, locale: EmailLocale): Promise<void> {
+    const user = await this.userRepository.getUserByEmail(email);
+    if (!user || user.deletedAt) return;
+    if (user.reset_token_expires > new Date()) return;
+
+    await this.sendLink(user.id, email, async (baseUrl) => {
+      const { raw: token, hashed: hashedToken } = issueEmailToken();
+      await this.userRepository.setResetToken(email, hashedToken, new Date(Date.now() + 3600000));
+      const resetUrl = `${baseUrl}/${locale}/reset-password?token=${token}`;
+      return {
+        subject: 'Your Musaium account',
+        html: buildAccountExistsEmail({ resetUrl, locale }),
+      };
+    });
+  }
+
   private async sendVerificationEmail(
     userId: number,
     email: string,
     locale: EmailLocale,
   ): Promise<void> {
-    try {
+    await this.sendLink(userId, email, async (baseUrl) => {
       const { raw: token, hashed: hashedToken } = issueEmailToken();
       const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
       await this.userRepository.setVerificationToken(userId, hashedToken, expires);
+      const verifyUrl = `${baseUrl}/${locale}/verify-email?token=${token}`;
+      return {
+        subject: 'Verify your Musaium email',
+        html: buildVerifyEmail({ verifyUrl, locale }),
+      };
+    });
+  }
 
+  private async sendLink(
+    userId: number,
+    email: string,
+    prepare: (baseUrl: string) => Promise<{ subject: string; html: string }>,
+  ): Promise<void> {
+    try {
+      const { subject, html } = await prepare(this.frontendUrl ?? '');
       if (this.emailService && this.frontendUrl) {
-        const verifyLink = `${this.frontendUrl}/${locale}/verify-email?token=${token}`;
-        const htmlContent = buildVerifyEmail({ verifyUrl: verifyLink, locale });
-        await this.emailService.sendEmail(email, 'Verify your Musaium email', htmlContent);
+        this.emailService.sendEmail(email, subject, html).catch((error: unknown) => {
+          this.logEmailFailure(userId, error);
+        });
       } else {
         logger.warn('verification_email_skipped_no_service', {
           userId,
@@ -152,10 +189,11 @@ export class RegisterUseCase {
         });
       }
     } catch (error) {
-      logger.warn('verification_email_failed', {
-        userId,
-        error: (error as Error).message,
-      });
+      this.logEmailFailure(userId, error);
     }
+  }
+
+  private logEmailFailure(userId: number, error: unknown): void {
+    logger.warn('verification_email_failed', { userId, error: errorMessage(error) });
   }
 }

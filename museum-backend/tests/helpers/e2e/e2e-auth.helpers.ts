@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import type { E2EHarness, E2EResponse } from './e2e-app-harness';
 
 type RequestFn = (path: string, init?: RequestInit, token?: string) => Promise<E2EResponse>;
@@ -11,6 +13,8 @@ interface RegisterOverrides {
 }
 
 const DEFAULT_ADULT_DOB = '1990-06-13';
+
+export const makePassword = (): string => `Aa1!${randomUUID()}`;
 
 interface RegisterResult {
   userId: number;
@@ -41,9 +45,8 @@ export async function registerUser(
   harness: E2EHarness,
   overrides: RegisterOverrides = {},
 ): Promise<RegisterResult> {
-  const email =
-    overrides.email ?? `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@musaium.test`;
-  const password = overrides.password ?? 'Password123!';
+  const email = overrides.email ?? `e2e-${randomUUID()}@musaium.test`;
+  const password = overrides.password ?? makePassword();
   const firstname = overrides.firstname ?? 'Tester';
   const lastname = overrides.lastname ?? 'User';
   const dateOfBirth = overrides.dateOfBirth ?? DEFAULT_ADULT_DOB;
@@ -57,9 +60,12 @@ export async function registerUser(
     throw new Error(`registerUser failed: status=${res.status} body=${JSON.stringify(res.body)}`);
   }
 
-  const body = res.body as { user: { id: number; email: string } };
-  await markEmailVerified(harness, body.user.email);
-  return { userId: body.user.id, email: body.user.email };
+  await markEmailVerified(harness, email);
+  const [{ id }] = await harness.dataSource.query<{ id: number }[]>(
+    `SELECT id FROM users WHERE email = $1`,
+    [email],
+  );
+  return { userId: id, email };
 }
 
 export async function loginUser(
@@ -84,7 +90,7 @@ export async function registerAndLogin(
   harness: E2EHarness,
   overrides: RegisterOverrides = {},
 ): Promise<RegisterAndLoginResult> {
-  const password = overrides.password ?? 'Password123!';
+  const password = overrides.password ?? makePassword();
   const { userId, email } = await registerUser(harness, { ...overrides, password });
   const login = await loginUser(harness.request, email, password);
 

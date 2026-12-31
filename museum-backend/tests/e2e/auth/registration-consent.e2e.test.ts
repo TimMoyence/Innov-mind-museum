@@ -32,7 +32,10 @@ describeE2E('registration consent (GDPR)', () => {
     });
 
     expect(res.status).toBe(201);
-    const userId = (res.body as { user: { id: number } }).user.id;
+    const [{ id: userId }] = await harness.dataSource.query<{ id: number }[]>(
+      `SELECT id FROM users WHERE email = $1`,
+      [email],
+    );
 
     const rows = await harness.dataSource.query<
       { scope: string; version: string; source: string; revoked_at: Date | null }[]
@@ -121,7 +124,10 @@ describeE2E('registration consent (GDPR)', () => {
     });
 
     expect(res.status).toBe(201);
-    const userId = (res.body as { user: { id: number } }).user.id;
+    const [{ id: userId }] = await harness.dataSource.query<{ id: number }[]>(
+      `SELECT id FROM users WHERE email = $1`,
+      [email],
+    );
 
     const rows = await harness.dataSource.query<{ date_of_birth: string | Date | null }[]>(
       `SELECT date_of_birth FROM users WHERE id = $1`,

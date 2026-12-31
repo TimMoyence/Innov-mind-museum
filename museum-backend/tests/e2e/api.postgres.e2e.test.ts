@@ -65,14 +65,7 @@ describeE2E('api e2e (express + postgres container)', () => {
     });
 
     expect(register.status).toBe(201);
-    expect(register.body).toEqual(
-      expect.objectContaining({
-        user: expect.objectContaining({
-          id: expect.any(Number),
-          email,
-        }),
-      }),
-    );
+    expect(register.body).toEqual({ email });
     await markEmailVerified(harness, email);
 
     const login = await request('/api/auth/login', {

@@ -1,3 +1,4 @@
+import { trustTokenClaims } from 'tests/helpers/auth/session-reader';
 import type { Request, Response, NextFunction } from 'express';
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
@@ -98,6 +99,7 @@ describe('db-resilience: health check vs database state', () => {
     };
 
     const app = createApp({
+      sessionReader: trustTokenClaims,
       healthCheck,
       chatService: {
         createSession: jest.fn(),
@@ -138,6 +140,7 @@ describe('db-resilience: health check vs database state', () => {
     };
 
     const app = createApp({
+      sessionReader: trustTokenClaims,
       healthCheck,
       chatService: {
         createSession: jest.fn(),

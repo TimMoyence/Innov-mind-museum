@@ -90,6 +90,6 @@ describe('RegisterUseCase — verification email', () => {
       dateOfBirth: '1990-06-13',
     });
 
-    expect(result).toEqual(user);
+    expect(result).toEqual({ email: 'test@example.com', userId: user.id });
   });
 });

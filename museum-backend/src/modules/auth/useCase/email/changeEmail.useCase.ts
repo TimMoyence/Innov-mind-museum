@@ -4,6 +4,7 @@ import { assertPasswordReauth } from '@modules/auth/useCase/shared/assertPasswor
 import { DEFAULT_EMAIL_LOCALE, type EmailLocale } from '@shared/email/email-locale';
 import { buildChangeEmailEmail } from '@shared/email/templates';
 import { badRequest } from '@shared/errors/app.error';
+import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
 import { issueEmailToken } from '@shared/security/single-use-email-token';
 
@@ -22,7 +23,7 @@ export class ChangeEmailUseCase {
     newEmail: string,
     currentPassword: string,
     locale: EmailLocale = DEFAULT_EMAIL_LOCALE,
-  ): Promise<string> {
+  ): Promise<string | undefined> {
     const user = await assertPasswordReauth(this.userRepository, userId, currentPassword);
 
     const normalizedEmail = newEmail.trim().toLowerCase();
@@ -36,9 +37,7 @@ export class ChangeEmailUseCase {
     }
 
     const existing = await this.userRepository.getUserByEmail(normalizedEmail);
-    if (existing) {
-      throw badRequest('This email is already in use');
-    }
+    if (existing) return undefined;
 
     const { raw: token, hashed: hashedToken } = issueEmailToken();
     const expires = new Date(Date.now() + 3600000);
@@ -48,18 +47,11 @@ export class ChangeEmailUseCase {
     if (this.emailService && this.frontendUrl) {
       const confirmLink = `${this.frontendUrl}/${locale}/confirm-email-change?token=${token}`;
       const htmlContent = buildChangeEmailEmail({ confirmUrl: confirmLink, locale });
-      try {
-        await this.emailService.sendEmail(
-          normalizedEmail,
-          'Confirm your Musaium email change',
-          htmlContent,
-        );
-      } catch (error) {
-        logger.warn('change_email_send_failed', {
-          userId,
-          error: (error as Error).message,
+      this.emailService
+        .sendEmail(normalizedEmail, 'Confirm your Musaium email change', htmlContent)
+        .catch((error: unknown) => {
+          logger.warn('change_email_send_failed', { userId, error: errorMessage(error) });
         });
-      }
     } else {
       logger.warn('change_email_email_skipped_no_service', {
         userId,

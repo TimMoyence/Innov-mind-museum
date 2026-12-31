@@ -197,8 +197,7 @@ export const byIp = (req: Parameters<RequestHandler>[0]): string => {
 };
 
 export const bySession = (req: Parameters<RequestHandler>[0]): string => {
-  const body = req.body as { sessionId?: string } | undefined;
-  const sessionId = parseStringParam(req, 'id') ?? body?.sessionId ?? req.header('x-session-id');
+  const sessionId = parseStringParam(req, 'id');
   return sessionId ? `session:${sessionId}` : byIp(req);
 };
 

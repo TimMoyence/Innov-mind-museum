@@ -33,6 +33,7 @@ export function makeMockTypeOrmRepo<T extends ObjectLiteral>(
     delete: jest.fn(),
     count: jest.fn(),
     countBy: jest.fn(),
+    existsBy: jest.fn().mockResolvedValue(false),
     createQueryBuilder: jest.fn(() => qb),
     query: jest.fn(),
     ...(metadata ? { metadata } : {}),

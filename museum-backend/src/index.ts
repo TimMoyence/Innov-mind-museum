@@ -7,12 +7,10 @@ import Redis from 'ioredis';
 
 import { AppDataSource, startPoolMonitor } from '@data/db/data-source';
 import { RefreshTokenRepositoryPg } from '@modules/auth/adapters/secondary/pg/refresh-token.repository.pg';
-import { RedisAccessTokenDenylist } from '@modules/auth/adapters/secondary/redis/redis-access-token-denylist';
 import {
   RedisNonceStore,
   setSocialNonceStore,
 } from '@modules/auth/adapters/secondary/social/nonce-store';
-import { authSessionService } from '@modules/auth/useCase';
 import { TokenCleanupService } from '@modules/auth/useCase/session/tokenCleanup.service';
 import {
   getOcrService,
@@ -48,7 +46,6 @@ import { RedisCacheService } from '@shared/cache/redis-cache.service';
 import { errorMessage } from '@shared/errors/error-message';
 import { RedisLlmCostCounter } from '@shared/llm-cost-guard/redis-llm-cost-counter';
 import { logger } from '@shared/logger/logger';
-import { setAccessTokenDenylist } from '@shared/middleware/authenticated.middleware';
 import { setLlmCostCounter } from '@shared/middleware/llm-cost-guard.middleware';
 import { setMonthlyQuotaRepo } from '@shared/middleware/monthly-session-quota.middleware';
 import { PgMonthlyQuotaRepo } from '@shared/middleware/monthly-session-quota.repo.pg';
@@ -115,9 +112,6 @@ function initCacheAndRateLimit(): { cacheService: CacheService; redisClient: Red
     setRedisRateLimitStore(redisRateLimitStore);
     setLlmCostCounter(new RedisLlmCostCounter(redisClient));
     setSocialNonceStore(new RedisNonceStore(redisClient));
-    const accessTokenDenylist = new RedisAccessTokenDenylist(redisClient);
-    setAccessTokenDenylist(accessTokenDenylist);
-    authSessionService.setAccessTokenDenylist(accessTokenDenylist);
     logger.info('redis_rate_limit_store_enabled');
 
     return { cacheService: redisCacheService, redisClient };

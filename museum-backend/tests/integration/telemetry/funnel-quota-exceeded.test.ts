@@ -36,7 +36,7 @@ const firstOfThisUtcMonth = (): Date => {
 };
 
 describe('Wave C5 / T-C53 — BE quota-gate → Plausible `quota_exceeded` (integration)', () => {
-  const emit = jest.fn<Promise<void>, [Record<string, unknown>]>();
+  const emit = jest.fn<Promise<void>, [telemetryModule.TelemetryEvent]>();
 
   let repo: jest.Mocked<MonthlyQuotaRepo>;
 

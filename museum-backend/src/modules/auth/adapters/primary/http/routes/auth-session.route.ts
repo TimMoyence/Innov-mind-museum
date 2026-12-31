@@ -74,7 +74,7 @@ authSessionRouter.post(
   async (req: Request, res: Response) => {
     const { email, password, firstname, lastname, dateOfBirth } = req.body;
     const locale = pickEmailLocale(req);
-    const user = await registerUseCase.execute({
+    const registered = await registerUseCase.execute({
       email,
       password,
       firstname,
@@ -84,8 +84,10 @@ authSessionRouter.post(
       ip: req.ip,
       requestId: req.requestId,
     });
-    await auditOwnAccount(req, user.id, AUDIT_AUTH_REGISTER);
-    res.status(201).json({ user: { id: user.id, email: user.email } });
+    if (registered.userId !== null) {
+      await auditOwnAccount(req, registered.userId, AUDIT_AUTH_REGISTER);
+    }
+    res.status(201).json({ email: registered.email });
   },
 );
 
@@ -127,12 +129,11 @@ authSessionRouter.post(
   logoutLimiter,
   async (req: Request, res: Response) => {
     const { refreshToken } = req.body;
-    let ctx: { accessJti: string; accessExpSec: number } | undefined;
+    let familyId: string | undefined;
     try {
-      const claims = authSessionService.verifyAccessTokenWithClaims(resolveCredential(req) ?? '');
-      ctx = { accessJti: claims.jti, accessExpSec: claims.expSec };
+      ({ familyId } = authSessionService.verifyAccessTokenWithClaims(resolveCredential(req) ?? ''));
     } catch {}
-    await authSessionService.logout(refreshToken, ctx);
+    await authSessionService.logout(refreshToken, familyId);
     await auditService.log({
       action: AUDIT_AUTH_LOGOUT,
       actorType: 'anonymous',

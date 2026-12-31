@@ -15,7 +15,7 @@ describeE2E('auth e2e (full lifecycle)', () => {
     await harness?.stop();
   });
 
-  it('registers a new user and returns 201 with { user: { id, email } }', async () => {
+  it('registers a new user and returns 201 with { email }', async () => {
     const email = `e2e-auth-reg-${Date.now()}@musaium.test`;
     const res = await harness.request('/api/auth/register', {
       method: 'POST',
@@ -29,14 +29,7 @@ describeE2E('auth e2e (full lifecycle)', () => {
     });
 
     expect(res.status).toBe(201);
-    expect(res.body).toEqual(
-      expect.objectContaining({
-        user: expect.objectContaining({
-          id: expect.any(Number),
-          email,
-        }),
-      }),
-    );
+    expect(res.body).toEqual({ email });
   });
 
   it('logs in and returns accessToken, refreshToken, and user with role', async () => {

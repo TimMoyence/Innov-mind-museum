@@ -1,4 +1,5 @@
 import { MulterError } from 'multer';
+import { QueryFailedError } from 'typeorm';
 
 import { AppError } from '@shared/errors/app.error';
 import { errorMessage } from '@shared/errors/error-message';
@@ -51,6 +52,22 @@ const isBodyReadError = (error: unknown): error is Error & { statusCode: number 
   );
 };
 
+const POSTGRES_BAD_INPUT_CODES = new Set([
+  '22P02',
+  '22P05',
+  '22021',
+  '22001',
+  '22003',
+  '22007',
+  '22008',
+]);
+
+const rejectedInputCode = (error: unknown): string | undefined => {
+  if (!(error instanceof QueryFailedError)) return undefined;
+  const code = String((error.driverError as { code?: unknown }).code);
+  return POSTGRES_BAD_INPUT_CODES.has(code) ? code : undefined;
+};
+
 const normalizeError = (error: unknown): unknown => {
   if (error instanceof MulterError) {
     if (MULTER_PAYLOAD_TOO_LARGE_CODES.has(error.code)) {
@@ -76,6 +93,14 @@ const normalizeError = (error: unknown): unknown => {
       statusCode: error.statusCode,
       code: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'BAD_REQUEST',
       inputRejected: true,
+    });
+  }
+
+  if (error instanceof URIError || rejectedInputCode(error)) {
+    return new AppError({
+      message: 'Malformed request',
+      statusCode: 400,
+      code: 'BAD_REQUEST',
     });
   }
 
@@ -143,6 +168,15 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     logServerError(normalizedError, req, requestId);
   } else {
     logAuth4xx(normalizedError, req, requestId, statusCode);
+  }
+  const code = rejectedInputCode(error);
+  if (code) {
+    logger.warn('query_input_rejected', {
+      requestId,
+      method: req.method,
+      path: req.originalUrl,
+      code,
+    });
   }
 
   applyResponseHeaders(res, normalizedError);

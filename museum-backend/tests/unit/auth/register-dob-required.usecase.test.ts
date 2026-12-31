@@ -94,7 +94,7 @@ describe('RegisterUseCase — dateOfBirth required + age gate (A2 / R3, R4)', ()
       dateOfBirth: ADULT_DOB,
     });
 
-    expect(result.id).toBe(4);
+    expect(result.userId).toBe(4);
     expect(repo.registerUser).toHaveBeenCalledWith(
       'adult@test.com',
       'StrongP@ss1!',

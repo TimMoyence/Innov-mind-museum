@@ -1,20 +1,16 @@
 import { authSessionService } from '@modules/auth/useCase';
-import { AppError, unauthorized } from '@shared/errors/app.error';
+import { unauthorized } from '@shared/errors/app.error';
 import { setUser } from '@shared/observability/sentry';
 
-import type { IAccessTokenDenylist } from '@modules/auth/domain/session/access-token-denylist.port';
+import type { UserJwtPayload } from '@shared/types/auth/user-jwt-payload';
 import type { Request, Response, NextFunction } from 'express';
 
-const tokenRevoked = (): AppError =>
-  new AppError({ message: 'Token revoked', statusCode: 401, code: 'TOKEN_REVOKED' });
+export type SessionReader = (session: UserJwtPayload) => Promise<UserJwtPayload | null>;
 
-let denylist: IAccessTokenDenylist = {
-  add: () => Promise.resolve(),
-  has: () => Promise.resolve(false),
-};
+let readSession: SessionReader = (session) => Promise.resolve(session);
 
-export const setAccessTokenDenylist = (d: IAccessTokenDenylist): void => {
-  denylist = d;
+export const setSessionReader = (reader: SessionReader): void => {
+  readSession = reader;
 };
 
 export function resolveCredential(req: Request): string | null {
@@ -46,11 +42,17 @@ export async function isAuthenticated(
   } catch {
     throw unauthorized('Invalid token');
   }
-  if (await denylist.has(claims.jti)) {
-    throw tokenRevoked();
+  const account = await readSession(claims);
+  if (!account) {
+    throw unauthorized('Invalid token');
   }
-  req.user = { id: claims.id, role: claims.role, museumId: claims.museumId };
-  req.museumId = claims.museumId ?? undefined;
-  setUser({ id: String(claims.id) });
+  req.user = {
+    id: account.id,
+    role: account.role,
+    museumId: account.museumId,
+    familyId: claims.familyId,
+  };
+  req.museumId = account.museumId ?? undefined;
+  setUser({ id: String(account.id) });
   next();
 }

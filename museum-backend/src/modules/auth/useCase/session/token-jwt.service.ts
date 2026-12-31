@@ -17,6 +17,7 @@ interface AccessTokenClaims extends JwtPayload {
   jti: string;
   role?: UserRole;
   museumId?: number | null;
+  familyId?: string;
 }
 
 export interface RefreshTokenClaims extends JwtPayload {
@@ -37,8 +38,7 @@ export class TokenJwtService {
     id: number;
     role: UserRole;
     museumId?: number | null;
-    jti: string;
-    expSec: number;
+    familyId?: string;
   } {
     try {
       const decoded = jwt.verify(token, env.auth.accessTokenSecret, {
@@ -49,13 +49,11 @@ export class TokenJwtService {
       if (decoded.type !== 'access' || !decoded.sub || typeof decoded.jti !== 'string') {
         throw unauthorized(INVALID_ACCESS_TOKEN_MSG, INVALID_ACCESS_TOKEN_CODE);
       }
-      const expSec = typeof decoded.exp === 'number' ? decoded.exp : 0;
       return {
         id: Number(decoded.sub),
         role: nonEmpty(decoded.role) ?? 'visitor',
         museumId: decoded.museumId ?? null,
-        jti: decoded.jti,
-        expSec,
+        familyId: decoded.familyId,
       };
     } catch (error) {
       if (error instanceof AppError) throw error;
@@ -124,6 +122,7 @@ export class TokenJwtService {
     role: UserRole;
     museumId?: number | null;
     jti: string;
+    familyId: string;
   }): string {
     return jwt.sign(
       {
@@ -131,6 +130,7 @@ export class TokenJwtService {
         type: 'access',
         jti: params.jti,
         role: params.role,
+        familyId: params.familyId,
         ...(params.museumId ? { museumId: params.museumId } : {}),
       },
       env.auth.accessTokenSecret,

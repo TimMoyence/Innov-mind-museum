@@ -160,22 +160,13 @@ describe('bySession key generator', () => {
     expect(bySession(req)).toBe('session:sess-abc');
   });
 
-  it('uses body.sessionId when params.id is absent', () => {
-    const req = makeMockReq({ params: {}, body: { sessionId: 'sess-body' } });
-    expect(bySession(req)).toBe('session:sess-body');
-  });
-
-  it('uses x-session-id header when params and body are absent', () => {
+  it('falls back to IP and never trusts the body nor the header', () => {
     const req = makeMockReq({
+      ip: '9.8.7.6',
       params: {},
-      body: {},
+      body: { sessionId: 'sess-body' },
       header: (name: string) => (name === 'x-session-id' ? 'sess-header' : undefined),
     });
-    expect(bySession(req)).toBe('session:sess-header');
-  });
-
-  it('falls back to IP when no session identifier is available', () => {
-    const req = makeMockReq({ ip: '9.8.7.6', params: {}, body: {} });
     expect(bySession(req)).toBe('9.8.7.6');
   });
 
@@ -186,15 +177,6 @@ describe('bySession key generator', () => {
       header: (name: string) => (name === 'x-session-id' ? 'sess-from-header' : undefined),
     });
     expect(bySession(req)).toBe('session:sess-from-params');
-  });
-
-  it('prefers body.sessionId over header when params is absent (proves header is last)', () => {
-    const req = makeMockReq({
-      params: {},
-      body: { sessionId: 'sess-from-body' },
-      header: (name: string) => (name === 'x-session-id' ? 'sess-from-header' : undefined),
-    });
-    expect(bySession(req)).toBe('session:sess-from-body');
   });
 });
 

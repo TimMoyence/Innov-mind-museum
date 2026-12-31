@@ -1,3 +1,5 @@
+import { IsNull, MoreThan, Not } from 'typeorm';
+
 import { AuthRefreshToken } from '@modules/auth/domain/refresh-token/authRefreshToken.entity';
 
 import type {
@@ -5,7 +7,8 @@ import type {
   StoredRefreshTokenRow,
   InsertRefreshTokenInput,
 } from '@modules/auth/domain/refresh-token/refresh-token.repository.interface';
-import type { DataSource, Repository } from 'typeorm';
+import type { UserJwtPayload } from '@shared/types/auth/user-jwt-payload';
+import type { DataSource, FindOptionsWhere, Repository, UpdateQueryBuilder } from 'typeorm';
 
 export type {
   StoredRefreshTokenRow,
@@ -65,12 +68,32 @@ export class RefreshTokenRepositoryPg implements IRefreshTokenRepository {
     return entity ? toRow(entity) : null;
   }
 
+  async findLiveAccount(userId: number, familyId: string): Promise<UserJwtPayload | null> {
+    const live = await this.repo.findOne({
+      select: { id: true, user: { id: true, role: true, museumId: true } },
+      relations: { user: true },
+      where: {
+        familyId,
+        revokedAt: IsNull(),
+        expiresAt: MoreThan(new Date()),
+        user: { id: userId, suspended: false, deletedAt: IsNull() },
+      },
+    });
+    return live && { id: live.user.id, role: live.user.role, museumId: live.user.museumId };
+  }
+
   async rotate(params: {
     currentTokenId: string;
     next: InsertRefreshTokenInput;
-  }): Promise<StoredRefreshTokenRow> {
+  }): Promise<StoredRefreshTokenRow | null> {
     return await this.dataSource.transaction(async (manager) => {
       const tokenRepo = manager.getRepository(AuthRefreshToken);
+
+      const claimed = await tokenRepo.update(
+        { id: params.currentTokenId, rotatedAt: IsNull(), revokedAt: IsNull() },
+        { rotatedAt: new Date() },
+      );
+      if (!claimed.affected) return null;
 
       const entity = tokenRepo.create({
         user: { id: params.next.userId } as AuthRefreshToken['user'],
@@ -84,10 +107,7 @@ export class RefreshTokenRepositoryPg implements IRefreshTokenRepository {
       const saved = await tokenRepo.save(entity);
       const nextRow = toRow(saved);
 
-      await tokenRepo.update(params.currentTokenId, {
-        rotatedAt: new Date(),
-        replacedByTokenId: nextRow.id,
-      });
+      await tokenRepo.update(params.currentTokenId, { replacedByTokenId: nextRow.id });
 
       return nextRow;
     });
@@ -116,38 +136,44 @@ export class RefreshTokenRepositoryPg implements IRefreshTokenRepository {
     return result.affected ?? 0;
   }
 
-  async revokeAllForUser(userId: number, excludeJti?: string): Promise<void> {
+  async revokeAllForUser(userId: number, exceptFamilyId?: string): Promise<void> {
     const qb = this.repo
       .createQueryBuilder()
       .update(AuthRefreshToken)
       .set({ revokedAt: new Date() })
       .where('"userId" = :userId AND "revokedAt" IS NULL', { userId });
 
-    if (excludeJti) {
-      qb.andWhere('jti != :excludeJti', { excludeJti });
+    if (exceptFamilyId) {
+      qb.andWhere('"familyId" != :exceptFamilyId', { exceptFamilyId });
     }
 
-    await qb.execute();
+    await this.revokeUntilNoneLive(qb, {
+      user: { id: userId },
+      ...(exceptFamilyId && { familyId: Not(exceptFamilyId) }),
+    });
   }
 
   async revokeFamily(familyId: string, reuseDetected = false): Promise<void> {
-    await (reuseDetected
-      ? this.repo
-          .createQueryBuilder()
-          .update(AuthRefreshToken)
-          .set({
-            revokedAt: () => 'COALESCE("revokedAt", NOW())',
-            reuseDetectedAt: () => 'COALESCE("reuseDetectedAt", NOW())',
-          })
-          .where('"familyId" = :familyId', { familyId })
-          .execute()
-      : this.repo
-          .createQueryBuilder()
-          .update(AuthRefreshToken)
-          .set({
-            revokedAt: () => 'COALESCE("revokedAt", NOW())',
-          })
-          .where('"familyId" = :familyId', { familyId })
-          .execute());
+    const qb = this.repo
+      .createQueryBuilder()
+      .update(AuthRefreshToken)
+      .set({
+        revokedAt: () => 'COALESCE("revokedAt", NOW())',
+        ...(reuseDetected && {
+          reuseDetectedAt: () => 'COALESCE("reuseDetectedAt", NOW())',
+        }),
+      })
+      .where('"familyId" = :familyId', { familyId });
+
+    await this.revokeUntilNoneLive(qb, { familyId });
+  }
+
+  private async revokeUntilNoneLive(
+    revoke: UpdateQueryBuilder<AuthRefreshToken>,
+    scope: FindOptionsWhere<AuthRefreshToken>,
+  ): Promise<void> {
+    do {
+      await revoke.execute();
+    } while (await this.repo.existsBy({ ...scope, revokedAt: IsNull() }));
   }
 }

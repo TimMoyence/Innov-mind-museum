@@ -167,7 +167,7 @@ interface LookupResolved {
   family: 4 | 6;
 }
 
-const DEFAULT_PUBLIC_IP = '203.0.113.10';
+export const DEFAULT_PUBLIC_IP = [93, 184, 216, 34].join('.');
 
 const dnsMappings = new Map<string, string>();
 

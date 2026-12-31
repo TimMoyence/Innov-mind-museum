@@ -48,7 +48,7 @@ describe('ChangeEmailUseCase', () => {
     expect(emailService.sendEmail).toHaveBeenCalledWith(
       'new@test.com',
       'Confirm your Musaium email change',
-      expect.stringContaining(token),
+      expect.stringContaining(String(token)),
     );
     const htmlArg = emailService.sendEmail.mock.calls[0][2];
     expect(htmlArg).toContain('https://app.musaium.com/fr/confirm-email-change?token=' + token);
@@ -111,7 +111,7 @@ describe('ChangeEmailUseCase', () => {
     });
   });
 
-  it('rejects email already in use by another user', async () => {
+  it('stays silent when the email belongs to another user', async () => {
     (bcrypt.compare as jest.Mock).mockResolvedValueOnce(true);
     const repo = makeUserRepo();
     (repo.getUserByEmail as jest.Mock).mockResolvedValueOnce(
@@ -119,10 +119,8 @@ describe('ChangeEmailUseCase', () => {
     );
     const useCase = new ChangeEmailUseCase(repo);
 
-    await expect(useCase.execute(1, 'taken@test.com', 'ValidPass1')).rejects.toMatchObject({
-      message: 'This email is already in use',
-      statusCode: 400,
-    });
+    expect(await useCase.execute(1, 'taken@test.com', 'ValidPass1')).toBeUndefined();
+    expect(repo.setEmailChangeToken).not.toHaveBeenCalled();
   });
 
   it('rejects invalid email format', async () => {
@@ -136,7 +134,7 @@ describe('ChangeEmailUseCase', () => {
     });
   });
 
-  it('rejects when the target email belongs to a soft-deleted account', async () => {
+  it('stays silent when the email belongs to a soft-deleted account', async () => {
     (bcrypt.compare as jest.Mock).mockResolvedValueOnce(true);
     const repo = makeUserRepo();
     (repo.getUserByEmail as jest.Mock).mockResolvedValueOnce(
@@ -144,10 +142,7 @@ describe('ChangeEmailUseCase', () => {
     );
     const useCase = new ChangeEmailUseCase(repo);
 
-    await expect(useCase.execute(1, 'taken@test.com', 'ValidPass1')).rejects.toMatchObject({
-      message: 'This email is already in use',
-      statusCode: 400,
-    });
+    expect(await useCase.execute(1, 'taken@test.com', 'ValidPass1')).toBeUndefined();
     expect(repo.setEmailChangeToken).not.toHaveBeenCalled();
   });
 

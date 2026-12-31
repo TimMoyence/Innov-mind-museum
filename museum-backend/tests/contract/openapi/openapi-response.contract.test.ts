@@ -48,7 +48,7 @@ describe('openapi response contracts (active API)', () => {
       path: '/api/auth/register',
       method: 'post',
       statusCode: 201,
-      payload: { user: { id: 42, email: 'new@test.com' } },
+      payload: { email: 'new@test.com' },
     });
     assertMatchesOpenApiResponse({
       path: '/api/auth/login',

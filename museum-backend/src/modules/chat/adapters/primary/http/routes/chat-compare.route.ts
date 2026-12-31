@@ -17,11 +17,7 @@ import {
 import { extractLangCode } from '@shared/i18n/locale';
 import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
 import { dailyChatLimit } from '@shared/middleware/daily-chat-limit.middleware';
-import {
-  bySession,
-  byUserId,
-  createRateLimitMiddleware,
-} from '@shared/middleware/rate-limit.middleware';
+import { byUserId, createRateLimitMiddleware } from '@shared/middleware/rate-limit.middleware';
 import { formatZodIssues } from '@shared/validation/zod-issue.formatter';
 import { env } from '@src/config/env';
 
@@ -155,11 +151,6 @@ export const createCompareRouter = (deps: CompareRouterDeps): Router => {
 
   const consentChecker = deps.consentChecker ?? buildThirdPartyAiConsentChecker();
 
-  const sessionLimiter = createRateLimitMiddleware({
-    limit: env.rateLimit.sessionLimit,
-    windowMs: env.rateLimit.windowMs,
-    keyGenerator: bySession,
-  });
   const userLimiter = createRateLimitMiddleware({
     limit: env.rateLimit.userLimit,
     windowMs: env.rateLimit.windowMs,
@@ -171,7 +162,6 @@ export const createCompareRouter = (deps: CompareRouterDeps): Router => {
     isAuthenticated,
     dailyChatLimit,
     userLimiter,
-    sessionLimiter,
     ...(deps.uploadAdmission ? [deps.uploadAdmission] : []),
     upload.single('image'),
     createCompareHandler(deps, consentChecker),

@@ -36,7 +36,7 @@ const firstOfThisUtcMonth = (): Date => {
 };
 
 describe('C3.1 / T1.1 — `quota_exceeded` emitted WITHOUT clientIp/userAgent (RGPD anonymised)', () => {
-  const emit = jest.fn<Promise<void>, [Record<string, unknown>]>();
+  const emit = jest.fn<Promise<void>, [telemetryModule.TelemetryEvent]>();
 
   let repo: jest.Mocked<MonthlyQuotaRepo>;
 

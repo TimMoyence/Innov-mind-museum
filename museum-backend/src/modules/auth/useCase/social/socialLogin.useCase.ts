@@ -1,13 +1,15 @@
+import { assertAccountActive } from '@modules/auth/domain/user/account-state';
 import { AppError, invalidInput } from '@shared/errors/app.error';
-import { nonEmpty } from '@shared/utils/defaults';
 import { env } from '@src/config/env';
 
 import type { NonceStore } from '@modules/auth/domain/ports/nonce-store.port';
 import type {
   SocialTokenVerifier,
   SocialProvider,
+  SocialTokenPayload,
 } from '@modules/auth/domain/ports/social-token-verifier.port';
 import type { ISocialAccountRepository } from '@modules/auth/domain/social-account/socialAccount.repository.interface';
+import type { User } from '@modules/auth/domain/user/user.entity';
 import type { IUserRepository } from '@modules/auth/domain/user/user.repository.interface';
 import type {
   AuthSessionService,
@@ -15,6 +17,14 @@ import type {
 } from '@modules/auth/useCase/session/authSession.service';
 
 const APPLE_PRIVATE_RELAY_SUFFIX = '@privaterelay.appleid.com';
+
+type ProvenIdentity = Omit<SocialTokenPayload, 'email' | 'emailVerified'> & {
+  provider: SocialProvider;
+  email?: string;
+};
+
+const isApplePrivateRelay = ({ provider, email }: ProvenIdentity): boolean =>
+  provider === 'apple' && !!email?.endsWith(APPLE_PRIVATE_RELAY_SUFFIX);
 
 const invalidNonce = (): AppError =>
   new AppError({
@@ -55,56 +65,61 @@ export class SocialLoginUseCase {
 
     await this.assertNonce(nonce);
 
-    const payload = await this.socialTokenVerifier.verify(provider, idToken, nonce);
-
-    const existingLink = await this.socialAccountRepository.findByProviderAndProviderUserId(
+    const { email, emailVerified, ...payload } = await this.socialTokenVerifier.verify(
       provider,
-      payload.providerUserId,
+      idToken,
+      nonce,
     );
 
-    if (existingLink) {
-      const user = await this.userRepository.getUserById(existingLink.userId);
-      if (!user) {
-        throw new AppError({
-          message: 'User not found',
-          statusCode: 401,
-          code: 'USER_NOT_FOUND',
-        });
-      }
-      return await this.authSessionService.socialLogin(user);
-    }
-
-    const normalizedEmail = payload.email?.trim().toLowerCase();
-    const isApplePrivateRelay =
-      provider === 'apple' && normalizedEmail?.endsWith(APPLE_PRIVATE_RELAY_SUFFIX);
-
-    if (normalizedEmail && !isApplePrivateRelay && payload.emailVerified) {
-      const existingUser = await this.userRepository.getUserByEmail(normalizedEmail);
-      if (existingUser) {
-        await this.socialAccountRepository.create({
-          userId: existingUser.id,
-          provider,
-          providerUserId: payload.providerUserId,
-          email: normalizedEmail,
-        });
-        return await this.authSessionService.socialLogin(existingUser);
-      }
-    }
-
-    const email = nonEmpty(normalizedEmail) ?? `${payload.providerUserId}@${provider}.social`;
-    const newUser = await this.userRepository.registerSocialUser(
-      email,
-      payload.firstname,
-      payload.lastname,
-    );
-
-    await this.socialAccountRepository.create({
-      userId: newUser.id,
+    const identity: ProvenIdentity = {
+      ...payload,
       provider,
-      providerUserId: payload.providerUserId,
-      email: normalizedEmail,
-    });
+      email: emailVerified ? email?.trim().toLowerCase() : undefined,
+    };
+    const user =
+      (await this.findLinkedUser(identity)) ??
+      (await this.linkKnownEmail(identity)) ??
+      (await this.createUser(identity));
 
-    return await this.authSessionService.socialLogin(newUser);
+    return await this.authSessionService.socialLogin(user);
+  }
+
+  private async findLinkedUser({ provider, providerUserId }: ProvenIdentity): Promise<User | null> {
+    const link = await this.socialAccountRepository.findByProviderAndProviderUserId(
+      provider,
+      providerUserId,
+    );
+    if (!link) return null;
+    const user = await this.userRepository.getUserById(link.userId);
+    if (user) return user;
+    throw new AppError({ message: 'User not found', statusCode: 401, code: 'USER_NOT_FOUND' });
+  }
+
+  private async linkKnownEmail(identity: ProvenIdentity): Promise<User | null> {
+    const { email } = identity;
+    if (!email || isApplePrivateRelay(identity)) return null;
+    const user = await this.userRepository.getUserByEmail(email);
+    if (!user) return null;
+    assertAccountActive(user);
+    if (!user.email_verified) await this.userRepository.claimUnverifiedAccount(user.id);
+    await this.link(user.id, identity);
+    return user;
+  }
+
+  private async createUser(identity: ProvenIdentity): Promise<User> {
+    const { provider, providerUserId, email, firstname, lastname } = identity;
+    const isFree = email && !(await this.userRepository.getUserByEmail(email));
+    const user = await this.userRepository.registerSocialUser(
+      isFree ? email : `${providerUserId}@${provider}.social`,
+      firstname,
+      lastname,
+    );
+    await this.link(user.id, identity);
+    return user;
+  }
+
+  private async link(userId: number, identity: ProvenIdentity): Promise<void> {
+    const { provider, providerUserId, email } = identity;
+    await this.socialAccountRepository.create({ userId, provider, providerUserId, email });
   }
 }

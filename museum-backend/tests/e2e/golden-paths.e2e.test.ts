@@ -55,14 +55,7 @@ describeE2E(
         });
 
         expect(res.status).toBe(201);
-        expect(res.body).toEqual(
-          expect.objectContaining({
-            user: expect.objectContaining({
-              id: expect.any(Number),
-              email,
-            }),
-          }),
-        );
+        expect(res.body).toEqual({ email });
 
         await markEmailVerified(harness, email);
       });

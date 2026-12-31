@@ -42,14 +42,24 @@ describe('TD-JWT-02 — access token iss/aud pinning', () => {
 
   it('signAccessToken produces a JWT with iss === "musaium-access"', () => {
     const service = new TokenJwtService();
-    const token = service.signAccessToken({ userId: 1, role: 'visitor', jti: 'jti-iss-1' });
+    const token = service.signAccessToken({
+      userId: 1,
+      role: 'visitor',
+      jti: 'jti-iss-1',
+      familyId: 'family-1',
+    });
     const decoded = jwt.decode(token) as JwtPayload;
     expect(decoded.iss).toBe('musaium-access');
   });
 
   it('signAccessToken produces a JWT with aud === "musaium-access"', () => {
     const service = new TokenJwtService();
-    const token = service.signAccessToken({ userId: 1, role: 'visitor', jti: 'jti-aud-1' });
+    const token = service.signAccessToken({
+      userId: 1,
+      role: 'visitor',
+      jti: 'jti-aud-1',
+      familyId: 'family-1',
+    });
     const decoded = jwt.decode(token) as JwtPayload;
     const aud = Array.isArray(decoded.aud) ? decoded.aud[0] : decoded.aud;
     expect(aud).toBe('musaium-access');
@@ -57,7 +67,12 @@ describe('TD-JWT-02 — access token iss/aud pinning', () => {
 
   it('verifyAccessToken accepts a correctly-issued access token (round-trip)', () => {
     const service = new TokenJwtService();
-    const token = service.signAccessToken({ userId: 42, role: 'admin', jti: 'jti-rt' });
+    const token = service.signAccessToken({
+      userId: 42,
+      role: 'admin',
+      jti: 'jti-rt',
+      familyId: 'family-1',
+    });
     expect(() => service.verifyAccessToken(token)).not.toThrow();
   });
 
