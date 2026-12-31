@@ -30,6 +30,7 @@
     "test:contract:openapi": "jest --watchman=false --runInBand --coverage=false tests/contract/openapi/openapi-response.contract.test.ts",
     "test:e2e": "RUN_E2E=true jest --watchman=false --runInBand --testPathPattern=tests/e2e/ --forceExit",
     "test:integration": "RUN_INTEGRATION=true jest --watchman=false --runInBand --coverage=false --testPathPattern=tests/integration/ --forceExit",
+    "test:attacks": "RUN_INTEGRATION=true jest --watchman=false --maxWorkers=4 --coverage=false --selectProjects unit-integration --testPathPattern='tests/(integration|unit)/security/|-pinning|injection|csrf|upload-admission'",
     "perf:auth": "pnpm perf:k6 auth-flow",
     "perf:chat": "pnpm perf:k6 chat-flow",
     "perf:load": "pnpm perf:k6 concurrent-users",

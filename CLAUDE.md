@@ -16,6 +16,7 @@ pnpm dev                                        # port 3000
 pnpm lint                                       # ESLint src + test-discipline + tsc
 pnpm test                                       # Jest unit-integration
 RUN_INTEGRATION=true pnpm test:integration      # vraie base Postgres (testcontainers)
+pnpm test:attacks                               # attaques rejouées à chaque push, Docker requis
 pnpm test:e2e
 pnpm test:contract:openapi
 pnpm openapi:validate

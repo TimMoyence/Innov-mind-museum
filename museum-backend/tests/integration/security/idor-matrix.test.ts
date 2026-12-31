@@ -1,10 +1,8 @@
 import { createE2EHarness, type E2EHarness } from 'tests/helpers/e2e/e2e-app-harness';
 import { registerAndLogin, loginUser } from 'tests/helpers/e2e/e2e-auth.helpers';
+import { describeIntrusion } from 'tests/helpers/security/intrusion';
 
-const shouldRunE2E = process.env.RUN_E2E === 'true' || process.env.RUN_INTEGRATION === 'true';
-const describeE2E = shouldRunE2E ? describe : describe.skip;
-
-describeE2E('IDOR matrix — cross-user + admin access per resource', () => {
+describeIntrusion('IDOR matrix — cross-user + admin access per resource', () => {
   let harness: E2EHarness;
 
   beforeAll(async () => {

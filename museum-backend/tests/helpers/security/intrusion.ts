@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import dns from 'node:dns';
 import { request as httpRequest, type IncomingHttpHeaders } from 'node:http';
 
-import { makePassword } from 'tests/helpers/e2e/e2e-auth.helpers';
+import { loginUser, makePassword, registerAndLogin } from 'tests/helpers/e2e/e2e-auth.helpers';
 import { startSocialJwtSpoof, type SocialJwtSpoof } from 'tests/helpers/auth/social-jwt-spoof';
 import {
   createE2EHarness,
@@ -10,10 +11,42 @@ import {
   type E2EResponse,
 } from 'tests/helpers/e2e/e2e-app-harness';
 
-export const describeIntrusion =
-  process.env.RUN_INTEGRATION === 'true' || process.env.RUN_E2E === 'true'
-    ? describe
-    : describe.skip;
+export const closeOutsideNetwork = (): void => {
+  const resolve = dns.lookup as (...args: unknown[]) => void;
+  let lookup: jest.SpyInstance;
+
+  beforeAll(() => {
+    lookup = jest.spyOn(dns, 'lookup').mockImplementation(((host: string, ...rest: unknown[]) => {
+      if (host === 'localhost') {
+        resolve(host, ...rest);
+        return;
+      }
+      const done = rest.at(-1) as (error: Error) => void;
+      setImmediate(done, Object.assign(new Error(`réseau fermé : ${host}`), { code: 'ENOTFOUND' }));
+    }) as typeof dns.lookup);
+  });
+
+  afterAll(() => {
+    lookup.mockRestore();
+  });
+};
+
+export const describeIntrusion = (name: string, suite: () => void): void => {
+  const played = process.env.RUN_INTEGRATION === 'true' || process.env.RUN_E2E === 'true';
+  (played ? describe : describe.skip)(name, () => {
+    closeOutsideNetwork();
+    suite();
+  });
+};
+
+export const loginAsSuperAdmin = async (
+  harness: E2EHarness,
+): Promise<{ token: string; email: string }> => {
+  const { userId, email, password } = await registerAndLogin(harness);
+  await harness.dataSource.query(`UPDATE users SET role = 'super_admin' WHERE id = $1`, [userId]);
+  const { accessToken } = await loginUser(harness.request, email, password);
+  return { token: accessToken, email };
+};
 
 export const PASSWORD = makePassword();
 
