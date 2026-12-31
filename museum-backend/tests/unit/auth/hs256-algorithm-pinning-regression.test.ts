@@ -3,8 +3,6 @@ jest.mock('@src/config/env', () => ({
     auth: {
       accessTokenSecret: 'unit-test-access-secret-that-is-at-least-32c',
       refreshTokenSecret: 'unit-test-refresh-secret-that-is-at-least-32c',
-      accessTokenTtl: '15m',
-      refreshTokenTtl: '14d',
     },
   },
 }));

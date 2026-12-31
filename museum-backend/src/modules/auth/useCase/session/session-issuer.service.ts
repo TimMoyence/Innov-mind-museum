@@ -28,15 +28,10 @@ export interface AuthSessionResponse {
 }
 
 export class SessionIssuerService {
-  private readonly refreshIdleWindowMs: number;
-
   constructor(
     private readonly refreshTokenRepository: IRefreshTokenRepository,
     private readonly tokenJwt: TokenJwtService,
-    refreshIdleWindowSeconds: number,
-  ) {
-    this.refreshIdleWindowMs = refreshIdleWindowSeconds * 1000;
-  }
+  ) {}
 
   async issueSession(params: {
     user: SafeUser;
@@ -69,7 +64,6 @@ export class SessionIssuerService {
       tokenHash: this.tokenJwt.sha256(refreshToken),
       issuedAt,
       expiresAt: refreshExpiresAt,
-      lastRotatedAt: issuedAt,
     };
 
     await (params.rotateFrom
@@ -106,13 +100,6 @@ export class SessionIssuerService {
     if (stored.expiresAt.getTime() <= Date.now()) {
       await this.refreshTokenRepository.revokeByJti(stored.jti);
       throw unauthorized('Refresh token expired', 'REFRESH_TOKEN_EXPIRED');
-    }
-
-    const idleAnchor = stored.lastRotatedAt ?? stored.createdAt;
-    const idleMs = Date.now() - idleAnchor.getTime();
-    if (idleMs > this.refreshIdleWindowMs) {
-      await this.refreshTokenRepository.revokeFamily(stored.familyId);
-      throw unauthorized('Session idle timeout', 'SESSION_IDLE_TIMEOUT');
     }
   }
 }

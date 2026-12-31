@@ -53,7 +53,6 @@ const makeStoredToken = (
   issuedAt: new Date(),
   expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
   rotatedAt: null,
-  lastRotatedAt: new Date(),
   revokedAt: null,
   reuseDetectedAt: null,
   replacedByTokenId: null,

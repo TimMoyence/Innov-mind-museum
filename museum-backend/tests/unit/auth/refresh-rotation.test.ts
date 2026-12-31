@@ -4,144 +4,81 @@ import jwt from 'jsonwebtoken';
 
 import { env } from '@src/config/env';
 import { AuthSessionService } from '@modules/auth/useCase/session/authSession.service';
-import type { StoredRefreshTokenRow } from '@modules/auth/domain/refresh-token/refresh-token.repository.interface';
 
 import { makeUser } from '../../helpers/auth/user.fixtures';
 import { makeRefreshTokenRepo, makeUserRepo } from '../../helpers/auth/user-repo.mock';
 
-jest.mock('@modules/auth/useCase/session/login-rate-limiter', () => ({
-  checkLoginRateLimit: jest.fn(),
-  recordFailedLogin: jest.fn(),
-  clearLoginAttempts: jest.fn(),
-}));
+const DAY_MS = 86_400_000;
 
-const sha256 = (value: string): string => crypto.createHash('sha256').update(value).digest('hex');
-
-const IDLE_WINDOW_MS = env.auth.refreshIdleWindowSeconds * 1000;
-
-const makeStoredToken = (overrides: Partial<StoredRefreshTokenRow> = {}): StoredRefreshTokenRow => {
-  const now = new Date();
-  return {
+const refreshAfterDaysUnused = async (days: number) => {
+  const userRepo = makeUserRepo();
+  const refreshTokenRepo = makeRefreshTokenRepo();
+  userRepo.getUserById.mockResolvedValue(makeUser());
+  const token = jwt.sign(
+    { sub: '1', type: 'refresh', jti: 'jti-1', familyId: 'fam-1' },
+    env.auth.refreshTokenSecret,
+    {
+      algorithm: 'HS256',
+      expiresIn: '30d',
+      issuer: 'musaium-refresh',
+      audience: 'musaium-refresh',
+    },
+  );
+  const issuedAt = new Date(Date.now() - days * DAY_MS);
+  refreshTokenRepo.findByJti.mockResolvedValue({
     id: 'tok-1',
     userId: 1,
-    jti: 'jti-refresh-1',
+    jti: 'jti-1',
     familyId: 'fam-1',
-    tokenHash: 'placeholder',
-    issuedAt: now,
-    expiresAt: new Date(now.getTime() + 30 * 86_400 * 1000),
+    tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
+    issuedAt,
+    expiresAt: new Date(issuedAt.getTime() + 14 * DAY_MS),
     rotatedAt: null,
-    lastRotatedAt: now,
     revokedAt: null,
     reuseDetectedAt: null,
     replacedByTokenId: null,
-    createdAt: now,
-    ...overrides,
-  };
+    createdAt: issuedAt,
+  });
+  const outcome = await new AuthSessionService(userRepo, refreshTokenRepo).refresh(token).then(
+    () => 'renewed',
+    (error: unknown) => (error as { code?: string }).code,
+  );
+  return { outcome, rotations: refreshTokenRepo.rotate.mock.calls.length };
 };
 
-const signRefresh = (jti: string, familyId: string): string =>
-  jwt.sign({ sub: '1', type: 'refresh', jti, familyId }, env.auth.refreshTokenSecret, {
-    algorithm: 'HS256',
-    expiresIn: '30d',
-    issuer: 'musaium-refresh',
-    audience: 'musaium-refresh',
+describe('SESSION-14J-2', () => {
+  const settings = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...settings };
+    jest.resetModules();
   });
 
-describe('AuthSessionService — refresh-token sliding idle window', () => {
-  beforeEach(() => {
-    jest.resetAllMocks();
+  it('SESSION-14J-2 · aucun réglage du serveur ne change les 15 minutes et les 14 jours des jetons', async () => {
+    process.env.JWT_ACCESS_TTL = '900';
+    process.env.JWT_REFRESH_TTL = '2592000';
+    jest.resetModules();
+    const { TokenJwtService } = await import('@modules/auth/useCase/session/token-jwt.service');
+    const tokens = new TokenJwtService();
+    const lifetime = (token: string): number => {
+      const { exp, iat } = jwt.decode(token) as { exp: number; iat: number };
+      return exp - iat;
+    };
+
+    expect({
+      access: lifetime(tokens.signAccessToken({ userId: 1, role: 'visitor', jti: 'a' })),
+      refresh: lifetime(tokens.signRefreshToken({ userId: 1, jti: 'r', familyId: 'f' })),
+      announced: [tokens.accessTtlSeconds, tokens.refreshTtlSeconds],
+    }).toEqual({ access: 900, refresh: 1_209_600, announced: [900, 1_209_600] });
   });
+});
 
-  it('rotation succeeds when last rotation happened within the idle window', async () => {
-    const userRepo = makeUserRepo();
-    const refreshTokenRepo = makeRefreshTokenRepo();
-    userRepo.getUserById.mockResolvedValue(makeUser());
-
-    const service = new AuthSessionService(userRepo, refreshTokenRepo);
-
-    const jti = 'jti-within';
-    const familyId = 'fam-within';
-    const token = signRefresh(jti, familyId);
-
-    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
-    refreshTokenRepo.findByJti.mockResolvedValue(
-      makeStoredToken({
-        jti,
-        familyId,
-        tokenHash: sha256(token),
-        lastRotatedAt: oneHourAgo,
-        createdAt: oneHourAgo,
-        issuedAt: oneHourAgo,
-      }),
-    );
-
-    const result = await service.refresh(token);
-
-    expect(result.accessToken.split('.')).toHaveLength(3);
-    expect(result.refreshToken.split('.')).toHaveLength(3);
-    expect(refreshTokenRepo.rotate).toHaveBeenCalledTimes(1);
-    expect(refreshTokenRepo.revokeFamily).not.toHaveBeenCalled();
-  });
-
-  it('rotation beyond the configured idle window is rejected and revokes the family', async () => {
-    const userRepo = makeUserRepo();
-    const refreshTokenRepo = makeRefreshTokenRepo();
-    userRepo.getUserById.mockResolvedValue(makeUser());
-
-    const service = new AuthSessionService(userRepo, refreshTokenRepo);
-
-    const jti = 'jti-idle';
-    const familyId = 'fam-idle';
-    const token = signRefresh(jti, familyId);
-
-    const staleAnchor = new Date(Date.now() - IDLE_WINDOW_MS - 60_000);
-    refreshTokenRepo.findByJti.mockResolvedValue(
-      makeStoredToken({
-        jti,
-        familyId,
-        tokenHash: sha256(token),
-        lastRotatedAt: staleAnchor,
-        createdAt: staleAnchor,
-        issuedAt: staleAnchor,
-      }),
-    );
-
-    await expect(service.refresh(token)).rejects.toMatchObject({
-      statusCode: 401,
-      code: 'SESSION_IDLE_TIMEOUT',
+describe('SESSION-14J-1', () => {
+  it('SESSION-14J-1 · une session sans usage pendant 13 jours se renouvelle, à 15 jours elle est expirée', async () => {
+    expect(await refreshAfterDaysUnused(13)).toEqual({ outcome: 'renewed', rotations: 1 });
+    expect(await refreshAfterDaysUnused(15)).toEqual({
+      outcome: 'REFRESH_TOKEN_EXPIRED',
+      rotations: 0,
     });
-
-    expect(refreshTokenRepo.revokeFamily).toHaveBeenCalledWith(familyId);
-    expect(refreshTokenRepo.rotate).not.toHaveBeenCalled();
-  });
-
-  it('falls back to createdAt when lastRotatedAt is null (legacy rows)', async () => {
-    const userRepo = makeUserRepo();
-    const refreshTokenRepo = makeRefreshTokenRepo();
-    userRepo.getUserById.mockResolvedValue(makeUser());
-
-    const service = new AuthSessionService(userRepo, refreshTokenRepo);
-
-    const jti = 'jti-legacy';
-    const familyId = 'fam-legacy';
-    const token = signRefresh(jti, familyId);
-
-    const staleCreatedAt = new Date(Date.now() - IDLE_WINDOW_MS - 5_000);
-    refreshTokenRepo.findByJti.mockResolvedValue(
-      makeStoredToken({
-        jti,
-        familyId,
-        tokenHash: sha256(token),
-        lastRotatedAt: null,
-        createdAt: staleCreatedAt,
-        issuedAt: staleCreatedAt,
-      }),
-    );
-
-    await expect(service.refresh(token)).rejects.toMatchObject({
-      statusCode: 401,
-      code: 'SESSION_IDLE_TIMEOUT',
-    });
-    expect(refreshTokenRepo.revokeFamily).toHaveBeenCalledWith(familyId);
   });
 });

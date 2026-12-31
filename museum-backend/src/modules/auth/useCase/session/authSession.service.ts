@@ -1,7 +1,6 @@
 import bcrypt from 'bcrypt';
 
 import { AppError, invalidInput, unauthorized } from '@shared/errors/app.error';
-import { env } from '@src/config/env';
 
 import { checkLoginRateLimit, recordFailedLogin, clearLoginAttempts } from './login-rate-limiter';
 import { SessionIssuerService } from './session-issuer.service';
@@ -39,11 +38,7 @@ export class AuthSessionService {
     accessTokenDenylist?: IAccessTokenDenylist,
   ) {
     this.tokenJwt = new TokenJwtService();
-    this.sessionIssuer = new SessionIssuerService(
-      refreshTokenRepository,
-      this.tokenJwt,
-      env.auth.refreshIdleWindowSeconds,
-    );
+    this.sessionIssuer = new SessionIssuerService(refreshTokenRepository, this.tokenJwt);
     if (accessTokenDenylist) this.accessTokenDenylist = accessTokenDenylist;
   }
 

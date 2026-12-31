@@ -112,7 +112,6 @@ const clearPerUserFeatureStorage = async (): Promise<void> => {
   const results = await Promise.allSettled([
     useChatLocalCacheStore.getState().clearAll(),
     clearDailyArtStorage(),
-    clearBiometricPreference(),
     clearConsentAcceptedFlag(),
   ]);
   for (const outcome of results) {
@@ -134,7 +133,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setIsAuthenticated(true);
     setIsFirstLaunch(!session.user.onboardingCompleted);
     identifySentryUser(session.accessToken);
-    void bootstrapProfile();
   }, []);
 
   const markOnboardingComplete = useCallback(async () => {
@@ -162,11 +160,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           setAccessToken(cachedAccess);
           identifySentryUser(cachedAccess);
         }
+        setIsBiometricLocked(await getBiometricEnabled());
         setIsAuthenticated(true);
         setIsFirstLaunch(false);
-        void bootstrapProfile();
-        const biometricOn = await getBiometricEnabled();
-        if (biometricOn) setIsBiometricLocked(true);
         bootstrapBreadcrumb(cachedAccess ? 'token_hydrated' : 'token_pending_refresh', {
           duration_ms: Date.now() - startedAt,
           access_expired: cachedAccess ? isAccessTokenExpired(cachedAccess) : true,
@@ -187,10 +183,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     void bootstrap();
   }, []);
 
+  useEffect(() => {
+    if (isAuthenticated && !isBiometricLocked) void bootstrapProfile();
+  }, [isAuthenticated, isBiometricLocked]);
+
   const silentRefresh = useCallback(async (): Promise<string | null> => {
+    if (isBiometricLocked) return null;
     const result = await runAuthRefresh();
     return result.kind === 'success' ? result.accessToken : null;
-  }, []);
+  }, [isBiometricLocked]);
 
   useAuthAppStateSync(silentRefresh, {
     onForeground: (durationMs) => {
@@ -253,6 +254,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const logout = async (): Promise<void> => {
     let refreshToken: string | null = null;
     await clearPerUserFeatureStorage();
+    await clearBiometricPreference();
     try {
       refreshToken = await authStorage.getRefreshToken();
       await clearPersistedTokens();

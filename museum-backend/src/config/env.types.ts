@@ -38,9 +38,6 @@ export interface AppEnv {
     jwtSecret: string;
     accessTokenSecret: string;
     refreshTokenSecret: string;
-    accessTokenTtl: string;
-    refreshTokenTtl: string;
-    refreshIdleWindowSeconds: number;
     appleClientId: string;
     googleClientIds: string[];
     appleJwksUrl: string;

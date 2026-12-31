@@ -42,9 +42,6 @@ export class AuthRefreshToken {
   @Column({ type: 'timestamp', nullable: true })
   rotatedAt?: Date | null;
 
-  @Column({ type: 'timestamp', name: 'last_rotated_at', nullable: true })
-  lastRotatedAt?: Date | null;
-
   @Column({ type: 'timestamp', nullable: true })
   revokedAt?: Date | null;
 

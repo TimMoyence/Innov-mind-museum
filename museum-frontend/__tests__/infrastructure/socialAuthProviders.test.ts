@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 const mockSignInAsync = jest.fn();
 const mockIsAvailableAsync = jest.fn<Promise<boolean>, []>();
 const mockOpenAuthSessionAsync = jest.fn();
@@ -87,11 +89,13 @@ describe('isAppleSignInAvailable', () => {
 describe('signInWithApple — F3 nonce', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('passes the nonce through to the Apple SDK and echoes it back to the caller', async () => {
+  it('APPLE-NONCE-1 · Apple reçoit le code haché en SHA-256, le serveur le code d’origine', async () => {
     mockSignInAsync.mockResolvedValue({ identityToken: 'apple-token' });
     const result = await signInWithApple({ nonce: 'fixed-nonce-value' });
     expect(mockSignInAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ nonce: 'fixed-nonce-value' }),
+      expect.objectContaining({
+        nonce: createHash('sha256').update('fixed-nonce-value').digest('hex'),
+      }),
     );
     expect(result).toEqual({
       provider: 'apple',

@@ -1,4 +1,5 @@
 import type React from 'react';
+import { AppState } from 'react-native';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { AuthProvider, useAuth } from '@/features/auth/application/AuthContext';
 import { useAudioDescriptionStore } from '@/features/settings/infrastructure/audioDescriptionStore';
@@ -22,8 +23,10 @@ jest.mock('@sentry/react-native', () => ({
 const mockRefresh = jest.fn();
 const mockLogoutApi = jest.fn();
 const mockCompleteOnboarding = jest.fn();
+const mockMe = jest.fn(() => Promise.reject(new Error('hors sujet')));
 jest.mock('@/features/auth/infrastructure/authApi', () => ({
   authService: {
+    me: () => mockMe(),
     refresh: (...args: unknown[]) => mockRefresh(...args),
     logout: (...args: unknown[]) => mockLogoutApi(...args),
     completeOnboarding: (...args: unknown[]) => mockCompleteOnboarding(...args),
@@ -254,7 +257,7 @@ describe('AuthProvider / useAuth', () => {
     expect(useAudioDescriptionStore.getState().enabled).toBe(false);
   });
 
-  it('setUnauthorizedHandler 401 path cascades per-user feature storage cleanup', async () => {
+  it('FACE-ID-CHOIX-1 · une session expirée efface les données du compte et garde le choix Face ID', async () => {
     mockGetRefreshToken.mockResolvedValue('valid-refresh');
     mockGetPersistedAccessToken.mockResolvedValue('cached');
     mockIsAccessTokenExpired.mockReturnValue(false);
@@ -286,7 +289,75 @@ describe('AuthProvider / useAuth', () => {
 
     expect(mockClearChatLocalCache).toHaveBeenCalledTimes(1);
     expect(mockClearDailyArtStorage).toHaveBeenCalledTimes(1);
-    expect(biometricStore.clearBiometricPreference).toHaveBeenCalledTimes(1);
+    expect(biometricStore.clearBiometricPreference).not.toHaveBeenCalled();
+  });
+
+  it('FACE-ID-VERROU-1 · sous le verrou, rien n’est demandé au serveur ; le profil se lit au déverrouillage', async () => {
+    const biometricStore = require('@/features/auth/infrastructure/biometricStore');
+    biometricStore.getBiometricEnabled.mockResolvedValueOnce(true);
+    mockGetRefreshToken.mockResolvedValue('valid-refresh');
+    mockGetPersistedAccessToken.mockResolvedValue('cached');
+    const openedUnlocked: boolean[] = [];
+
+    const { result } = renderHook(
+      () => {
+        const auth = useAuth();
+        openedUnlocked.push(auth.isAuthenticated && !auth.isBiometricLocked);
+        return auth;
+      },
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(openedUnlocked).not.toContain(true);
+    expect(mockMe).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.unlockBiometric();
+    });
+
+    expect(mockMe).toHaveBeenCalledTimes(1);
+  });
+
+  it('FACE-ID-VERROU-2 · un retour au premier plan ne renouvelle la session qu’une fois l’app déverrouillée', async () => {
+    const biometricStore = require('@/features/auth/infrastructure/biometricStore');
+    biometricStore.getBiometricEnabled.mockResolvedValueOnce(true);
+    mockGetRefreshToken.mockResolvedValue('valid-refresh');
+    mockGetPersistedAccessToken.mockResolvedValue('expired-access');
+    mockGetAccessToken.mockReturnValue('expired-access');
+    const listen = jest.mocked(AppState.addEventListener);
+    listen.mockClear();
+    const clock = jest.spyOn(Date, 'now');
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    const comeBack = async (at: number) => {
+      clock.mockReturnValue(at);
+      await act(async () => {
+        for (const [, onChange] of listen.mock.calls) {
+          onChange('inactive');
+          onChange('active');
+        }
+        await Promise.resolve();
+      });
+    };
+    const start = 2_000_000_000_000;
+
+    await comeBack(start);
+    expect(mockRunAuthRefresh).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.unlockBiometric();
+    });
+    await comeBack(start + 120_000);
+    expect(mockRunAuthRefresh).toHaveBeenCalledTimes(1);
+
+    clock.mockRestore();
+    mockGetAccessToken.mockReturnValue('');
   });
 
   it('unlockBiometric() sets isBiometricLocked=false', async () => {

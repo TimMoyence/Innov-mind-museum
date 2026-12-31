@@ -10,7 +10,7 @@ type RefreshResult =
 const mockAuthenticate = jest.fn<Promise<boolean>, []>();
 const mockUnlockBiometric = jest.fn();
 const mockRunAuthRefresh = jest.fn<Promise<RefreshResult>, []>();
-const authState = { locked: true };
+const authState = { locked: true, loading: false };
 
 jest.mock('@/features/auth/application/useBiometricAuth', () => ({
   useBiometricAuth: () => ({
@@ -29,6 +29,7 @@ jest.mock('@/features/auth/application/AuthContext', () => ({
     get isBiometricLocked() {
       return authState.locked;
     },
+    isLoading: authState.loading,
     unlockBiometric: mockUnlockBiometric,
   }),
 }));
@@ -275,6 +276,24 @@ describe('BiometricGate (P6 — auto-prompt UX)', () => {
   describe('when isBiometricLocked = false', () => {
     beforeEach(() => {
       authState.locked = false;
+    });
+
+    it('FACE-ID-VERROU-3 · rien ne s’ouvre tant que le choix Face ID n’est pas lu', () => {
+      authState.loading = true;
+      const { rerender } = render(
+        <BiometricGate>
+          <TestChild />
+        </BiometricGate>,
+      );
+      expect(screen.queryAllByTestId('protected-content')).toHaveLength(0);
+
+      authState.loading = false;
+      rerender(
+        <BiometricGate>
+          <TestChild />
+        </BiometricGate>,
+      );
+      expect(screen.queryAllByTestId('protected-content')).toHaveLength(1);
     });
 
     it('renders children directly without prompting', () => {

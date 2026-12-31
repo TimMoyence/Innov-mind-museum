@@ -29,33 +29,9 @@ export interface RefreshTokenClaims extends JwtPayload {
 const INVALID_ACCESS_TOKEN_MSG = 'Invalid access token';
 const INVALID_ACCESS_TOKEN_CODE = 'INVALID_ACCESS_TOKEN';
 
-const ttlToSeconds = (value: string): number => {
-  const raw = value.trim();
-  if (!raw) return 0;
-  if (/^\d+$/.test(raw)) {
-    return Number(raw);
-  }
-
-  const match = /^(\d+)\s*([smhd])$/i.exec(raw);
-  if (!match) {
-    throw new Error(`Unsupported JWT TTL format: ${value}`);
-  }
-
-  const amount = Number(match[1]);
-  const unit = match[2].toLowerCase();
-  const multipliers: Record<string, number> = {
-    s: 1,
-    m: 60,
-    h: 3600,
-    d: 86400,
-  };
-
-  return amount * multipliers[unit];
-};
-
 export class TokenJwtService {
-  readonly accessTtlSeconds = ttlToSeconds(env.auth.accessTokenTtl);
-  readonly refreshTtlSeconds = ttlToSeconds(env.auth.refreshTokenTtl);
+  readonly accessTtlSeconds = 15 * 60;
+  readonly refreshTtlSeconds = 14 * 24 * 60 * 60;
 
   verifyAccessTokenWithClaims(token: string): {
     id: number;
@@ -160,7 +136,7 @@ export class TokenJwtService {
       env.auth.accessTokenSecret,
       {
         algorithm: 'HS256',
-        expiresIn: env.auth.accessTokenTtl as jwt.SignOptions['expiresIn'],
+        expiresIn: this.accessTtlSeconds,
         issuer: ACCESS_TOKEN_ISSUER,
         audience: ACCESS_TOKEN_ISSUER,
       },
@@ -178,7 +154,7 @@ export class TokenJwtService {
       env.auth.refreshTokenSecret,
       {
         algorithm: 'HS256',
-        expiresIn: env.auth.refreshTokenTtl as jwt.SignOptions['expiresIn'],
+        expiresIn: this.refreshTtlSeconds,
         issuer: REFRESH_TOKEN_ISSUER,
         audience: REFRESH_TOKEN_ISSUER,
       },

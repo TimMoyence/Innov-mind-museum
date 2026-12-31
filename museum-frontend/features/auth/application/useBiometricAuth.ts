@@ -58,8 +58,7 @@ export function useBiometricAuth(): UseBiometricAuthResult {
     try {
       const result = await LocalAuthentication.authenticateAsync({
         promptMessage: t('biometric.prompt'),
-        fallbackLabel: t('common.cancel'),
-        disableDeviceFallback: false,
+        cancelLabel: t('common.cancel'),
       });
       return result.success;
     } catch {

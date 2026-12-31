@@ -18,7 +18,7 @@ const COPY = {
         'Signed-in session, unreadable by the page (HttpOnly).',
         '15 minutes, renewed',
       ],
-      ['refresh_token', 'Renews the session, unreadable by the page (HttpOnly).', '30 days'],
+      ['refresh_token', 'Renews the session, unreadable by the page (HttpOnly).', '14 days'],
       [
         'csrf_token',
         'Protects administration changes against forged requests.',
@@ -44,7 +44,7 @@ const COPY = {
         'Session ouverte, illisible par la page (HttpOnly).',
         '15 minutes, renouvelées',
       ],
-      ['refresh_token', 'Renouvelle la session, illisible par la page (HttpOnly).', '30 jours'],
+      ['refresh_token', 'Renouvelle la session, illisible par la page (HttpOnly).', '14 jours'],
       [
         'csrf_token',
         'Protège les modifications de l’administration contre les requêtes falsifiées.',

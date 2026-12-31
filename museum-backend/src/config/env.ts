@@ -99,9 +99,6 @@ const env: AppEnv = {
         process.env.JWT_SECRET ||
         'local-dev-refresh-jwt-secret'
       : required('JWT_REFRESH_SECRET', toOptionalString(process.env.JWT_REFRESH_SECRET)),
-    accessTokenTtl: process.env.JWT_ACCESS_TTL || '15m',
-    refreshTokenTtl: process.env.JWT_REFRESH_TTL || '14d',
-    refreshIdleWindowSeconds: toNumber(process.env.JWT_REFRESH_IDLE_WINDOW_SECONDS, 24 * 60 * 60),
     appleClientId: process.env.APPLE_CLIENT_ID || 'com.musaium.mobile',
     googleClientIds: (() => {
       const fromList = toList(process.env.GOOGLE_OAUTH_CLIENT_ID);

@@ -8,9 +8,6 @@ import { env } from '@src/config/env';
 
 import { makeUserRepo, makeRefreshTokenRepo } from '../../helpers/auth/user-repo.mock';
 
-process.env.JWT_ACCESS_TTL = '15m';
-process.env.JWT_REFRESH_TTL = '30d';
-
 interface IAccessTokenDenylist {
   add(jti: string, ttlSec: number): Promise<void>;
   has(jti: string): Promise<boolean>;

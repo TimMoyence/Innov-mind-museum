@@ -1,5 +1,6 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as WebBrowserNamespace from 'expo-web-browser';
+import { sha256 } from 'js-sha256';
 import { Platform } from 'react-native';
 
 import { authService, type LoginResponse } from '@/features/auth/infrastructure/authApi';
@@ -40,7 +41,7 @@ export const signInWithApple = async (
       AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
       AppleAuthentication.AppleAuthenticationScope.EMAIL,
     ],
-    ...(options.nonce ? { nonce: options.nonce } : {}),
+    ...(options.nonce ? { nonce: sha256(options.nonce) } : {}),
   });
 
   if (!credential.identityToken) {
