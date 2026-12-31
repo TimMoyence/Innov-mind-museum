@@ -1,6 +1,7 @@
 import { ArtworkMatch } from '@modules/chat/domain/art-keyword/artworkMatch.entity';
 import { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
 import { ChatSession } from '@modules/chat/domain/session/chatSession.entity';
+import { toCount } from '@shared/db/to-count';
 
 import type {
   UsageAnalytics,
@@ -185,8 +186,8 @@ export async function queryContentAnalytics(
       blockedQb.getRawOne<{ total: string }>(),
     ]);
 
-    const total = Number.parseInt(totalRes?.total ?? '0', 10);
-    const blocked = Number.parseInt(blockedRes?.total ?? '0', 10);
+    const total = toCount(totalRes?.total);
+    const blocked = toCount(blockedRes?.total);
     return total > 0 ? blocked / total : 0;
   })();
 
@@ -223,6 +224,23 @@ const addDateFilters = (
   }
 };
 
+const positionalDateFilters = (
+  alias: string,
+  { from, to }: { from?: string; to?: string },
+): { sql: string; params: string[] } => {
+  const params: string[] = [];
+  let sql = '';
+  for (const [operator, bound] of [
+    ['>=', from],
+    ['<=', to],
+  ]) {
+    if (!bound) continue;
+    params.push(bound);
+    sql += ` AND ${alias}."createdAt" ${operator} $${params.length}`;
+  }
+  return { sql, params };
+};
+
 export async function queryEngagementAnalytics(
   repos: AnalyticsRepositories,
   filters: EngagementAnalyticsFilters,
@@ -237,12 +255,7 @@ export async function queryEngagementAnalytics(
         .from(ChatSession, 's')
         .leftJoin(ChatMessage, 'm', 'm."sessionId" = s.id')
         .groupBy('s.id');
-      if (filters.from) {
-        sq.andWhere('s."createdAt" >= :from', { from: filters.from });
-      }
-      if (filters.to) {
-        sq.andWhere('s."createdAt" <= :to', { to: filters.to });
-      }
+      addDateFilters(sq, 's', filters);
       return sq;
     }, 'sub');
 
@@ -261,16 +274,7 @@ export async function queryEngagementAnalytics(
     .andWhere(isAccount('s'));
   addDateFilters(returnRateMainQb, 's', filters);
 
-  const returningParams: unknown[] = [];
-  let returningWhere = '';
-  if (filters.from) {
-    returningParams.push(filters.from);
-    returningWhere += ` AND sub."createdAt" >= $${returningParams.length}`;
-  }
-  if (filters.to) {
-    returningParams.push(filters.to);
-    returningWhere += ` AND sub."createdAt" <= $${returningParams.length}`;
-  }
+  const returning = positionalDateFilters('sub', filters);
 
   const [avgMsgResult, avgDurationResult, totalUniqueResult, returningResult] = await Promise.all([
     avgMsgQb.getRawOne<{ avg_msg: string }>(),
@@ -280,16 +284,16 @@ export async function queryEngagementAnalytics(
       `SELECT COUNT(*) AS returning_users FROM (
            SELECT sub."userId"
            FROM "chat_sessions" sub
-           WHERE sub."userId" IS NOT NULL AND ${isAccount('sub')}${returningWhere}
+           WHERE sub."userId" IS NOT NULL AND ${isAccount('sub')}${returning.sql}
            GROUP BY sub."userId"
            HAVING COUNT(*) > 1
          ) t`,
-      returningParams,
+      returning.params,
     ),
   ]);
 
-  const totalUniqueUsers = Number.parseInt(totalUniqueResult?.total_unique ?? '0', 10);
-  const returningUsers = Number.parseInt(returningResult[0]?.returning_users ?? '0', 10);
+  const totalUniqueUsers = toCount(totalUniqueResult?.total_unique);
+  const returningUsers = toCount(returningResult[0]?.returning_users);
 
   return {
     avgMessagesPerSession: Number.parseFloat(avgMsgResult?.avg_msg ?? '0') || 0,

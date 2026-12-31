@@ -34,6 +34,25 @@ async function fetchWithTimeout(url: string, timeoutMs: number): Promise<Respons
   }
 }
 
+interface WikipediaPage {
+  title?: string;
+  extract?: string;
+  extract_html?: string;
+  content_urls?: { desktop?: { page?: string } };
+}
+
+function toSummary(page: WikipediaPage, language: string): WikipediaSummary | null {
+  if (!page.title || !page.extract) return null;
+  return {
+    title: page.title,
+    extract: page.extract,
+    extractHtml: page.extract_html ?? null,
+    pageUrl:
+      page.content_urls?.desktop?.page ??
+      `https://${language}.wikipedia.org/wiki/${encodeURIComponent(page.title)}`,
+  };
+}
+
 export class HttpWikipediaClient implements WikipediaClient {
   async fetchSummary(input: { title: string; locale: string }): Promise<WikipediaSummary | null> {
     if (!input.title.trim()) return null;
@@ -42,21 +61,7 @@ export class HttpWikipediaClient implements WikipediaClient {
     try {
       const res = await fetchWithTimeout(url, DEFAULT_TIMEOUT_MS);
       if (!res.ok) return null;
-      const data = (await res.json()) as {
-        title?: string;
-        extract?: string;
-        extract_html?: string;
-        content_urls?: { desktop?: { page?: string } };
-      };
-      if (!data.title || !data.extract) return null;
-      return {
-        title: data.title,
-        extract: data.extract,
-        extractHtml: data.extract_html ?? null,
-        pageUrl:
-          data.content_urls?.desktop?.page ??
-          `https://${language}.wikipedia.org/wiki/${encodeURIComponent(data.title)}`,
-      };
+      return toSummary((await res.json()) as WikipediaPage, language);
     } catch (err) {
       logger.warn('wikipedia_summary_error', {
         title: input.title,

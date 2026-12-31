@@ -198,6 +198,17 @@ async function fetchWithSafeRedirects(
   return { blocked: true, reason: 'too_many_redirects', hop: MAX_REDIRECTS };
 }
 
+const collapseSpaces = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+function readRawPage(html: string): { title: string | undefined; text: string } | null {
+  const { document } = parseHTML(html);
+  for (const el of document.querySelectorAll('script, style, nav, footer, header')) {
+    el.remove();
+  }
+  const text = collapseSpaces(document.body?.textContent ?? '');
+  return text ? { title: document.querySelector('title')?.textContent?.trim(), text } : null;
+}
+
 export class HtmlScraper implements ScraperPort {
   constructor(private readonly config: HtmlScraperConfig) {}
 
@@ -298,36 +309,16 @@ export class HtmlScraper implements ScraperPort {
 
   private extractContent(url: string, html: string): ScrapedPage | null {
     const { document } = parseHTML(html);
-    const clone = document.cloneNode(true);
-    const reader = new Readability(clone);
-    const article = reader.parse();
+    const article = new Readability(document.cloneNode(true)).parse();
+    const page = article?.textContent
+      ? { title: article.title, text: collapseSpaces(article.textContent) }
+      : readRawPage(html);
+    if (!page) return null;
 
-    if (!article?.textContent) {
-      const { document: fallbackDoc } = parseHTML(html);
-      for (const el of fallbackDoc.querySelectorAll('script, style, nav, footer, header')) {
-        el.remove();
-      }
-      const text = (fallbackDoc.body?.textContent ?? '').replace(/\s+/g, ' ').trim();
-      if (!text) return null;
-
-      const truncated = text.slice(0, this.config.maxContentBytes);
-      const title = nonEmpty(fallbackDoc.querySelector('title')?.textContent?.trim()) ?? url;
-      return {
-        url,
-        title,
-        textContent: truncated,
-        contentHash: createHash('sha256').update(truncated).digest('hex').slice(0, 16),
-      };
-    }
-
-    const textContent = article.textContent
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, this.config.maxContentBytes);
-
+    const textContent = page.text.slice(0, this.config.maxContentBytes);
     return {
       url,
-      title: nonEmpty(article.title) ?? url,
+      title: nonEmpty(page.title) ?? url,
       textContent,
       contentHash: createHash('sha256').update(textContent).digest('hex').slice(0, 16),
     };

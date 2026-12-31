@@ -30,6 +30,9 @@ export {
   type OverpassSearchParams,
 } from './overpass-types';
 
+const firstOpeningHours = (elements: OverpassResponse['elements']): string | null =>
+  elements.map((el) => el.tags?.opening_hours).find((hours) => hours?.trim()) ?? null;
+
 export async function queryOverpassOpeningHours(
   params: { lat: number; lng: number; radiusMeters?: number },
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
@@ -43,11 +46,7 @@ export async function queryOverpassOpeningHours(
       if (!response.ok) continue;
       const data = (await response.json()) as OverpassResponse;
       if (!Array.isArray(data.elements)) continue;
-      for (const el of data.elements) {
-        const value = el.tags?.opening_hours;
-        if (value?.trim()) return value;
-      }
-      return null;
+      return firstOpeningHours(data.elements);
     } catch (error) {
       logger.warn('Overpass opening_hours query failed — trying next', {
         endpoint,
@@ -73,6 +72,12 @@ export async function queryOverpassMuseums(
   return await fetchOverpassMuseums(params, timeoutMs, budgetMs).catch(() => []);
 }
 
+function buildSearchQuery({ lat, lng, radiusMeters, bbox }: OverpassSearchParams): string | null {
+  if (bbox) return buildBboxQuery(bbox);
+  if (lat == null || lng == null || radiusMeters == null) return null;
+  return buildRadiusQuery(lat, lng, radiusMeters);
+}
+
 async function fetchOverpassMuseums(
   params: OverpassSearchParams,
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
@@ -80,12 +85,8 @@ async function fetchOverpassMuseums(
 ): Promise<OverpassMuseumResult[]> {
   const deadline = Date.now() + budgetMs;
   const { lat, lng, radiusMeters, bbox, q } = params;
-  let query: string;
-  if (bbox) {
-    query = buildBboxQuery(bbox);
-  } else if (lat != null && lng != null && radiusMeters != null) {
-    query = buildRadiusQuery(lat, lng, radiusMeters);
-  } else {
+  const query = buildSearchQuery(params);
+  if (!query) {
     logger.warn('queryOverpassMuseums called without bbox or center+radius — skipping');
     return [];
   }

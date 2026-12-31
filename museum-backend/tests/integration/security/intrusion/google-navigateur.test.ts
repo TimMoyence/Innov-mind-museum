@@ -105,6 +105,22 @@ describeIntrusion('Intrusion · retour de Google dans un autre navigateur', () =
     expect(exchanges()).toBe(0);
   });
 
+  it.each([
+    ['error=access_denied', 'cancelled'],
+    ['code=abc', 'invalid_response'],
+    ['state=abc', 'invalid_response'],
+    ['code=abc&code=def&state=abc', 'invalid_response'],
+    ['code=abc&state=faux', 'session_expired'],
+  ])('GOOGLE-NAVIGATEUR-2 · un retour « %s » mène à l’erreur %s', async (query, reason) => {
+    const response = await rawRequest(social.harness, `/api/auth/google/callback?${query}`, {
+      headers: { host: HOST },
+    });
+    expect(response.status).toBe(302);
+    expect(String(response.headers.location)).toContain(`/login?oauth_error=${reason}`);
+    expect(sessionCookies(response)).toHaveLength(0);
+    expect(exchanges()).toBe(0);
+  });
+
   it('GOOGLE-NAVIGATEUR-1 · le témoin est protégé et limité à ce parcours', async () => {
     const response = await rawRequest(social.harness, '/api/auth/google/initiate', {
       headers: { host: HOST },

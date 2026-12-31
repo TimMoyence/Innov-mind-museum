@@ -123,19 +123,19 @@ export class ExportUserDataUseCase {
 function mapUserMemory(source: UserMemorySource | null): UserMemoryExportEntry | null {
   if (!source) return null;
   return {
-    preferredExpertise: source.preferredExpertise ?? null,
-    favoritePeriods: source.favoritePeriods ?? [],
-    favoriteArtists: source.favoriteArtists ?? [],
-    museumsVisited: source.museumsVisited ?? [],
-    totalArtworksDiscussed: source.totalArtworksDiscussed ?? 0,
-    notableArtworks: source.notableArtworks ?? [],
-    interests: source.interests ?? [],
-    summary: source.summary ?? null,
-    disabledByUser: source.disabledByUser ?? false,
-    sessionCount: source.sessionCount ?? 0,
-    languagePreference: source.languagePreference ?? null,
-    createdAt: toIso(source.createdAt),
-    updatedAt: toIso(source.updatedAt),
+    preferredExpertise: source.preferredExpertise,
+    favoritePeriods: source.favoritePeriods,
+    favoriteArtists: source.favoriteArtists,
+    museumsVisited: source.museumsVisited,
+    totalArtworksDiscussed: source.totalArtworksDiscussed,
+    notableArtworks: source.notableArtworks,
+    interests: source.interests,
+    summary: source.summary,
+    disabledByUser: source.disabledByUser,
+    sessionCount: source.sessionCount,
+    languagePreference: source.languagePreference,
+    createdAt: source.createdAt.toISOString(),
+    updatedAt: source.updatedAt.toISOString(),
   };
 }
 

@@ -5,6 +5,7 @@ import { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
 import { MessageReport } from '@modules/chat/domain/message/messageReport.entity';
 import { ChatSession } from '@modules/chat/domain/session/chatSession.entity';
 import { AuditLog } from '@shared/audit/auditLog.entity';
+import { toCount } from '@shared/db/to-count';
 import { paginate } from '@shared/pagination/offset-paginate';
 
 import {
@@ -50,6 +51,14 @@ function mapUser(user: User): AdminUserDTO {
   };
 }
 
+const reportedMessage = (
+  message?: ChatMessage,
+): Pick<AdminReportDTO, 'messageText' | 'messageRole' | 'sessionId'> => ({
+  messageText: message?.text ?? null,
+  messageRole: message?.role ?? 'unknown',
+  sessionId: message?.sessionId ?? '',
+});
+
 function mapReport(report: MessageReport, message?: ChatMessage): AdminReportDTO {
   return {
     id: report.id,
@@ -62,9 +71,7 @@ function mapReport(report: MessageReport, message?: ChatMessage): AdminReportDTO
     reviewedAt: report.reviewedAt ? report.reviewedAt.toISOString() : null,
     reviewerNotes: report.reviewerNotes ?? null,
     createdAt: report.createdAt.toISOString(),
-    messageText: message?.text ?? null,
-    messageRole: message?.role ?? 'unknown',
-    sessionId: message?.sessionId ?? '',
+    ...reportedMessage(message),
   };
 }
 
@@ -242,52 +249,43 @@ export class AdminRepositoryPg implements IAdminRepository {
       messagesQb
         .innerJoin('message.session', 'ms')
         .andWhere('ms.museum_id = :scope', { scope: museumId });
-
-      const [sessionsResult, messagesResult] = await Promise.all([
-        sessionsQb.getRawOne<{ total: string; recent: string }>(),
-        messagesQb.getRawOne<{ total: string }>(),
-      ]);
-
-      return {
-        totalSessions: Number.parseInt(sessionsResult?.total ?? '0', 10),
-        totalMessages: Number.parseInt(messagesResult?.total ?? '0', 10),
-        recentSessions: Number.parseInt(sessionsResult?.recent ?? '0', 10),
-      };
     }
 
-    const [usersResult, sessionsResult, messagesResult] = await Promise.all([
-      this.userRepo
-        .createQueryBuilder('u')
-        .select('u.role', 'role')
-        .addSelect('COUNT(*)', 'total')
-        .addSelect('COUNT(*) FILTER (WHERE u."createdAt" >= NOW() - INTERVAL \'7 days\')', 'recent')
-        .where('u.guest_since IS NULL')
-        .groupBy('u.role')
-        .getRawMany<{ role: string; total: string; recent: string }>(),
+    const [accounts, sessions, messages] = await Promise.all([
+      museumId === undefined ? this.countAccounts() : undefined,
       sessionsQb.getRawOne<{ total: string; recent: string }>(),
       messagesQb.getRawOne<{ total: string }>(),
     ]);
 
+    return {
+      ...accounts,
+      totalSessions: toCount(sessions?.total),
+      totalMessages: toCount(messages?.total),
+      recentSessions: toCount(sessions?.recent),
+    };
+  }
+
+  private async countAccounts(): Promise<
+    Pick<AdminStats, 'totalUsers' | 'usersByRole' | 'recentSignups'>
+  > {
+    const rows = await this.userRepo
+      .createQueryBuilder('u')
+      .select('u.role', 'role')
+      .addSelect('COUNT(*)', 'total')
+      .addSelect('COUNT(*) FILTER (WHERE u."createdAt" >= NOW() - INTERVAL \'7 days\')', 'recent')
+      .where('u.guest_since IS NULL')
+      .groupBy('u.role')
+      .getRawMany<{ role: string; total: string; recent: string }>();
+
     let totalUsers = 0;
     let recentSignups = 0;
     const usersByRole: Record<string, number> = {};
-
-    for (const row of usersResult) {
-      const count = Number.parseInt(row.total, 10);
-      const recent = Number.parseInt(row.recent, 10);
-      totalUsers += count;
-      recentSignups += recent;
-      usersByRole[row.role] = count;
+    for (const row of rows) {
+      usersByRole[row.role] = toCount(row.total);
+      totalUsers += usersByRole[row.role];
+      recentSignups += toCount(row.recent);
     }
-
-    return {
-      totalUsers,
-      usersByRole,
-      totalSessions: Number.parseInt(sessionsResult?.total ?? '0', 10),
-      totalMessages: Number.parseInt(messagesResult?.total ?? '0', 10),
-      recentSignups,
-      recentSessions: Number.parseInt(sessionsResult?.recent ?? '0', 10),
-    };
+    return { totalUsers, usersByRole, recentSignups };
   }
 
   async listReports(filters: ListReportsFilters): Promise<PaginatedResult<AdminReportDTO>> {

@@ -99,6 +99,9 @@ function maskEmails(core: string): MaskedText {
   return replaceEmails(core, () => '[EMAIL]');
 }
 
+const isBetween = (value: number, min: number, max: number): boolean =>
+  value >= min && value <= max;
+
 function digitCount(parts: readonly string[]): number {
   return parts.reduce((sum, part) => sum + part.replace(/\D/g, '').length, 0);
 }
@@ -116,7 +119,7 @@ function takeIban(words: readonly Word[], start: number): number {
     end += 1;
   }
   const length = groups.join('').length;
-  return length >= 15 && length <= 34 && digitCount(groups) >= MIN_IBAN_DIGITS ? end - start : 0;
+  return isBetween(length, 15, 34) && digitCount(groups) >= MIN_IBAN_DIGITS ? end - start : 0;
 }
 
 function takeNumber(words: readonly Word[], start: number): { size: number; label: string } | null {
@@ -135,8 +138,8 @@ function takeNumber(words: readonly Word[], start: number): { size: number; labe
 
 function numberLabel(groups: readonly string[], international: boolean): string | null {
   const digits = digitCount(groups);
-  if (digits >= 13 && digits <= 19 && (groups.length === 1 || groups.length >= 3)) return '[CARD]';
-  const compact = groups.length === 1 && digits >= 10 && digits <= 12;
+  if (isBetween(digits, 13, 19) && groups.length !== 2) return '[CARD]';
+  const compact = groups.length === 1 && isBetween(digits, 10, 12);
   const phoneShape = groups.length >= MIN_PHONE_GROUPS || international || compact;
   return digits >= MIN_PHONE_DIGITS && phoneShape ? '[PHONE]' : null;
 }

@@ -81,6 +81,9 @@ class OAuthCallbackError extends Error {
   }
 }
 
+const failureReason = (err: unknown): string =>
+  err instanceof OAuthCallbackError ? err.reason : 'login_failed';
+
 async function runStep<T>(reason: string, step: () => Promise<T> | T): Promise<T> {
   try {
     return await step();
@@ -100,29 +103,23 @@ type CallbackPrelude =
   | { kind: 'not_configured' }
   | { kind: 'ok'; ctx: CallbackContext };
 
+const queryText = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+function readOauthConfig(): CallbackContext['oauthConfig'] | null {
+  const { clientId, clientSecret, redirectUri } = env.auth.googleWebOauth ?? {};
+  return clientId && clientSecret && redirectUri ? { clientId, clientSecret, redirectUri } : null;
+}
+
 function parseCallback(req: Request): CallbackPrelude {
-  const oauthConfig = env.auth.googleWebOauth;
-  const clientId = oauthConfig?.clientId;
-  const clientSecret = oauthConfig?.clientSecret;
-  const redirectUri = oauthConfig?.redirectUri;
-  if (!clientId || !clientSecret || !redirectUri) {
-    return { kind: 'not_configured' };
-  }
+  const oauthConfig = readOauthConfig();
+  if (!oauthConfig) return { kind: 'not_configured' };
+  if (queryText(req.query.error)) return { kind: 'redirect', reason: 'cancelled' };
 
-  if (typeof req.query.error === 'string' && req.query.error.length > 0) {
-    return { kind: 'redirect', reason: 'cancelled' };
-  }
+  const code = queryText(req.query.code);
+  const stateRaw = queryText(req.query.state);
+  if (!code || !stateRaw) return { kind: 'redirect', reason: 'invalid_response' };
 
-  const code = typeof req.query.code === 'string' ? req.query.code : '';
-  const stateRaw = typeof req.query.state === 'string' ? req.query.state : '';
-  if (!code || !stateRaw) {
-    return { kind: 'redirect', reason: 'invalid_response' };
-  }
-
-  return {
-    kind: 'ok',
-    ctx: { code, stateRaw, oauthConfig: { clientId, clientSecret, redirectUri } },
-  };
+  return { kind: 'ok', ctx: { code, stateRaw, oauthConfig } };
 }
 
 interface VerifiedState {
@@ -256,8 +253,7 @@ authGoogleOauthRouter.get(
     try {
       outcome = await loginFromVerifiedState(prelude.ctx, state);
     } catch (err) {
-      const reason = err instanceof OAuthCallbackError ? err.reason : 'login_failed';
-      res.redirect(302, errorRedirectFor(state.platform, reason));
+      res.redirect(302, errorRedirectFor(state.platform, failureReason(err)));
       return;
     }
 
