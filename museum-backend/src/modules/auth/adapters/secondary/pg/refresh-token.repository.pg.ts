@@ -70,7 +70,7 @@ export class RefreshTokenRepositoryPg implements IRefreshTokenRepository {
 
   async findLiveAccount(userId: number, familyId: string): Promise<UserJwtPayload | null> {
     const live = await this.repo.findOne({
-      select: { id: true, user: { id: true, role: true, museumId: true } },
+      select: { id: true, user: { id: true, role: true, museumId: true, guestSince: true } },
       relations: { user: true },
       where: {
         familyId,
@@ -79,7 +79,14 @@ export class RefreshTokenRepositoryPg implements IRefreshTokenRepository {
         user: { id: userId, suspended: false, deletedAt: IsNull() },
       },
     });
-    return live && { id: live.user.id, role: live.user.role, museumId: live.user.museumId };
+    return (
+      live && {
+        id: live.user.id,
+        role: live.user.role,
+        museumId: live.user.museumId,
+        ...(live.user.guestSince && { guest: true }),
+      }
+    );
   }
 
   async rotate(params: {

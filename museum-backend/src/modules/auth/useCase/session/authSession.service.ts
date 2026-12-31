@@ -1,7 +1,8 @@
 import bcrypt from 'bcrypt';
 
+import { trialEnd, visibleEmail } from '@modules/auth/domain/guest/guest-trial';
 import { assertAccountActive } from '@modules/auth/domain/user/account-state';
-import { invalidInput, unauthorized } from '@shared/errors/app.error';
+import { AppError, invalidInput, unauthorized } from '@shared/errors/app.error';
 import { BCRYPT_ROUNDS } from '@shared/security/bcrypt';
 
 import { checkLoginRateLimit, recordFailedLogin, clearLoginAttempts } from './login-rate-limiter';
@@ -20,12 +21,13 @@ export type { AuthSessionResponse, SafeUser } from './session-issuer.service';
 const sanitizeUser = (user: User): SafeUser => {
   return {
     id: user.id,
-    email: user.email,
+    email: visibleEmail(user),
     firstname: user.firstname ?? null,
     lastname: user.lastname ?? null,
     role: user.role,
     museumId: user.museumId ?? null,
     onboardingCompleted: user.onboarding_completed,
+    ...(user.guestSince && { guest: true }),
   };
 };
 
@@ -97,6 +99,10 @@ export class AuthSessionService {
     }
 
     assertAccountActive(user, 401);
+    if (user.guestSince) {
+      const guest = sanitizeUser(user);
+      return this.sessionIssuer.sessionOf(guest, stored.familyId, token, stored.expiresAt);
+    }
 
     return await this.sessionIssuer.issueSession({
       user: sanitizeUser(user),
@@ -123,6 +129,32 @@ export class AuthSessionService {
     });
     this.refreshTokenRepository.deleteExpiredTokens().catch(() => undefined);
     return session;
+  }
+
+  async openGuestSession(guest: User, openedAt: Date): Promise<AuthSessionResponse> {
+    return await this.sessionIssuer.issueSession({
+      user: sanitizeUser(guest),
+      expiresAt: trialEnd(openedAt),
+    });
+  }
+
+  async findGuestId(refreshToken: string): Promise<number | null> {
+    const refused = new AppError({
+      message: 'Invalid guest session',
+      statusCode: 400,
+      code: 'INVALID_GUEST_SESSION',
+    });
+    let jti: string;
+    try {
+      ({ jti } = this.tokenJwt.verifyRefreshToken(refreshToken.trim(), true));
+    } catch {
+      throw refused;
+    }
+    const stored = await this.refreshTokenRepository.findByJti(jti);
+    const guest = stored && (await this.userRepository.getUserById(stored.userId));
+    if (!guest) return null;
+    if (stored.revokedAt || !guest.guestSince) throw refused;
+    return guest.id;
   }
 
   verifyAccessToken(token: string): { id: number; role: UserRole; museumId?: number | null } {

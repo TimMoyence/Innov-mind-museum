@@ -21,6 +21,8 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+export const openGuestSchema = z.object({ ageConfirmed: z.literal(true) });
+
 export const refreshSchema = z.object({
   refreshToken: z.string().min(1),
 });

@@ -1,5 +1,6 @@
 import { AppDataSource } from '@data/db/data-source';
 import { AdminRepositoryPg } from '@modules/admin/adapters/secondary/pg/admin.repository.pg';
+import { GuestRepositoryPg } from '@modules/auth/adapters/secondary/pg/guest.repository.pg';
 import { RefreshTokenRepositoryPg } from '@modules/auth/adapters/secondary/pg/refresh-token.repository.pg';
 import { SocialAccountRepositoryPg } from '@modules/auth/adapters/secondary/pg/social-account.repository.pg';
 import { UserRepositoryPg } from '@modules/auth/adapters/secondary/pg/user.repository.pg';
@@ -21,6 +22,7 @@ import { UpdateContentPreferencesUseCase } from '@modules/auth/useCase/consent/u
 import { UpdateTtsVoiceUseCase } from '@modules/auth/useCase/consent/updateTtsVoice.useCase';
 import { ChangeEmailUseCase } from '@modules/auth/useCase/email/changeEmail.useCase';
 import { ConfirmEmailChangeUseCase } from '@modules/auth/useCase/email/confirmEmailChange.useCase';
+import { GuestTrialUseCase } from '@modules/auth/useCase/guest/guestTrial.useCase';
 import { ChangePasswordUseCase } from '@modules/auth/useCase/password/changePassword.useCase';
 import { ForgotPasswordUseCase } from '@modules/auth/useCase/password/forgotPassword.useCase';
 import { ResetPasswordUseCase } from '@modules/auth/useCase/password/resetPassword.useCase';
@@ -63,6 +65,7 @@ import type {
 } from '@shared/ports/audio-cleanup.port';
 
 const userRepository = new UserRepositoryPg(AppDataSource);
+const guestRepository = new GuestRepositoryPg(AppDataSource);
 const socialAccountRepository = new SocialAccountRepositoryPg(AppDataSource);
 const socialTokenVerifier = new SocialTokenVerifierAdapter();
 const refreshTokenRepository = new RefreshTokenRepositoryPg(AppDataSource);
@@ -79,6 +82,7 @@ const frontendUrl = env.frontendUrl;
 const forgotPasswordUseCase = new ForgotPasswordUseCase(userRepository, emailService, frontendUrl);
 const resetPasswordUseCase = new ResetPasswordUseCase(userRepository, refreshTokenRepository);
 const authSessionService = new AuthSessionService(userRepository, refreshTokenRepository);
+const guestTrialUseCase = new GuestTrialUseCase(guestRepository, authSessionService);
 const nonceStore = socialNonceStore;
 
 const socialOtcStore = new InMemorySocialOtcStore<AuthSessionResponse>();
@@ -319,4 +323,6 @@ export {
   revokeConsentUseCase,
   userConsentRepository,
   userRepository,
+  guestRepository,
+  guestTrialUseCase,
 };

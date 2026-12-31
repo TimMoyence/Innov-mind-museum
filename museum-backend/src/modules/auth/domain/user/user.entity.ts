@@ -122,6 +122,12 @@ export class User {
   @Column({ type: 'timestamptz', nullable: true, name: 'visit_day_started_at' })
   visitDayStartedAt!: Date | null;
 
+  @Column({ type: 'timestamptz', nullable: true, name: 'guest_since' })
+  guestSince!: Date | null;
+
+  @Column({ type: 'smallint', default: 0, name: 'guest_questions' })
+  guestQuestions!: number;
+
   @CreateDateColumn({ type: 'timestamp' })
   createdAt!: Date;
 

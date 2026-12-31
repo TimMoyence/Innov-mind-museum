@@ -5,4 +5,5 @@ export interface UserJwtPayload {
   role: UserRole;
   museumId?: number | null;
   familyId?: string;
+  guest?: boolean;
 }

@@ -46,11 +46,6 @@ describe('Museum Routes — HTTP Layer', () => {
   });
 
   describe('Unauthenticated access returns 401', () => {
-    it('GET /api/museums/directory returns 401 without token', async () => {
-      const res = await request(app).get('/api/museums/directory');
-      expect(res.status).toBe(401);
-    });
-
     it('POST /api/museums returns 401 without token', async () => {
       const res = await request(app).post('/api/museums').send({ name: 'Test', slug: 'test' });
       expect(res.status).toBe(401);
@@ -61,18 +56,8 @@ describe('Museum Routes — HTTP Layer', () => {
       expect(res.status).toBe(401);
     });
 
-    it('GET /api/museums/:idOrSlug returns 401 without token', async () => {
-      const res = await request(app).get('/api/museums/1');
-      expect(res.status).toBe(401);
-    });
-
     it('PUT /api/museums/:id returns 401 without token', async () => {
       const res = await request(app).put('/api/museums/1').send({ name: 'Updated' });
-      expect(res.status).toBe(401);
-    });
-
-    it('GET /api/museums/search returns 401 without token', async () => {
-      const res = await request(app).get('/api/museums/search?lat=48.86&lng=2.33');
       expect(res.status).toBe(401);
     });
   });
@@ -176,7 +161,7 @@ describe('Museum Routes — HTTP Layer', () => {
 
   describe('Error response format', () => {
     it('401 returns structured JSON with error field', async () => {
-      const res = await request(app).get('/api/museums/directory');
+      const res = await request(app).get('/api/museums');
       expect(res.status).toBe(401);
       expect(res.body).toHaveProperty('error');
       expect(res.body.error).toHaveProperty('code', 'UNAUTHORIZED');
@@ -325,11 +310,6 @@ describe('Museum Routes — HTTP Layer', () => {
   });
 
   describe('GET /api/museums/:id/low-data-pack', () => {
-    it('returns 401 without auth token', async () => {
-      const res = await request(app).get('/api/museums/42/low-data-pack');
-      expect(res.status).toBe(401);
-    });
-
     it('returns 200 with low data pack (default locale fr) when authenticated', async () => {
       const token = userToken();
       const res = await request(app)

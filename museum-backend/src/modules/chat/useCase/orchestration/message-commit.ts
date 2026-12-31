@@ -228,5 +228,6 @@ export async function commitAssistantResponse(
       ...(sanitizedSuggestions ? { suggestions: sanitizedSuggestions } : {}),
     },
     metadata: assistantMetadata,
+    ...(aiResult.degraded && { degraded: true }),
   };
 }

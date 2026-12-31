@@ -58,19 +58,22 @@ const baseMuseum = {
   updatedAt: '2026-05-17T00:00:00Z',
 };
 
+const otherMuseum = { ...baseMuseum, id: 8, name: 'Rodin', slug: 'rodin' };
+
 function typeInto(el: HTMLElement, value: string): void {
   fireEvent.change(el, { target: { value } });
 }
 
 describe('MuseumBrandingPage', () => {
   it('loads the museum and shows existing branding values', async () => {
-    mockApiGet.mockResolvedValueOnce({ museum: baseMuseum });
+    mockApiGet.mockResolvedValueOnce({ museums: [otherMuseum, baseMuseum] });
     render(<MuseumBrandingPage />, withAdminDict);
 
     expect(await screen.findByRole('heading', { name: /branding — orsay/i })).toBeInTheDocument();
     const hexInputs = screen.getAllByDisplayValue('#aa0000');
     expect(hexInputs.length).toBeGreaterThanOrEqual(1);
     expect(screen.getByDisplayValue('https://cdn/o.svg')).toBeInTheDocument();
+    expect(mockApiGet).toHaveBeenCalledWith('/api/museums', expect.anything());
   });
 
   it('shows error state when the museum cannot be loaded', async () => {
@@ -81,7 +84,7 @@ describe('MuseumBrandingPage', () => {
 
   it('blocks save when a hex color is malformed', async () => {
     mockApiGet.mockResolvedValueOnce({
-      museum: { ...baseMuseum, config: { kbLocale: 'fr', branding: {} } },
+      museums: [{ ...baseMuseum, config: { kbLocale: 'fr', branding: {} } }],
     });
     render(<MuseumBrandingPage />, withAdminDict);
 
@@ -95,7 +98,7 @@ describe('MuseumBrandingPage', () => {
 
   it('blocks save when logo URL is not HTTPS', async () => {
     mockApiGet.mockResolvedValueOnce({
-      museum: { ...baseMuseum, config: { branding: {} } },
+      museums: [{ ...baseMuseum, config: { branding: {} } }],
     });
     render(<MuseumBrandingPage />, withAdminDict);
 
@@ -107,7 +110,7 @@ describe('MuseumBrandingPage', () => {
   });
 
   it('PUTs merged config preserving non-branding keys (e.g. kbLocale)', async () => {
-    mockApiGet.mockResolvedValueOnce({ museum: baseMuseum });
+    mockApiGet.mockResolvedValueOnce({ museums: [otherMuseum, baseMuseum] });
     fetchSpy.mockResolvedValueOnce({
       ok: true,
       status: 200,
@@ -136,7 +139,7 @@ describe('MuseumBrandingPage', () => {
   });
 
   it('round-trips an edited value: set → submit (in PUT body) → refetch reflects it', async () => {
-    mockApiGet.mockResolvedValueOnce({ museum: baseMuseum });
+    mockApiGet.mockResolvedValueOnce({ museums: [otherMuseum, baseMuseum] });
 
     const persistedMuseum = {
       ...baseMuseum,
@@ -152,7 +155,7 @@ describe('MuseumBrandingPage', () => {
       json: () => Promise.resolve({ museum: persistedMuseum }),
     });
 
-    mockApiGet.mockResolvedValueOnce({ museum: persistedMuseum });
+    mockApiGet.mockResolvedValueOnce({ museums: [otherMuseum, persistedMuseum] });
 
     render(<MuseumBrandingPage />, withAdminDict);
     await screen.findByRole('heading', { name: /branding — orsay/i });
@@ -189,7 +192,7 @@ describe('MuseumBrandingPage', () => {
 
   it('surfaces server error from PUT', async () => {
     mockApiGet.mockResolvedValueOnce({
-      museum: { ...baseMuseum, config: { branding: {} } },
+      museums: [{ ...baseMuseum, config: { branding: {} } }],
     });
     fetchSpy.mockResolvedValueOnce({
       ok: false,

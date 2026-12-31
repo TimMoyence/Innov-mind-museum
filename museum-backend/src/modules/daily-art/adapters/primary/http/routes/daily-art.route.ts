@@ -5,7 +5,6 @@ import {
   toDateString,
 } from '@modules/daily-art/useCase/getDailyArtwork.useCase';
 import { resolveLocale } from '@shared/i18n/locale';
-import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
 
 import type { DailyArtworkDTO } from '@modules/daily-art/domain/artwork.types';
 import type { CacheService } from '@shared/cache/cache.port';
@@ -16,7 +15,7 @@ const CACHE_TTL_SECONDS = 86_400;
 export const createDailyArtRouter = (cacheService?: CacheService): Router => {
   const dailyArtRouter: Router = Router();
 
-  dailyArtRouter.get('/', isAuthenticated, async (req: Request, res: Response) => {
+  dailyArtRouter.get('/', async (req: Request, res: Response) => {
     const localeQuery = typeof req.query.locale === 'string' ? req.query.locale : undefined;
     const locale = resolveLocale([localeQuery, req.headers['accept-language']]);
     const now = new Date();

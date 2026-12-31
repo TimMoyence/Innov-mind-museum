@@ -1,3 +1,5 @@
+import { visibleEmail } from '@modules/auth/domain/guest/guest-trial';
+
 import type { IUserConsentRepository } from '@modules/auth/domain/consent/userConsent.repository.interface';
 import type {
   AuditLogExportPort,
@@ -84,7 +86,7 @@ export class ExportUserDataUseCase {
       schemaVersion: '3',
       user: {
         id: user.id,
-        email: user.email,
+        email: visibleEmail(user),
         role: user.role,
         firstname: user.firstname ?? null,
         lastname: user.lastname ?? null,

@@ -86,6 +86,7 @@
           "title": "7. Retention Periods",
           "paragraphs": [
             "Account data: kept for the duration of service use and deleted on request.",
+            "Trial without an account: your questions, the answers, your photos and your choices are erased automatically 30 days after the trial starts. If you create an account or sign in before then, they move to your account.",
             "Conversations: messages and photos are erased 180 days after the last exchange. A conversation deleted from your notebook disappears from the app at once; its messages and photos are erased after the same period. The title, date, museum, artworks discussed and location sent remain stored until you delete your account. To request complete erasure sooner, write to contact@musaium.com. After any erasure, encrypted backup copies may still contain this data.",
             "Audio recordings (voice questions): not stored — transmitted for transcription then immediately deleted.",
             "Authentication tokens: access tokens valid for 15 minutes; refresh tokens valid for 14 days."
@@ -374,6 +375,7 @@
           "title": "7. Durées de conservation",
           "paragraphs": [
             "Données de compte : conservées pendant la durée d'utilisation du service, supprimées sur demande.",
+            "Essai sans compte : vos questions, les réponses, vos photos et vos choix sont effacés automatiquement 30 jours après le début de l'essai. Si vous créez un compte ou vous connectez avant, ils rejoignent votre compte.",
             "Conversations : les messages et les photos sont effacés 180 jours après le dernier échange. Une conversation supprimée de votre carnet disparaît aussitôt de l'application ; ses messages et ses photos sont effacés après le même délai. Le titre, la date, le musée, les œuvres abordées et la position transmise restent enregistrés jusqu'à la suppression de votre compte. Pour demander un effacement complet plus tôt, écrivez à contact@musaium.com. Après tout effacement, des copies de sauvegarde chiffrées peuvent encore contenir ces données.",
             "Fichiers audio (questions vocales) : non stockés — transmis pour transcription puis immédiatement supprimés.",
             "Jetons d'authentification : accès 15 minutes, renouvellement 14 jours."

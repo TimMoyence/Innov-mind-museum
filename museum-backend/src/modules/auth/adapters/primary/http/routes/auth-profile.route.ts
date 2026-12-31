@@ -24,14 +24,14 @@ import {
 } from '@shared/audit/audit.types';
 import { AppError } from '@shared/errors/app.error';
 import { requireUser } from '@shared/http/requireUser';
-import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
+import { isAuthenticatedOrGuest } from '@shared/middleware/authenticated.middleware';
 import { validateBody } from '@shared/middleware/validate-body.middleware';
 
 import type { ProfilePreferencesPatch } from '@modules/auth/domain/user/user.repository.interface';
 
 const authProfileRouter: Router = Router();
 
-authProfileRouter.get('/me', isAuthenticated, async (req: Request, res: Response) => {
+authProfileRouter.get('/me', isAuthenticatedOrGuest, async (req: Request, res: Response) => {
   const jwtUser = requireUser(req);
   const profile = await getProfileUseCase.execute(jwtUser.id);
   if (!profile) {
@@ -58,7 +58,7 @@ authProfileRouter.get('/me', isAuthenticated, async (req: Request, res: Response
 
 authProfileRouter.patch(
   '/content-preferences',
-  isAuthenticated,
+  isAuthenticatedOrGuest,
   validateBody(updateContentPreferencesSchema),
   async (req: Request, res: Response) => {
     const jwtUser = requireUser(req);
@@ -73,7 +73,7 @@ authProfileRouter.patch(
 
 authProfileRouter.patch(
   '/tts-voice',
-  isAuthenticated,
+  isAuthenticatedOrGuest,
   validateBody(updateTtsVoiceSchema),
   async (req: Request, res: Response) => {
     const jwtUser = requireUser(req);
@@ -88,7 +88,7 @@ authProfileRouter.patch(
 
 authProfileRouter.patch(
   '/me/preferences',
-  isAuthenticated,
+  isAuthenticatedOrGuest,
   validateBody(updateProfilePreferencesSchema),
   async (req: Request, res: Response) => {
     const jwtUser = requireUser(req);
@@ -101,7 +101,7 @@ authProfileRouter.patch(
 
 authProfileRouter.patch(
   '/onboarding-complete',
-  isAuthenticated,
+  isAuthenticatedOrGuest,
   async (req: Request, res: Response) => {
     const jwtUser = requireUser(req);
     await completeOnboarding(jwtUser.id);
@@ -110,14 +110,18 @@ authProfileRouter.patch(
   },
 );
 
-authProfileRouter.delete('/account', isAuthenticated, async (req: Request, res: Response) => {
-  const user = requireUser(req);
-  await auditOwnAccount(req, user.id, AUDIT_ACCOUNT_DELETION_REQUESTED);
+authProfileRouter.delete(
+  '/account',
+  isAuthenticatedOrGuest,
+  async (req: Request, res: Response) => {
+    const user = requireUser(req);
+    await auditOwnAccount(req, user.id, AUDIT_ACCOUNT_DELETION_REQUESTED);
 
-  await deleteAccountUseCase.execute(user.id);
+    await deleteAccountUseCase.execute(user.id);
 
-  await auditOwnAccount(req, user.id, AUDIT_ACCOUNT_DELETED);
-  res.status(200).json({ deleted: true });
-});
+    await auditOwnAccount(req, user.id, AUDIT_ACCOUNT_DELETED);
+    res.status(200).json({ deleted: true });
+  },
+);
 
 export default authProfileRouter;

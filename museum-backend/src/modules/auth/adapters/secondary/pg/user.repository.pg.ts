@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import { type DataSource, MoreThan, type Repository } from 'typeorm';
+import { type DataSource, type EntityManager, IsNull, MoreThan, type Repository } from 'typeorm';
 
 import { User } from '@modules/auth/domain/user/user.entity';
 import { isUniqueViolation } from '@shared/db/unique-violation';
@@ -11,6 +11,16 @@ import type {
   ProfilePreferencesPatch,
 } from '@modules/auth/domain/user/user.repository.interface';
 
+export const deleteUserRows = async (manager: EntityManager, userId: number): Promise<void> => {
+  await manager
+    .createQueryBuilder()
+    .delete()
+    .from('chat_sessions')
+    .where('"userId" = :userId', { userId })
+    .execute();
+  await manager.delete(User, userId);
+};
+
 export class UserRepositoryPg implements IUserRepository {
   private readonly repo: Repository<User>;
   private readonly dataSource: DataSource;
@@ -21,7 +31,7 @@ export class UserRepositoryPg implements IUserRepository {
   }
 
   async getUserByEmail(email: string): Promise<User | null> {
-    return await this.repo.findOne({ where: { email } });
+    return await this.repo.findOne({ where: { email, guestSince: IsNull() } });
   }
 
   async getUserById(id: number): Promise<User | null> {
@@ -217,18 +227,7 @@ export class UserRepositoryPg implements IUserRepository {
 
   async deleteUser(userId: number): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      await manager
-        .createQueryBuilder()
-        .delete()
-        .from('chat_sessions')
-        .where('"userId" = :userId', { userId })
-        .execute();
-      await manager
-        .createQueryBuilder()
-        .delete()
-        .from(User)
-        .where('id = :userId', { userId })
-        .execute();
+      await deleteUserRows(manager, userId);
     });
   }
 }

@@ -1,4 +1,4 @@
-import { hashIp } from '@modules/chat/useCase/guardrail/guardrail-friction.store';
+import { hashIp } from '@shared/rate-limit/daily-count';
 import { env } from '@src/config/env';
 
 import type { OrchestratorOutput } from '@modules/chat/domain/ports/chat-orchestrator.port';

@@ -1,5 +1,5 @@
 import { authSessionService } from '@modules/auth/useCase';
-import { unauthorized } from '@shared/errors/app.error';
+import { AppError, unauthorized } from '@shared/errors/app.error';
 import { setUser } from '@shared/observability/sentry';
 
 import type { UserJwtPayload } from '@shared/types/auth/user-jwt-payload';
@@ -26,7 +26,7 @@ export function resolveCredential(req: Request): string | null {
   return null;
 }
 
-export async function isAuthenticated(
+export async function isAuthenticatedOrGuest(
   req: Request,
   _res: Response,
   next: NextFunction,
@@ -51,8 +51,26 @@ export async function isAuthenticated(
     role: account.role,
     museumId: account.museumId,
     familyId: claims.familyId,
+    ...(account.guest && { guest: true }),
   };
   req.museumId = account.museumId ?? undefined;
   setUser({ id: String(account.id) });
   next();
+}
+
+export async function isAuthenticated(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  await isAuthenticatedOrGuest(req, res, () => {
+    if (req.user?.guest) {
+      throw new AppError({
+        message: 'An account is required',
+        statusCode: 403,
+        code: 'ACCOUNT_REQUIRED',
+      });
+    }
+    next();
+  });
 }

@@ -105,7 +105,7 @@ export const monthlySessionQuota = async (
   next: NextFunction,
 ): Promise<void> => {
   const user = req.user;
-  if (!user?.id) {
+  if (!user?.id || user.guest) {
     next();
     return;
   }

@@ -86,12 +86,13 @@ export class TokenJwtService {
     }
   }
 
-  verifyRefreshToken(token: string): RefreshTokenClaims {
+  verifyRefreshToken(token: string, ignoreExpiration = false): RefreshTokenClaims {
     try {
       const decoded = jwt.verify(token, env.auth.refreshTokenSecret, {
         algorithms: ['HS256'],
         issuer: REFRESH_TOKEN_ISSUER,
         audience: REFRESH_TOKEN_ISSUER,
+        ignoreExpiration,
       }) as Partial<RefreshTokenClaims>;
       if (
         decoded.type !== 'refresh' ||
@@ -143,7 +144,12 @@ export class TokenJwtService {
     );
   }
 
-  signRefreshToken(params: { userId: number; jti: string; familyId: string }): string {
+  signRefreshToken(params: {
+    userId: number;
+    jti: string;
+    familyId: string;
+    expiresIn?: number;
+  }): string {
     return jwt.sign(
       {
         sub: String(params.userId),
@@ -154,7 +160,7 @@ export class TokenJwtService {
       env.auth.refreshTokenSecret,
       {
         algorithm: 'HS256',
-        expiresIn: this.refreshTtlSeconds,
+        expiresIn: params.expiresIn ?? this.refreshTtlSeconds,
         issuer: REFRESH_TOKEN_ISSUER,
         audience: REFRESH_TOKEN_ISSUER,
       },

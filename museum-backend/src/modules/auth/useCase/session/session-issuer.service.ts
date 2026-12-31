@@ -17,6 +17,7 @@ export interface SafeUser {
   role: UserRole;
   museumId?: number | null;
   onboardingCompleted: boolean;
+  guest?: boolean;
 }
 
 export interface AuthSessionResponse {
@@ -26,6 +27,8 @@ export interface AuthSessionResponse {
   refreshExpiresIn: number;
   user: SafeUser;
 }
+
+const secondsUntil = (date: Date): number => Math.round((date.getTime() - Date.now()) / 1000);
 
 export class SessionIssuerService {
   constructor(
@@ -37,25 +40,19 @@ export class SessionIssuerService {
     user: SafeUser;
     familyId?: string;
     rotateFrom?: StoredRefreshTokenRow;
+    expiresAt?: Date;
   }): Promise<AuthSessionResponse> {
-    const accessJti = crypto.randomUUID();
     const refreshJti = crypto.randomUUID();
     const familyId = params.familyId ?? crypto.randomUUID();
     const issuedAt = new Date();
-    const refreshExpiresAt = new Date(Date.now() + this.tokenJwt.refreshTtlSeconds * 1000);
-
-    const accessToken = this.tokenJwt.signAccessToken({
-      userId: params.user.id,
-      role: params.user.role,
-      museumId: params.user.museumId,
-      jti: accessJti,
-      familyId,
-    });
+    const refreshExpiresAt =
+      params.expiresAt ?? new Date(issuedAt.getTime() + this.tokenJwt.refreshTtlSeconds * 1000);
 
     const refreshToken = this.tokenJwt.signRefreshToken({
       userId: params.user.id,
       jti: refreshJti,
       familyId,
+      expiresIn: secondsUntil(refreshExpiresAt),
     });
 
     const nextTokenRow = {
@@ -75,12 +72,27 @@ export class SessionIssuerService {
       : this.refreshTokenRepository.insert(nextTokenRow));
     if (stored === null) return await this.refuseReuse(familyId);
 
+    return this.sessionOf(params.user, familyId, refreshToken, refreshExpiresAt);
+  }
+
+  sessionOf(
+    user: SafeUser,
+    familyId: string,
+    refreshToken: string,
+    refreshExpiresAt: Date,
+  ): AuthSessionResponse {
     return {
-      accessToken,
+      accessToken: this.tokenJwt.signAccessToken({
+        userId: user.id,
+        role: user.role,
+        museumId: user.museumId,
+        jti: crypto.randomUUID(),
+        familyId,
+      }),
       refreshToken,
       expiresIn: this.tokenJwt.accessTtlSeconds,
-      refreshExpiresIn: this.tokenJwt.refreshTtlSeconds,
-      user: params.user,
+      refreshExpiresIn: secondsUntil(refreshExpiresAt),
+      user,
     };
   }
 

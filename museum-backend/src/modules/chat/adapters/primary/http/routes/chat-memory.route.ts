@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 
 import { requireUser } from '@shared/http/requireUser';
-import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
+import { isAuthenticatedOrGuest } from '@shared/middleware/authenticated.middleware';
 import { validateBody } from '@shared/middleware/validate-body.middleware';
 
 import type { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
@@ -14,7 +14,7 @@ const memoryPreferenceSchema = z.object({
 export const createMemoryRouter = (userMemoryService: UserMemoryService): Router => {
   const router = Router();
 
-  router.get('/memory/preference', isAuthenticated, async (req, res) => {
+  router.get('/memory/preference', isAuthenticatedOrGuest, async (req, res) => {
     const user = requireUser(req);
 
     const disabled = await userMemoryService.isDisabledByUser(user.id);
@@ -23,7 +23,7 @@ export const createMemoryRouter = (userMemoryService: UserMemoryService): Router
 
   router.patch(
     '/memory/preference',
-    isAuthenticated,
+    isAuthenticatedOrGuest,
     validateBody(memoryPreferenceSchema),
     async (req, res) => {
       const user = requireUser(req);

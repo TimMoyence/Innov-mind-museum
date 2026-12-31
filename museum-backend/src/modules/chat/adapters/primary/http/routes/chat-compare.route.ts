@@ -4,6 +4,7 @@ import {
   getRequestUser,
   upload,
 } from '@modules/chat/adapters/primary/http/helpers/chat-route.helpers';
+import { idempotencyMiddleware } from '@modules/chat/adapters/primary/http/middleware/idempotency.middleware';
 import { compareRequestSchema } from '@modules/chat/adapters/primary/http/schemas/compare.schemas';
 import { requireThirdPartyAiConsent } from '@modules/chat/useCase/require-third-party-ai-consent';
 import { buildThirdPartyAiConsentChecker } from '@modules/chat/useCase/third-party-ai-consent-checker';
@@ -15,9 +16,11 @@ import {
   invalidInput,
 } from '@shared/errors/app.error';
 import { extractLangCode } from '@shared/i18n/locale';
-import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
+import { isAuthenticatedOrGuest } from '@shared/middleware/authenticated.middleware';
 import { dailyChatLimit } from '@shared/middleware/daily-chat-limit.middleware';
+import { guestQuestionLimit } from '@shared/middleware/guest-question-limit.middleware';
 import { byUserId, createRateLimitMiddleware } from '@shared/middleware/rate-limit.middleware';
+import { refuseCutRequest } from '@shared/middleware/upload-admission.middleware';
 import { formatZodIssues } from '@shared/validation/zod-issue.formatter';
 import { env } from '@src/config/env';
 
@@ -159,11 +162,14 @@ export const createCompareRouter = (deps: CompareRouterDeps): Router => {
 
   router.post(
     '/compare',
-    isAuthenticated,
+    isAuthenticatedOrGuest,
     dailyChatLimit,
     userLimiter,
+    idempotencyMiddleware(),
+    refuseCutRequest,
     ...(deps.uploadAdmission ? [deps.uploadAdmission] : []),
     upload.single('image'),
+    guestQuestionLimit,
     createCompareHandler(deps, consentChecker),
   );
 

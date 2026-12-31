@@ -86,6 +86,50 @@ describe('idempotency.store — remember() (in-memory cache backend)', () => {
   });
 });
 
+describe('idempotency.store — envois simultanés et réponses à ne pas garder', () => {
+  beforeEach(() => {
+    configureIdempotency({ cache: new InMemoryCacheService() });
+  });
+
+  afterEach(() => {
+    __setIdempotencyStoreForTest(null);
+  });
+
+  it('la même clé en double attend la première réponse, même en échec', async () => {
+    const failed = { status: 503, body: { messageId: 'panne' } };
+    const fn = jest.fn(async () => await Promise.resolve(failed));
+    const answers = await Promise.all([
+      remember(KEY_A, fn, () => false),
+      remember(KEY_A, fn, () => false),
+    ]);
+
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(answers).toEqual([failed, failed]);
+  });
+
+  it('une réponse à ne pas garder laisse la clé libre pour un nouvel essai', async () => {
+    const fn = jest
+      .fn<Promise<StoredResult>, []>()
+      .mockResolvedValueOnce({ status: 503, body: { messageId: 'panne' } })
+      .mockResolvedValueOnce(RESULT_ONE);
+    const isSuccess = ({ status }: StoredResult): boolean => status < 300;
+
+    await remember(KEY_A, fn, isSuccess);
+
+    expect(await remember(KEY_A, fn, isSuccess)).toEqual(RESULT_ONE);
+  });
+
+  it('un échec du producteur libère la clé', async () => {
+    const fn = jest
+      .fn<Promise<StoredResult>, []>()
+      .mockRejectedValueOnce(new Error('panne'))
+      .mockResolvedValueOnce(RESULT_ONE);
+
+    await expect(remember(KEY_A, fn)).rejects.toThrow('panne');
+    expect(await remember(KEY_A, fn)).toEqual(RESULT_ONE);
+  });
+});
+
 describe('idempotency.store — FAIL-OPEN on cache outage (spec R3)', () => {
   afterEach(() => {
     __setIdempotencyStoreForTest(null);

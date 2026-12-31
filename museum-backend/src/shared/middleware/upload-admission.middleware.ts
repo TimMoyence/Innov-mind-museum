@@ -1,4 +1,11 @@
-import type { Request, Response, NextFunction } from 'express';
+import { invalidInput } from '@shared/errors/app.error';
+
+import type { Request, RequestHandler, Response, NextFunction } from 'express';
+
+export const refuseCutRequest: RequestHandler = (req, _res, next) => {
+  if (req.destroyed && !req.complete) throw invalidInput('Request interrupted');
+  next();
+};
 
 export function createUploadAdmissionMiddleware(maxConcurrent = 50) {
   let inFlight = 0;

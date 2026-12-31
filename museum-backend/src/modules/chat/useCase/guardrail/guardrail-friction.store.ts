@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
 import { env } from '@src/config/env';
@@ -25,8 +23,6 @@ const KEY_PREFIX = 'friction:';
 const COOLDOWN_PREFIX = 'friction:cooldown:';
 
 const msToSec = (ms: number): number => Math.max(1, Math.floor(ms / 1000));
-
-export const hashIp = (ip: string): string => createHash('sha256').update(ip).digest('hex');
 
 const scopeId = (scope: FrictionScope): string => {
   switch (scope.kind) {

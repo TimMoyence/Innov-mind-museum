@@ -11,8 +11,12 @@ import {
 } from '@modules/chat/adapters/primary/http/helpers/chat-route.helpers';
 import { idempotencyMiddleware } from '@modules/chat/adapters/primary/http/middleware/idempotency.middleware';
 import { invalidInput } from '@shared/errors/app.error';
-import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
+import {
+  isAuthenticated,
+  isAuthenticatedOrGuest,
+} from '@shared/middleware/authenticated.middleware';
 import { dailyChatLimit } from '@shared/middleware/daily-chat-limit.middleware';
+import { guestQuestionLimit } from '@shared/middleware/guest-question-limit.middleware';
 import { llmCostGuard } from '@shared/middleware/llm-cost-guard.middleware';
 import { parseStringParam } from '@shared/middleware/parseStringParam';
 import {
@@ -21,6 +25,7 @@ import {
   createRateLimitMiddleware,
 } from '@shared/middleware/rate-limit.middleware';
 import { requireRole } from '@shared/middleware/require-role.middleware';
+import { refuseCutRequest } from '@shared/middleware/upload-admission.middleware';
 import { nonEmpty } from '@shared/utils/defaults';
 import { env } from '@src/config/env';
 
@@ -171,19 +176,21 @@ export const createMessageRouter = (
 
   router.post(
     '/sessions/:id/messages',
-    isAuthenticated,
+    isAuthenticatedOrGuest,
     dailyChatLimit,
     userLimiter,
     sessionLimiter,
     llmCostGuard,
     idempotencyMiddleware(),
+    refuseCutRequest,
     ...(uploadAdmission ? [uploadAdmission] : []),
     extendTimeoutForUpload,
     upload.single('image'),
+    guestQuestionLimit,
     createPostMessageHandler(chatService),
   );
 
-  router.get('/art-keywords', isAuthenticated, createListArtKeywordsHandler(artKeywordRepo));
+  router.get('/art-keywords', createListArtKeywordsHandler(artKeywordRepo));
   router.post(
     '/art-keywords',
     isAuthenticated,

@@ -4,6 +4,7 @@ import adminExportRouter from '@modules/admin/adapters/primary/http/routes/admin
 import { createAdminKeRouter } from '@modules/admin/adapters/primary/http/routes/admin-ke.route';
 import adminRouter from '@modules/admin/adapters/primary/http/routes/admin.route';
 import { createCachePurgeRouter } from '@modules/admin/adapters/primary/http/routes/cache-purge.route';
+import { createGuestRouter } from '@modules/auth/adapters/primary/http/routes/auth-guest.route';
 import authRouter from '@modules/auth/adapters/primary/http/routes/auth.route';
 import consentRouter from '@modules/auth/adapters/primary/http/routes/consent.route';
 import meRouter from '@modules/auth/adapters/primary/http/routes/me.route';
@@ -219,6 +220,7 @@ function mountDomainRouters(
     createSiteQuestionRouter(() => getActiveChatModule().getBuilt().siteQuestionService),
   );
   router.use('/auth/consent', consentRouter);
+  router.use('/auth/guest', createGuestRouter(cacheService));
   router.use('/auth', authRouter);
   router.use('/users', meRouter);
   router.use('/daily-art', createDailyArtRouter(cacheService));

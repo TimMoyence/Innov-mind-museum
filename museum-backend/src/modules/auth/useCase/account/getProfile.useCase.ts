@@ -1,3 +1,5 @@
+import { visibleEmail } from '@modules/auth/domain/guest/guest-trial';
+
 import type { ContentPreference } from '@modules/auth/domain/consent/content-preference';
 import type { UserRole } from '@modules/auth/domain/user/user-role';
 import type { IUserRepository } from '@modules/auth/domain/user/user.repository.interface';
@@ -28,7 +30,7 @@ export class GetProfileUseCase {
 
     return {
       id: user.id,
-      email: user.email,
+      email: visibleEmail(user),
       firstname: user.firstname ?? null,
       lastname: user.lastname ?? null,
       role: user.role,

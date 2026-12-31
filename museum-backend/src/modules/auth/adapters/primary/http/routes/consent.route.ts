@@ -9,7 +9,7 @@ import {
 } from '@modules/auth/useCase';
 import { invalidInput } from '@shared/errors/app.error';
 import { requireUser } from '@shared/http/requireUser';
-import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
+import { isAuthenticatedOrGuest } from '@shared/middleware/authenticated.middleware';
 import { parseStringParam } from '@shared/middleware/parseStringParam';
 import { validateBody } from '@shared/middleware/validate-body.middleware';
 
@@ -22,7 +22,7 @@ const consentRouter: Router = Router();
 
 consentRouter.post(
   '/',
-  isAuthenticated,
+  isAuthenticatedOrGuest,
   validateBody(grantConsentSchema),
   async (req: Request, res: Response) => {
     const jwtUser = requireUser(req);
@@ -43,7 +43,7 @@ consentRouter.post(
   },
 );
 
-consentRouter.delete('/:scope', isAuthenticated, async (req: Request, res: Response) => {
+consentRouter.delete('/:scope', isAuthenticatedOrGuest, async (req: Request, res: Response) => {
   const jwtUser = requireUser(req);
   const scope = parseStringParam(req, 'scope');
   if (!scope) throw invalidInput('scope param is required');
@@ -54,7 +54,7 @@ consentRouter.delete('/:scope', isAuthenticated, async (req: Request, res: Respo
   res.status(200).json({ revoked: true, scope });
 });
 
-consentRouter.get('/', isAuthenticated, async (req: Request, res: Response) => {
+consentRouter.get('/', isAuthenticatedOrGuest, async (req: Request, res: Response) => {
   const jwtUser = requireUser(req);
   const rows = await userConsentRepository.listForUser(jwtUser.id);
   res.status(200).json({

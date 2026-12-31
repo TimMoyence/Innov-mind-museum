@@ -25,8 +25,13 @@ export const installSiteCounter = () => {
   const counts = new Map<string, number>();
   const state = { down: false };
   const redis = {
-    eval: (_script: string, _keys: number, key: string, windowMs: string) => {
+    eval: (script: string, _keys: number, key: string, windowMs: string) => {
       if (state.down) return Promise.reject(new Error('redis down'));
+      if (script.includes("'DECR'")) {
+        const left = Math.max((counts.get(key) ?? 0) - 1, 0);
+        counts.set(key, left);
+        return Promise.resolve(left);
+      }
       const count = (counts.get(key) ?? 0) + 1;
       counts.set(key, count);
       return Promise.resolve([count, Number(windowMs), Date.now() + Number(windowMs)]);

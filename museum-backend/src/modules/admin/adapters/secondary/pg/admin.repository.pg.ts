@@ -126,19 +126,24 @@ export class AdminRepositoryPg implements IAdminRepository {
     }
 
     qb.andWhere('u.deleted_at IS NULL');
+    qb.andWhere('u.guest_since IS NULL');
 
     qb.orderBy('u.createdAt', 'DESC');
 
     return await paginate(qb, filters.pagination, mapUser);
   }
 
+  private async findAccount(userId: number): Promise<User | null> {
+    return await this.userRepo.findOneBy({ id: userId, guestSince: IsNull() });
+  }
+
   async getUserById(userId: number): Promise<AdminUserDTO | null> {
-    const user = await this.userRepo.findOneBy({ id: userId });
+    const user = await this.findAccount(userId);
     return user ? mapUser(user) : null;
   }
 
   async changeUserRole(userId: number, newRole: UserRole): Promise<AdminUserDTO | null> {
-    const user = await this.userRepo.findOneBy({ id: userId });
+    const user = await this.findAccount(userId);
     if (!user) return null;
 
     user.role = newRole;
@@ -147,7 +152,7 @@ export class AdminRepositoryPg implements IAdminRepository {
   }
 
   async changeUserTier(userId: number, newTier: 'free' | 'premium'): Promise<AdminUserDTO | null> {
-    const user = await this.userRepo.findOneBy({ id: userId });
+    const user = await this.findAccount(userId);
     if (!user) return null;
     user.tier = newTier;
     const saved = await this.userRepo.save(user);
@@ -155,7 +160,7 @@ export class AdminRepositoryPg implements IAdminRepository {
   }
 
   async suspendUser(userId: number): Promise<AdminUserDTO | null> {
-    const user = await this.userRepo.findOneBy({ id: userId });
+    const user = await this.findAccount(userId);
     if (!user) return null;
     user.suspended = true;
     const saved = await this.userRepo.save(user);
@@ -163,7 +168,7 @@ export class AdminRepositoryPg implements IAdminRepository {
   }
 
   async unsuspendUser(userId: number): Promise<AdminUserDTO | null> {
-    const user = await this.userRepo.findOneBy({ id: userId });
+    const user = await this.findAccount(userId);
     if (!user) return null;
     user.suspended = false;
     const saved = await this.userRepo.save(user);
@@ -171,7 +176,7 @@ export class AdminRepositoryPg implements IAdminRepository {
   }
 
   async softDeleteUser(userId: number): Promise<AdminUserDTO | null> {
-    const user = await this.userRepo.findOneBy({ id: userId });
+    const user = await this.findAccount(userId);
     if (!user) return null;
     user.deletedAt = new Date();
     const saved = await this.userRepo.save(user);
@@ -256,6 +261,7 @@ export class AdminRepositoryPg implements IAdminRepository {
         .select('u.role', 'role')
         .addSelect('COUNT(*)', 'total')
         .addSelect('COUNT(*) FILTER (WHERE u."createdAt" >= NOW() - INTERVAL \'7 days\')', 'recent')
+        .where('u.guest_since IS NULL')
         .groupBy('u.role')
         .getRawMany<{ role: string; total: string; recent: string }>(),
       sessionsQb.getRawOne<{ total: string; recent: string }>(),

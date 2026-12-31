@@ -20,7 +20,11 @@ import { auditService } from '@shared/audit';
 import { invalidInput } from '@shared/errors/app.error';
 import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
 import { parseStringParam } from '@shared/middleware/parseStringParam';
-import { byUserId, createRateLimitMiddleware } from '@shared/middleware/rate-limit.middleware';
+import {
+  byIp,
+  byUserId,
+  createRateLimitMiddleware,
+} from '@shared/middleware/rate-limit.middleware';
 import { requireRole } from '@shared/middleware/require-role.middleware';
 import { validateBody } from '@shared/middleware/validate-body.middleware';
 import { validateQuery } from '@shared/middleware/validate-query.middleware';
@@ -169,15 +173,14 @@ export const createMuseumRouter = (deps: CreateMuseumRouterDeps = {}): Router =>
   const searchMuseumsUseCase = buildSearchMuseumsUseCase(deps.cacheService);
 
   const searchLimiter = createRateLimitMiddleware({
-    limit: 15,
+    limit: 30,
     windowMs: 60_000,
-    keyGenerator: byUserId,
+    keyGenerator: byIp,
   });
 
-  museumRouter.get('/directory', isAuthenticated, handleGetDirectory);
+  museumRouter.get('/directory', handleGetDirectory);
   museumRouter.get(
     '/search',
-    isAuthenticated,
     validateQuery(searchMuseumsQuerySchema),
     searchLimiter,
     buildHandleSearch(searchMuseumsUseCase),
@@ -206,7 +209,7 @@ export const createMuseumRouter = (deps: CreateMuseumRouterDeps = {}): Router =>
     handleCreateMuseum,
   );
   museumRouter.get('/', isAuthenticated, requireRole(...MUSEUM_STAFF_ROLES), handleListMuseums);
-  museumRouter.get('/:idOrSlug', isAuthenticated, handleGetMuseum);
+  museumRouter.get('/:idOrSlug', handleGetMuseum);
   museumRouter.put(
     '/:id',
     isAuthenticated,

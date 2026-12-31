@@ -13,6 +13,11 @@ import { visitorToken } from '../../helpers/auth/token.helpers';
 
 import type { LowDataPackService } from '@modules/museum/useCase/search/low-data-pack.service';
 
+const mockGetMuseum = jest.fn();
+jest.mock('@modules/museum/useCase', () => ({
+  getMuseumUseCase: { execute: (...args: unknown[]) => mockGetMuseum(...args) },
+}));
+
 const buildApp = (service: LowDataPackService) => {
   const app = express();
   app.use(express.json());
@@ -65,13 +70,15 @@ describe('GET /api/museums/:id/low-data-pack', () => {
     expect(service.getLowDataPack).toHaveBeenCalledWith('m-1', 'en');
   });
 
-  it('rejects missing auth with 401', async () => {
+  it('un musée introuvable ou désactivé n’a pas de pack', async () => {
     const service = makeServiceMock();
-    const app = buildApp(service);
+    mockGetMuseum.mockRejectedValueOnce(
+      new AppError({ message: 'Museum not found', statusCode: 404, code: 'NOT_FOUND' }),
+    );
 
-    const res = await request(app).get('/api/museums/m-1/low-data-pack');
+    const res = await request(buildApp(service)).get('/api/museums/m-1/low-data-pack');
 
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(404);
     expect(service.getLowDataPack).not.toHaveBeenCalled();
   });
 

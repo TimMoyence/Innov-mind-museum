@@ -29,6 +29,9 @@ function granularityToTrunc(g: AnalyticsGranularity): string {
   }
 }
 
+const isAccount = (alias: string): string =>
+  `NOT EXISTS (SELECT 1 FROM "users" AS guest WHERE guest."id" = ${alias}."userId" AND guest."guest_since" IS NOT NULL)`;
+
 interface AnalyticsRepositories {
   dataSource: DataSource;
   sessionRepo: Repository<ChatSession>;
@@ -93,6 +96,7 @@ export async function queryUsageAnalytics(
         activeFilter.conditions.join(' AND ') + ' AND session."userId" IS NOT NULL',
         activeFilter.params,
       )
+      .andWhere(isAccount('session'))
       .groupBy('d')
       .orderBy('d')
       .getRawMany<{ d: Date; c: string }>(),
@@ -253,7 +257,8 @@ export async function queryEngagementAnalytics(
   const returnRateMainQb = repos.sessionRepo
     .createQueryBuilder('s')
     .select('COUNT(DISTINCT s."userId")', 'total_unique')
-    .where('s."userId" IS NOT NULL');
+    .where('s."userId" IS NOT NULL')
+    .andWhere(isAccount('s'));
   addDateFilters(returnRateMainQb, 's', filters);
 
   const returningParams: unknown[] = [];
@@ -275,7 +280,7 @@ export async function queryEngagementAnalytics(
       `SELECT COUNT(*) AS returning_users FROM (
            SELECT sub."userId"
            FROM "chat_sessions" sub
-           WHERE sub."userId" IS NOT NULL${returningWhere}
+           WHERE sub."userId" IS NOT NULL AND ${isAccount('sub')}${returningWhere}
            GROUP BY sub."userId"
            HAVING COUNT(*) > 1
          ) t`,

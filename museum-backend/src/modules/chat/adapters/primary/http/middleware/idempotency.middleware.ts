@@ -17,12 +17,13 @@ interface CapturedResponse {
   body: unknown;
 }
 
-const buildScopedKey = (rawKey: string, userId: number | undefined, sessionId: string): string => {
+const buildScopedKey = (rawKey: string, userId: number | undefined, scope: string): string => {
   const userSegment = userId === undefined ? 'anon' : String(userId);
-  return `idem:${userSegment}:${sessionId}:${boundKeySegment(rawKey)}`;
+  return `idem:${userSegment}:${scope}:${boundKeySegment(rawKey)}`;
 };
 
-const isReplayable = (status: number): boolean => status >= 200 && status < 300;
+const isReplayable = (captured: CapturedResponse | null): boolean =>
+  captured !== null && captured.status >= 200 && captured.status < 300;
 
 const captureDownstream = (res: Response, next: NextFunction): Promise<CapturedResponse | null> =>
   new Promise<CapturedResponse | null>((resolve) => {
@@ -34,8 +35,7 @@ const captureDownstream = (res: Response, next: NextFunction): Promise<CapturedR
     };
     const originalJson = res.json.bind(res);
     res.json = (body: unknown): Response => {
-      const status = res.statusCode;
-      settle(isReplayable(status) ? { status, body } : null);
+      settle({ status: res.statusCode, body });
       return originalJson(body);
     };
     res.on('finish', () => {
@@ -46,23 +46,29 @@ const captureDownstream = (res: Response, next: NextFunction): Promise<CapturedR
 
 const idempotencyHandler: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
   const rawKey = req.get(IDEMPOTENCY_HEADER);
-  const sessionId = parseStringParam(req, 'id');
 
-  if (!rawKey || !sessionId) {
+  if (!rawKey) {
     next();
     return;
   }
 
-  const scopedKey = buildScopedKey(rawKey, req.user?.id, sessionId);
+  const scope = parseStringParam(req, 'id') ?? req.path;
+  const scopedKey = buildScopedKey(rawKey, req.user?.id, scope);
 
   void (async () => {
-    const captured = await remember<CapturedResponse | null>(scopedKey, () =>
-      captureDownstream(res, next),
+    const request = { isHandledHere: false };
+    const captured = await remember<CapturedResponse | null>(
+      scopedKey,
+      () => {
+        request.isHandledHere = true;
+        return captureDownstream(res, next);
+      },
+      isReplayable,
     );
 
-    if (captured && !res.headersSent) {
-      res.status(captured.status).json(captured.body);
-    }
+    if (request.isHandledHere) return;
+    if (captured) res.status(captured.status).json(captured.body);
+    else next();
   })();
 };
 

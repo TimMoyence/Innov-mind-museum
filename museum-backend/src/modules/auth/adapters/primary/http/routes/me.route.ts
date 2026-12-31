@@ -5,7 +5,7 @@ import { exportUserDataUseCase, userRepository } from '@modules/auth/useCase';
 import { AUDIT_DATA_EXPORT } from '@shared/audit/audit.types';
 import { AppError } from '@shared/errors/app.error';
 import { requireUser } from '@shared/http/requireUser';
-import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
+import { isAuthenticatedOrGuest } from '@shared/middleware/authenticated.middleware';
 import { byUserId, createRateLimitMiddleware } from '@shared/middleware/rate-limit.middleware';
 
 const meRouter: Router = Router();
@@ -20,42 +20,48 @@ const exportLimiter = createRateLimitMiddleware({
 
 const STREAMING_THRESHOLD_BYTES = 10 * 1024 * 1024;
 
-meRouter.get('/me/export', isAuthenticated, exportLimiter, async (req: Request, res: Response) => {
-  const jwtUser = requireUser(req);
+meRouter.get(
+  '/me/export',
+  isAuthenticatedOrGuest,
+  exportLimiter,
+  async (req: Request, res: Response) => {
+    const jwtUser = requireUser(req);
 
-  res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', 'no-store');
 
-  const user = await userRepository.getUserById(jwtUser.id);
-  if (!user) {
-    throw new AppError({ message: 'User not found', statusCode: 401, code: 'UNAUTHORIZED' });
-  }
+    const user = await userRepository.getUserById(jwtUser.id);
+    if (!user) {
+      throw new AppError({ message: 'User not found', statusCode: 401, code: 'UNAUTHORIZED' });
+    }
 
-  const payload = await exportUserDataUseCase.execute(user);
+    const payload = await exportUserDataUseCase.execute(user);
 
-  const serialised = JSON.stringify(payload);
-  const byteSize = Buffer.byteLength(serialised, 'utf8');
+    const serialised = JSON.stringify(payload);
+    const byteSize = Buffer.byteLength(serialised, 'utf8');
 
-  await auditOwnAccount(req, jwtUser.id, AUDIT_DATA_EXPORT, {
-    byteSize,
-    sessionsCount: payload.chatSessions.length,
-    reviewsCount: payload.reviews.length,
-    ticketsCount: payload.supportTickets.length,
-    mediaCount: payload.chatSessions.reduce(
-      (acc, s) => acc + s.messages.filter((m) => Boolean(m.imageRef) || Boolean(m.audioUrl)).length,
-      0,
-    ),
-  });
+    await auditOwnAccount(req, jwtUser.id, AUDIT_DATA_EXPORT, {
+      byteSize,
+      sessionsCount: payload.chatSessions.length,
+      reviewsCount: payload.reviews.length,
+      ticketsCount: payload.supportTickets.length,
+      mediaCount: payload.chatSessions.reduce(
+        (acc, s) =>
+          acc + s.messages.filter((m) => Boolean(m.imageRef) || Boolean(m.audioUrl)).length,
+        0,
+      ),
+    });
 
-  res.status(200);
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.status(200);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
 
-  if (byteSize <= STREAMING_THRESHOLD_BYTES) {
-    res.send(serialised);
-    return;
-  }
+    if (byteSize <= STREAMING_THRESHOLD_BYTES) {
+      res.send(serialised);
+      return;
+    }
 
-  res.write(serialised);
-  res.end();
-});
+    res.write(serialised);
+    res.end();
+  },
+);
 
 export default meRouter;

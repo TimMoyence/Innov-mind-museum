@@ -11,6 +11,7 @@ import {
   RedisNonceStore,
   setSocialNonceStore,
 } from '@modules/auth/adapters/secondary/social/nonce-store';
+import { registerGuestRetentionCron } from '@modules/auth/jobs/guest-retention-cron.registrar';
 import { TokenCleanupService } from '@modules/auth/useCase/session/tokenCleanup.service';
 import {
   getOcrService,
@@ -20,6 +21,7 @@ import {
 } from '@modules/chat';
 import { shutdownEmbeddingsAdapter } from '@modules/chat/adapters/secondary/embeddings/embeddings.factory';
 import { registerArtKeywordsRetentionCron } from '@modules/chat/jobs/art-keywords-retention-cron.registrar';
+import { buildChatMediaPurgerFromEnv } from '@modules/chat/jobs/chat-media-purger';
 import {
   registerChatPurgeCron,
   type ChatPurgeCronHandle,
@@ -343,7 +345,18 @@ async function startRedisCron<H>(
   }
 }
 
-async function startRetentionCrons(): Promise<ScheduledJobHandle[]> {
+const startGuestRetentionCron = async (cache: CacheService): Promise<ScheduledJobHandle> => {
+  const handle = registerGuestRetentionCron(AppDataSource, {
+    connection: createRedisConnectionOptions(),
+    cronPattern: env.retention.cronPattern,
+    mediaPurger: buildChatMediaPurgerFromEnv(),
+    cache,
+  });
+  await handle.start();
+  return handle;
+};
+
+async function startRetentionCrons(cache: CacheService): Promise<ScheduledJobHandle[]> {
   if (!env.cache?.enabled) {
     logger.info('retention_crons_disabled', {
       reason: 'redis_unavailable',
@@ -392,13 +405,12 @@ async function startRetentionCrons(): Promise<ScheduledJobHandle[]> {
       backoffCapMs: env.leads.backoffCapMs,
     });
 
-    await supportHandle.start();
-    await reviewHandle.start();
-    await artKeywordsHandle.start();
-    await leadsRedeliveryHandle.start();
+    const handles = [supportHandle, reviewHandle, artKeywordsHandle, leadsRedeliveryHandle];
+    for (const handle of handles) await handle.start();
+    handles.push(await startGuestRetentionCron(cache));
 
     logger.info('retention_crons_started', { cronPattern });
-    return [supportHandle, reviewHandle, artKeywordsHandle, leadsRedeliveryHandle];
+    return handles;
   } catch (err) {
     logger.warn('retention_crons_boot_skipped', {
       error: errorMessage(err),
@@ -432,7 +444,7 @@ async function bootBackgroundJobs(
     env.s3OrphanPurgeRetentionDays,
     's3_orphan_purge_cron_boot_skipped',
   );
-  const retentionCrons = await startRetentionCrons();
+  const retentionCrons = await startRetentionCrons(cacheService);
 
   return {
     tokenCleanup,

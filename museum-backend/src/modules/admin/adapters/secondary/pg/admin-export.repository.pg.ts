@@ -49,7 +49,7 @@ export class AdminExportRepositoryPg
     for (;;) {
       const qb = this.sessionRepo
         .createQueryBuilder('s')
-        .leftJoin('s.user', 'u')
+        .leftJoin('s.user', 'u', 'u.guest_since IS NULL')
         .leftJoin('s.messages', 'm')
         .select([
           's.id AS id',
