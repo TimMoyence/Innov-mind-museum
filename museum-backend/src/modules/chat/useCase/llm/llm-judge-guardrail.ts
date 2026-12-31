@@ -59,11 +59,18 @@ const isTimeoutError = (error: unknown): boolean =>
   error instanceof DOMException &&
   error.name === 'TimeoutError';
 
+const logJudgeFailure = (error: unknown, timeoutMs: number, startedAt: number): void => {
+  if (isTimeoutError(error)) {
+    logger.warn('guardrail_judge_timeout', { timeoutMs, elapsedMs: Date.now() - startedAt });
+  } else {
+    logger.warn('guardrail_judge_error', { error: errorMessage(error) });
+  }
+};
+
 export const judgeWithLlm = async (
   message: string,
-  opts: JudgeWithLlmOptions = {},
+  { model, sharedBudget = true, timeoutMs = env.guardrails.judgeTimeoutMs }: JudgeWithLlmOptions,
 ): Promise<JudgeDecision | null> => {
-  const sharedBudget = opts.sharedBudget ?? true;
   if (sharedBudget && (await getBudgetExhausted())) {
     logger.warn('guardrail_judge_budget_exceeded', {
       cap_cents: env.guardrails.budgetCentsPerDay,
@@ -71,7 +78,6 @@ export const judgeWithLlm = async (
     return null;
   }
 
-  const model = opts.model;
   if (!model?.withStructuredOutput) {
     logger.warn('guardrail_judge_misconfigured', {
       detail: model
@@ -80,8 +86,6 @@ export const judgeWithLlm = async (
     });
     return null;
   }
-
-  const timeoutMs = opts.timeoutMs ?? env.guardrails.judgeTimeoutMs;
 
   logger.info('guardrail_judge_invoked', { messageLength: message.length, timeoutMs });
 
@@ -98,16 +102,7 @@ export const judgeWithLlm = async (
     const decision = (await structured.invoke(messages, { signal })) as JudgeDecision;
     return decision;
   } catch (error) {
-    if (isTimeoutError(error)) {
-      logger.warn('guardrail_judge_timeout', {
-        timeoutMs,
-        elapsedMs: Date.now() - startedAt,
-      });
-    } else {
-      logger.warn('guardrail_judge_error', {
-        error: errorMessage(error),
-      });
-    }
+    logJudgeFailure(error, timeoutMs, startedAt);
     return null;
   }
 };

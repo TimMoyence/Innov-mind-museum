@@ -174,7 +174,7 @@ export default tseslint.config(
       'max-depth': ['error', { max: 4 }],
       'max-nested-callbacks': ['error', { max: 3 }],
 
-      complexity: ['error', { max: 12 }],
+      complexity: ['error', { max: 10 }],
       'sonarjs/cognitive-complexity': ['error', 15],
 
       'sonarjs/no-duplicate-string': ['warn', { threshold: 4 }],
@@ -311,7 +311,6 @@ export default tseslint.config(
     rules: {
       'max-lines': ['error', { max: 600, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
-      complexity: ['error', { max: 15 }],
       'sonarjs/cognitive-complexity': ['error', 20],
 
       '@typescript-eslint/no-unsafe-assignment': 'off',
@@ -332,7 +331,6 @@ export default tseslint.config(
     ],
     rules: {
       'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
-      complexity: ['error', { max: 15 }],
       'sonarjs/cognitive-complexity': ['error', 20],
     },
   },

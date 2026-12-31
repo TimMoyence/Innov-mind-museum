@@ -177,6 +177,13 @@ export class ChatMediaService {
     }
   }
 
+  private async cachedSpeech(key: string): Promise<{ audio: Buffer; contentType: string } | null> {
+    const cached = await this.cache?.get<{ audio: string; contentType: string }>(key);
+    return cached
+      ? { audio: Buffer.from(cached.audio, 'base64'), contentType: cached.contentType }
+      : null;
+  }
+
   async synthesizeSpeech(
     messageId: string,
     currentUserId?: number,
@@ -202,12 +209,8 @@ export class ChatMediaService {
     const targetVoice = row.session.user?.ttsVoice ?? env.tts.voice;
 
     const cacheKey = `tts:v2:${messageId}:${targetVoice}`;
-    if (this.cache) {
-      const cached = await this.cache.get<{ audio: string; contentType: string }>(cacheKey);
-      if (cached) {
-        return { audio: Buffer.from(cached.audio, 'base64'), contentType: cached.contentType };
-      }
-    }
+    const cached = await this.cachedSpeech(cacheKey);
+    if (cached) return cached;
 
     const result = await this.tts.synthesize({
       text: row.message.text,

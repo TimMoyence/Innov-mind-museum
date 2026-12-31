@@ -190,6 +190,7 @@ export class PrepareMessagePipeline {
     ip?: string,
   ): Promise<PrepareResult> {
     const text = input.text?.trim();
+    const { locale, preClassified } = input.context ?? {};
     this.validateMessageInput(text, input.image);
 
     const consentRefusal = await this.runConsentGate(sessionId, input, text, currentUserId);
@@ -197,18 +198,19 @@ export class PrepareMessagePipeline {
 
     const session = await ensureSessionAccess(sessionId, this.repository, currentUserId);
     const ownerId = session.user?.id;
+    const userId = ownerId ?? currentUserId;
 
     const { imageRef, orchestratorImage, imageContentHash } = await this.processInputImage(
       input.image,
       sessionId,
-      ownerId ?? currentUserId,
+      userId,
     );
 
-    const requestedLocale = nonEmpty(input.context?.locale?.trim()) ?? nonEmpty(session.locale);
+    const requestedLocale = nonEmpty(locale?.trim()) ?? nonEmpty(session.locale);
 
-    const userGuardrail = await this.guardrail.evaluateInput(text, input.context?.preClassified, {
+    const userGuardrail = await this.guardrail.evaluateInput(text, preClassified, {
       sessionId,
-      userId: ownerId ?? currentUserId,
+      userId,
       requestId,
       ip,
       locale: requestedLocale,
@@ -251,7 +253,7 @@ export class PrepareMessagePipeline {
       requestedLocale,
       history,
       ownerId,
-      ...(currentArtwork !== undefined ? { currentArtwork } : {}),
+      currentArtwork,
       ...enrichment,
     };
   }
@@ -375,6 +377,15 @@ export class PrepareMessagePipeline {
     userText: string,
     requestId?: string,
   ): OrchestratorInput {
+    const {
+      location,
+      guideLevel,
+      museumMode,
+      lowDataMode,
+      audioDescriptionMode,
+      voiceMode,
+      contentPreferences,
+    } = input.context ?? {};
     return {
       history: prep.history.map((message) =>
         message.text
@@ -390,22 +401,19 @@ export class PrepareMessagePipeline {
       text: maskPersonalData(userText).text,
       image: prep.orchestratorImage,
       locale: prep.requestedLocale,
-      museumMode: input.context?.museumMode ?? prep.session.museumMode,
-      context: {
-        location: input.context?.location,
-        guideLevel: input.context?.guideLevel,
-      },
+      museumMode: museumMode ?? prep.session.museumMode,
+      context: { location, guideLevel },
       visitContext: prep.session.visitContext,
       requestId,
       userMemoryBlock: prep.userMemoryBlock,
       knowledgeBaseBlock: prep.knowledgeBaseBlock,
       localKnowledgeBlock: prep.localKnowledgeBlock,
       webSearchBlock: prep.webSearchBlock,
-      audioDescriptionMode: input.context?.audioDescriptionMode,
-      voiceMode: input.context?.voiceMode,
-      lowDataMode: input.context?.lowDataMode ?? false,
+      audioDescriptionMode,
+      voiceMode,
+      lowDataMode: lowDataMode ?? false,
       resolvedLocation: prep.resolvedLocation,
-      contentPreferences: input.context?.contentPreferences,
+      contentPreferences,
       intent: prep.session.intent,
       facts: prep.routerFacts,
       factsSource: prep.routerSource,

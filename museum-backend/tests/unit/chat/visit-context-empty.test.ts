@@ -21,8 +21,10 @@ describe('emptyContext', () => {
   it('never shares its lists between two visits', () => {
     const first = emptyContext();
     first.roomsVisited.push('Room 1');
+    first.artworksDiscussed.push({ title: 'A', messageId: 'message-0', discussedAt: '' });
 
-    expect(emptyContext().roomsVisited).toEqual([]);
-    expect(updateVisitContext(null, {}, 'message-1').roomsVisited).toEqual([]);
+    for (const next of [emptyContext(), updateVisitContext(null, {}, 'message-1')]) {
+      expect(next).toMatchObject({ roomsVisited: [], artworksDiscussed: [] });
+    }
   });
 });
