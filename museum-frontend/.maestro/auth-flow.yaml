@@ -15,7 +15,7 @@ appId: com.musaium.mobile.preview
     timeout: 10000
 - extendedWaitUntil:
     visible:
-      text: '.*(Registration complete|Inscription terminée).*'
+      text: 'Check your email to continue.|Consultez vos e-mails pour continuer.'
     timeout: 40000
 
 - runFlow:
