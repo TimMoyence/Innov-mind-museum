@@ -1,9 +1,3 @@
-import {
-  DEFAULT_MODEL_VERSION,
-  makeCompareMatch,
-  makeCompareResult,
-} from '../../../helpers/chat/visual-similarity/compare.fixtures';
-
 import type { z } from 'zod';
 
 interface CompareSchemasModule {
@@ -13,13 +7,12 @@ interface CompareSchemasModule {
     locale?: 'fr' | 'en';
     museumQids?: string[];
   }>;
-  compareResponseSchema: z.ZodType<unknown>;
 }
 
 const sut =
   require('@modules/chat/adapters/primary/http/schemas/compare.schemas') as CompareSchemasModule;
 
-const { compareRequestSchema, compareResponseSchema } = sut;
+const { compareRequestSchema } = sut;
 
 const VALID_SESSION_ID = '8c7b1e0a-3f4d-4e21-9b6a-1c2d3e4f5a6b';
 
@@ -166,55 +159,5 @@ describe('compareRequestSchema (T6.1 — body validation)', () => {
     if (result.success) {
       expect((result.data as Record<string, unknown>).unknown).toBeUndefined();
     }
-  });
-});
-
-describe('compareResponseSchema (T6.1 — 200 response shape)', () => {
-  it('accepts a populated CompareResult fixture', () => {
-    const fixture = makeCompareResult({ matches: [makeCompareMatch()] });
-    const result = compareResponseSchema.safeParse(fixture);
-    expect(result.success).toBe(true);
-  });
-
-  it('accepts an empty-matches CompareResult with a fallbackReason', () => {
-    const fixture = makeCompareResult({ matches: [], fallbackReason: 'no_visual_neighbor' });
-    const result = compareResponseSchema.safeParse(fixture);
-    expect(result.success).toBe(true);
-  });
-
-  it('accepts the encoder_unavailable fallbackReason variant', () => {
-    const fixture = makeCompareResult({
-      matches: [],
-      modelVersion: '',
-      fallbackReason: 'encoder_unavailable',
-    });
-    const result = compareResponseSchema.safeParse(fixture);
-    expect(result.success).toBe(true);
-  });
-
-  it('rejects an unknown fallbackReason literal', () => {
-    const result = compareResponseSchema.safeParse({
-      matches: [],
-      durationMs: 0,
-      modelVersion: '',
-      fallbackReason: 'invented_reason',
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects a payload missing the required `matches` field', () => {
-    const result = compareResponseSchema.safeParse({
-      durationMs: 1234,
-      modelVersion: DEFAULT_MODEL_VERSION,
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects a payload missing the required `modelVersion` field', () => {
-    const result = compareResponseSchema.safeParse({
-      matches: [],
-      durationMs: 1234,
-    });
-    expect(result.success).toBe(false);
   });
 });

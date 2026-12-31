@@ -1,10 +1,10 @@
 import {
-  parseCreateSessionRequest,
   parsePostMessageRequest,
   parseListSessionsQuery,
   parseReportMessageRequest,
   parseFeedbackMessageRequest,
 } from '@modules/chat/adapters/primary/http/chat.contracts';
+import { parseCreateSessionRequest } from 'tests/helpers/chat/create-session-request';
 
 describe('POST /sessions — parseCreateSessionRequest schema validation', () => {
   it('accepts a fully valid payload with all optional fields', () => {

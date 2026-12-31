@@ -3,7 +3,7 @@ import {
   isGetSessionResponse,
   isListSessionsResponse,
   isPostMessageResponse,
-} from '@modules/chat/adapters/primary/http/chat.contracts';
+} from 'tests/helpers/chat/chat-response.guards';
 import { buildChatTestService } from 'tests/helpers/chat/chatTestApp';
 
 describe('chat response contracts', () => {

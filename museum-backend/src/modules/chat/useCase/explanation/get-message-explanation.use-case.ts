@@ -10,7 +10,7 @@ import {
   type ExplanationCategory,
   type RecourseType,
 } from '@shared/i18n/explanation-reasons';
-import { resolveLocale, type SupportedLocale } from '@shared/i18n/locale';
+import { resolveLocale } from '@shared/i18n/locale';
 import { logger } from '@shared/logger/logger';
 
 import type { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
@@ -240,11 +240,3 @@ export class TypeOrmAuditCorrelator implements ExplanationAuditCorrelator {
     }
   }
 }
-
-export function createGetMessageExplanationUseCase(
-  deps: GetMessageExplanationDeps,
-): GetMessageExplanationUseCase {
-  return new GetMessageExplanationUseCase(deps);
-}
-
-export type { SupportedLocale };

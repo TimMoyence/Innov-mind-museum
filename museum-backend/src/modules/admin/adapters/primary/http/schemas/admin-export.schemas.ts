@@ -4,8 +4,6 @@ export const exportKindParamSchema = z.object({
   kind: z.enum(['sessions', 'reviews', 'tickets']),
 });
 
-export type ExportKindParam = z.infer<typeof exportKindParamSchema>;
-
 export const exportQuerySchema = z.object({
   from: z
     .string()
@@ -16,5 +14,3 @@ export const exportQuerySchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'to must be YYYY-MM-DD')
     .optional(),
 });
-
-export type ExportQuery = z.infer<typeof exportQuerySchema>;

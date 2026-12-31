@@ -1,4 +1,1 @@
-export {
-  LooseRecordSchema as AuditMetadataSchema,
-  type LooseRecord as AuditMetadata,
-} from './loose-record.schema';
+export { LooseRecordSchema as AuditMetadataSchema } from './loose-record.schema';

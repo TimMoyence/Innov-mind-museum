@@ -26,9 +26,3 @@ export interface KnowledgeBaseServiceConfig {
 export interface KnowledgeBaseProvider {
   lookup(query: KnowledgeBaseQuery): Promise<ArtworkFacts | null>;
 }
-
-export class DisabledKnowledgeBaseProvider implements KnowledgeBaseProvider {
-  lookup(): Promise<ArtworkFacts | null> {
-    return Promise.resolve(null);
-  }
-}

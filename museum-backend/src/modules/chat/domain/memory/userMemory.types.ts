@@ -5,17 +5,3 @@ export interface NotableArtwork {
   sessionId: string;
   discussedAt: string;
 }
-
-export interface UserMemoryExportData {
-  preferredExpertise: string;
-  favoritePeriods: string[];
-  favoriteArtists: string[];
-  museumsVisited: string[];
-  totalArtworksDiscussed: number;
-  notableArtworks: NotableArtwork[];
-  interests: string[];
-  summary: string | null;
-  sessionCount: number;
-  createdAt: string;
-  updatedAt: string;
-}

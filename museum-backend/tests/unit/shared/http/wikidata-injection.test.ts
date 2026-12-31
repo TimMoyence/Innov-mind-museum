@@ -1,10 +1,5 @@
 import { ValidationError } from '@shared/errors/app.error';
-import {
-  assertEntityId,
-  assertLang,
-  assertPropertyId,
-  escapeSparqlLiteral,
-} from '@shared/http/wikidata-ids';
+import { assertEntityId, assertLang, escapeSparqlLiteral } from '@shared/http/wikidata-ids';
 import { WikidataClient } from '@modules/chat/adapters/secondary/search/wikidata.client';
 import { HttpWikidataMuseumClient } from '@modules/museum/adapters/secondary/external/wikidata-museum.client';
 
@@ -111,55 +106,6 @@ describe('Wikidata strict id validators (R14 / V2 / H1)', () => {
         expect(msg).toContain('…');
         expect(msg).not.toContain(at33);
       }
-    });
-  });
-
-  describe('assertPropertyId', () => {
-    it('rejects alpha tail (`PA`)', () => {
-      expect(() => {
-        assertPropertyId('PA');
-      }).toThrow(ValidationError);
-    });
-    it('rejects leading zero (`P0`, `P01`)', () => {
-      expect(() => {
-        assertPropertyId('P0');
-      }).toThrow(ValidationError);
-      expect(() => {
-        assertPropertyId('P01');
-      }).toThrow(ValidationError);
-    });
-    it('rejects entity prefix in property slot', () => {
-      expect(() => {
-        assertPropertyId('Q170');
-      }).toThrow(ValidationError);
-    });
-    it('rejects null / undefined', () => {
-      expect(() => {
-        assertPropertyId(null);
-      }).toThrow(ValidationError);
-      expect(() => {
-        assertPropertyId(undefined);
-      }).toThrow(ValidationError);
-    });
-    it('accepts canonical property ids', () => {
-      expect(() => {
-        assertPropertyId('P170');
-      }).not.toThrow();
-      expect(() => {
-        assertPropertyId('P1');
-      }).not.toThrow();
-      expect(() => {
-        assertPropertyId('P99999999');
-      }).not.toThrow();
-    });
-
-    it('throws with a message-anchored prefix', () => {
-      expect(() => {
-        assertPropertyId('PA');
-      }).toThrow(/^invalid Wikidata property id: PA$/);
-      expect(() => {
-        assertPropertyId(123);
-      }).toThrow(/^invalid Wikidata property id: <number>$/);
     });
   });
 

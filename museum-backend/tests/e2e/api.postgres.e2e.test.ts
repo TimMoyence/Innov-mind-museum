@@ -1,3 +1,11 @@
+import {
+  isCreateSessionResponse,
+  isDeleteSessionResponse,
+  isGetSessionResponse,
+  isListSessionsResponse,
+  isPostAudioMessageResponse,
+  isPostMessageResponse,
+} from 'tests/helpers/chat/chat-response.guards';
 import { createE2EHarness, type E2EHarness } from 'tests/helpers/e2e/e2e-app-harness';
 import { grantVoiceConsent, markEmailVerified } from 'tests/helpers/e2e/e2e-auth.helpers';
 
@@ -8,24 +16,9 @@ describeE2E('api e2e (express + postgres container)', () => {
   let harness: E2EHarness;
   let request: E2EHarness['request'];
 
-  let isCreateSessionResponse: (value: unknown) => boolean;
-  let isPostMessageResponse: (value: unknown) => boolean;
-  let isPostAudioMessageResponse: (value: unknown) => boolean;
-  let isGetSessionResponse: (value: unknown) => boolean;
-  let isDeleteSessionResponse: (value: unknown) => boolean;
-  let isListSessionsResponse: (value: unknown) => boolean;
-
   beforeAll(async () => {
     harness = await createE2EHarness();
     request = harness.request;
-
-    const contracts = await import('@modules/chat/adapters/primary/http/chat.contracts');
-    isCreateSessionResponse = contracts.isCreateSessionResponse;
-    isPostMessageResponse = contracts.isPostMessageResponse;
-    isPostAudioMessageResponse = contracts.isPostAudioMessageResponse;
-    isGetSessionResponse = contracts.isGetSessionResponse;
-    isDeleteSessionResponse = contracts.isDeleteSessionResponse;
-    isListSessionsResponse = contracts.isListSessionsResponse;
   });
 
   afterAll(async () => {

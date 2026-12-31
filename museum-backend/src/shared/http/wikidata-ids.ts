@@ -1,7 +1,6 @@
 import { ValidationError } from '@shared/errors/app.error';
 
 const WIKIDATA_ENTITY_ID = /^Q[1-9]\d{0,11}$/;
-const WIKIDATA_PROPERTY_ID = /^P[1-9]\d{0,7}$/;
 const WIKIDATA_LANG_BASE = /^[a-z]{2,3}$/i;
 const WIKIDATA_LANG_TAGGED = /^[a-z]{2,3}-[a-z]{2,4}$/i;
 
@@ -17,12 +16,6 @@ function describeForError(value: unknown): string {
 export function assertEntityId(id: unknown): asserts id is string {
   if (typeof id !== 'string' || !WIKIDATA_ENTITY_ID.test(id)) {
     throw new ValidationError(`invalid Wikidata entity id: ${describeForError(id)}`);
-  }
-}
-
-export function assertPropertyId(id: unknown): asserts id is string {
-  if (typeof id !== 'string' || !WIKIDATA_PROPERTY_ID.test(id)) {
-    throw new ValidationError(`invalid Wikidata property id: ${describeForError(id)}`);
   }
 }
 
