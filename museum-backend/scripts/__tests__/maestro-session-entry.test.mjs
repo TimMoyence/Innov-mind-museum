@@ -31,11 +31,11 @@ const phone = ({ home, reopensOn, banner = true }) => {
     screen: () => screen,
     apply: (name, target) => {
       if (name === 'launchApp' && target.clearState) {
-        screen = banner
-          ? [...LOGIN_SCREEN, BANNER, 'analytics-consent-decline']
-          : [...LOGIN_SCREEN];
+        screen = banner ? [home, BANNER, 'analytics-consent-decline'] : [home];
       } else if (name === 'launchApp') {
         screen = reopensOn === 'home' ? [home] : [...LOGIN_SCREEN];
+      } else if (name === 'openLink') {
+        screen = [...LOGIN_SCREEN];
       } else if (target === 'auth-submit') {
         screen = [home];
       }
@@ -65,7 +65,7 @@ describe('SESSION-MAESTRO-3', () => {
       expect(fresh.names.indexOf('setAirplaneMode')).toBe(0);
       expect(fresh.targets[0]).toBe('disabled');
       expect(fresh.targets).toEqual(
-        expect.arrayContaining([BANNER, SHARED_ACCOUNT, 'auth-submit']),
+        expect.arrayContaining([BANNER, 'musaium:///auth', SHARED_ACCOUNT, 'auth-submit']),
       );
       expect(fresh.home).toMatch(new RegExp(`^(${fresh.last})$`));
       expect(() => open(env, { reopensOn: 'home', banner: false })).toThrow(BANNER);
