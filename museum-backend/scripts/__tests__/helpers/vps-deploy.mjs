@@ -40,7 +40,7 @@ esac
 `;
 
 const SUDO = `#!/usr/bin/env bash
-case "$1" in *set-env.sh) exit 0 ;; esac
+case "$1" in *set-env.sh) printf '%s=%s\\n' "$2" "$3" >> "$STUB_DIR/settings"; exit 0 ;; esac
 exec "$@"
 `;
 
@@ -96,6 +96,7 @@ export const vps = ({ migrations, pending }) => {
     deploy: (env) => bash(['-c', onVps(workflowScript('Deploy on VPS (zero-downtime)'))], env),
     rollback: (env) => bash([join(dir, 'rollback.sh'), 'docker-compose.yml', 'backend'], env),
     migrations: () => Number(read('db-count')),
+    settings: () => read('settings').trim().split('\n'),
     appliedCount: () => read('.museum-rollback/backend/applied-count.txt').trim(),
     reverts: () =>
       read('docker.log')
