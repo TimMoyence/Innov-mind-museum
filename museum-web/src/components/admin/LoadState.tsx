@@ -9,7 +9,7 @@ interface LoadStateProps {
 export function LoadState({ loading, error }: LoadStateProps) {
   return (
     <>
-      {error && <AlertBanner variant="error" message={error} className="mt-4" />}
+      <AlertBanner variant="error" message={error} className="mt-4" />
       {loading && (
         <div className="mt-12 flex justify-center">
           <Spinner />

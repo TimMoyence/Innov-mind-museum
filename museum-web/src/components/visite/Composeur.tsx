@@ -70,6 +70,31 @@ interface ComposeurProps {
   onAsk: (question: string, reply: Promise<Reply>) => Promise<Reply>;
 }
 
+const Attache = ({ label, onAttach }: { label: string; onAttach: (() => void) | undefined }) => {
+  const icon = <Icone name="add" size={22} />;
+  return onAttach ? (
+    <button type="button" className="rond" aria-label={label} onClick={onAttach}>
+      {icon}
+    </button>
+  ) : (
+    <span aria-hidden="true" className="rond">
+      {icon}
+    </span>
+  );
+};
+
+const Mention = ({ locale, remaining }: { locale: Locale; remaining: number | null }) => {
+  const copy = COPY[locale];
+  return (
+    <p className="mention">
+      {remaining === null ? copy.notice : copy.remaining(remaining)}{' '}
+      <Link href={`/${locale}/privacy`} className="lien">
+        {copy.privacy}
+      </Link>
+    </p>
+  );
+};
+
 export default function Composeur({
   locale,
   artworkId,
@@ -145,15 +170,7 @@ export default function Composeur({
             {photo ? (
               <Image src={photo} alt="" width={220} height={220} className="vignette" />
             ) : null}
-            {onAttach ? (
-              <button type="button" className="rond" aria-label={copy.attach} onClick={onAttach}>
-                <Icone name="add" size={22} />
-              </button>
-            ) : (
-              <span aria-hidden="true" className="rond">
-                <Icone name="add" size={22} />
-              </span>
-            )}
+            <Attache label={copy.attach} onAttach={onAttach} />
             <input
               ref={field}
               aria-label={copy.label}
@@ -170,12 +187,7 @@ export default function Composeur({
               <Icone name={text || photo ? 'send' : 'mic'} size={22} />
             </button>
           </form>
-          <p className="mention">
-            {remaining === null ? copy.notice : copy.remaining(remaining)}{' '}
-            <Link href={`/${locale}/privacy`} className="lien">
-              {copy.privacy}
-            </Link>
-          </p>
+          <Mention locale={locale} remaining={remaining} />
         </>
       )}
     </>

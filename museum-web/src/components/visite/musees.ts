@@ -2,8 +2,8 @@ import { ConeGeometry, Vector3 } from 'three';
 
 import type { MuseumId } from '@/content/artworks';
 
-import { type Architect, mirrored, type Opening, series } from './architecture';
-import { rod } from './formes';
+import { type Architect, mirrored, type Opening, series, span } from './architecture';
+import { type Point, rod } from './formes';
 
 interface Building {
   wall: number;
@@ -31,50 +31,57 @@ const portal = (wide: number, tall: number, arch = true): Opening => ({
   fill: 'open',
 });
 
-const pyramid = ({ work, materials }: Architect) => {
-  const { iron, glass, marble, lamp } = materials;
-  const [half, top, base, panes] = [8, 6.6, 15, 14];
-  const door = { half: 1.75, tall: 2.9 };
-  const opening = (from: Vector3, to: Vector3): [number, number] => {
-    const [across, up] = [to.x - from.x, to.y - from.y];
-    const edges = [(-door.half - from.x) / across, (door.half - from.x) / across];
-    const [enter, leave] = [Math.min(...edges), Math.max(...edges)];
-    return [Math.max(0, enter), Math.min(1, leave, (door.tall - from.y) / up)];
-  };
-  const at = (u: number, v: number, turn: number): Vector3 => {
-    const reach = half * (1 - v);
-    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-    return new Vector3(
-      u * reach * cos + reach * sin,
-      v * top,
-      reach * cos - u * reach * sin + base,
-    );
-  };
-  for (let face = 0; face < 4; face += 1) {
-    const turn = (face * Math.PI) / 2;
-    const passage = face % 2 === 0;
-    for (let pane = 0; pane <= panes; pane += 1) {
-      const t = pane / panes;
-      const foot = at(-1 + 2 * t, 0, turn);
-      for (const tip of [at(-1, t, turn), at(1, 1 - t, turn)]) {
-        if (foot.distanceTo(tip) < 0.01) continue;
-        const radius = pane === 0 || pane === panes ? 0.05 : 0.018;
-        const along = (share: number) => foot.clone().lerp(tip, share);
-        const [enter, leave] = passage ? opening(foot, tip) : [1, 0];
-        const kept = enter < leave ? [[0, enter] as const, [leave, 1] as const] : [[0, 1] as const];
-        for (const [from, to] of kept)
-          if (to - from > 0.002) work.add(iron, rod(along(from), along(to), radius, 6));
-      }
+const PYRAMID = { half: 8, top: 6.6, base: 15, panes: 14 };
+const ENTRY = { half: 1.75, tall: 2.9 };
+
+const doorway = (from: Vector3, to: Vector3): [number, number] => {
+  const [across, up] = [to.x - from.x, to.y - from.y];
+  const edges = [(-ENTRY.half - from.x) / across, (ENTRY.half - from.x) / across];
+  const [enter, leave] = [Math.min(...edges), Math.max(...edges)];
+  return [Math.max(0, enter), Math.min(1, leave, (ENTRY.tall - from.y) / up)];
+};
+
+const onPyramid = (u: number, v: number, turn: number): Vector3 => {
+  const reach = PYRAMID.half * (1 - v);
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  return new Vector3(
+    u * reach * cos + reach * sin,
+    v * PYRAMID.top,
+    reach * cos - u * reach * sin + PYRAMID.base,
+  );
+};
+
+const lattice = ({ work, materials: { iron } }: Architect, face: number) => {
+  const { panes } = PYRAMID;
+  const turn = (face * Math.PI) / 2;
+  for (let pane = 0; pane <= panes; pane += 1) {
+    const t = pane / panes;
+    const radius = pane % panes ? 0.018 : 0.05;
+    const foot = onPyramid(-1 + 2 * t, 0, turn);
+    for (const tip of [onPyramid(-1, t, turn), onPyramid(1, 1 - t, turn)]) {
+      if (foot.distanceTo(tip) < 0.01) continue;
+      const along = (share: number) => foot.clone().lerp(tip, share);
+      const [enter, leave] = face % 2 ? [1, 0] : doorway(foot, tip);
+      const kept = enter < leave ? [[0, enter] as const, [leave, 1] as const] : [[0, 1] as const];
+      for (const [from, to] of kept)
+        if (to - from > 0.002) work.add(iron, rod(along(from), along(to), radius, 6));
     }
-    work.add(iron, rod(at(-1, 0, turn), at(-1, 1, turn), 0.07, 8));
   }
-  const reach = half * (1 - door.tall / top);
+  work.add(iron, rod(onPyramid(-1, 0, turn), onPyramid(-1, 1, turn), 0.07, 8));
+};
+
+const pyramid = (plan: Architect) => {
+  const { work, materials } = plan;
+  const { iron, glass, marble, lamp } = materials;
+  const { half, top, base } = PYRAMID;
+  for (let face = 0; face < 4; face += 1) lattice(plan, face);
+  const reach = half * (1 - ENTRY.tall / top);
   for (const way of [-1, 1]) {
     const lintel = base + way * reach;
-    const corner = (x: number) => new Vector3(x, door.tall, lintel);
-    for (const x of [-door.half, door.half])
+    const corner = (x: number) => new Vector3(x, ENTRY.tall, lintel);
+    for (const x of [-ENTRY.half, ENTRY.half])
       work.add(iron, rod(new Vector3(x, 0, base + way * half), corner(x), 0.045, 8));
-    work.add(iron, rod(corner(-door.half), corner(door.half), 0.045, 8));
+    work.add(iron, rod(corner(-ENTRY.half), corner(ENTRY.half), 0.045, 8));
   }
   const shell = new ConeGeometry(half * Math.SQRT2, top, 4, 1, true);
   shell.rotateY(Math.PI / 4);
@@ -88,12 +95,112 @@ const pyramid = ({ work, materials }: Architect) => {
   }
 };
 
+const LOUVRE = { core: 6.4, hall: 1.5 };
+
+const louvreWing = (plan: Architect, way: number) => {
+  const { work, materials, wall, cornice, pilaster, statue, gable, balustrade, roof } = plan;
+  const { core } = LOUVRE;
+  const flank = 11.4;
+  const [side, wing] = [0.9, FRONT];
+  const [from, to] = span(way, core, flank);
+  const middle = way * 8.9;
+  wall({
+    from,
+    to,
+    y: 0,
+    tall: 5.6,
+    z: side,
+    deep: 0.8,
+    openings: [{ x: middle, y: 0.8, wide: 2, tall: 3.9, arch: true }],
+  });
+  wall({
+    from,
+    to,
+    y: 5.6,
+    tall: 4.9,
+    z: side,
+    deep: 0.8,
+    openings: [{ x: middle, y: 6.5, wide: 1.25, tall: 2.5, hood: 'gable' }],
+  });
+  wall({
+    from,
+    to,
+    y: 10.5,
+    tall: 1.9,
+    z: side,
+    deep: 3,
+    openings: [{ x: middle, y: 10.9, wide: 0.85, tall: 1.2, arch: true }],
+  });
+  for (const x of [from + 0.55, to - 0.55]) {
+    pilaster(x, 0, 5.1, side);
+    pilaster(x, 5.95, 4.1, side);
+  }
+  for (const [y, scale] of [
+    [5.05, 0.6],
+    [10.05, 0.4],
+    [12.15, 0.8],
+  ] as const)
+    cornice(from, to, y, side, scale, 1.2);
+  balustrade(from, to, 12.85, side - 0.1, [from + 0.4, to - 0.4]);
+  statue([way * 10.8, 13.8, side - 0.1], 2.1);
+
+  const [start, end] = span(way, flank, 38);
+  const bays = series(way * 13.4, way * 36.4, 9);
+  wall({
+    from: start,
+    to: end,
+    y: 0,
+    tall: 5.6,
+    z: wing,
+    openings: each(bays, { y: 0.8, wide: 1.6, tall: 3.7, arch: true }),
+  });
+  wall({
+    from: start,
+    to: end,
+    y: 5.6,
+    tall: 5,
+    z: wing,
+    openings: bays.map((x, index) => ({
+      x,
+      y: 6.5,
+      wide: 1.2,
+      tall: 2.5,
+      hood: index % 2 ? 'arc' : 'gable',
+    })),
+  });
+  const piers = bays.map((x) => x + way * 1.44);
+  for (const x of piers) {
+    pilaster(x, 0, 5.1, wing);
+    pilaster(x, 5.95, 4.2, wing);
+    statue([x, 11.95, wing - 0.1], 1.7);
+  }
+  cornice(start, end, 5.05, wing, 0.6);
+  cornice(start, end, 10.15, wing, 0.95);
+  balustrade(start, end, 11, wing - 0.1, piers);
+  roof(start, end, 11, wing - 1, 8, [
+    [0, 0],
+    [-0.9, 2.5],
+    [-3.6, 3.3],
+  ]);
+  for (const x of bays) {
+    wall({
+      from: x - 0.8,
+      to: x + 0.8,
+      y: 11.3,
+      tall: 1.9,
+      z: wing - 0.9,
+      deep: 1.5,
+      openings: [{ x, y: 11.8, wide: 0.75, tall: 1.05, arch: true }],
+    });
+    gable(1.9, 0.55, 1.4, [x, 13.2, wing - 2.2]);
+  }
+  work.box(materials.base, [end - start, 0.7, 0.3], [(start + end) / 2, 0.35, wing + 0.06]);
+};
+
 const louvre = (plan: Architect) => {
-  const { work, materials, wall, cornice, column, pilaster, statue, gable, balustrade, roof } =
-    plan;
-  const { carved, base, gold, daylight, slate } = materials;
-  const [core, flank] = [6.4, 11.4];
-  const [hall, side, wing] = [1.5, 0.9, FRONT];
+  const { work, wall, cornice, column, statue, gable, roof } = plan;
+  const { carved, gold, daylight, slate } = plan.materials;
+  const { core, hall } = LOUVRE;
 
   wall({
     from: -core,
@@ -188,105 +295,7 @@ const louvre = (plan: Architect) => {
   );
   for (const x of [-core + 0.5, core - 0.5]) work.box(carved, [1, 3.4, 1.4], [x, 19.2, hall - 5]);
 
-  for (const way of [-1, 1]) {
-    const [from, to] = way < 0 ? [-flank, -core] : [core, flank];
-    const middle = way * 8.9;
-    wall({
-      from,
-      to,
-      y: 0,
-      tall: 5.6,
-      z: side,
-      deep: 0.8,
-      openings: [{ x: middle, y: 0.8, wide: 2, tall: 3.9, arch: true }],
-    });
-    wall({
-      from,
-      to,
-      y: 5.6,
-      tall: 4.9,
-      z: side,
-      deep: 0.8,
-      openings: [{ x: middle, y: 6.5, wide: 1.25, tall: 2.5, hood: 'gable' }],
-    });
-    wall({
-      from,
-      to,
-      y: 10.5,
-      tall: 1.9,
-      z: side,
-      deep: 3,
-      openings: [{ x: middle, y: 10.9, wide: 0.85, tall: 1.2, arch: true }],
-    });
-    for (const x of [from + 0.55, to - 0.55]) {
-      pilaster(x, 0, 5.1, side);
-      pilaster(x, 5.95, 4.1, side);
-    }
-    for (const [y, scale] of [
-      [5.05, 0.6],
-      [10.05, 0.4],
-      [12.15, 0.8],
-    ] as const)
-      cornice(from, to, y, side, scale, 1.2);
-    balustrade(from, to, 12.85, side - 0.1, [from + 0.4, to - 0.4]);
-    statue([way * 10.8, 13.8, side - 0.1], 2.1);
-
-    const [start, end] = way < 0 ? [-38, -flank] : [flank, 38];
-    const bays = series(way * 13.4, way * 36.4, 9);
-    wall({
-      from: start,
-      to: end,
-      y: 0,
-      tall: 5.6,
-      z: wing,
-      openings: each(bays, { y: 0.8, wide: 1.6, tall: 3.7, arch: true }),
-    });
-    wall({
-      from: start,
-      to: end,
-      y: 5.6,
-      tall: 5,
-      z: wing,
-      openings: bays.map((x, index) => ({
-        x,
-        y: 6.5,
-        wide: 1.2,
-        tall: 2.5,
-        hood: index % 2 ? 'arc' : 'gable',
-      })),
-    });
-    const piers = bays.map((x) => x + way * 1.44);
-    for (const x of piers) {
-      pilaster(x, 0, 5.1, wing);
-      pilaster(x, 5.95, 4.2, wing);
-      statue([x, 11.95, wing - 0.1], 1.7);
-    }
-    cornice(start, end, 5.05, wing, 0.6);
-    cornice(start, end, 10.15, wing, 0.95);
-    balustrade(start, end, 11, wing - 0.1, piers);
-    roof(start, end, 11, wing - 1, 8, [
-      [0, 0],
-      [-0.9, 2.5],
-      [-3.6, 3.3],
-    ]);
-    for (const x of bays) {
-      wall({
-        from: x - 0.8,
-        to: x + 0.8,
-        y: 11.3,
-        tall: 1.9,
-        z: wing - 0.9,
-        deep: 1.5,
-        openings: [{ x, y: 11.8, wide: 0.75, tall: 1.05, arch: true }],
-      });
-      gable(1.9, 0.55, 1.4, [x, 13.2, wing - 2.2]);
-    }
-    work.box(
-      base,
-      [way < 0 ? end - start : end - start, 0.7, 0.3],
-      [(start + end) / 2, 0.35, wing + 0.06],
-    );
-  }
+  for (const way of [-1, 1]) louvreWing(plan, way);
   work.box(slate, [0.09, 4, 0.09], [0, 23.6, hall - 4.8]);
   pyramid(plan);
 };
@@ -331,7 +340,7 @@ const nationalGallery = (plan: Architect) => {
   dome([0, 19.7, -5.5], 0.75, 1, slate);
 
   for (const way of [-1, 1]) {
-    const [from, to] = way < 0 ? [-25, -9] : [9, 25];
+    const [from, to] = span(way, 9, 25);
     const bays = series(way * 10.9, way * 23.3, 5);
     wall({
       from,
@@ -384,38 +393,74 @@ const nationalGallery = (plan: Architect) => {
   }
 };
 
+const bands = (
+  { work, materials: { carved } }: Architect,
+  [from, to]: readonly [number, number],
+  y: number,
+  tall: number,
+  z: number,
+) => {
+  for (let up = y + 1.1; up < y + tall - 0.2; up += 1.25)
+    work.box(carved, [to - from, 0.2, 0.06], [(from + to) / 2, up, z + 0.01]);
+};
+
+const spire = (plan: Architect, [x, y, z]: Point, half: number, tall: number) => {
+  const { work, wall, gable } = plan;
+  const { slate, gold } = plan.materials;
+  plan.ring(
+    slate,
+    [half * 2, half * 2],
+    [x, y, z + half],
+    [
+      [0.25, 0],
+      [-0.25, tall * 0.12],
+      [-half * 0.96, tall],
+    ],
+  );
+  work.box(gold, [0.09, 1.3, 0.09], [x, y + tall + 0.5, z]);
+  for (const side of [-1, 1]) {
+    wall({
+      from: x + side * half * 0.36 - 0.36,
+      to: x + side * half * 0.36 + 0.36,
+      y: y + 0.4,
+      tall: 1.1,
+      z: z + half - 0.05,
+      deep: 0.8,
+      openings: [{ x: x + side * half * 0.36, y: y + 0.6, wide: 0.34, tall: 0.65 }],
+    });
+    gable(0.9, 0.6, 0.8, [x + side * half * 0.36, y + 1.5, z + half - 0.8]);
+  }
+};
+
+const rijksTower = (plan: Architect, tower: number) => {
+  const { work, wall, cornice, statue } = plan;
+  const { carved } = plan.materials;
+  const [left, right] = [tower - 2.2, tower + 2.2];
+  for (const [y, tall, openings] of [
+    [0, 5.8, each([tower], { y: 0.9, wide: 1.5, tall: 3.2, arch: true })],
+    [5.8, 5, each([tower - 0.8, tower + 0.8], { y: 6.8, wide: 0.85, tall: 2.7, arch: true })],
+    [
+      10.8,
+      5.4,
+      each(
+        [-1.25, 0, 1.25].map((x) => tower + x),
+        { y: 11.8, wide: 0.7, tall: 3 },
+      ),
+    ],
+  ] as const) {
+    wall({ from: left, to: right, y, tall, z: FRONT + 1.4, deep: 4.4, openings });
+    bands(plan, [left, right], y, tall, FRONT + 1.4);
+    for (const x of [left + 0.22, right - 0.22])
+      work.box(carved, [0.44, tall, 0.16], [x, y + tall / 2, FRONT + 1.44]);
+    cornice(left, right, y + tall - 0.35, FRONT + 1.4, y > 8 ? 0.8 : 0.4, 4.4);
+  }
+  statue([tower, 9.9, FRONT + 1.6], 1.3);
+  spire(plan, [tower, 16.4, FRONT - 0.8], 2.2, 6.6);
+};
+
 const rijksmuseum = (plan: Architect) => {
   const { work, materials, wall, cornice, pilaster, statue, gable, roof } = plan;
-  const { carved, slate, gold, stone } = materials;
-  const bands = (from: number, to: number, y: number, tall: number, z: number) => {
-    for (let up = y + 1.1; up < y + tall - 0.2; up += 1.25)
-      work.box(carved, [to - from, 0.2, 0.06], [(from + to) / 2, up, z + 0.01]);
-  };
-  const spire = (x: number, y: number, z: number, half: number, tall: number) => {
-    plan.ring(
-      slate,
-      [half * 2, half * 2],
-      [x, y, z + half],
-      [
-        [0.25, 0],
-        [-0.25, tall * 0.12],
-        [-half * 0.96, tall],
-      ],
-    );
-    work.box(gold, [0.09, 1.3, 0.09], [x, y + tall + 0.5, z]);
-    for (const side of [-1, 1]) {
-      wall({
-        from: x + side * half * 0.36 - 0.36,
-        to: x + side * half * 0.36 + 0.36,
-        y: y + 0.4,
-        tall: 1.1,
-        z: z + half - 0.05,
-        deep: 0.8,
-        openings: [{ x: x + side * half * 0.36, y: y + 0.6, wide: 0.34, tall: 0.65 }],
-      });
-      gable(0.9, 0.6, 0.8, [x + side * half * 0.36, y + 1.5, z + half - 0.8]);
-    }
-  };
+  const { carved, gold, stone } = materials;
 
   wall({
     from: -4.6,
@@ -439,7 +484,7 @@ const rijksmuseum = (plan: Architect) => {
       ...each([-3, 3], { y: 7, wide: 1.6, tall: 4.1, arch: true }),
     ],
   });
-  bands(-4.6, 4.6, 5.8, 7.4, FRONT + 0.3);
+  bands(plan, [-4.6, 4.6], 5.8, 7.4, FRONT + 0.3);
   for (const x of mirrored([1.75, 4.2])) pilaster(x, 6.2, 7, FRONT + 0.3, 0.42);
   for (const [y, scale] of [
     [5.5, 0.7],
@@ -464,30 +509,9 @@ const rijksmuseum = (plan: Architect) => {
   ]);
 
   for (const way of [-1, 1]) {
-    const tower = way * 6.9;
-    const [left, right] = [tower - 2.2, tower + 2.2];
-    for (const [y, tall, openings] of [
-      [0, 5.8, each([tower], { y: 0.9, wide: 1.5, tall: 3.2, arch: true })],
-      [5.8, 5, each([tower - 0.8, tower + 0.8], { y: 6.8, wide: 0.85, tall: 2.7, arch: true })],
-      [
-        10.8,
-        5.4,
-        each(
-          [-1.25, 0, 1.25].map((x) => tower + x),
-          { y: 11.8, wide: 0.7, tall: 3 },
-        ),
-      ],
-    ] as const) {
-      wall({ from: left, to: right, y, tall, z: FRONT + 1.4, deep: 4.4, openings });
-      bands(left, right, y, tall, FRONT + 1.4);
-      for (const x of [left + 0.22, right - 0.22])
-        work.box(carved, [0.44, tall, 0.16], [x, y + tall / 2, FRONT + 1.44]);
-      cornice(left, right, y + tall - 0.35, FRONT + 1.4, y > 8 ? 0.8 : 0.4, 4.4);
-    }
-    statue([tower, 9.9, FRONT + 1.6], 1.3);
-    spire(tower, 16.4, FRONT - 0.8, 2.2, 6.6);
+    rijksTower(plan, way * 6.9);
 
-    const [start, end] = way < 0 ? [-24, -9.1] : [9.1, 24];
+    const [start, end] = span(way, 9.1, 24);
     const bays = series(way * 10.9, way * 22.4, 5);
     const trio = bays.flatMap((x) => [x - 0.62, x + 0.62]);
     wall({
@@ -501,7 +525,7 @@ const rijksmuseum = (plan: Architect) => {
         ...each(trio, { y: 5.6, wide: 0.8, tall: 2.9, arch: true }),
       ],
     });
-    bands(start, end, 0, 9.6, FRONT);
+    bands(plan, [start, end], 0, 9.6, FRONT);
     for (const x of bays) pilaster(x + way * 1.44, 0, 9.3, FRONT, 0.5);
     cornice(start, end, 4.5, FRONT, 0.4);
     cornice(start, end, 9.3, FRONT, 0.85);
@@ -535,10 +559,10 @@ const rijksmuseum = (plan: Architect) => {
         { x: pavilion + x, y: 5.6, wide: 1, tall: 3.8, arch: true },
       ]),
     });
-    bands(pavilion - 3.4, pavilion + 3.4, 0, 11.2, FRONT + 1.2);
+    bands(plan, [pavilion - 3.4, pavilion + 3.4], 0, 11.2, FRONT + 1.2);
     cornice(pavilion - 3.4, pavilion + 3.4, 4.5, FRONT + 1.2, 0.4);
     cornice(pavilion - 3.4, pavilion + 3.4, 11.1, FRONT + 1.2, 0.85, 6);
-    spire(pavilion, 11.7, FRONT - 1.8, 3, 6.2);
+    spire(plan, [pavilion, 11.7, FRONT - 1.8], 3, 6.2);
   }
   for (const x of [-1.8, 1.8]) work.box(stone, [0.7, 1, 0.7], [x, 0.5, FRONT + 1.1]);
 };
@@ -611,7 +635,7 @@ const kunsthalle = (plan: Architect) => {
   for (const x of mirrored([1.72, 4.85, 8.3])) statue([x, 12.15, hall], 1.8);
 
   for (const way of [-1, 1]) {
-    const [from, to] = way < 0 ? [-26, -8.6] : [8.6, 26];
+    const [from, to] = span(way, 8.6, 26);
     const niches = series(way * 12.6, way * 22.2, 3);
     wall({
       from,
@@ -790,9 +814,38 @@ const uffizi = (plan: Architect) => {
     });
 };
 
+const pradoPavilion = (plan: Architect, pavilion: number) => {
+  const { work, wall, cornice } = plan;
+  const { carved, stone } = plan.materials;
+  const [left, right] = [pavilion - 5, pavilion + 5];
+  const front = FRONT + 4;
+  for (const [y, tall, openings] of [
+    [0, 3.4, each([pavilion], { y: 0.7, wide: 1.4, tall: 2 })],
+    [3.4, 5.6, each([pavilion], { y: 4.5, wide: 1.5, tall: 3.1, hood: 'shelf', balcony: true })],
+    [10.2, 2.4, each([pavilion], { y: 10.8, wide: 1.4, tall: 1.1 })],
+  ] as const) {
+    const inset = y > 9 ? 0.7 : 0;
+    wall({
+      from: left + inset,
+      to: right - inset,
+      y,
+      tall,
+      z: front - inset,
+      deep: 9,
+      skin: carved,
+      openings,
+    });
+    for (const side of [-1, 1])
+      work.box(stone, [2, tall - 1.3, 0.1], [pavilion + side * 2.7, y + tall / 2, front - inset]);
+  }
+  cornice(left, right, 3.1, front, 0.4, 9);
+  cornice(left, right, 8.8, front, 1.3, 9);
+  cornice(left + 0.7, right - 0.7, 12.3, front - 0.7, 0.8, 8);
+};
+
 const prado = (plan: Architect) => {
   const { work, materials, wall, cornice, column, pilaster, statue } = plan;
-  const { carved, base, iron, velvet, stone } = materials;
+  const { carved, base, iron, velvet } = materials;
   const porch = 4;
   const shafts = mirrored([2, 4.5, 7]);
 
@@ -825,7 +878,7 @@ const prado = (plan: Architect) => {
   for (const way of [-1, 1]) {
     work.box(base, [6.4, 0.15, porch + 0.6], [way * 5.1, 0.075, porch / 2 + 0.3]);
 
-    const [from, to] = way < 0 ? [-23, -8.4] : [8.4, 23];
+    const [from, to] = span(way, 8.4, 23);
     const bays = series(way * 10, way * 21.4, 6);
     const wing = FRONT + 0.6;
     wall({
@@ -840,8 +893,8 @@ const prado = (plan: Architect) => {
           : { x, y: 0.7, wide: 1.5, tall: 3.5, arch: true },
       ),
     });
-    for (const x of [...bays.map((bay) => bay - way * 1.14), to * (way > 0 ? 1 : 0)])
-      if (x) work.box(carved, [0.5, 4.9, 0.12], [x, 2.45, wing + 0.04]);
+    for (const x of [...bays.map((bay) => bay - way * 1.14), ...(way > 0 ? [to] : [])])
+      work.box(carved, [0.5, 4.9, 0.12], [x, 2.45, wing + 0.04]);
     cornice(from, to, 4.9, wing, 0.7);
     wall({
       from,
@@ -858,31 +911,7 @@ const prado = (plan: Architect) => {
       work.box(iron, [to - from, 0.05, 0.05], [(from + to) / 2, y, wing]);
     for (let x = from; x < to; x += 0.16) work.box(iron, [0.022, 0.8, 0.022], [x, 6.1, wing]);
 
-    const pavilion = way * 28;
-    const [left, right] = [pavilion - 5, pavilion + 5];
-    const front = FRONT + 4;
-    for (const [y, tall, openings] of [
-      [0, 3.4, each([pavilion], { y: 0.7, wide: 1.4, tall: 2 })],
-      [3.4, 5.6, each([pavilion], { y: 4.5, wide: 1.5, tall: 3.1, hood: 'shelf', balcony: true })],
-      [10.2, 2.4, each([pavilion], { y: 10.8, wide: 1.4, tall: 1.1 })],
-    ] as const) {
-      const inset = y > 9 ? 0.7 : 0;
-      wall({
-        from: left + inset,
-        to: right - inset,
-        y,
-        tall,
-        z: front - inset,
-        deep: 9,
-        skin: carved,
-        openings,
-      });
-      for (const side of [-1, 1])
-        work.box(stone, [2, tall - 1.3, 0.1], [pavilion + side * 2.7, y + tall / 2, front - inset]);
-    }
-    cornice(left, right, 3.1, front, 0.4, 9);
-    cornice(left, right, 8.8, front, 1.3, 9);
-    cornice(left + 0.7, right - 0.7, 12.3, front - 0.7, 0.8, 8);
+    pradoPavilion(plan, way * 28);
   }
 };
 

@@ -22,6 +22,112 @@ function asBranding(config: Record<string, unknown> | undefined): MuseumBranding
   return {};
 }
 
+type BrandingErrors = Partial<Record<keyof MuseumBranding, string>>;
+
+interface BrandingFieldsProps {
+  branding: MuseumBranding;
+  errors: BrandingErrors;
+  onChange: (key: keyof MuseumBranding, value: string) => void;
+}
+
+function BrandingFields({
+  branding: { primaryColor, logoUrl },
+  errors,
+  onChange,
+}: BrandingFieldsProps) {
+  const { fields } = useAdminDict().museumBrandingPage;
+  return (
+    <>
+      <div>
+        <label htmlFor="b-primaryColor" className="block text-sm font-medium text-gray-700">
+          {fields.primary}
+        </label>
+        <div className="mt-1 flex items-center gap-2">
+          <input
+            id="b-primaryColor"
+            type="color"
+            value={primaryColor ?? '#000000'}
+            onChange={(e) => {
+              onChange('primaryColor', e.target.value);
+            }}
+            className="h-9 w-12 cursor-pointer rounded border border-gray-300"
+          />
+          <input
+            type="text"
+            value={primaryColor ?? ''}
+            onChange={(e) => {
+              onChange('primaryColor', e.target.value);
+            }}
+            placeholder="#000000"
+            className="block w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            aria-label={fields.primaryHex}
+          />
+        </div>
+        <FormFieldError error={errors.primaryColor} />
+      </div>
+
+      <div>
+        <label htmlFor="b-logo" className="block text-sm font-medium text-gray-700">
+          {fields.logoUrl}
+        </label>
+        <input
+          id="b-logo"
+          type="url"
+          value={logoUrl ?? ''}
+          onChange={(e) => {
+            onChange('logoUrl', e.target.value);
+          }}
+          placeholder="https://cdn.musaium.com/museums/louvre/logo.svg"
+          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+        />
+        <p className="mt-1 text-xs text-gray-500">{fields.logoHint}</p>
+        <FormFieldError error={errors.logoUrl} />
+      </div>
+    </>
+  );
+}
+
+interface BrandingPreviewProps {
+  branding: MuseumBranding;
+  name: string;
+  label: string;
+}
+
+function BrandingPreview({
+  branding: { primaryColor, logoUrl },
+  name,
+  label,
+}: BrandingPreviewProps) {
+  if (!(primaryColor ?? logoUrl)) return null;
+  const color = primaryColor && isHexColor(primaryColor) ? primaryColor : '#ffffff';
+  return (
+    <fieldset aria-label={label} className="rounded-md border border-gray-200 bg-gray-50 p-4">
+      <legend className="px-2 text-xs font-medium uppercase tracking-wider text-gray-500">
+        {label}
+      </legend>
+      <div
+        className="flex items-center gap-3 rounded p-3"
+        style={{ backgroundColor: color, color: pickContrastingTextColor(color) }}
+      >
+        {logoUrl && (
+          <Image
+            src={logoUrl}
+            alt={`${name} logo`}
+            width={128}
+            height={32}
+            unoptimized
+            className="h-8 w-auto"
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = 'none';
+            }}
+          />
+        )}
+        <span className="text-sm font-semibold">{name}</span>
+      </div>
+    </fieldset>
+  );
+}
+
 interface ListMuseumsResponse {
   museums: MuseumDTO[];
 }
@@ -36,7 +142,7 @@ export default function MuseumBrandingPage() {
   const [saving, setSaving] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof MuseumBranding, string>>>({});
+  const [fieldErrors, setFieldErrors] = useState<BrandingErrors>({});
 
   const {
     data: museum,
@@ -50,8 +156,6 @@ export default function MuseumBrandingPage() {
     errorFallback: copy.errorLoad,
   });
   const combinedError = error ?? mutationError;
-  const previewColor =
-    branding.primaryColor && isHexColor(branding.primaryColor) ? branding.primaryColor : '#ffffff';
 
   const [syncedMuseum, setSyncedMuseum] = useState<MuseumDTO | null>(null);
   if (museum && museum !== syncedMuseum) {
@@ -64,8 +168,8 @@ export default function MuseumBrandingPage() {
     setSuccess(null);
   }
 
-  function validate(): typeof fieldErrors {
-    const next: typeof fieldErrors = {};
+  function validate(): BrandingErrors {
+    const next: BrandingErrors = {};
     if (branding.primaryColor && !isHexColor(branding.primaryColor)) {
       next.primaryColor = copy.errors.primaryColor;
     }
@@ -124,8 +228,8 @@ export default function MuseumBrandingPage() {
         <p className="mt-1 text-sm text-gray-600">{copy.subtitle}</p>
       </header>
 
-      {combinedError && <AlertBanner variant="error" message={combinedError} />}
-      {success && <AlertBanner variant="success" message={success} />}
+      <AlertBanner variant="error" message={combinedError} />
+      <AlertBanner variant="success" message={success} />
 
       <form
         onSubmit={(e) => {
@@ -134,84 +238,9 @@ export default function MuseumBrandingPage() {
         className="space-y-5"
         noValidate
       >
-        <div>
-          <label htmlFor="b-primaryColor" className="block text-sm font-medium text-gray-700">
-            {copy.fields.primary}
-          </label>
-          <div className="mt-1 flex items-center gap-2">
-            <input
-              id="b-primaryColor"
-              type="color"
-              value={branding.primaryColor ?? '#000000'}
-              onChange={(e) => {
-                update('primaryColor', e.target.value);
-              }}
-              className="h-9 w-12 cursor-pointer rounded border border-gray-300"
-            />
-            <input
-              type="text"
-              value={branding.primaryColor ?? ''}
-              onChange={(e) => {
-                update('primaryColor', e.target.value);
-              }}
-              placeholder="#000000"
-              className="block w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              aria-label={copy.fields.primaryHex}
-            />
-          </div>
-          <FormFieldError error={fieldErrors.primaryColor} />
-        </div>
+        <BrandingFields branding={branding} errors={fieldErrors} onChange={update} />
 
-        <div>
-          <label htmlFor="b-logo" className="block text-sm font-medium text-gray-700">
-            {copy.fields.logoUrl}
-          </label>
-          <input
-            id="b-logo"
-            type="url"
-            value={branding.logoUrl ?? ''}
-            onChange={(e) => {
-              update('logoUrl', e.target.value);
-            }}
-            placeholder="https://cdn.musaium.com/museums/louvre/logo.svg"
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-          />
-          <p className="mt-1 text-xs text-gray-500">{copy.fields.logoHint}</p>
-          <FormFieldError error={fieldErrors.logoUrl} />
-        </div>
-
-        {(branding.primaryColor ?? branding.logoUrl) && (
-          <fieldset
-            aria-label={copy.preview}
-            className="rounded-md border border-gray-200 bg-gray-50 p-4"
-          >
-            <legend className="px-2 text-xs font-medium uppercase tracking-wider text-gray-500">
-              {copy.preview}
-            </legend>
-            <div
-              className="flex items-center gap-3 rounded p-3"
-              style={{
-                backgroundColor: previewColor,
-                color: pickContrastingTextColor(previewColor),
-              }}
-            >
-              {branding.logoUrl && (
-                <Image
-                  src={branding.logoUrl}
-                  alt={`${museum.name} logo`}
-                  width={128}
-                  height={32}
-                  unoptimized
-                  className="h-8 w-auto"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).style.display = 'none';
-                  }}
-                />
-              )}
-              <span className="text-sm font-semibold">{museum.name}</span>
-            </div>
-          </fieldset>
-        )}
+        <BrandingPreview branding={branding} name={museum.name} label={copy.preview} />
 
         <div className="flex justify-end gap-3 pt-4">
           <Link

@@ -129,6 +129,26 @@ describe('AdminSupportPage', () => {
     });
   });
 
+  it('SUPPORT-BROUILLON · un détour par Support garde la réponse en cours', async () => {
+    mockApiGet.mockResolvedValue({ ticket: mockTicketDetail });
+    const page = () => (
+      <Providers>
+        <AdminSupportPage />
+      </Providers>
+    );
+    mockSearchParamsGet.mockReturnValue(TICKET);
+    const { rerender } = render(page());
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Bonjour' } });
+
+    mockSearchParamsGet.mockReturnValue(null);
+    rerender(page());
+    expect(screen.queryByRole('textbox')).toBeNull();
+    mockSearchParamsGet.mockReturnValue(TICKET);
+    rerender(page());
+
+    expect(await screen.findByRole('textbox')).toHaveValue('Bonjour');
+  });
+
   describe('when ticket is loading', () => {
     beforeEach(() => {
       mockSearchParamsGet.mockImplementation((key: string) => (key === 'ticket' ? TICKET : null));

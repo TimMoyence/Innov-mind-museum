@@ -95,9 +95,7 @@ export function TierToggleButton({ user, viewerRole, onUpdated }: TierToggleButt
       >
         <p className="mt-2 text-sm text-text-secondary">{tierDict.confirmBody}</p>
 
-        {errorMessage !== null && (
-          <AlertBanner variant="error" message={errorMessage} className="mt-3" />
-        )}
+        <AlertBanner variant="error" message={errorMessage} className="mt-3" />
       </BaseModal>
     </>
   );

@@ -2,7 +2,7 @@ type AlertVariant = 'error' | 'success' | 'info';
 
 export interface AlertBannerProps {
   variant: AlertVariant;
-  message: string;
+  message: string | null | undefined;
   className?: string;
 }
 
@@ -21,6 +21,7 @@ const variantRoles: Record<AlertVariant, 'alert' | 'status'> = {
 const SHARED_CLASSES = 'rounded-lg px-4 py-3 text-sm';
 
 export function AlertBanner({ variant, message, className }: AlertBannerProps) {
+  if (!message) return null;
   const classes = [SHARED_CLASSES, variantClasses[variant], className].filter(Boolean).join(' ');
 
   return (

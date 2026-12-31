@@ -76,6 +76,78 @@ export interface Figure {
   niche: boolean;
 }
 
+const hollow = ({ x, y: foot, wide, tall, arch }: Opening): Path => {
+  const [head, half] = [foot + tall, wide / 2];
+  const hole = new Path();
+  hole.moveTo(x - half, foot);
+  if (arch) hole.lineTo(x - half, head - half).absarc(x, head - half, half, Math.PI, 0, true);
+  else hole.lineTo(x - half, head).lineTo(x + half, head);
+  hole.lineTo(x + half, foot);
+  return hole;
+};
+
+const fluted = (radius: number, neck: number) => {
+  const shaft = turned(
+    [
+      [radius * 1.36, radius * 0.4],
+      [radius * 1.4, radius * 0.55],
+      [radius * 1.14, radius * 0.7],
+      [radius * 1.2, radius * 0.86],
+      [radius, radius],
+      [radius * 0.98, neck * 0.4],
+      [radius * 0.84, neck],
+    ],
+    40,
+  );
+  const flutes = shaft.getAttribute('position');
+  for (let index = 0; index < flutes.count; index += 1) {
+    const height = flutes.getY(index);
+    if (height < radius * 0.99 || Math.floor(index / 7) % 2) continue;
+    flutes.setX(index, flutes.getX(index) * 0.92);
+    flutes.setZ(index, flutes.getZ(index) * 0.92);
+  }
+  shaft.computeVertexNormals();
+  return shaft;
+};
+
+const plainCapital = (radius: number, bell: number) =>
+  turned(
+    [
+      [radius * 0.94, 0],
+      [radius * 0.94, bell * 0.3],
+      [radius * 1.22, bell * 0.9],
+      [radius * 1.22, bell],
+    ],
+    32,
+  );
+
+const leafyCapital = (radius: number, bell: number) => {
+  const head = turned(
+    [
+      [radius * 0.96, 0],
+      [radius * 0.86, bell * 0.05],
+      [radius * 1.16, bell * 0.36],
+      [radius * 0.92, bell * 0.4],
+      [radius * 1.3, bell * 0.7],
+      [radius * 1.04, bell * 0.74],
+      [radius * 1.42, bell],
+    ],
+    32,
+  );
+  const leaves = head.getAttribute('position');
+  for (let index = 0; index < leaves.count; index += 1) {
+    const [px, pz] = [leaves.getX(index), leaves.getZ(index)];
+    const curl = 1 + 0.1 * Math.cos(Math.atan2(pz, px) * 8);
+    leaves.setX(index, px * curl);
+    leaves.setZ(index, pz * curl);
+  }
+  head.computeVertexNormals();
+  return head;
+};
+
+export const span = (way: number, near: number, far: number): [number, number] =>
+  way < 0 ? [-far, -near] : [near, far];
+
 export const series = (from: number, to: number, count: number): number[] =>
   Array.from({ length: count }, (_, index) => from + ((to - from) * index) / (count - 1));
 
@@ -207,36 +279,33 @@ export const architect = (work: Workshop, materials: Materials, random: () => nu
       work.box(iron, [0.022, 0.86, 0.022], [x + bar, y + 0.52, z + 0.64]);
   };
 
+  const dress = (opening: Opening, z: number) => {
+    const { x, y: foot, wide, tall, arch, fill = 'window' } = opening;
+    if (arch) arched(x, foot, wide, tall, z, fill === 'window' ? 0.32 : 0.6);
+    else work.add(carved, surround(wide, tall, EMBRASURE), [x, foot + tall / 2, z]);
+    if (fill === 'window') {
+      glaze(opening, z);
+      work.box(carved, [wide + 0.62, 0.12, 0.32], [x, foot - 0.3, z + 0.1]);
+    }
+    if (fill === 'niche') {
+      work.box(base, [wide, tall, 0.04], [x, foot + tall / 2, z - 0.58]);
+      work.box(carved, [wide * 0.8, 0.3, 0.5], [x, foot + 0.15, z - 0.28]);
+      statue([x, foot + 0.3, z - 0.24], (tall - 0.3) * 0.86, true);
+    }
+    crown(opening, z);
+    if (opening.balcony) balcony(opening, z);
+  };
+
   const wall = ({ from, to, y, tall, z, deep = 0, openings = [], skin = stone }: Wall) => {
-    const face = new Shape();
-    face
-      .moveTo(from, y)
-      .lineTo(to, y)
-      .lineTo(to, y + tall)
-      .lineTo(from, y + tall);
+    const face = outline([
+      [from, y],
+      [to, y],
+      [to, y + tall],
+      [from, y + tall],
+    ]);
     for (const opening of openings) {
-      const { x, wide, arch, fill = 'window' } = opening;
-      const [foot, head, half] = [opening.y, opening.y + opening.tall, wide / 2];
-      const hole = new Path();
-      hole.moveTo(x - half, foot);
-      if (arch) hole.lineTo(x - half, head - half).absarc(x, head - half, half, Math.PI, 0, true);
-      else hole.lineTo(x - half, head).lineTo(x + half, head);
-      hole.lineTo(x + half, foot);
-      face.holes.push(hole);
-      if (arch) arched(x, foot, wide, opening.tall, z, fill === 'window' ? 0.32 : 0.6);
-      else
-        work.add(carved, surround(wide, opening.tall, EMBRASURE), [x, foot + opening.tall / 2, z]);
-      if (fill === 'window') {
-        glaze(opening, z);
-        work.box(carved, [wide + 0.62, 0.12, 0.32], [x, foot - 0.3, z + 0.1]);
-      }
-      if (fill === 'niche') {
-        work.box(base, [wide, opening.tall, 0.04], [x, foot + opening.tall / 2, z - 0.58]);
-        work.box(carved, [wide * 0.8, 0.3, 0.5], [x, foot + 0.15, z - 0.28]);
-        statue([x, foot + 0.3, z - 0.24], (opening.tall - 0.3) * 0.86, true);
-      }
-      crown(opening, z);
-      if (opening.balcony) balcony(opening, z);
+      face.holes.push(hollow(opening));
+      dress(opening, z);
     }
     work.add(skin, new ShapeGeometry(face, 18), [0, 0, z]);
     if (deep)
@@ -251,93 +320,53 @@ export const architect = (work: Workshop, materials: Materials, random: () => nu
     work.box(carved, [wide + 0.1, 0.34, 0.28], [x, y + tall - 0.3, z + 0.1]);
   };
 
+  const acanthus = ([x, y, z]: Point, radius: number, bell: number) => {
+    for (const [ring, up, out] of [
+      [0, 0.24, 1.1],
+      [0.5, 0.56, 1.24],
+    ] as const)
+      for (let leaf = 0; leaf < 8; leaf += 1) {
+        const blade = new SphereGeometry(1, 6, 5);
+        blade.scale(radius * 0.13, bell * 0.2, radius * 0.34);
+        blade.rotateZ(-0.32);
+        blade.translate(radius * out, bell * up, 0);
+        blade.rotateY(((leaf + ring) * Math.PI) / 4);
+        work.add(carved, blade, [x, y, z]);
+      }
+  };
+
+  const volutes = ([x, y, z]: Point, radius: number, bell: number) => {
+    for (const side of [-1, 1]) {
+      const scroll = turned(
+        [
+          [0, -radius],
+          [radius * 0.42, -radius],
+          [radius * 0.3, 0],
+          [radius * 0.42, radius],
+          [0, radius],
+        ],
+        16,
+      );
+      scroll.rotateX(Math.PI / 2);
+      work.add(carved, scroll, [x + side * radius * 0.98, y + bell * 0.45, z]);
+    }
+  };
+
   const column = (
     [x, y, z]: Point,
     tall: number,
     radius: number,
     order: 'corinthian' | 'ionic' | 'doric' = 'corinthian',
   ) => {
-    const bell = order === 'corinthian' ? radius * 2.3 : radius * 0.7;
+    const leafy = order === 'corinthian';
+    const bell = radius * (leafy ? 2.3 : 0.7);
     const neck = tall - bell - radius * 0.3;
-    const shaft = turned(
-      [
-        [radius * 1.36, radius * 0.4],
-        [radius * 1.4, radius * 0.55],
-        [radius * 1.14, radius * 0.7],
-        [radius * 1.2, radius * 0.86],
-        [radius, radius],
-        [radius * 0.98, neck * 0.4],
-        [radius * 0.84, neck],
-      ],
-      40,
-    );
-    const flutes = shaft.getAttribute('position');
-    for (let index = 0; index < flutes.count; index += 1) {
-      const height = flutes.getY(index);
-      if (height < radius * 0.99 || Math.floor(index / 7) % 2) continue;
-      flutes.setX(index, flutes.getX(index) * 0.92);
-      flutes.setZ(index, flutes.getZ(index) * 0.92);
-    }
-    shaft.computeVertexNormals();
-    work.add(carved, shaft, [x, y, z]);
+    const top: Point = [x, y + neck, z];
+    work.add(carved, fluted(radius, neck), [x, y, z]);
     work.box(carved, [radius * 2.9, radius * 0.4, radius * 2.9], [x, y + radius * 0.2, z]);
-    const head = turned(
-      order === 'corinthian'
-        ? [
-            [radius * 0.96, 0],
-            [radius * 0.86, bell * 0.05],
-            [radius * 1.16, bell * 0.36],
-            [radius * 0.92, bell * 0.4],
-            [radius * 1.3, bell * 0.7],
-            [radius * 1.04, bell * 0.74],
-            [radius * 1.42, bell],
-          ]
-        : [
-            [radius * 0.94, 0],
-            [radius * 0.94, bell * 0.3],
-            [radius * 1.22, bell * 0.9],
-            [radius * 1.22, bell],
-          ],
-      32,
-    );
-    if (order === 'corinthian') {
-      const leaves = head.getAttribute('position');
-      for (let index = 0; index < leaves.count; index += 1) {
-        const [px, pz] = [leaves.getX(index), leaves.getZ(index)];
-        const curl = 1 + 0.1 * Math.cos(Math.atan2(pz, px) * 8);
-        leaves.setX(index, px * curl);
-        leaves.setZ(index, pz * curl);
-      }
-      head.computeVertexNormals();
-      for (const [ring, up, out] of [
-        [0, 0.24, 1.1],
-        [0.5, 0.56, 1.24],
-      ] as const)
-        for (let leaf = 0; leaf < 8; leaf += 1) {
-          const acanthus = new SphereGeometry(1, 6, 5);
-          acanthus.scale(radius * 0.13, bell * 0.2, radius * 0.34);
-          acanthus.rotateZ(-0.32);
-          acanthus.translate(radius * out, bell * up, 0);
-          acanthus.rotateY(((leaf + ring) * Math.PI) / 4);
-          work.add(carved, acanthus, [x, y + neck, z]);
-        }
-    }
-    work.add(carved, head, [x, y + neck, z]);
-    if (order === 'ionic')
-      for (const side of [-1, 1]) {
-        const scroll = turned(
-          [
-            [0, -radius],
-            [radius * 0.42, -radius],
-            [radius * 0.3, 0],
-            [radius * 0.42, radius],
-            [0, radius],
-          ],
-          16,
-        );
-        scroll.rotateX(Math.PI / 2);
-        work.add(carved, scroll, [x + side * radius * 0.98, y + neck + bell * 0.45, z]);
-      }
+    if (leafy) acanthus(top, radius, bell);
+    work.add(carved, (leafy ? leafyCapital : plainCapital)(radius, bell), top);
+    if (order === 'ionic') volutes(top, radius, bell);
     work.box(carved, [radius * 2.7, radius * 0.3, radius * 2.7], [x, y + tall - radius * 0.15, z]);
   };
 

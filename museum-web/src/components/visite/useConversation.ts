@@ -68,6 +68,15 @@ export const useConversation = () => {
     );
   };
 
+  const type = async (question: string, wait: (ms: number) => Promise<boolean>) => {
+    setStage('typed');
+    for (let step = 1; step <= TYPING_STEPS; step += 1) {
+      setTyped(question.slice(0, Math.ceil((question.length * step) / TYPING_STEPS)));
+      if (!(await wait(TYPING_MS / TYPING_STEPS))) return false;
+    }
+    return wait(DRAFT_MS);
+  };
+
   const ask = async (answer: Answer, opening?: Opening) => {
     const { question, level } = answer;
     const mine = settle();
@@ -80,18 +89,11 @@ export const useConversation = () => {
       await new Promise((resolve) => setTimeout(resolve, ms));
       return turn.current === mine;
     };
-    if (opening === 'photo' || opening === 'voice') {
+    if (photo || opening === 'voice') {
       setStage(opening);
       if (!(await wait(photo ? VIEWFINDER_MS : VOICE_MS))) return;
     }
-    if (opening === 'photo' || opening === 'typed') {
-      setStage('typed');
-      for (let step = 1; step <= TYPING_STEPS; step += 1) {
-        setTyped(question.slice(0, Math.ceil((question.length * step) / TYPING_STEPS)));
-        if (!(await wait(TYPING_MS / TYPING_STEPS))) return;
-      }
-      if (!(await wait(DRAFT_MS))) return;
-    }
+    if ((photo || opening === 'typed') && !(await type(question, wait))) return;
     setStage(null);
     setTyped('');
     const id = append({ question, level, photo });

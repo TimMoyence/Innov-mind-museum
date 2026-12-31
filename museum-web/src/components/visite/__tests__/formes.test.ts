@@ -1,6 +1,7 @@
 import { Box3, BoxGeometry, type BufferGeometry, PlaneGeometry, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { span } from '@/components/visite/architecture';
 import { COLLECTIONS } from '@/components/visite/collections';
 import { fitFrame, metricUv, relief } from '@/components/visite/formes';
 import { createInterior, createLabel } from '@/components/visite/matieres';
@@ -21,6 +22,11 @@ const sizeOf = (geometry: BufferGeometry) =>
     .getSize(new Vector3());
 
 describe('les formes du décor', () => {
+  it('une aile s’étend du centre vers son côté, toujours de gauche à droite', () => {
+    expect(span(1, 9, 25)).toEqual([9, 25]);
+    expect(span(-1, 9, 25)).toEqual([-25, -9]);
+  });
+
   it('la matière d’un mur garde son échelle en mètres, de face comme de côté', () => {
     const wall = new PlaneGeometry(6, 3);
     const aside = new PlaneGeometry(6, 3).rotateY(Math.PI / 2);

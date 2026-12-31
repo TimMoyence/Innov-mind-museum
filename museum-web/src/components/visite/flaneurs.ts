@@ -6,6 +6,13 @@ const PRIVACY = 7;
 const AISLE = 1.2;
 const ARRIVED = 0.12;
 
+const nextStep = (x: number, goal: number, home: number, crowded: boolean) => {
+  const stays = crowded && goal * x < 0;
+  const away = (stays ? home : goal) - x;
+  const arrived = Math.abs(away) < ARRIVED || (stays && Math.abs(x) > AISLE);
+  return { stays, arrived, way: Math.sign(arrived ? x : away) };
+};
+
 export const createWalker = (
   { position, rotation }: Object3D,
   body: Object3D,
@@ -21,15 +28,14 @@ export const createWalker = (
   let effort = 0;
 
   return (seconds: number, eye: { z: number }) => {
-    const stays = Math.abs(eye.z - position.z) < PRIVACY && goal * position.x < 0;
+    const crowded = Math.abs(eye.z - position.z) < PRIVACY;
     const home = position.x < 0 ? low : high;
-    const away = (stays ? home : goal) - position.x;
-    const arrived = Math.abs(away) < ARRIVED || (stays && Math.abs(position.x) > AISLE);
-    const heading = Math.sign(arrived ? position.x : away) * (Math.PI / 2);
+    const { stays, arrived, way } = nextStep(position.x, goal, home, crowded);
+    const heading = way * (Math.PI / 2);
     rotation.y = MathUtils.damp(rotation.y, heading, 2.6, seconds);
     const facing = Math.max(0, Math.cos(rotation.y - heading));
     effort = MathUtils.damp(effort, arrived ? 0 : facing, 5, seconds);
-    if (!arrived) position.x += Math.sign(away) * PACE * effort * facing * seconds;
+    if (!arrived) position.x += way * PACE * effort * facing * seconds;
     waited = arrived ? waited + seconds : 0;
     if (waited > PAUSE && !stays) goal = goal === low ? high : low;
     walking.setEffectiveWeight(effort);

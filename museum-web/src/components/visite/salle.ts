@@ -179,31 +179,24 @@ const showcase = (
 const FACE = { left: 0, right: 1, far: 2, near: 3, floor: 4, ceiling: 5 };
 const CROWN = 8;
 
+const faceOf = (x: number, y: number, z: number, side: number) => {
+  if (Math.abs(y) > Math.max(Math.abs(x), Math.abs(z))) return y > 0 ? FACE.floor : FACE.ceiling;
+  if (Math.abs(x) > Math.abs(z)) return x * side > 0 ? FACE.left : FACE.right;
+  return z > 0 ? FACE.far : FACE.near;
+};
+
 const bakedUv = (side: number, middle: number) => (geometry: BufferGeometry) => {
   const [position, normal] = [geometry.getAttribute('position'), geometry.getAttribute('normal')];
   const uv = new Float32Array(position.count * 2);
   for (let corner = 0; corner < position.count; corner += 3) {
-    const sum = [0, 1, 2].map((axis) =>
-      [0, 1, 2].reduce((total, next) => total + normal.getComponent(corner + next, axis), 0),
-    );
-    const [x = 0, y = 0, z = 0] = sum;
-    const across = x * side;
-    const level = Math.abs(y) > Math.max(Math.abs(x), Math.abs(z));
-    const flat = y > 0 ? FACE.floor : FACE.ceiling;
-    const upright =
-      Math.abs(x) > Math.abs(z)
-        ? across > 0
-          ? FACE.left
-          : FACE.right
-        : z > 0
-          ? FACE.far
-          : FACE.near;
-    const face = level ? flat : upright;
+    const facing = (axis: number) =>
+      [0, 1, 2].reduce((total, next) => total + normal.getComponent(corner + next, axis), 0);
+    const face = faceOf(facing(0), facing(1), facing(2), side);
     for (let next = corner; next < corner + 3; next += 1) {
       const wide = (position.getX(next) * side) / ROOM.width + 0.5;
       const deep = (position.getZ(next) - middle) / ROOM.length + 0.5;
       const u = face < FACE.far ? deep : wide;
-      const v = level ? deep : position.getY(next) / CROWN;
+      const v = face < FACE.floor ? position.getY(next) / CROWN : deep;
       uv[next * 2] = ((face % 3) + 0.02 + 0.96 * MathUtils.clamp(u, 0, 1)) / 3;
       uv[next * 2 + 1] = (Math.floor(face / 3) + 0.02 + 0.96 * MathUtils.clamp(v, 0, 1)) / 2;
     }
@@ -217,90 +210,34 @@ const pedestal = (work: Workshop, { marble }: Materials, [x, , z]: Point) => {
   work.box(marble, [0.62, 0.12, 0.62], [x, 0.06, z]);
 };
 
-export interface SidePicture {
-  id: string;
-  size: [number, number];
-  at: Point;
-  turn: number;
-}
+const tinted = (material: MeshStandardMaterial, color: number) => {
+  const copy = material.clone();
+  copy.color.set(color);
+  return copy;
+};
 
-export const buildRoom = async (
+const besideDoor = (museum: MuseumId) => ROOM.width / 2 - DOOR.width / 2 - HALLS[museum].casing;
+
+const lining = (
+  work: Workshop,
   museum: MuseumId,
-  index: number,
-  isLast: boolean,
-  painting: [number, number],
-  neighbours: readonly { id: string; ratio: number }[],
-  materials: Materials,
-  models: Models,
-  shade: PlaceShade,
-  stream: Stream,
-): Promise<{ room: Group; furniture: Group; pictures: SidePicture[] }> => {
+  look: Dressing,
+  fabric: MeshStandardMaterial,
+  far: number,
+) => {
   const { width, height, length } = ROOM;
-  const far = -(index + 1) * length;
-  const middle = far + length / 2;
-  const side = sideOf(index);
-  const baked = stream.photo(`lumieres/${museum}`, {
-    colour: true,
-    flipped: true,
-    fine: true,
-  });
-  baked.channel = 1;
-  const lit = (material: MeshStandardMaterial, matte = false) => {
-    const own = material.clone();
-    own.lightMap = baked;
-    own.lightMapIntensity = GLOW;
-    own.vertexColors = false;
-    if (matte) {
-      own.normalScale.setScalar(0.25);
-      own.roughnessMap = null;
-      own.roughness = 0.92;
-    }
-    return own;
-  };
-  const { walls, stands, treasure } = COLLECTIONS[museum];
-  const { classical, casing, cornice, dado, lustre, panel } = HALLS[museum];
-  const { height: ceiling, glass } = CEILINGS[museum];
-  const interior = createInterior(COLLECTIONS[museum], stream);
-  const [plaster, marble, gold] = [
-    lit(materials.plaster, true),
-    lit(materials.marble),
-    lit(materials.gold),
-  ];
-  const [floor, fabric] = [lit(interior.floor), lit(interior.fabric)];
-  const tinted = (material: MeshStandardMaterial, color: number) => {
-    const copy = material.clone();
-    copy.color.set(color);
-    return copy;
-  };
-  const own: Dressing = {
-    ...materials,
-    plaster,
-    marble,
-    gold,
-    trim: tinted(plaster, HALLS[museum].trim),
-    accent: tinted(classical ? marble : plaster, HALLS[museum].accent),
-    timber: tinted(plaster, 0x4d3b2f),
-  };
-  const work = new Workshop();
-
-  const ground = new PlaneGeometry(width, length);
-  ground.rotateX(-Math.PI / 2);
-  work.add(floor, ground, [0, 0, middle]);
-  const front = far + PARTITION;
-  work.add(fabric, gable(museum, !isLast), [0, 0, front]);
-  threshold(work, museum, own, fabric, far + length);
-  if (!isLast || cornice.skin !== 'plaster' || classical) doorway(work, museum, own, front);
-  vaulting(work, museum, interior.panels ? lit(interior.panels) : plaster, own, far);
-
-  const beside = width / 2 - DOOR.width / 2 - casing;
+  const { classical, cornice, dado, panel } = HALLS[museum];
+  const { plaster, marble, gold, accent, trim } = look;
+  const [front, middle] = [far + PARTITION, far + length / 2];
+  const beside = besideDoor(museum);
   const ledge = height - Math.max(...cornice.profile.map(([, up]) => up));
-  const crown = own[cornice.skin];
+  const crown = look[cornice.skin];
   const skirt = (long: number, at: Point, facing?: 'left' | 'right') => {
     work.add(marble, moulding(PLINTH, long, facing), at);
     if (!dado) return;
     const [x, , z] = at;
-    work.box(own.accent, facing ? [0.04, 0.62, long] : [long, 0.62, 0.04], [x, 0.7, z]);
-    work.add(own.trim, moulding(DADO_RAIL, long, facing), [x, 1, z]);
+    work.box(accent, facing ? [0.04, 0.62, long] : [long, 0.62, 0.04], [x, 0.7, z]);
+    work.add(trim, moulding(DADO_RAIL, long, facing), [x, 1, z]);
   };
   for (const flank of [-1, 1]) {
     const facing = flank < 0 ? 'left' : 'right';
@@ -329,31 +266,135 @@ export const buildRoom = async (
     enrich(work, crown, far);
     work.add(gold, moulding(PICTURE_RAIL, width), [0, height - 0.75, front]);
   }
-  if (lustre) {
-    const top = ceiling(0) + (glass.between ? 1.4 : 0);
-    work.box(gold, [0.03, top - lustre + 0.2, 0.03], [0, (top + lustre) / 2, far + 3.6]);
-  }
-  const inlay = floor.clone();
-  inlay.color.multiplyScalar(0.42);
+};
+
+const chain = (work: Workshop, museum: MuseumId, { gold }: Dressing, far: number) => {
+  const { lustre } = HALLS[museum];
+  const { height: ceiling, glass } = CEILINGS[museum];
+  if (!lustre) return;
+  const top = ceiling(0) + (glass.between ? 1.4 : 0);
+  work.box(gold, [0.03, top - lustre + 0.2, 0.03], [0, (top + lustre) / 2, far + 3.6]);
+};
+
+const inlay = (work: Workshop, floor: MeshStandardMaterial, middle: number) => {
+  const { width, length } = ROOM;
+  const strip = floor.clone();
+  strip.color.multiplyScalar(0.42);
   for (const [margin, thick] of [
     [0.5, 0.09],
     [0.68, 0.03],
   ] as const) {
     for (const flank of [-1, 1])
       work.box(
-        inlay,
+        strip,
         [thick, 0.004, length - margin * 2],
         [flank * (width / 2 - margin), 0, middle],
       );
     for (const end of [-1, 1])
       work.box(
-        inlay,
+        strip,
         [width - margin * 2, 0.004, thick],
         [0, 0, middle + end * (length / 2 - margin)],
       );
   }
-  if (isLast) work.add(marble, moulding(PLINTH, width - beside * 2), [0, 0, front]);
-  else work.box(marble, [DOOR.width, 0.012, 0.5], [0, 0.004, far - 0.25]);
+};
+
+const enclose = (
+  work: Workshop,
+  museum: MuseumId,
+  look: Dressing,
+  [floor, fabric, vault]: readonly [
+    MeshStandardMaterial,
+    MeshStandardMaterial,
+    MeshStandardMaterial,
+  ],
+  far: number,
+  isLast: boolean,
+) => {
+  const { width, length } = ROOM;
+  const { classical, cornice } = HALLS[museum];
+  const [front, middle] = [far + PARTITION, far + length / 2];
+  const ground = new PlaneGeometry(width, length);
+  ground.rotateX(-Math.PI / 2);
+  work.add(floor, ground, [0, 0, middle]);
+  work.add(fabric, gable(museum, !isLast), [0, 0, front]);
+  threshold(work, museum, look, fabric, far + length);
+  if (!isLast || cornice.skin !== 'plaster' || classical) doorway(work, museum, look, front);
+  vaulting(work, museum, vault, look, far);
+  lining(work, museum, look, fabric, far);
+  chain(work, museum, look, far);
+  inlay(work, floor, middle);
+  if (isLast)
+    work.add(look.marble, moulding(PLINTH, width - besideDoor(museum) * 2), [0, 0, front]);
+  else work.box(look.marble, [DOOR.width, 0.012, 0.5], [0, 0.004, far - 0.25]);
+};
+
+const pick = <Name>(names: readonly [Name, ...Name[]], index: number): Name =>
+  names[index % names.length] ?? names[0];
+
+export interface SidePicture {
+  id: string;
+  size: [number, number];
+  at: Point;
+  turn: number;
+}
+
+export const buildRoom = async (
+  museum: MuseumId,
+  index: number,
+  isLast: boolean,
+  painting: [number, number],
+  neighbours: readonly { id: string; ratio: number }[],
+  materials: Materials,
+  models: Models,
+  shade: PlaceShade,
+  stream: Stream,
+): Promise<{ room: Group; furniture: Group; pictures: SidePicture[] }> => {
+  const { width, length } = ROOM;
+  const far = -(index + 1) * length;
+  const middle = far + length / 2;
+  const side = sideOf(index);
+  const baked = stream.photo(`lumieres/${museum}`, {
+    colour: true,
+    flipped: true,
+    fine: true,
+  });
+  baked.channel = 1;
+  const lit = (material: MeshStandardMaterial, matte = false) => {
+    const own = material.clone();
+    own.lightMap = baked;
+    own.lightMapIntensity = GLOW;
+    own.vertexColors = false;
+    if (matte) {
+      own.normalScale.setScalar(0.25);
+      own.roughnessMap = null;
+      own.roughness = 0.92;
+    }
+    return own;
+  };
+  const { walls, stands, treasure } = COLLECTIONS[museum];
+  const { classical, lustre, panel } = HALLS[museum];
+  const { height: ceiling, glass } = CEILINGS[museum];
+  const interior = createInterior(COLLECTIONS[museum], stream);
+  const [plaster, marble, gold] = [
+    lit(materials.plaster, true),
+    lit(materials.marble),
+    lit(materials.gold),
+  ];
+  const [floor, fabric] = [lit(interior.floor), lit(interior.fabric)];
+  const own: Dressing = {
+    ...materials,
+    plaster,
+    marble,
+    gold,
+    trim: tinted(plaster, HALLS[museum].trim),
+    accent: tinted(classical ? marble : plaster, HALLS[museum].accent),
+    timber: tinted(plaster, 0x4d3b2f),
+  };
+  const work = new Workshop();
+
+  const vault = interior.panels ? lit(interior.panels) : plaster;
+  enclose(work, museum, own, [floor, fabric, vault], far, isLast);
   const seat: Point = [-side * 2.9, 0, middle + 4.4];
   barrier(work, own, Math.min(painting[0] + 0.8, 5), [side * (width / 2 - 0.95), 0, middle]);
   bench(work, own, seat);
@@ -408,8 +449,8 @@ export const buildRoom = async (
   };
   hang(painting, [(side * width) / 2, HANG, middle], (-side * Math.PI) / 2);
   for (const { size, at, turn } of pictures) hang(size, at, turn);
-  const watching = PEOPLE[(index * 2 + 2) % PEOPLE.length] ?? PEOPLE[0];
-  const strolling = WALKERS[index % WALKERS.length] ?? WALKERS[0];
+  const watching = pick(PEOPLE, index * 2 + 2);
+  const strolling = pick(WALKERS, index);
   const viewer = middle - side * (painting[0] / 2 + 1.9);
   furniture.add(
     ...sculptures.flatMap(([x, , z], order) => {

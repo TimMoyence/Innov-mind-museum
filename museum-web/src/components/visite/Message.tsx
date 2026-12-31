@@ -52,6 +52,85 @@ interface MessageProps {
   answerRef: Ref<HTMLDivElement> | undefined;
 }
 
+const pageOf = (locale: Locale, id: string) => `/${locale}/oeuvres/${id}`;
+
+const Proches = ({ locale, matches }: { locale: Locale; matches: Stop['matches'] }) => {
+  const copy = COPY[locale];
+  return (
+    <>
+      <p className="titre-app">{copy.similar}</p>
+      <ul aria-label={copy.matches} className="proches">
+        {matches.map((match) => (
+          <li key={match.id}>
+            <Link href={pageOf(locale, match.id)}>
+              <Image
+                src={`/images/oeuvres/${match.id}.webp`}
+                alt=""
+                width={440}
+                height={280}
+                sizes="220px"
+              />
+              <strong>{match.title}</strong>
+              <span>{match.artist}</span>
+              <small>{copy.credit}</small>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+};
+
+interface GestesProps extends Pick<MessageProps, 'locale' | 'playing' | 'onListen'> {
+  title: string;
+  page: string;
+  text: string;
+}
+
+const Gestes = ({ locale, playing, onListen, title, page, text }: GestesProps) => {
+  const copy = COPY[locale];
+  const [copied, setCopied] = useState(false);
+
+  const copyText = async (kept: string) => {
+    await navigator.clipboard.writeText(kept);
+    setCopied(true);
+  };
+
+  const share = async () => {
+    const url = new URL(page, window.location.href).href;
+    if ('share' in navigator) await navigator.share({ title, url });
+    else await copyText(url);
+  };
+
+  return (
+    <div className="gestes">
+      {onListen ? (
+        <button type="button" aria-label={playing ? copy.pause : copy.play} onClick={onListen}>
+          <Icone name={playing ? 'pause' : 'listen'} size={20} />
+        </button>
+      ) : null}
+      <button
+        type="button"
+        aria-label={copy.copy}
+        onClick={() => {
+          copyText(text).catch(() => undefined);
+        }}
+      >
+        <Icone name={copied ? 'done' : 'copy'} size={20} />
+      </button>
+      <button
+        type="button"
+        aria-label={copy.share}
+        onClick={() => {
+          share().catch(() => undefined);
+        }}
+      >
+        <Icone name="share" size={20} />
+      </button>
+    </div>
+  );
+};
+
 export default function Message({
   locale,
   stop,
@@ -63,19 +142,7 @@ export default function Message({
   const copy = COPY[locale];
   const { id, title, artist, matches } = stop;
   const { question, photo, compared, answer } = exchange;
-  const [copied, setCopied] = useState(false);
-  const page = `/${locale}/oeuvres/${id}`;
-
-  const copyText = async (text: string) => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-  };
-
-  const share = async () => {
-    const url = new URL(page, window.location.href).href;
-    if ('share' in navigator) await navigator.share({ title, url });
-    else await copyText(url);
-  };
+  const page = pageOf(locale, id);
 
   return (
     <>
@@ -91,25 +158,7 @@ export default function Message({
 
       {compared ? (
         <div ref={answerRef} className="reponse">
-          <p className="titre-app">{copy.similar}</p>
-          <ul aria-label={copy.matches} className="proches">
-            {matches.map((match) => (
-              <li key={match.id}>
-                <Link href={`/${locale}/oeuvres/${match.id}`}>
-                  <Image
-                    src={`/images/oeuvres/${match.id}.webp`}
-                    alt=""
-                    width={440}
-                    height={280}
-                    sizes="220px"
-                  />
-                  <strong>{match.title}</strong>
-                  <span>{match.artist}</span>
-                  <small>{copy.credit}</small>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <Proches locale={locale} matches={matches} />
         </div>
       ) : null}
 
@@ -131,35 +180,14 @@ export default function Message({
               <em>{copy.sure}</em>
             </div>
           ) : null}
-          <div className="gestes">
-            {onListen ? (
-              <button
-                type="button"
-                aria-label={playing ? copy.pause : copy.play}
-                onClick={onListen}
-              >
-                <Icone name={playing ? 'pause' : 'listen'} size={20} />
-              </button>
-            ) : null}
-            <button
-              type="button"
-              aria-label={copy.copy}
-              onClick={() => {
-                copyText(answer.text).catch(() => undefined);
-              }}
-            >
-              <Icone name={copied ? 'done' : 'copy'} size={20} />
-            </button>
-            <button
-              type="button"
-              aria-label={copy.share}
-              onClick={() => {
-                share().catch(() => undefined);
-              }}
-            >
-              <Icone name="share" size={20} />
-            </button>
-          </div>
+          <Gestes
+            locale={locale}
+            playing={playing}
+            onListen={onListen}
+            title={title}
+            page={page}
+            text={answer.text}
+          />
           {answer.recordedAt ? (
             <p className="date">
               {copy.recorded} {formatLongDate(answer.recordedAt, locale)}
