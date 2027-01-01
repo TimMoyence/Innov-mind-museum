@@ -20,6 +20,9 @@ export interface ScrubbableEvent {
     extra?: Record<string, unknown>;
     contexts?: Record<string, unknown>;
     tags?: Record<string, unknown>;
+    breadcrumbs?: {
+        data?: Record<string, unknown>;
+    }[];
 }
 export interface ScrubbableBreadcrumb {
     category?: string;

@@ -378,8 +378,12 @@ jobs:
           tag: museum-web:ci
           build-args: |
             NEXT_PUBLIC_PLAUSIBLE_DOMAIN=${{ vars.PLAUSIBLE_DOMAIN || 'musaium.com' }}
+            NEXT_PUBLIC_SENTRY_DSN=https://cle@o1.ingest.de.sentry.io/2
+            SENTRY_RELEASE=${{ github.sha }}
       - name: Optimized images come from the cache
         run: bash museum-web/deploy/smoke-image-cache.sh museum-web:ci
+      - name: Pages report their errors to Sentry
+        run: bash museum-web/deploy/smoke-sentry.sh museum-web:ci https://cle@o1.ingest.de.sentry.io/2 "${{ github.sha }}"
 
   deploy:
     needs: quality
@@ -421,9 +425,16 @@ jobs:
           tag: museum-web:ci
           build-args: |
             NEXT_PUBLIC_PLAUSIBLE_DOMAIN=${{ vars.PLAUSIBLE_DOMAIN || 'musaium.com' }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.SENTRY_DSN_WEB }}
+            SENTRY_RELEASE=${{ github.sha }}
+          secrets: |
+            SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Optimized images come from the cache
         run: bash museum-web/deploy/smoke-image-cache.sh museum-web:ci
+
+      - name: Pages report their errors to Sentry
+        run: bash museum-web/deploy/smoke-sentry.sh museum-web:ci "${{ vars.SENTRY_DSN_WEB }}" "${{ github.sha }}"
 
       - name: Push image to GHCR
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
@@ -433,6 +444,10 @@ jobs:
           push: true
           build-args: |
             NEXT_PUBLIC_PLAUSIBLE_DOMAIN=${{ vars.PLAUSIBLE_DOMAIN || 'musaium.com' }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.SENTRY_DSN_WEB }}
+            SENTRY_RELEASE=${{ github.sha }}
+          secrets: |
+            SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
           tags: |
             ghcr.io/${{ secrets.GHCR_USER }}/museum-web:latest
             ghcr.io/${{ secrets.GHCR_USER }}/museum-web:${{ github.sha }}

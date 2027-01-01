@@ -9,9 +9,14 @@ exports.SENSITIVE_QUERY_KEYS = new Set([
     'apikey',
     'code',
     'email',
+    'lat',
+    'lng',
+    'lon',
     'password',
     'phone',
+    'q',
     'refresh_token',
+    'search',
     'secret',
     'sig',
     'signature',
@@ -133,6 +138,12 @@ const scrubEvent = (event, deps) => {
     }
     if (next.extra && typeof next.extra === 'object') {
         next.extra = (0, exports.scrubRecord)(next.extra);
+    }
+    if (next.breadcrumbs) {
+        next.breadcrumbs = next.breadcrumbs.map((breadcrumb) => ({
+            ...breadcrumb,
+            ...(breadcrumb.data && { data: (0, exports.scrubRecord)(breadcrumb.data) }),
+        }));
     }
     if (next.tags && typeof next.tags === 'object') {
         const scrubbedTags = (0, exports.scrubRecord)(next.tags);
