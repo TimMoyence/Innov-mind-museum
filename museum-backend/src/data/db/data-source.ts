@@ -2,6 +2,7 @@ import 'reflect-metadata';
 
 import { DataSource } from 'typeorm';
 
+import { KnownNetwork } from '@modules/admin/domain/audience/knownNetwork.entity';
 import { UserConsent } from '@modules/auth/domain/consent/userConsent.entity';
 import { AuthRefreshToken } from '@modules/auth/domain/refresh-token/authRefreshToken.entity';
 import { SocialAccount } from '@modules/auth/domain/social-account/socialAccount.entity';
@@ -16,8 +17,8 @@ import { ChatSession } from '@modules/chat/domain/session/chatSession.entity';
 import { ArtworkEmbedding } from '@modules/chat/domain/visual-similarity/artworkEmbedding.entity';
 import { WikidataKbDump } from '@modules/chat/domain/wikidata-kb-dump.entity';
 import { ArtworkKnowledge } from '@modules/knowledge-extraction/domain/artwork-knowledge/artwork-knowledge.entity';
-import { ExtractedContent } from '@modules/knowledge-extraction/domain/extracted-content/extracted-content.entity';
 import { MuseumEnrichment } from '@modules/knowledge-extraction/domain/museum-enrichment/museum-enrichment.entity';
+import { WebPage } from '@modules/knowledge-extraction/domain/web-page/web-page.entity';
 import { Lead } from '@modules/leads/domain/lead/lead.entity';
 import { Museum } from '@modules/museum/domain/museum/museum.entity';
 import { MuseumQaSeed } from '@modules/museum/domain/qa-seed/museumQaSeed.entity';
@@ -55,13 +56,14 @@ export const AppDataSource = new DataSource({
     UserMemory,
     WikidataKbDump,
     AuditLog,
+    KnownNetwork,
     Museum,
     MuseumQaSeed,
     Review,
     SupportTicket,
     TicketMessage,
     Lead,
-    ExtractedContent,
+    WebPage,
     ArtworkKnowledge,
     MuseumEnrichment,
     ArtworkEmbedding,

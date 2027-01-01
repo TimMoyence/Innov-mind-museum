@@ -1,7 +1,6 @@
 import { Router } from 'express';
 
 import adminExportRouter from '@modules/admin/adapters/primary/http/routes/admin-export.route';
-import { createAdminKeRouter } from '@modules/admin/adapters/primary/http/routes/admin-ke.route';
 import adminRouter from '@modules/admin/adapters/primary/http/routes/admin.route';
 import { createCachePurgeRouter } from '@modules/admin/adapters/primary/http/routes/cache-purge.route';
 import { createGuestRouter } from '@modules/auth/adapters/primary/http/routes/auth-guest.route';
@@ -13,7 +12,6 @@ import { createSiteQuestionRouter } from '@modules/chat/adapters/primary/http/ro
 import {
   getActiveChatModule,
   getArtKeywordRepository,
-  getArtworkKnowledgeRepo,
   getCompareImageUseCase,
   getCompareSessionAccessVerifier,
   getLlmCircuitBreakerState,
@@ -246,10 +244,6 @@ function mountDomainRouters(
   router.use('/admin', adminRouter);
   router.use('/admin', adminExportRouter);
   router.use('/admin', createCachePurgeRouter(resolvedCache));
-  const artworkKnowledgeRepo = getArtworkKnowledgeRepo();
-  if (artworkKnowledgeRepo) {
-    router.use('/admin', createAdminKeRouter(artworkKnowledgeRepo));
-  }
   router.use('/support', supportRouter);
   router.use('/reviews', reviewRouter);
   router.use('/leads', leadsRouter);

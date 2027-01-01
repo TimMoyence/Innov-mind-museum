@@ -92,6 +92,8 @@ export interface AppEnv {
   supportInboxEmail: string;
   b2bInboxEmail?: string;
   brevoBetaListId?: number;
+  smokeTestEmail?: string;
+  storeDemoEmail?: string;
   exportPseudonymSalt?: string;
   storage: {
     driver: StorageDriver;
@@ -215,11 +217,7 @@ export interface AppEnv {
     queueConcurrency: number;
     queueRateLimit: number;
     scrapeTimeoutMs: number;
-    contentMaxBytes: number;
-    refetchAfterDays: number;
     llmModel: string;
-    confidenceThreshold: number;
-    reviewThreshold: number;
   };
   extractionWorkerEnabled: boolean;
   museumEnrichmentSchedulerEnabled: boolean;

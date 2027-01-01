@@ -7,6 +7,7 @@ import { seedMuseums } from '../../../../scripts/seed-museums';
 
 import type { MigrationInterface } from 'typeorm';
 
+const LATER_MIGRATION = 'RememberReadWebPages';
 const SLUG = 'test-tenant-42';
 const LONG_AGO = '2026-06-01T10:00:00.000Z';
 const RECENT = '2026-12-01T10:00:00.000Z';
@@ -22,19 +23,17 @@ describe('RepairTextIndexes [integration, real PG]', () => {
   const sql = async <T = Record<string, unknown>>(query: string, params?: unknown[]) =>
     await harness.dataSource.query<T[]>(query, params);
 
-  const migration = (): MigrationInterface => {
-    const found = harness.dataSource.migrations.find((m) =>
-      m.name?.startsWith('RepairTextIndexes'),
-    );
-    expect(found?.name).toMatch(/^RepairTextIndexes/);
+  const migration = (name = 'RepairTextIndexes'): MigrationInterface => {
+    const found = harness.dataSource.migrations.find((m) => m.name?.startsWith(name));
+    expect(found?.name).toContain(name);
     return found!;
   };
 
-  const play = async (direction: 'up' | 'down'): Promise<void> => {
+  const play = async (direction: 'up' | 'down', name?: string): Promise<void> => {
     const runner = harness.dataSource.createQueryRunner();
     try {
       await runner.startTransaction();
-      await (direction === 'up' ? migration().up(runner) : migration().down(runner));
+      await (direction === 'up' ? migration(name).up(runner) : migration(name).down(runner));
       await runner.commitTransaction();
     } catch (error) {
       await runner.rollbackTransaction();
@@ -141,13 +140,19 @@ describe('RepairTextIndexes [integration, real PG]', () => {
 
   beforeEach(async () => {
     await harness.reset();
+    await play('down', LATER_MIGRATION);
     await play('down');
   });
 
-  afterAll(async () => {
-    await harness.reset();
+  afterEach(async () => {
+    const tables = await sql<{ name: string }>(
+      `SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'migrations'`,
+    );
+    const names = tables.map(({ name }) => `"${name}"`).join(', ');
+    await sql(`TRUNCATE TABLE ${names} CASCADE`);
     await play('down');
     await play('up');
+    await play('up', LATER_MIGRATION);
   });
 
   describe('BASE-1 · les musées en double sont réunis', () => {

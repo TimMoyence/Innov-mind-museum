@@ -1,4 +1,4 @@
-import { canonicalizeUrl } from '@modules/knowledge-extraction/domain/extracted-content/canonical-url';
+import { canonicalizeUrl } from '@modules/knowledge-extraction/domain/web-page/canonical-url';
 
 describe('canonicalizeUrl', () => {
   it('strips trailing slash from non-root path', () => {

@@ -292,11 +292,7 @@ const env: AppEnv = {
     queueConcurrency: toNumber(process.env.EXTRACTION_QUEUE_CONCURRENCY, 2),
     queueRateLimit: toNumber(process.env.EXTRACTION_QUEUE_RATE_LIMIT, 60),
     scrapeTimeoutMs: toNumber(process.env.EXTRACTION_SCRAPE_TIMEOUT_MS, 5000),
-    contentMaxBytes: toNumber(process.env.EXTRACTION_CONTENT_MAX_BYTES, 51200),
-    refetchAfterDays: toNumber(process.env.EXTRACTION_REFETCH_AFTER_DAYS, 7),
     llmModel: process.env.EXTRACTION_LLM_MODEL ?? 'gpt-4o-mini',
-    confidenceThreshold: toNumber(process.env.EXTRACTION_CONFIDENCE_THRESHOLD, 0.7),
-    reviewThreshold: toNumber(process.env.EXTRACTION_REVIEW_THRESHOLD, 0.4),
   },
   extractionWorkerEnabled: toBoolean(process.env.EXTRACTION_WORKER_ENABLED, true),
   museumEnrichmentSchedulerEnabled: toBoolean(
@@ -353,6 +349,8 @@ const env: AppEnv = {
     const parsed = Number(raw);
     return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
   })(),
+  smokeTestEmail: toOptionalString(process.env.SMOKE_TEST_EMAIL),
+  storeDemoEmail: toOptionalString(process.env.STORE_DEMO_EMAIL),
   exportPseudonymSalt: toOptionalString(process.env.EXPORT_PSEUDONYM_SALT),
   storage: {
     driver: storageDriver,

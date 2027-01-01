@@ -22,10 +22,6 @@ function makeArtworkRepoPort(findByIdResult: ArtworkKnowledge | null): {
   const port: ArtworkKnowledgeRepoPort = {
     findById,
     findByTitleAndLocale: jest.fn().mockResolvedValue(null),
-    searchByTitle: jest.fn().mockResolvedValue([]),
-    upsertFromClassification: jest.fn(),
-    findNeedsReview: jest.fn().mockResolvedValue([]),
-    approve: jest.fn().mockResolvedValue(null),
   };
   return { port, findById };
 }

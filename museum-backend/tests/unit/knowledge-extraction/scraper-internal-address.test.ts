@@ -108,7 +108,7 @@ describe('Intrusion · lecture d’une adresse interne', () => {
   it('ADRESSE-INTERNE-1 · une page publique est lue à la seule adresse vérifiée', async () => {
     dnsAnswers.push([PUBLIC], [PRIVATE]);
     const page = await scraper.scrape(plainHttp('change.example/'));
-    expect(page?.title).toBe('Page publique');
+    expect(page?.textContent).toBe('Un texte public assez long.');
     expect(connections).toEqual([PUBLIC.address]);
   });
 
@@ -116,7 +116,7 @@ describe('Intrusion · lecture d’une adresse interne', () => {
     const second: Answer = { address: ['2606', '4700', '', '1111'].join(':'), family: 6 };
     dnsAnswers.push([PUBLIC, second]);
     const page = await scraper.scrape(plainHttp('double.example/'));
-    expect(page?.title).toBe('Page publique');
+    expect(page?.textContent).toBe('Un texte public assez long.');
     expect(connections).toEqual([PUBLIC.address, second.address]);
   });
 

@@ -5,6 +5,7 @@ import util from 'node:util';
 import Redis from 'ioredis';
 
 import { AppDataSource, startPoolMonitor } from '@data/db/data-source';
+import { startKnownNetworksCron } from '@modules/admin/jobs/known-networks-cron.registrar';
 import { RefreshTokenRepositoryPg } from '@modules/auth/adapters/secondary/pg/refresh-token.repository.pg';
 import {
   RedisNonceStore,
@@ -30,6 +31,8 @@ import {
   registerS3OrphanPurgeCron,
   type S3OrphanPurgeCronHandle,
 } from '@modules/chat/jobs/s3-orphan-purge-cron.registrar';
+import { WebPageRepositoryPg } from '@modules/knowledge-extraction/adapters/secondary/pg/web-page.repository.pg';
+import { registerWebPageRetentionCron } from '@modules/knowledge-extraction/jobs/web-page-retention-cron.registrar';
 import { LeadRepositoryPg } from '@modules/leads/adapters/secondary/pg/lead.repository.pg';
 import { registerLeadsRedeliveryCron } from '@modules/leads/jobs/leads-redelivery-cron.registrar';
 import {
@@ -327,12 +330,24 @@ async function startRedisCron<H>(
   }
 }
 
-const startGuestRetentionCron = async (cache: CacheService): Promise<ScheduledJobHandle> => {
-  const handle = registerGuestRetentionCron(AppDataSource, {
+const startPeopleCrons = async (cache: CacheService): Promise<ScheduledJobHandle[]> => {
+  const schedule = {
     connection: createRedisConnectionOptions(),
     cronPattern: env.retention.cronPattern,
+  };
+  const guests = registerGuestRetentionCron(AppDataSource, {
+    ...schedule,
     mediaPurger: buildChatMediaPurgerFromEnv(),
     cache,
+  });
+  await guests.start();
+  return [guests, await startKnownNetworksCron(AppDataSource, schedule)];
+};
+
+const startWebPagesCron = async (): Promise<ScheduledJobHandle> => {
+  const handle = registerWebPageRetentionCron(new WebPageRepositoryPg(AppDataSource), {
+    connection: createRedisConnectionOptions(),
+    cronPattern: env.retention.cronPattern,
   });
   await handle.start();
   return handle;
@@ -389,7 +404,7 @@ async function startRetentionCrons(cache: CacheService): Promise<ScheduledJobHan
 
     const handles = [supportHandle, reviewHandle, artKeywordsHandle, leadsRedeliveryHandle];
     for (const handle of handles) await handle.start();
-    handles.push(await startGuestRetentionCron(cache));
+    handles.push(...(await startPeopleCrons(cache)), await startWebPagesCron());
 
     logger.info('retention_crons_started', { cronPattern });
     return handles;

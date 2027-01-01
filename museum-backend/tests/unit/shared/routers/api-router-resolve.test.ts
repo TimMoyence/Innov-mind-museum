@@ -48,12 +48,6 @@ jest.mock('@modules/museum/adapters/primary/http/routes/museum.route', () => ({
   },
 }));
 
-jest.mock('@modules/admin/adapters/primary/http/routes/admin-ke.route', () => ({
-  createAdminKeRouter: () => {
-    const { Router } = jest.requireActual<typeof import('express')>('express');
-    return Router();
-  },
-}));
 jest.mock('@modules/admin/adapters/primary/http/routes/admin.route', () => {
   const { Router } = jest.requireActual<typeof import('express')>('express');
   return { __esModule: true, default: Router() };
@@ -100,7 +94,6 @@ jest.mock('@modules/chat/adapters/primary/http/routes/chat.route', () => ({
 }));
 jest.mock('@modules/chat/chat-module', () => ({
   getArtKeywordRepository: () => undefined,
-  getArtworkKnowledgeRepo: () => undefined,
   getCompareImageUseCase: () => undefined,
   getCompareSessionAccessVerifier: () => undefined,
   getDescribeService: () => undefined,

@@ -112,7 +112,6 @@ export interface BuiltChatModule {
   ocrService: OcrService;
   userMemoryService: UserMemoryService | undefined;
   artKeywordRepository: ArtKeywordRepository;
-  artworkKnowledgeRepo?: ArtworkKnowledgeRepoPort;
   compareImageUseCase?: (input: CompareUseCaseInput) => Promise<CompareResult>;
   compareSessionAccessVerifier?: (
     sessionId: string,
@@ -533,7 +532,6 @@ export class ChatModule {
       ocrService: ocr,
       userMemoryService: userMemory,
       artKeywordRepository: artKeywordRepo,
-      artworkKnowledgeRepo: knowledgeExtraction.artworkKnowledgeRepo,
       compareImageUseCase,
       compareSessionAccessVerifier,
       knowledgeRouter,
@@ -643,11 +641,6 @@ export const getArtKeywordRepository = (): ArtKeywordRepository | undefined =>
 
 export const getLlmCircuitBreakerState = (): ReturnType<ChatModule['getLlmCircuitBreakerState']> =>
   getActiveChatModule().getLlmCircuitBreakerState();
-
-export const getArtworkKnowledgeRepo = (): ArtworkKnowledgeRepoPort | undefined =>
-  getActiveChatModule().isBuilt()
-    ? getActiveChatModule().getBuilt().artworkKnowledgeRepo
-    : undefined;
 
 export const getCompareImageUseCase = (): BuiltChatModule['compareImageUseCase'] =>
   getActiveChatModule().isBuilt()

@@ -2,7 +2,10 @@ import type { SearchResult } from '@modules/chat/domain/ports/web-search.port';
 import type { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
 import type { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
 import type { WebSearchService } from '@modules/chat/useCase/web-search/web-search.service';
-import type { DbLookupService } from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
+import type {
+  DbLookupService,
+  LookedUpSubject,
+} from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
 
 interface EnrichmentDeps {
   userMemory?: UserMemoryService;
@@ -27,6 +30,11 @@ export function extractSourceQuery(lookedAt: LookedAt, inputText?: string): stri
   if (!('title' in lookedAt)) return null;
   return [lookedAt.title, lookedAt.artist, inputText].filter(Boolean).join(' ');
 }
+
+const lookedUpSubject = (lookedAt: LookedAt, searchTerm: string | null): LookedUpSubject | null => {
+  if (lookedAt && 'title' in lookedAt) return lookedAt;
+  return searchTerm ? { title: searchTerm } : null;
+};
 
 function failOpen<T>(p: Promise<T>): Promise<T | undefined> {
   return p.catch<undefined>(() => Promise.resolve() as Promise<undefined>);
@@ -60,11 +68,11 @@ function fetchWebSearchRaw(
 
 function fetchLocalKnowledge(
   deps: EnrichmentDeps,
-  searchTerm: string | null,
+  subject: LookedUpSubject | null,
   locale: string,
 ): Promise<string | undefined> {
-  if (!deps.dbLookup || !searchTerm) return NONE;
-  return failOpen(deps.dbLookup.lookup(searchTerm, locale));
+  if (!deps.dbLookup || !subject) return NONE;
+  return failOpen(deps.dbLookup.lookup(subject, locale));
 }
 
 export interface FetchEnrichmentArgs {
@@ -90,7 +98,7 @@ export async function fetchEnrichmentData(args: FetchEnrichmentArgs): Promise<{
     fetchMemory(deps, ownerId),
     fetchKnowledgeBase(deps, searchTerm),
     fetchWebSearchRaw(deps, searchTerm),
-    fetchLocalKnowledge(deps, searchTerm, resolvedLocale),
+    fetchLocalKnowledge(deps, lookedUpSubject(lookedAt, searchTerm), resolvedLocale),
   ]);
 
   const safeWebResults = webResults ?? [];

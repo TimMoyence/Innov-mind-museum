@@ -47,6 +47,45 @@ describe('maskPersonalData', () => {
     });
   });
 
+  describe('dates, opening hours and counts', () => {
+    it.each([
+      'Di-So 10.00-18.00',
+      'Di-So 09.30 - 18.00',
+      'Lu-Ve 10.00-12.00 14.00-18.00',
+      'Lu-Ve 10.00 - 12.00 14.00-18.00',
+      'Monet, du 12.03.2027 au 14.06.2027',
+      'Monet 12.03.2027-14.06.2027',
+      'Monet 12-03-2027 14-06-2027',
+      'Open until 12-31-2027',
+      'Plus de 1 200 000 objets',
+      '1.200.000 Objekte',
+      'Monet 12.03-14.06.2027',
+      'Ouvert 01.05-30.09',
+      'Monet 12.03.27-14.06.27',
+      'Vernissage 12.03.2027 18.30 Uhr',
+      '2027.03.12-2027.06.14',
+    ])('leaves « %s » as it was written', (input) => {
+      expect(maskPersonalData(input)).toEqual({ text: input, count: 0 });
+    });
+
+    it.each([
+      ['138-1234-5678', '[PHONE]'],
+      ['06.12.34.56.78', '[PHONE]'],
+      [['12', '34', '15', '22'].join('.'), '[PHONE]'],
+      ['12.34 15.22', '[PHONE]'],
+      ['10.00-18.00 06 12 34 56 78', '[CARD]'],
+      ['+33 1 200 000', '[PHONE]'],
+      ['1 415 555 2671', '[PHONE]'],
+      ['061 200 000', '[PHONE]'],
+      ['tel 5 123 456', 'tel [PHONE]'],
+      ['2 345 678.', '[PHONE].'],
+      ['01.02.03 04.05', '[PHONE]'],
+      ['06.12-15.22 18', '[PHONE]'],
+    ])('still masks « %s »', (input, masked) => {
+      expect(maskPersonalData(input).text).toBe(masked);
+    });
+  });
+
   describe('mixed and edge cases', () => {
     it('replaces both email and phone in same text', () => {
       const result = maskPersonalData('Email: user@test.com, Tel: +33 6 12 34 56 78');

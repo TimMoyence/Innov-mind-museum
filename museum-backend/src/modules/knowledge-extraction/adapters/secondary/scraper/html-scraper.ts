@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 
@@ -9,7 +8,6 @@ import { Agent } from 'undici';
 
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
-import { nonEmpty } from '@shared/utils/defaults';
 
 import type {
   ScrapedPage,
@@ -200,13 +198,12 @@ async function fetchWithSafeRedirects(
 
 const collapseSpaces = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
-function readRawPage(html: string): { title: string | undefined; text: string } | null {
+function readRawText(html: string): string {
   const { document } = parseHTML(html);
   for (const el of document.querySelectorAll('script, style, nav, footer, header')) {
     el.remove();
   }
-  const text = collapseSpaces(document.body?.textContent ?? '');
-  return text ? { title: document.querySelector('title')?.textContent?.trim(), text } : null;
+  return collapseSpaces(document.body?.textContent ?? '');
 }
 
 export class HtmlScraper implements ScraperPort {
@@ -310,17 +307,9 @@ export class HtmlScraper implements ScraperPort {
   private extractContent(url: string, html: string): ScrapedPage | null {
     const { document } = parseHTML(html);
     const article = new Readability(document.cloneNode(true)).parse();
-    const page = article?.textContent
-      ? { title: article.title, text: collapseSpaces(article.textContent) }
-      : readRawPage(html);
-    if (!page) return null;
-
-    const textContent = page.text.slice(0, this.config.maxContentBytes);
-    return {
-      url,
-      title: nonEmpty(page.title) ?? url,
-      textContent,
-      contentHash: createHash('sha256').update(textContent).digest('hex').slice(0, 16),
-    };
+    const textContent = article?.textContent
+      ? collapseSpaces(article.textContent)
+      : readRawText(html);
+    return textContent ? { url, textContent } : null;
   }
 }

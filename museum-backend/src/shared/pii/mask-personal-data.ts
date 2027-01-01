@@ -29,6 +29,16 @@ const FOLDED_RANGES: readonly (readonly [first: number, last: number, ascii: num
   [0xff01, 0xff5e, 0x21],
 ];
 const YEAR = /^(?:1\d|20)\d{2}$/;
+const DAY = '(?:0?[1-9]|[12]\\d|3[01])';
+const MONTH = '(?:0?[1-9]|1[0-2])';
+const FULL_YEAR = '(?:1\\d|20)\\d{2}';
+const DAY_OF_YEAR = `(?:${DAY}[-.]${MONTH}|${MONTH}[-.]${DAY})`;
+const DATE = `(?:${DAY_OF_YEAR}[-.]${FULL_YEAR}|${FULL_YEAR}[-.]${MONTH}[-.]${DAY})`;
+const SHORT_DATE = `${DAY}\\.${MONTH}(?:\\.(?:${FULL_YEAR}|\\d{2}))?`;
+const TIME = '(?:[01]?\\d|2[0-4])\\.[0-5]\\d';
+const DATES = new RegExp(`^(?:${DATE}(?:-${DATE})?|${SHORT_DATE}-${SHORT_DATE})$`);
+const TIMES = new RegExp(`^${TIME}(?:-${TIME})?$`);
+const MILLIONS = /^[1-9](?: \d{3} \d{3}|\.\d{3}\.\d{3})$/;
 const AREA_CODE = /^\d{2,3}$/;
 const COUNTRY_CODE = /^(?:\+\d{1,3}|1)$/;
 const MAX_DATED_DIGITS = 8;
@@ -184,6 +194,24 @@ function takeIban(words: readonly Word[], start: number): number {
   return isBetween(length, 15, 34) && digitCount(groups) >= MIN_IBAN_DIGITS ? end - start : 0;
 }
 
+function isSchedule(words: readonly string[]): boolean {
+  return (
+    words.every((word) => DATES.test(word) || TIMES.test(word)) &&
+    words.some((word) => DATES.test(word) || word.includes('-'))
+  );
+}
+
+function isCount(words: readonly Word[], start: number, end: number): boolean {
+  const number = words.slice(start, end).map(({ core }) => core);
+  return (
+    MILLIONS.test(number.join(' ')) && continues(words, end) && /^\p{L}/u.test(words[end].core)
+  );
+}
+
+function isNeverPersonal(words: readonly Word[], start: number, end: number): boolean {
+  return isSchedule(words.slice(start, end).map(({ core }) => core)) || isCount(words, start, end);
+}
+
 function takeNumber(words: readonly Word[], start: number): { size: number; label: string } | null {
   const groups: string[] = [];
   let end = start;
@@ -193,7 +221,7 @@ function takeNumber(words: readonly Word[], start: number): { size: number; labe
     groups.push(...parts);
     end += 1;
   }
-  if (end === start) return null;
+  if (end === start || isNeverPersonal(words, start, end)) return null;
   const label = numberLabel(groups, words[start].core.startsWith('+'));
   return label ? { size: end - start, label } : null;
 }

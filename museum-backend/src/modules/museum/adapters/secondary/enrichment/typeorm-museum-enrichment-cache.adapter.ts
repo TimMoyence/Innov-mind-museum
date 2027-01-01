@@ -65,9 +65,6 @@ export class TypeOrmMuseumEnrichmentCacheAdapter implements MuseumEnrichmentCach
       collections: null,
       currentExhibitions: null,
       accessibility: null,
-      sourceUrls: [],
-      confidence: 0.8,
-      needsReview: false,
       fetchedAt: new Date(input.fetchedAt),
     });
     await this.repo.save(fresh);
@@ -81,14 +78,11 @@ export class TypeOrmMuseumEnrichmentCacheAdapter implements MuseumEnrichmentCach
       .createQueryBuilder('me')
       .select(['me.museumId', 'me.locale'])
       .where('me.fetchedAt < :threshold', { threshold: thresholdDate })
-      .andWhere('me.museumId IS NOT NULL')
       .orderBy('me.fetchedAt', 'ASC')
       .limit(limit)
       .getMany();
 
-    return rows
-      .filter((row): row is typeof row & { museumId: number } => row.museumId != null)
-      .map((row) => ({ museumId: row.museumId, locale: row.locale }));
+    return rows.map(({ museumId, locale }) => ({ museumId, locale }));
   }
 
   async deleteStaleSince(threshold: Date): Promise<number> {
@@ -97,7 +91,6 @@ export class TypeOrmMuseumEnrichmentCacheAdapter implements MuseumEnrichmentCach
       .delete()
       .from(MuseumEnrichment)
       .where('"fetchedAt" < :threshold', { threshold })
-      .andWhere('"museumId" IS NOT NULL')
       .execute();
 
     return result.affected ?? 0;
@@ -118,11 +111,6 @@ const toStoredHours = ({ openingHours }: MuseumEnrichmentView): { raw: string } 
   openingHours && { raw: openingHours.raw };
 
 function toView(row: MuseumEnrichment, now: Date): MuseumEnrichmentView {
-  if (row.museumId == null) {
-    throw new Error(
-      `museum_enrichment row ${row.id} has no museumId — legacy row cannot be mapped`,
-    );
-  }
   const rawHours = row.openingHours?.raw;
   return {
     museumId: row.museumId,

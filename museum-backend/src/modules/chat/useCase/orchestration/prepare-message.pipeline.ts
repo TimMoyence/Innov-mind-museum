@@ -7,6 +7,7 @@ import { evaluateUserInputGuardrail } from '@modules/chat/useCase/guardrail/art-
 import { resolveLocationForMessage } from '@modules/chat/useCase/location-resolver';
 import { checkThirdPartyAiConsent } from '@modules/chat/useCase/orchestration/consent-gate';
 import { ensureSessionAccess } from '@modules/chat/useCase/session/session-access';
+import { pagesToRead } from '@modules/chat/useCase/web-search/source-rank';
 import { invalidInput } from '@shared/errors/app.error';
 import { maskPersonalData } from '@shared/pii/mask-personal-data';
 import { nonEmpty } from '@shared/utils/defaults';
@@ -17,7 +18,6 @@ import type { PostMessageResult } from './chat.service.types';
 import type { CitationSource, PostMessageInput } from '@modules/chat/domain/chat.types';
 import type { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
 import type { OrchestratorInput } from '@modules/chat/domain/ports/chat-orchestrator.port';
-import type { SearchResult } from '@modules/chat/domain/ports/web-search.port';
 import type { ChatRepository } from '@modules/chat/domain/session/chat.repository.interface';
 import type { ChatSession } from '@modules/chat/domain/session/chatSession.entity';
 import type { GuardrailEvaluationService } from '@modules/chat/useCase/guardrail/guardrail-evaluation.service';
@@ -128,13 +128,12 @@ export class PrepareMessagePipeline {
     }
   }
 
-  private enqueueForExtraction(results: SearchResult[], locale: string | undefined): void {
-    if (!this.extractionQueue || results.length === 0 || !locale) return;
+  private enqueueForReading(found: readonly { url: string }[]): void {
     const queue = this.extractionQueue;
+    const pages = pagesToRead(found);
+    if (!queue || pages.length === 0) return;
     fireAndForget(
-      Promise.resolve().then(() =>
-        queue.enqueueUrls(results.slice(0, 5).map((r) => ({ url: r.url, locale }))),
-      ),
+      Promise.resolve().then(() => queue.enqueueUrls(pages)),
       'extraction_enqueue_web_results',
     );
   }
@@ -357,7 +356,10 @@ export class PrepareMessagePipeline {
       this.resolveRouterFacts(extractSourceQuery(lookedAt, searchText)),
     ]);
 
-    this.enqueueForExtraction(webSearchResults, requestedLocale);
+    this.enqueueForReading([
+      ...routerSources.filter(({ type }) => type === 'web'),
+      ...webSearchResults,
+    ]);
 
     return {
       userMemoryBlock,

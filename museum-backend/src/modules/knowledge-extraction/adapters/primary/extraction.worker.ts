@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
+
 import { Queue, Worker } from 'bullmq';
 
-import { canonicalizeUrl } from '@modules/knowledge-extraction/domain/extracted-content/canonical-url';
+import { pageAddress } from '@modules/knowledge-extraction/domain/web-page/canonical-url';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
 import { captureExceptionWithContext } from '@shared/observability/sentry';
@@ -15,12 +17,15 @@ import type {
   ExtractionJobPayload,
   ExtractionQueuePort,
 } from '@modules/knowledge-extraction/domain/ports/extraction-queue.port';
-import type { ExtractionJobService } from '@modules/knowledge-extraction/useCase/extraction/extraction-job.service';
+import type { PageReader } from '@modules/knowledge-extraction/useCase/extraction/page-reader.service';
 
 export type { FailedJobSnapshot, JobFailureSinks };
 export { handleJobFailure };
 
 const QUEUE_NAME = 'knowledge-extraction';
+
+const jobIdOf = (address: string): string =>
+  `extract-${createHash('sha256').update(address).digest('hex')}`;
 
 interface ExtractionWorkerConfig {
   concurrency: number;
@@ -39,14 +44,14 @@ export class ExtractionWorker implements ExtractionQueuePort {
   private worker?: Worker<ExtractionJobPayload>;
 
   constructor(
-    private readonly jobService: ExtractionJobService,
+    private readonly reader: PageReader,
     private readonly config: ExtractionWorkerConfig,
   ) {
     this.queue = new Queue(QUEUE_NAME, {
       connection: this.config.connection,
       defaultJobOptions: {
-        removeOnComplete: 100,
-        removeOnFail: 500,
+        removeOnComplete: true,
+        removeOnFail: true,
         attempts: 2,
         backoff: { type: 'exponential', delay: 30_000 },
       },
@@ -58,9 +63,9 @@ export class ExtractionWorker implements ExtractionQueuePort {
     this.worker = new Worker<ExtractionJobPayload>(
       QUEUE_NAME,
       async (job) => {
-        const { url, locale } = job.data;
+        const { url } = job.data;
         logger.info('extraction_job_start', { url, jobId: job.id });
-        await this.jobService.processUrl(url, locale);
+        await this.reader.read(url);
       },
       {
         connection: this.config.connection,
@@ -111,11 +116,12 @@ export class ExtractionWorker implements ExtractionQueuePort {
   async enqueueUrls(jobs: ExtractionJobPayload[]): Promise<void> {
     try {
       await this.queue.addBulk(
-        jobs.map((payload) => ({
-          name: 'extract',
-          data: payload,
-          opts: { jobId: `extract:${canonicalizeUrl(payload.url)}` },
-        })),
+        jobs.flatMap(({ url }) => {
+          const address = pageAddress(url);
+          return address
+            ? [{ name: 'extract', data: { url }, opts: { jobId: jobIdOf(address) } }]
+            : [];
+        }),
       );
       logger.info('extraction_urls_enqueued', { count: jobs.length });
     } catch (err) {
