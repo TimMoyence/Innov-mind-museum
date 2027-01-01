@@ -217,7 +217,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         '@sentry/react-native/expo',
         {
           organization: readEnvString(process.env.SENTRY_ORG) ?? 'asili-design',
-          project: readEnvString(process.env.SENTRY_PROJECT) ?? 'apple-ios',
+          project: readEnvString(process.env.SENTRY_PROJECT) ?? 'musaium-ios',
         },
       ],
       ['./plugins/withNetworkSecurity', { variant }],

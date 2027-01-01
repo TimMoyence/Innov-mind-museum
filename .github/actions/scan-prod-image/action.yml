@@ -12,6 +12,10 @@ inputs:
     description: Newline-separated build arguments.
     required: false
     default: ''
+  secrets:
+    description: Newline-separated BuildKit secrets, never stored in the image.
+    required: false
+    default: ''
   cache-from:
     description: Buildx cache source.
     required: false
@@ -32,6 +36,7 @@ runs:
         load: true
         tags: ${{ inputs.tag }}
         build-args: ${{ inputs.build-args }}
+        secrets: ${{ inputs.secrets }}
         cache-from: ${{ inputs.cache-from }}
         cache-to: ${{ inputs.cache-to }}
 

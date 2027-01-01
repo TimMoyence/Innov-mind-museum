@@ -192,7 +192,8 @@ const env: AppEnv = {
     ? {
         dsn: (process.env.SENTRY_DSN ?? '').trim(),
         environment: nodeEnv,
-        release: resolvedAppVersion === 'unknown' ? '1.0.0' : resolvedAppVersion,
+        release:
+          resolvedCommitSha ?? (resolvedAppVersion === 'unknown' ? '1.0.0' : resolvedAppVersion),
         tracesSampleRate: toNumber(process.env.SENTRY_TRACES_SAMPLE_RATE, 0.1),
         profileSessionSampleRate: toNumber(process.env.SENTRY_PROFILE_SESSION_SAMPLE_RATE, 0),
       }

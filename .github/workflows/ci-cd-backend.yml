@@ -705,7 +705,7 @@ jobs:
         working-directory: museum-backend
         run: |
           pnpm build
-          npx @sentry/cli sourcemaps upload --release="${{ github.sha }}" dist/
+          npx @sentry/cli sourcemaps upload --release="${{ github.sha }}" --url-prefix '~/app/dist' dist/
 
       - name: Upload VPS helpers
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345  # v1.0.0
@@ -814,11 +814,12 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
           GHCR_USER: ${{ secrets.GHCR_USER }}
           IMAGE_TAG: ${{ github.sha }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN_BACKEND }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_KEY }}
-          envs: GHCR_TOKEN,GHCR_USER,IMAGE_TAG
+          envs: GHCR_TOKEN,GHCR_USER,IMAGE_TAG,SENTRY_DSN
           script: |
             set -e
             cd /srv/museum
@@ -834,6 +835,7 @@ jobs:
             for SETTING in LLM_MODEL=gpt-6.1-terra LLM_TIMEOUT_MS=20000 LLM_TIMEOUT_SUMMARY_MS=20000 LLM_GUARDRAIL_JUDGE_TIMEOUT_MS=1500; do
               sudo /srv/museum/vps/set-env.sh "${SETTING%%=*}" "${SETTING#*=}" >/dev/null
             done
+            [ -z "${SENTRY_DSN:-}" ] || sudo /srv/museum/vps/set-env.sh SENTRY_DSN "${SENTRY_DSN}" >/dev/null
 
             STATE_DIR="${HOME}/.museum-rollback/backend"
             mkdir -p "${STATE_DIR}"

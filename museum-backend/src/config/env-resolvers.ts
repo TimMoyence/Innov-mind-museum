@@ -137,7 +137,6 @@ export function resolveAppVersion(): string {
 }
 
 export function resolveCommitSha(): string | undefined {
-  const source = process.env.COMMIT_SHA || process.env.GITHUB_SHA;
-  const trimmed = source?.trim();
-  return trimmed?.length ? trimmed : undefined;
+  const { IMAGE_TAG, COMMIT_SHA, GITHUB_SHA } = process.env;
+  return [IMAGE_TAG, COMMIT_SHA, GITHUB_SHA].map(toOptionalString).find(Boolean);
 }

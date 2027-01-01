@@ -50,9 +50,10 @@ const withPlausible = withPlausibleProxy({
 });
 
 export default withSentryConfig(withPlausible(nextConfig), {
-  silent: true,
+  org: 'asili-design',
+  project: 'musaium-web',
+  silent: !process.env.SENTRY_AUTH_TOKEN,
   sourcemaps: {
     disable: !process.env.SENTRY_AUTH_TOKEN,
   },
-  tunnelRoute: '/monitoring',
 });
