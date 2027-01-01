@@ -5,6 +5,7 @@ import { jsonbValidator } from '@shared/db/jsonb-validator';
 
 @Entity({ name: 'audit_logs' })
 @Index('IDX_audit_logs_created_at_asc', ['createdAt', 'id'])
+@Index('IDX_audit_logs_actor_time', ['actorId', 'createdAt'])
 export class AuditLog {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

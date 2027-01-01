@@ -1,5 +1,6 @@
 import request from 'supertest';
 
+import { visitors } from '@modules/admin/adapters/secondary/pg/audience.sql';
 import { KnownNetworkRepositoryPg } from '@modules/admin/adapters/secondary/pg/known-network.repository.pg';
 import { ArtworkMatch } from '@modules/chat/domain/art-keyword/artworkMatch.entity';
 import { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
@@ -296,6 +297,11 @@ describeIntegration('ADM-5 · les chiffres ne comptent que les visiteurs [vraie 
       `INSERT INTO chat_sessions ("userId") SELECT id FROM users WHERE email LIKE 'foule-%'`,
     );
     await db.query('ANALYZE users, audit_logs, known_networks, chat_sessions');
+
+    const plan = await db.query<object[]>(
+      `EXPLAIN ${visitors({ automated: undefined, storeTester: undefined })}`,
+    );
+    expect(JSON.stringify(plan)).not.toContain('Seq Scan on audit_logs');
 
     for (const path of ['stats', 'analytics/usage', 'analytics/content', 'analytics/engagement']) {
       const start = performance.now();
