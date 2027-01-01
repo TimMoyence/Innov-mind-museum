@@ -1,3 +1,4 @@
+import { withoutGonePages } from '@modules/chat/useCase/knowledge/given-pages';
 import { commitAssistantResponse } from '@modules/chat/useCase/orchestration/message-commit';
 
 import { makeCitationSource } from '../../helpers/chat/citation-source.fixtures';
@@ -26,7 +27,7 @@ const SECOND = cite(
   'Wanderer Above the Sea of Fog - Wikipedia',
 );
 
-const shownSources = async (cited: CitationSource[], unreachable: string[] = []) => {
+const shownSources = async (cited: CitationSource[], gone: string[] = []) => {
   const guardrail = {
     evaluateOutput: jest.fn(async ({ metadata }: { metadata: Record<string, unknown> }) => ({
       text: 'Answer.',
@@ -37,7 +38,7 @@ const shownSources = async (cited: CitationSource[], unreachable: string[] = [])
   const urlHeadProbe = {
     probeBatch: jest.fn(
       async (urls: string[]) =>
-        new Map(urls.map((url) => [url, { reachable: !unreachable.includes(url) }])),
+        new Map(urls.map((url) => [url, { statusCode: gone.includes(url) ? 404 : 200 }])),
     ),
   } as unknown as UrlHeadProbe;
   const repository = makeChatRepo({
@@ -47,15 +48,17 @@ const shownSources = async (cited: CitationSource[], unreachable: string[] = [])
   });
 
   const { metadata } = await commitAssistantResponse(
-    { guardrail, repository, urlHeadProbe },
+    { guardrail, repository },
     'session-1',
     makeSession({ id: 'session-1' }),
     makeArtOutput({ metadata: { sources: cited } }),
     {
       requestedLocale: 'en',
       ownerId: 1,
-      routerFacts: cited.map(({ quote }) => quote),
-      routerSources: cited,
+      givenPages: await withoutGonePages(
+        cited.map((source) => ({ source, urls: [source.url], facts: [], found: true })),
+        urlHeadProbe,
+      ),
     },
   );
   return metadata.sources;

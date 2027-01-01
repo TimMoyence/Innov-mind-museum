@@ -107,6 +107,7 @@ function sha256OfCanonicalInput(input: LlmCacheKeyInput): string {
     museumName: input.museumContext?.museumName ?? null,
     userPreferencesHash: input.userPreferencesHash ?? null,
     prompt: input.prompt,
+    receivedHash: input.receivedHash,
     imageContentHash: input.imageContentHash,
     audioDescriptionMode: input.audioDescriptionMode ? true : undefined,
     voiceMode: input.voiceMode ? true : undefined,

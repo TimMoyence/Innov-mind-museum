@@ -5,7 +5,7 @@ import { WebPageRepositoryPg } from '@modules/knowledge-extraction/adapters/seco
 import { ArtworkKnowledge } from '@modules/knowledge-extraction/domain/artwork-knowledge/artwork-knowledge.entity';
 import { MuseumEnrichment } from '@modules/knowledge-extraction/domain/museum-enrichment/museum-enrichment.entity';
 import { buildPageReader } from '@modules/knowledge-extraction/useCase/extraction/page-reader.service';
-import { DbLookupService } from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
+import { PageMemory } from '@modules/knowledge-extraction/useCase/lookup/page-memory.service';
 import { logger } from '@shared/logger/logger';
 import { env } from '@src/config/env';
 
@@ -14,7 +14,7 @@ import type { ExtractionQueuePort } from '@modules/knowledge-extraction/domain/p
 import type { DataSource } from 'typeorm';
 
 export interface BuiltKnowledgeExtractionModule {
-  dbLookup: DbLookupService;
+  pageMemory: PageMemory;
   extractionQueue?: ExtractionQueuePort;
   artworkKnowledgeRepo: ArtworkKnowledgeRepoPort;
   close: () => Promise<void>;
@@ -24,7 +24,7 @@ export class KnowledgeExtractionModule {
   build(dataSource: DataSource): BuiltKnowledgeExtractionModule {
     const pages = new WebPageRepositoryPg(dataSource);
     const readOnly: BuiltKnowledgeExtractionModule = {
-      dbLookup: new DbLookupService(
+      pageMemory: new PageMemory(
         pages,
         new TypeOrmMuseumEnrichmentRepo(dataSource.getRepository(MuseumEnrichment)),
       ),

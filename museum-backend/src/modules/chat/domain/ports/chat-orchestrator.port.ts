@@ -26,7 +26,6 @@ export interface OrchestratorInput {
   requestId?: string;
   userMemoryBlock?: string;
   knowledgeBaseBlock?: string;
-  webSearchBlock?: string;
   localKnowledgeBlock?: string;
   audioDescriptionMode?: boolean;
   voiceMode?: boolean;

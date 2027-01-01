@@ -20,7 +20,7 @@ const citedPages = (
   return samePage.length > 0 ? samePage : quoted;
 };
 
-export const withoutWikidata = (sources: readonly CitationSource[]): CitationSource[] =>
+const withoutWikidata = (sources: readonly CitationSource[]): CitationSource[] =>
   sources.filter((source) => source.type !== 'wikidata' && !isWikidataPage(source));
 
 export const shownPages = (

@@ -1,9 +1,13 @@
 import {
-  extractSourceQuery,
   fetchEnrichmentData,
   type LookedAt,
 } from '@modules/chat/useCase/enrichment/enrichment-fetcher';
 import { evaluateUserInputGuardrail } from '@modules/chat/useCase/guardrail/art-topic-guardrail';
+import {
+  findKnowledge,
+  type FoundKnowledge,
+  type KnowledgeDeps,
+} from '@modules/chat/useCase/knowledge/find-knowledge';
 import { resolveLocationForMessage } from '@modules/chat/useCase/location-resolver';
 import { checkThirdPartyAiConsent } from '@modules/chat/useCase/orchestration/consent-gate';
 import { ensureSessionAccess } from '@modules/chat/useCase/session/session-access';
@@ -15,7 +19,7 @@ import { fireAndForget } from '@shared/utils/fire-and-forget';
 import { env } from '@src/config/env';
 
 import type { PostMessageResult } from './chat.service.types';
-import type { CitationSource, PostMessageInput } from '@modules/chat/domain/chat.types';
+import type { PostMessageInput } from '@modules/chat/domain/chat.types';
 import type { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
 import type { OrchestratorInput } from '@modules/chat/domain/ports/chat-orchestrator.port';
 import type { ChatRepository } from '@modules/chat/domain/session/chat.repository.interface';
@@ -23,10 +27,8 @@ import type { ChatSession } from '@modules/chat/domain/session/chatSession.entit
 import type { GuardrailEvaluationService } from '@modules/chat/useCase/guardrail/guardrail-evaluation.service';
 import type { ImageProcessingService } from '@modules/chat/useCase/image/image-processing.service';
 import type { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
-import type {
-  KnowledgeRouterPort,
-  KnowledgeRouterSource,
-} from '@modules/chat/useCase/knowledge/knowledge-router.service';
+import type { KnowledgeRouterPort } from '@modules/chat/useCase/knowledge/knowledge-router.service';
+import type { MemoryCheck } from '@modules/chat/useCase/knowledge/memory-check';
 import type {
   LocationConsentChecker,
   LocationResolver,
@@ -34,10 +36,9 @@ import type {
 } from '@modules/chat/useCase/location-resolver';
 import type { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
 import type { ThirdPartyAiConsentChecker } from '@modules/chat/useCase/third-party-ai-consent-checker';
-import type { WebSearchService } from '@modules/chat/useCase/web-search/web-search.service';
 import type { ArtworkKnowledgeRepoPort } from '@modules/knowledge-extraction/domain/ports/artwork-knowledge-repo.port';
 import type { ExtractionQueuePort } from '@modules/knowledge-extraction/domain/ports/extraction-queue.port';
-import type { DbLookupService } from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
+import type { PageMemory } from '@modules/knowledge-extraction/useCase/lookup/page-memory.service';
 
 export interface PrepareReady {
   kind: 'ready';
@@ -52,12 +53,8 @@ export interface PrepareReady {
   ownerId?: number;
   userMemoryBlock?: string;
   knowledgeBaseBlock?: string;
-  localKnowledgeBlock?: string;
-  webSearchBlock?: string;
+  knowledge: FoundKnowledge;
   resolvedLocation?: ResolvedLocation;
-  routerFacts?: readonly string[];
-  routerSources?: readonly CitationSource[];
-  routerSource?: KnowledgeRouterSource;
 }
 
 export interface PrepareRefused {
@@ -75,8 +72,8 @@ export interface PrepareMessagePipelineDeps {
   userMemory?: UserMemoryService;
   knowledgeBase?: KnowledgeBaseService;
   knowledgeRouter?: KnowledgeRouterPort;
-  webSearch?: WebSearchService;
-  dbLookup?: DbLookupService;
+  pageMemory?: PageMemory;
+  checkMemory?: MemoryCheck;
   extractionQueue?: ExtractionQueuePort;
   locationResolver?: LocationResolver;
   locationConsentChecker?: LocationConsentChecker;
@@ -90,9 +87,7 @@ export class PrepareMessagePipeline {
   private readonly guardrail: GuardrailEvaluationService;
   private readonly userMemory?: UserMemoryService;
   private readonly knowledgeBase?: KnowledgeBaseService;
-  private readonly knowledgeRouter?: KnowledgeRouterPort;
-  private readonly webSearch?: WebSearchService;
-  private readonly dbLookup?: DbLookupService;
+  private readonly knowledgeSources: KnowledgeDeps;
   private readonly extractionQueue?: ExtractionQueuePort;
   private readonly locationResolver?: LocationResolver;
   private readonly locationConsentChecker?: LocationConsentChecker;
@@ -105,18 +100,12 @@ export class PrepareMessagePipeline {
     this.guardrail = deps.guardrail;
     this.userMemory = deps.userMemory;
     this.knowledgeBase = deps.knowledgeBase;
-    this.knowledgeRouter = deps.knowledgeRouter;
-    this.webSearch = deps.webSearch;
-    this.dbLookup = deps.dbLookup;
+    this.knowledgeSources = deps;
     this.extractionQueue = deps.extractionQueue;
     this.locationResolver = deps.locationResolver;
     this.locationConsentChecker = deps.locationConsentChecker;
     this.thirdPartyAiConsentChecker = deps.thirdPartyAiConsentChecker;
     this.artworkKnowledgeRepo = deps.artworkKnowledgeRepo;
-  }
-
-  getKnowledgeRouter(): KnowledgeRouterPort | undefined {
-    return this.knowledgeRouter;
   }
 
   private validateMessageInput(text: string | undefined, image: PostMessageInput['image']): void {
@@ -290,23 +279,6 @@ export class PrepareMessagePipeline {
     }
   }
 
-  private async resolveRouterFacts(sourceQuery: string | null): Promise<{
-    routerFacts: readonly string[];
-    routerSources: readonly CitationSource[];
-    routerSource: KnowledgeRouterSource;
-  }> {
-    const router = this.knowledgeRouter;
-    if (!router || !sourceQuery) {
-      return { routerFacts: [], routerSources: [], routerSource: 'none' };
-    }
-    const result = await router.resolve(sourceQuery);
-    return {
-      routerFacts: result.facts,
-      routerSources: result.sources,
-      routerSource: result.source,
-    };
-  }
-
   private async enrichAndResolveLocation(args: {
     input: PostMessageInput;
     session: ChatSession;
@@ -317,59 +289,40 @@ export class PrepareMessagePipeline {
   }): Promise<{
     userMemoryBlock: string | undefined;
     knowledgeBaseBlock: string | undefined;
-    localKnowledgeBlock: string | undefined;
-    webSearchBlock: string | undefined;
+    knowledge: FoundKnowledge;
     resolvedLocation: ResolvedLocation | undefined;
-    routerFacts: readonly string[];
-    routerSources: readonly CitationSource[];
-    routerSource: KnowledgeRouterSource;
   }> {
     const { input, session, requestedLocale, lookedAt, ownerId, currentUserId } = args;
     const searchText = input.text ? maskPersonalData(input.text).text.trim() : undefined;
-    const [
-      {
-        userMemoryBlock,
-        knowledgeBaseBlock,
-        localKnowledgeBlock,
-        webSearchBlock,
-        webSearchResults,
-      },
-      resolvedLocation,
-      { routerFacts, routerSources, routerSource },
-    ] = await Promise.all([
-      fetchEnrichmentData({
-        deps: {
-          userMemory: this.userMemory,
-          knowledgeBase: this.knowledgeBase,
-          webSearch: this.webSearch,
-          dbLookup: this.dbLookup,
-        },
-        lookedAt,
-        inputText: searchText,
-        ownerId,
-        locale: requestedLocale,
-      }),
-      resolveLocationForMessage(this.locationResolver, input.context?.location, session, {
-        userId: ownerId ?? currentUserId,
-        consentChecker: this.locationConsentChecker,
-      }),
-      this.resolveRouterFacts(extractSourceQuery(lookedAt, searchText)),
-    ]);
+    const [{ userMemoryBlock, knowledgeBaseBlock }, resolvedLocation, knowledge] =
+      await Promise.all([
+        fetchEnrichmentData({
+          deps: {
+            userMemory: this.userMemory,
+            knowledgeBase: this.knowledgeBase,
+          },
+          lookedAt,
+          inputText: searchText,
+          ownerId,
+        }),
+        resolveLocationForMessage(this.locationResolver, input.context?.location, session, {
+          userId: ownerId ?? currentUserId,
+          consentChecker: this.locationConsentChecker,
+        }),
+        findKnowledge(this.knowledgeSources, {
+          lookedAt,
+          question: searchText,
+          locale: requestedLocale ?? 'en',
+        }),
+      ]);
 
-    this.enqueueForReading([
-      ...routerSources.filter(({ type }) => type === 'web'),
-      ...webSearchResults,
-    ]);
+    this.enqueueForReading(knowledge.foundPages);
 
     return {
       userMemoryBlock,
       knowledgeBaseBlock,
-      localKnowledgeBlock,
-      webSearchBlock,
+      knowledge,
       resolvedLocation: resolvedLocation ?? undefined,
-      routerFacts,
-      routerSources,
-      routerSource,
     };
   }
 
@@ -409,16 +362,15 @@ export class PrepareMessagePipeline {
       requestId,
       userMemoryBlock: prep.userMemoryBlock,
       knowledgeBaseBlock: prep.knowledgeBaseBlock,
-      localKnowledgeBlock: prep.localKnowledgeBlock,
-      webSearchBlock: prep.webSearchBlock,
+      localKnowledgeBlock: prep.knowledge.localKnowledgeBlock,
       audioDescriptionMode,
       voiceMode,
       lowDataMode: lowDataMode ?? false,
       resolvedLocation: prep.resolvedLocation,
       contentPreferences,
       intent: prep.session.intent,
-      facts: prep.routerFacts,
-      factsSource: prep.routerSource,
+      facts: prep.knowledge.routerFacts,
+      factsSource: prep.knowledge.routerSource,
       currentArtwork: prep.currentArtwork ?? null,
     };
   }

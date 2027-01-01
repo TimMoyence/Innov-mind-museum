@@ -4,6 +4,7 @@ import type {
   PageFacts,
 } from '@modules/knowledge-extraction/domain/web-page/web-page.types';
 import { makeArtworkFacts, makeMuseumFacts } from './read-page.fixtures';
+import { FakeWikidata } from './wikidata.fixtures';
 
 type JsonNode = Record<string, unknown>;
 
@@ -83,6 +84,7 @@ const subjectOf = ({ artwork, museum }: PageFacts): string => {
 export class FakeWeb {
   readonly reads: string[] = [];
   readonly aiRequests: AiRequest[] = [];
+  readonly wikidata = new FakeWikidata();
   private readonly realFetch = global.fetch;
   private pages = new Map<string, () => Response>();
   private answer: () => PageFacts | number = () => OFF_TOPIC;
@@ -91,6 +93,7 @@ export class FakeWeb {
     global.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input);
       if (new URL(url).hostname === 'api.openai.com') return this.askAi(init);
+      if (new URL(url).hostname === 'www.wikidata.org') return this.wikidata.answer(url);
       this.reads.push(url);
       return this.pages.get(url)?.() ?? new Response('', { status: 404 });
     }) as typeof fetch;
@@ -103,6 +106,7 @@ export class FakeWeb {
   reset(): void {
     this.reads.length = 0;
     this.aiRequests.length = 0;
+    this.wikidata.reset();
     this.pages = new Map();
     this.answer = () => OFF_TOPIC;
   }

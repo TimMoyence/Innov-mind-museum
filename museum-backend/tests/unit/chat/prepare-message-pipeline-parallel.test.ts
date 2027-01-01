@@ -15,9 +15,6 @@ jest.mock('@modules/chat/useCase/enrichment/enrichment-fetcher', () => ({
     return {
       userMemoryBlock: undefined,
       knowledgeBaseBlock: undefined,
-      localKnowledgeBlock: undefined,
-      webSearchBlock: undefined,
-      webSearchResults: [],
     };
   }),
 }));

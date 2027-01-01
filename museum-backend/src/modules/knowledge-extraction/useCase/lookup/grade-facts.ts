@@ -26,7 +26,7 @@ interface GradedClaim extends Claim {
   urls: string[];
 }
 
-const siteOf = (url: string): string => getDomain(url) ?? new URL(url).hostname;
+export const siteOf = (url: string): string => getDomain(url) ?? new URL(url).hostname;
 
 const gradeClaim = (field: string, claim: Claim, claims: readonly Claim[]): GradedClaim => {
   const agreeing = claims.filter(

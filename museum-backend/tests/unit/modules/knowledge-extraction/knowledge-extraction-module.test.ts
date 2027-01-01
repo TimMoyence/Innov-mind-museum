@@ -40,7 +40,7 @@ describe('KnowledgeExtractionModule.build — EXTRACTION_WORKER_ENABLED=false', 
 
     const built = new KnowledgeExtractionModule().build(dataSource);
 
-    expect(built.dbLookup).toBeDefined();
+    expect(built.pageMemory).toBeDefined();
     expect(built.artworkKnowledgeRepo).toBeDefined();
     expect(built.extractionQueue).toBeUndefined();
     expect(typeof built.close).toBe('function');

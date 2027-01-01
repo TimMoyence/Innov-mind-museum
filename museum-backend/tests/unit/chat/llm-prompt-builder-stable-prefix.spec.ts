@@ -34,7 +34,6 @@ const PAYLOAD_B = {
     source: 'wikidata' as const,
     userMemoryBlock: 'User memory: visitor previously asked about Cubism.',
     knowledgeBaseBlock: 'KB block contents for second turn.',
-    webSearchBlock: 'Web search block contents for second turn.',
     localKnowledgeBlock: 'Local KB block contents for second turn.',
   },
 };
@@ -79,7 +78,6 @@ describe('buildSectionMessages — stable prefix for OpenAI prompt caching (C9.5
         source: 'wikidata',
         userMemoryBlock: 'memory-block-contents',
         knowledgeBaseBlock: 'kb-block-contents',
-        webSearchBlock: 'web-block-contents',
         localKnowledgeBlock: 'local-kb-block-contents',
       },
     );
@@ -97,7 +95,6 @@ describe('buildSectionMessages — stable prefix for OpenAI prompt caching (C9.5
       '[BEGIN UNTRUSTED EXTERNAL DATA',
       'memory-block-contents',
       'kb-block-contents',
-      'web-block-contents',
       'local-kb-block-contents',
     ]) {
       expect(m0).not.toContain(variableMarker);
@@ -167,7 +164,6 @@ describe('buildSectionMessages — stable prefix for OpenAI prompt caching (C9.5
         source: 'web' as const,
         userMemoryBlock: 'mem',
         knowledgeBaseBlock: 'kb',
-        webSearchBlock: 'web',
         localKnowledgeBlock: 'lk',
       },
     ];

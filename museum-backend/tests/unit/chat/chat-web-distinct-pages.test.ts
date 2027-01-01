@@ -1,5 +1,6 @@
 import { RerankerUnavailableError } from '@modules/chat/domain/ports/reranker.port';
 import { KnowledgeRouterService } from '@modules/chat/useCase/knowledge/knowledge-router.service';
+import { distinctPages } from '@modules/chat/useCase/web-search/distinct-pages';
 import { WebSearchService } from '@modules/chat/useCase/web-search/web-search.service';
 
 import { makeMockCache } from '../../helpers/chat/cacheService.fixtures';
@@ -137,7 +138,7 @@ describe('CHAT-SRC-1 · une même page web n’apparaît qu’une fois dans les 
     expect((await searchWeb([long, makePage()])).urls).toEqual([long.url]);
   });
 
-  it('CHAT-SRC-1 · sans titre ni adresse lisible, un résultat n’est le doublon de personne', async () => {
+  it('CHAT-SRC-1 · sans titre ni adresse lisible, un résultat n’est le doublon de personne', () => {
     const pages = [
       makePage({ title: '' }),
       makePage({ title: '' }),
@@ -145,7 +146,7 @@ describe('CHAT-SRC-1 · une même page web n’apparaît qu’une fois dans les 
       makePage({ url: 'not a url' }),
     ];
 
-    expect((await searchWeb(pages)).facts).toHaveLength(4);
+    expect(distinctPages(pages)).toHaveLength(4);
   });
 
   it('CHAT-SRC-1 · une question du site remplit les places libérées', async () => {

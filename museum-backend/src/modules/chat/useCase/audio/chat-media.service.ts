@@ -7,7 +7,7 @@ import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
 import { env } from '@src/config/env';
 
-import type { ReportReason } from '@modules/chat/domain/chat.types';
+import type { ChatAssistantMetadata, ReportReason } from '@modules/chat/domain/chat.types';
 import type { FeedbackValue } from '@modules/chat/domain/message/messageFeedback.entity';
 import type { AudioStorage } from '@modules/chat/domain/ports/audio-storage.port';
 import type { TextToSpeechService } from '@modules/chat/domain/ports/tts.port';
@@ -16,6 +16,7 @@ import type {
   FeedbackMessageResult,
   ReportMessageResult,
 } from '@modules/chat/useCase/orchestration/chat.service.types';
+import type { PageMemory } from '@modules/knowledge-extraction/useCase/lookup/page-memory.service';
 import type { CacheService } from '@shared/cache/cache.port';
 
 interface ChatMediaServiceDeps {
@@ -23,6 +24,7 @@ interface ChatMediaServiceDeps {
   tts?: TextToSpeechService;
   cache?: CacheService;
   audioStorage?: AudioStorage;
+  pageMemory?: PageMemory;
 }
 
 export class ChatMediaService {
@@ -30,12 +32,14 @@ export class ChatMediaService {
   private readonly tts?: TextToSpeechService;
   private readonly cache?: CacheService;
   private readonly audioStorage?: AudioStorage;
+  private readonly pageMemory?: PageMemory;
 
   constructor(deps: ChatMediaServiceDeps) {
     this.repository = deps.repository;
     this.tts = deps.tts;
     this.cache = deps.cache;
     this.audioStorage = deps.audioStorage;
+    this.pageMemory = deps.pageMemory;
   }
 
   async getMessageImageRef(
@@ -139,13 +143,26 @@ export class ChatMediaService {
       return { messageId, status: 'removed' };
     }
 
-    await this.repository.upsertMessageFeedback(messageId, currentUserId, value);
-
     if (value === 'negative') {
       await this.invalidateCacheForFeedback(messageId, row);
+      await this.expireRememberedPages(row.message);
     }
 
+    await this.repository.upsertMessageFeedback(messageId, currentUserId, value);
+
     return { messageId, status: existing ? 'updated' : 'created' };
+  }
+
+  private async expireRememberedPages({
+    createdAt,
+    metadata,
+  }: Awaited<ReturnType<typeof ensureMessageAccess>>['message']): Promise<void> {
+    const { answeredFromMemory, sources = [] } = (metadata ?? {}) as ChatAssistantMetadata;
+    if (!answeredFromMemory || !this.pageMemory) return;
+    await this.pageMemory.expire(
+      sources.map(({ url }) => url),
+      createdAt,
+    );
   }
 
   private async invalidateCacheForFeedback(

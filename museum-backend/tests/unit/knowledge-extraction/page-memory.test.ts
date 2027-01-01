@@ -1,6 +1,10 @@
-import { DbLookupService } from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
+import {
+  PageMemory,
+  tellMemory,
+} from '@modules/knowledge-extraction/useCase/lookup/page-memory.service';
 import { setClock } from 'tests/helpers/clock';
 import { makeMuseumEnrichment } from 'tests/helpers/knowledge-extraction/extraction.fixtures';
+import { makeNamedPage } from 'tests/helpers/knowledge-extraction/named-page.fixtures';
 import {
   makeArtworkPage,
   makeMuseumPage,
@@ -15,16 +19,15 @@ const BLOG = 'https://carnet-dart.fr/arnolfini';
 const TITLE = 'Les Époux Arnolfini';
 
 const serviceWith = (pages: ReadPage[], sheets: MuseumEnrichment[] = []) => {
-  const findNamed = jest.fn().mockResolvedValue(pages);
+  const findNamed = jest.fn().mockResolvedValue(pages.map((page) => makeNamedPage(page)));
   const searchByName = jest.fn().mockResolvedValue(sheets);
-  return {
-    findNamed,
-    searchByName,
-    service: new DbLookupService({ findNamed } as never, { searchByName }),
-  };
+  const memory = new PageMemory({ findNamed } as never, { searchByName });
+  const told = async (lookedAt: { title: string; artist?: string }) =>
+    tellMemory(await memory.recall({ lookedAt }, 'fr')).block;
+  return { findNamed, searchByName, told };
 };
 
-describe('DbLookupService', () => {
+describe('PageMemory', () => {
   beforeEach(() => {
     setClock(NOW.getTime());
   });
@@ -34,30 +37,30 @@ describe('DbLookupService', () => {
   });
 
   it('gives the facts of the pages about the artwork looked at', async () => {
-    const { service } = serviceWith([makeArtworkPage(GALLERY, { date: '1434' })]);
+    const { told } = serviceWith([makeArtworkPage(GALLERY, { date: '1434' })]);
 
-    expect(await service.lookup({ title: TITLE }, 'fr')).toContain('[established] Date: 1434');
+    expect(await told({ title: TITLE })).toContain('[established] Date: 1434');
   });
 
   it('leaves out the pages about a namesake by another artist', async () => {
-    const { service } = serviceWith([
+    const { told } = serviceWith([
       makeArtworkPage(GALLERY, { artist: 'Jan van Eyck', date: '1434' }),
       makeArtworkPage(BLOG, { artist: 'Fernando Botero', date: '1978' }),
     ]);
 
-    const block = await service.lookup({ title: TITLE, artist: 'Van Eyck' }, 'fr');
+    const block = await told({ title: TITLE, artist: 'Van Eyck' });
 
     expect(block).toContain('1434');
     expect(block).not.toMatch(/1978|Botero/);
   });
 
   it('gives nothing when two artists share the title and none is known', async () => {
-    const { service } = serviceWith([
+    const { told } = serviceWith([
       makeArtworkPage(GALLERY, { artist: 'Jan van Eyck', date: '1434' }),
       makeArtworkPage(BLOG, { artist: 'Fernando Botero', date: '1978' }),
     ]);
 
-    expect(await service.lookup({ title: TITLE }, 'fr')).toBe('');
+    expect(await told({ title: TITLE })).toBe('');
   });
 
   it('gives the sheet of the museum, unless a page carries established hours', async () => {
@@ -68,23 +71,23 @@ describe('DbLookupService', () => {
     const withBlog = serviceWith([makeMuseumPage(BLOG, hours)], [sheet]);
     const asked = { title: 'Musée du Louvre' };
 
-    expect(await alone.service.lookup(asked, 'fr')).toContain('  Hours: Tu-Su 10:00-18:00');
+    expect(await alone.told(asked)).toContain('  Hours: Tu-Su 10:00-18:00');
     expect(alone.searchByName).toHaveBeenCalledWith('Musée du Louvre', 'fr');
-    expect(await withMuseumPage.service.lookup(asked, 'fr')).not.toContain('Tu-Su');
-    expect(await withBlog.service.lookup(asked, 'fr')).toContain('Tu-Su');
+    expect(await withMuseumPage.told(asked)).not.toContain('Tu-Su');
+    expect(await withBlog.told(asked)).toContain('Tu-Su');
   });
 
   it('gives nothing for an empty title, without any search', async () => {
-    const { service, findNamed } = serviceWith([makeArtworkPage(GALLERY)]);
+    const { told, findNamed } = serviceWith([makeArtworkPage(GALLERY)]);
 
-    expect(await service.lookup({ title: '  ' }, 'fr')).toBe('');
+    expect(await told({ title: '  ' })).toBe('');
     expect(findNamed).not.toHaveBeenCalled();
   });
 
   it('gives nothing when the database fails', async () => {
-    const { service, findNamed } = serviceWith([]);
+    const { told, findNamed } = serviceWith([]);
     findNamed.mockRejectedValue(new Error('base injoignable'));
 
-    expect(await service.lookup({ title: TITLE }, 'fr')).toBe('');
+    expect(await told({ title: TITLE })).toBe('');
   });
 });

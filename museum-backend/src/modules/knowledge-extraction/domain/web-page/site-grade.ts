@@ -79,8 +79,12 @@ const REFERENCES = [
   'wikipedia.org',
 ];
 
-const belongsTo = (host: string, sites: readonly string[]): boolean =>
-  sites.some((site) => host === site || host.endsWith(`.${site}`));
+const siteAmong = (host: string, sites: readonly string[]): string | undefined =>
+  sites.find((site) => host === site || host.endsWith(`.${site}`));
+
+const hostOf = (url: string): string => (URL.canParse(url) ? new URL(url).hostname : '');
+
+export const museumSite = (url: string): string | undefined => siteAmong(hostOf(url), MUSEUMS);
 
 export const MUSEUM_NOTE = 90;
 const REFERENCE_NOTE = 75;
@@ -88,9 +92,9 @@ const OTHER_NOTE = 40;
 const CHILDREN_NOTE = 20;
 
 export const siteNote = (url: string): number => {
-  const host = URL.canParse(url) ? new URL(url).hostname : '';
-  if (belongsTo(host, CHILDREN)) return CHILDREN_NOTE;
-  if (belongsTo(host, MUSEUMS)) return MUSEUM_NOTE;
-  if (belongsTo(host, REFERENCES)) return REFERENCE_NOTE;
+  const host = hostOf(url);
+  if (siteAmong(host, CHILDREN)) return CHILDREN_NOTE;
+  if (museumSite(url)) return MUSEUM_NOTE;
+  if (siteAmong(host, REFERENCES)) return REFERENCE_NOTE;
   return OTHER_NOTE;
 };

@@ -1,8 +1,6 @@
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
 
-import { buildWebSearchPromptBlock } from './web-search.prompt';
-
 import type {
   SearchResult,
   WebSearchProvider,
@@ -91,10 +89,5 @@ export class WebSearchService {
       }
       return [];
     }
-  }
-
-  async search(searchQuery: string): Promise<string> {
-    const results = await this.searchRaw(searchQuery);
-    return buildWebSearchPromptBlock(results);
   }
 }

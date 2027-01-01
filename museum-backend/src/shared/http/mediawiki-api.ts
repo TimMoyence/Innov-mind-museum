@@ -31,3 +31,35 @@ export async function searchTitles(
   if (!Array.isArray(rows)) return [];
   return rows.map((row) => row.title).filter((title) => typeof title === 'string');
 }
+
+interface Text {
+  value: string;
+}
+
+export interface NamedEntity {
+  labels?: Record<string, Text>;
+  aliases?: Record<string, Text[]>;
+  claims?: { P170?: { mainsnak: { datavalue?: { value: { id: string } } } }[] };
+}
+
+export async function fetchEntities<T extends NamedEntity>(
+  ids: readonly string[],
+  params: { props: string; languages?: string },
+  signal: AbortSignal,
+): Promise<Record<string, T>> {
+  if (ids.length === 0) return {};
+  const { entities } = await fetchMediaWiki<{ entities?: Record<string, T> }>(
+    'wikidata',
+    { action: 'wbgetentities', ids: ids.join('|'), ...params },
+    signal,
+  );
+  return entities ?? {};
+}
+
+export const namesOfEntity = ({ labels, aliases }: NamedEntity): string[] =>
+  [...Object.values(labels ?? {}), ...Object.values(aliases ?? {}).flat()].map(
+    ({ value }) => value,
+  );
+
+export const creatorIds = ({ claims }: NamedEntity): string[] =>
+  (claims?.P170 ?? []).flatMap(({ mainsnak }) => mainsnak.datavalue?.value.id ?? []);

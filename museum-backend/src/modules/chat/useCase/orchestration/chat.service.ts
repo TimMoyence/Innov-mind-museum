@@ -36,6 +36,7 @@ import type { IGuardrailFrictionStore } from '@modules/chat/useCase/guardrail/gu
 import type { ImageEnrichmentService } from '@modules/chat/useCase/image/image-enrichment.service';
 import type { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
 import type { KnowledgeRouterPort } from '@modules/chat/useCase/knowledge/knowledge-router.service';
+import type { MemoryCheck } from '@modules/chat/useCase/knowledge/memory-check';
 import type {
   LocationConsentChecker,
   LocationResolver,
@@ -43,10 +44,9 @@ import type {
 import type { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
 import type { UrlHeadProbe } from '@modules/chat/useCase/orchestration/url-head-probe';
 import type { ThirdPartyAiConsentChecker } from '@modules/chat/useCase/third-party-ai-consent-checker';
-import type { WebSearchService } from '@modules/chat/useCase/web-search/web-search.service';
 import type { ArtworkKnowledgeRepoPort } from '@modules/knowledge-extraction/domain/ports/artwork-knowledge-repo.port';
 import type { ExtractionQueuePort } from '@modules/knowledge-extraction/domain/ports/extraction-queue.port';
-import type { DbLookupService } from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
+import type { PageMemory } from '@modules/knowledge-extraction/useCase/lookup/page-memory.service';
 import type { IMuseumRepository } from '@modules/museum/domain/museum/museum.repository.interface';
 import type { AuditService } from '@shared/audit/audit.service';
 import type { CacheService } from '@shared/cache/cache.port';
@@ -76,14 +76,14 @@ export interface ChatServiceDeps {
   knowledgeBase?: KnowledgeBaseService;
   knowledgeRouter?: KnowledgeRouterPort;
   imageEnrichment?: ImageEnrichmentService;
-  webSearch?: WebSearchService;
   llmJudge?: LlmJudgeFn;
   llmJudgeEnabled?: boolean;
   frictionStore?: IGuardrailFrictionStore;
   frictionSessionThreshold?: number;
   frictionUserThreshold?: number;
   museumRepository?: IMuseumRepository;
-  dbLookup?: DbLookupService;
+  pageMemory?: PageMemory;
+  checkMemory?: MemoryCheck;
   extractionQueue?: ExtractionQueuePort;
   artworkKnowledgeRepo?: ArtworkKnowledgeRepoPort;
   locationResolver?: LocationResolver;
@@ -121,8 +121,8 @@ export class ChatService {
         knowledgeBase: deps.knowledgeBase,
         knowledgeRouter: deps.knowledgeRouter,
         imageEnrichment: deps.imageEnrichment,
-        webSearch: deps.webSearch,
-        dbLookup: deps.dbLookup,
+        pageMemory: deps.pageMemory,
+        checkMemory: deps.checkMemory,
         extractionQueue: deps.extractionQueue,
         locationResolver: deps.locationResolver,
         locationConsentChecker: deps.locationConsentChecker,
@@ -144,6 +144,7 @@ export class ChatService {
       tts: deps.tts,
       cache: deps.cache,
       audioStorage: deps.audioStorage,
+      pageMemory: deps.pageMemory,
     });
   }
 

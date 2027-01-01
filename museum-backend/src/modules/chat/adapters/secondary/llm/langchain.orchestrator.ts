@@ -268,7 +268,6 @@ export class LangChainChatOrchestrator implements ChatOrchestrator {
         {
           userMemoryBlock: input.userMemoryBlock,
           knowledgeBaseBlock: input.knowledgeBaseBlock,
-          webSearchBlock: input.webSearchBlock,
           localKnowledgeBlock: input.localKnowledgeBlock,
           facts: input.facts,
           source: input.factsSource,
@@ -359,7 +358,6 @@ export class LangChainChatOrchestrator implements ChatOrchestrator {
       {
         userMemoryBlock: input.userMemoryBlock,
         knowledgeBaseBlock: input.knowledgeBaseBlock,
-        webSearchBlock: input.webSearchBlock,
         localKnowledgeBlock: input.localKnowledgeBlock,
         facts: input.facts,
         source: input.factsSource,

@@ -46,6 +46,9 @@ export const makeArtworkPage = (
 export const makeStoredPage = (overrides: Partial<WebPage> = {}): WebPage => ({
   url: 'https://carnet-dart.fr/arnolfini',
   aliases: [],
+  artworkNames: [],
+  artistNames: [],
+  museumNames: [],
   readAt: daysBefore(1),
   attemptedAt: overrides.readAt ?? daysBefore(1),
   artwork: null,

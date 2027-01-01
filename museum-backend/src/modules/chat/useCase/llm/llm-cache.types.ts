@@ -8,6 +8,7 @@ export interface LlmCacheKeyInput {
   museumContext?: { museumId?: number | null; museumName?: string | null };
   userPreferencesHash?: string;
   prompt: string;
+  receivedHash?: string;
   imageContentHash?: string;
   readonly voiceMode?: boolean;
   readonly audioDescriptionMode?: boolean;

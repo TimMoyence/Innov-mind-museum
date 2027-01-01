@@ -15,6 +15,12 @@ function currentArtworkKey({ session, imageContentHash, lookedAt }: PrepareReady
   return [session.currentArtworkId, ...seen].filter(Boolean).join(' ');
 }
 
+function receivedHash({ knowledge }: PrepareReady): string {
+  const { localKnowledgeBlock, routerFacts, givenPages } = knowledge;
+  const urls = givenPages.map(({ source }) => source.url);
+  return hashString16(JSON.stringify([localKnowledgeBlock, routerFacts, urls]));
+}
+
 export function buildLlmCacheInput(
   prep: PrepareReady,
   sanitizedText: string,
@@ -40,6 +46,7 @@ export function buildLlmCacheInput(
     },
     userPreferencesHash: prep.userMemoryBlock ? hashString16(prep.userMemoryBlock) : undefined,
     prompt: sanitizedText,
+    receivedHash: receivedHash(prep),
     imageContentHash: prep.imageContentHash,
     voiceMode,
     audioDescriptionMode,

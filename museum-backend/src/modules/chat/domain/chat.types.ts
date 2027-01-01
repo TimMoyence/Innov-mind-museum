@@ -162,6 +162,7 @@ export interface ChatAssistantMetadata {
   expertiseSignal?: ExpertiseLevel;
   citations?: string[];
   sources?: CitationSource[];
+  answeredFromMemory?: boolean;
   deeperContext?: string;
   imageDescription?: string;
   images?: EnrichedImage[];

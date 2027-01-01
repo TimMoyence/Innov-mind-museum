@@ -3,7 +3,6 @@ import { makeMockCache } from '../../helpers/chat/cacheService.fixtures';
 import type {
   SearchResult,
   WebSearchProvider,
-  WebSearchQuery,
   WebSearchServiceConfig,
 } from '@modules/chat/domain/ports/web-search.port';
 
@@ -23,7 +22,7 @@ class FakeProvider implements WebSearchProvider {
     },
   ];
 
-  async search(_query: WebSearchQuery): Promise<SearchResult[]> {
+  async search(): Promise<SearchResult[]> {
     this.callCount++;
     if (this.shouldThrow) throw new Error('Network error');
     if (this.delay > 0) await new Promise((r) => setTimeout(r, this.delay));
@@ -48,58 +47,58 @@ describe('WebSearchService', () => {
     jest.useRealTimers();
   });
 
-  it('returns a prompt block for a valid search', async () => {
+  it('returns the pages found', async () => {
     const { service } = makeService();
 
-    const result = await service.search('current exhibitions CAPC');
+    const results = await service.searchRaw('current exhibitions CAPC');
 
-    expect(result).toContain('[WEB SEARCH');
-    expect(result).toContain('Sample Result');
+    expect(results).toHaveLength(1);
+    expect(results[0].url).toBe('https://example.com/article');
   });
 
-  it('returns empty string when provider returns empty array', async () => {
+  it('returns no page when provider returns empty array', async () => {
     const provider = new FakeProvider();
     provider.results = [];
     const { service } = makeService(provider);
 
-    const result = await service.search('nothing here');
+    const result = await service.searchRaw('nothing here');
 
-    expect(result).toBe('');
+    expect(result).toEqual([]);
   });
 
-  it('returns empty string for empty query', async () => {
+  it('returns no page for empty query', async () => {
     const { service } = makeService();
 
-    const result = await service.search('   ');
+    const result = await service.searchRaw('   ');
 
-    expect(result).toBe('');
+    expect(result).toEqual([]);
   });
 
-  it('returns empty string on timeout', async () => {
+  it('returns no page on timeout', async () => {
     const provider = new FakeProvider();
     provider.delay = 600;
     const { service } = makeService(provider, { ...defaultConfig, timeoutMs: 100 });
 
-    const result = await service.search('slow query');
+    const result = await service.searchRaw('slow query');
 
-    expect(result).toBe('');
+    expect(result).toEqual([]);
   }, 10_000);
 
-  it('returns empty string when provider throws (fail-open)', async () => {
+  it('returns no page when provider throws (fail-open)', async () => {
     const provider = new FakeProvider();
     provider.shouldThrow = true;
     const { service } = makeService(provider);
 
-    const result = await service.search('boom');
+    const result = await service.searchRaw('boom');
 
-    expect(result).toBe('');
+    expect(result).toEqual([]);
   });
 
   it('caches results — second call does not hit provider', async () => {
     const { service, provider } = makeService();
 
-    await service.search('Mona Lisa');
-    await service.search('Mona Lisa');
+    await service.searchRaw('Mona Lisa');
+    await service.searchRaw('Mona Lisa');
 
     expect(provider.callCount).toBe(1);
   });
@@ -107,28 +106,9 @@ describe('WebSearchService', () => {
   it('normalizes cache key (case + trim)', async () => {
     const { service, provider } = makeService();
 
-    await service.search('Mona Lisa');
-    await service.search('  MONA LISA  ');
+    await service.searchRaw('Mona Lisa');
+    await service.searchRaw('  MONA LISA  ');
 
     expect(provider.callCount).toBe(1);
-  });
-
-  it('searchRaw returns the raw results array', async () => {
-    const { service } = makeService();
-
-    const results = await service.searchRaw('test');
-
-    expect(results).toHaveLength(1);
-    expect(results[0].url).toBe('https://example.com/article');
-  });
-
-  it('searchRaw returns empty array on provider error', async () => {
-    const provider = new FakeProvider();
-    provider.shouldThrow = true;
-    const { service } = makeService(provider);
-
-    const results = await service.searchRaw('boom');
-
-    expect(results).toEqual([]);
   });
 });

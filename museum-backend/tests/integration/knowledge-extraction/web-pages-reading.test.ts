@@ -263,16 +263,7 @@ describeIntegration('MEM-1 · the pages found on the web are read and kept [vrai
     expect(await sheets.find()).toEqual(before);
   });
 
-  const webPage = (url: string) => ({
-    url,
-    title: `Page ${url}`,
-    snippet: 'Un extrait de la page',
-  });
-
-  const ask = async (
-    text: string,
-    found: { router?: string[]; enrichment?: string[] },
-  ): Promise<string[]> => {
+  const ask = async (text: string, found: string[]): Promise<string[]> => {
     const worker = new ExtractionWorker(reader, {
       concurrency: 1,
       rateLimitMax: 1,
@@ -291,15 +282,12 @@ describeIntegration('MEM-1 · the pages found on the web are read and kept [vrai
       guardrail: new GuardrailEvaluationService({ repository }),
       imageProcessor: {} as ImageProcessingService,
       extractionQueue: worker,
-      webSearch: {
-        searchRaw: jest.fn().mockResolvedValue((found.enrichment ?? []).map(webPage)),
-      } as never,
       knowledgeRouter: {
         resolve: jest.fn().mockResolvedValue({
           facts: [],
           source: 'web',
           fallback_triggered: true,
-          sources: (found.router ?? []).map((url) => ({
+          sources: found.map((url) => ({
             url,
             type: 'web',
             title: `Page ${url}`,
@@ -321,29 +309,28 @@ describeIntegration('MEM-1 · the pages found on the web are read and kept [vrai
       BLOG,
       'https://vikidia.org/a',
     ];
-    const queued = await ask('Qui a peint ce grand tableau ?', { enrichment: found });
+    const queued = await ask('Qui a peint ce grand tableau ?', found);
     expect(queued).toEqual(found);
 
     mockQueued.length = 0;
     const withUnreadable = [...found.slice(0, 4), 'pas une adresse'];
-    expect(await ask('Qui a peint ce grand tableau ?', { enrichment: withUnreadable })).toEqual(
-      found.slice(0, 4),
-    );
+    expect(await ask('Qui a peint ce grand tableau ?', withUnreadable)).toEqual(found.slice(0, 4));
   });
 
   it('MEM-1 · a one-word question queues the pages its search found', async () => {
-    expect(await ask('Guernica ?', { router: [BLOG, GALLERY] })).toEqual([GALLERY, BLOG]);
+    expect(await ask('Guernica ?', [BLOG, GALLERY])).toEqual([GALLERY, BLOG]);
   });
 
-  it('MEM-1 · the best five of both searches are queued: museum, reference, other, children', async () => {
-    const queued = await ask('Qui a peint ce grand tableau ?', {
-      enrichment: ['https://vikidia.org/a', BLOG, 'https://regards.net/a', 'https://tate.org.uk/a'],
-      router: [
-        `https://www.nationalgallery.org.uk/paintings/arnolfini`,
-        GALLERY,
-        'https://britannica.com/a',
-      ],
-    });
+  it('MEM-1 · the best five of the search are queued: museum, reference, other, children', async () => {
+    const queued = await ask('Qui a peint ce grand tableau ?', [
+      'https://vikidia.org/a',
+      BLOG,
+      'https://regards.net/a',
+      'https://tate.org.uk/a',
+      `https://www.nationalgallery.org.uk/paintings/arnolfini`,
+      GALLERY,
+      'https://britannica.com/a',
+    ]);
     expect(queued).toHaveLength(5);
     expect(new Set(queued.slice(0, 2).map((url) => new URL(url).hostname))).toEqual(
       new Set(['www.nationalgallery.org.uk', 'tate.org.uk']),

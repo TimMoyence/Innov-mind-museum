@@ -1,13 +1,12 @@
 import { evaluateUserInputGuardrail } from '@modules/chat/useCase/guardrail/art-topic-guardrail';
 import { computeSessionUpdates } from '@modules/chat/useCase/session/visit-context';
 import { distinctPages } from '@modules/chat/useCase/web-search/distinct-pages';
-import { shownPages, withoutWikidata } from '@modules/chat/useCase/web-search/shown-pages';
+import { shownPages } from '@modules/chat/useCase/web-search/shown-pages';
 import { conflict } from '@shared/errors/app.error';
 import { resolveLocale } from '@shared/i18n/locale';
 import { sanitizePromptInput } from '@shared/validation/input';
 
 import type { PostMessageResult } from './chat.service.types';
-import type { UrlHeadProbe } from './url-head-probe';
 import type {
   ChatAssistantMetadata,
   CitationSource,
@@ -17,6 +16,7 @@ import type { OrchestratorOutput } from '@modules/chat/domain/ports/chat-orchest
 import type { ChatRepository } from '@modules/chat/domain/session/chat.repository.interface';
 import type { GuardrailEvaluationService } from '@modules/chat/useCase/guardrail/guardrail-evaluation.service';
 import type { ImageEnrichmentService } from '@modules/chat/useCase/image/image-enrichment.service';
+import type { GivenPage } from '@modules/chat/useCase/knowledge/given-pages';
 import type { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
 import type { ensureSessionAccess } from '@modules/chat/useCase/session/session-access';
 
@@ -24,44 +24,52 @@ interface CommitDeps {
   guardrail: GuardrailEvaluationService;
   repository: ChatRepository;
   userMemory?: UserMemoryService;
-  urlHeadProbe?: UrlHeadProbe;
   imageEnrichment?: ImageEnrichmentService;
 }
 
-async function reachableSources(
-  sources: CitationSource[],
-  urlHeadProbe: UrlHeadProbe | undefined,
-): Promise<CitationSource[]> {
-  if (!urlHeadProbe) return sources;
-  const probeMap = await urlHeadProbe.probeBatch(sources.map((s) => s.url));
-  return sources.filter((s) => probeMap.get(s.url)?.reachable === true);
-}
+const MAX_SHOWN_PAGES = 5;
 
-function withoutRepeatedPages(sources: CitationSource[]): CitationSource[] {
+const withoutRepeatedPages = (sources: readonly CitationSource[]): CitationSource[] => {
   const webPages = new Set(distinctPages(sources.filter(({ type }) => type === 'web')));
   return sources.filter((source) => source.type !== 'web' || webPages.has(source));
-}
+};
 
-async function applyAntiHallucinationFilters(
-  metadata: ReturnType<typeof buildCommitPayload>['assistantMetadata'],
-  grounding: {
-    allowed: boolean;
-    routerFacts?: readonly string[];
-    routerSources?: readonly CitationSource[];
-  },
-  urlHeadProbe: UrlHeadProbe | undefined,
-): Promise<void> {
-  const { allowed, routerFacts = [], routerSources = [] } = grounding;
-  const cited = metadata.sources ?? [];
+const sourcesToShow = (
+  cited: readonly CitationSource[],
+  given: readonly GivenPage[],
+): CitationSource[] => {
+  const received = new Map(
+    given.map(({ source, facts }) => [
+      { ...source, quote: [source.quote, ...facts].join(' · ') },
+      source,
+    ]),
+  );
+  const citations = cited.map((citation) => ({
+    ...citation,
+    url: given.find(({ urls }) => urls.includes(citation.url))?.source.url ?? citation.url,
+  }));
+  const shown = shownPages(citations, [...received.keys()]).flatMap(
+    (page) => received.get(page) ?? [],
+  );
+  return withoutRepeatedPages(shown).slice(0, MAX_SHOWN_PAGES);
+};
+
+const attachSources = (
+  metadata: ChatAssistantMetadata,
+  {
+    allowed,
+    givenPages = [],
+    answeredFromMemory,
+  }: { allowed: boolean; givenPages?: readonly GivenPage[]; answeredFromMemory?: boolean },
+): void => {
+  const cited = answeredFromMemory ? [] : (metadata.sources ?? []);
   delete metadata.sources;
-  if (!allowed) return;
-
-  const pages = routerFacts.length > 0 ? shownPages(cited, routerSources) : withoutWikidata(cited);
-  if (pages.length === 0) return;
-
-  const reachable = await reachableSources(pages, urlHeadProbe);
-  if (reachable.length > 0) metadata.sources = withoutRepeatedPages(reachable);
-}
+  delete metadata.answeredFromMemory;
+  const sources = allowed ? sourcesToShow(cited, givenPages) : [];
+  if (sources.length === 0) return;
+  metadata.sources = sources;
+  if (answeredFromMemory) metadata.answeredFromMemory = true;
+};
 
 async function findAnswerImages(
   outputCheck: Awaited<ReturnType<GuardrailEvaluationService['evaluateOutput']>>,
@@ -167,8 +175,8 @@ export async function commitAssistantResponse(
     hasVisitorPhoto?: boolean;
     requestId?: string;
     ip?: string;
-    routerFacts?: readonly string[];
-    routerSources?: readonly CitationSource[];
+    givenPages?: readonly GivenPage[];
+    answeredFromMemory?: boolean;
     cacheKey?: string | null;
   },
 ): Promise<PostMessageResult> {
@@ -195,8 +203,7 @@ export async function commitAssistantResponse(
     hasVisitorPhoto ? [] : await findAnswerImages(outputCheck, deps.imageEnrichment),
   );
 
-  const grounding = { ...options, allowed: outputCheck.allowed };
-  await applyAntiHallucinationFilters(assistantMetadata, grounding, deps.urlHeadProbe);
+  attachSources(assistantMetadata, { ...options, allowed: outputCheck.allowed });
 
   const assistantMessage = await persistAssistantMessage(deps.repository, sessionId, {
     assistantText,

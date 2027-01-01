@@ -4,6 +4,7 @@ import { buildSttPromptBiasFromVisitContext } from '@modules/chat/useCase/audio/
 import { FrictionEscalationService } from '@modules/chat/useCase/guardrail/guardrail-escalation';
 import { GuardrailEvaluationService } from '@modules/chat/useCase/guardrail/guardrail-evaluation.service';
 import { ImageProcessingService } from '@modules/chat/useCase/image/image-processing.service';
+import { withoutGonePages } from '@modules/chat/useCase/knowledge/given-pages';
 import { buildLlmCacheInput } from '@modules/chat/useCase/message/llm-cache-input.helper';
 import { commitAssistantResponse } from '@modules/chat/useCase/orchestration/message-commit';
 import { PrepareMessagePipeline } from '@modules/chat/useCase/orchestration/prepare-message.pipeline';
@@ -32,8 +33,10 @@ import type { FrictionTurnOutcome } from '@modules/chat/useCase/guardrail/guardr
 import type { LlmJudgeFn } from '@modules/chat/useCase/guardrail/guardrail-evaluation.service';
 import type { IGuardrailFrictionStore } from '@modules/chat/useCase/guardrail/guardrail-friction.store';
 import type { ImageEnrichmentService } from '@modules/chat/useCase/image/image-enrichment.service';
+import type { GivenPage } from '@modules/chat/useCase/knowledge/given-pages';
 import type { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
 import type { KnowledgeRouterPort } from '@modules/chat/useCase/knowledge/knowledge-router.service';
+import type { MemoryCheck } from '@modules/chat/useCase/knowledge/memory-check';
 import type { LlmCacheService } from '@modules/chat/useCase/llm/llm-cache.types';
 import type {
   LocationConsentChecker,
@@ -50,10 +53,9 @@ import type {
 } from '@modules/chat/useCase/orchestration/prepare-message.pipeline';
 import type { UrlHeadProbe } from '@modules/chat/useCase/orchestration/url-head-probe';
 import type { ThirdPartyAiConsentChecker } from '@modules/chat/useCase/third-party-ai-consent-checker';
-import type { WebSearchService } from '@modules/chat/useCase/web-search/web-search.service';
 import type { ArtworkKnowledgeRepoPort } from '@modules/knowledge-extraction/domain/ports/artwork-knowledge-repo.port';
 import type { ExtractionQueuePort } from '@modules/knowledge-extraction/domain/ports/extraction-queue.port';
-import type { DbLookupService } from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
+import type { PageMemory } from '@modules/knowledge-extraction/useCase/lookup/page-memory.service';
 import type { AuditService } from '@shared/audit/audit.service';
 import type { CacheService } from '@shared/cache/cache.port';
 
@@ -89,8 +91,8 @@ export interface ChatEnrichmentDeps {
   knowledgeBase?: KnowledgeBaseService;
   knowledgeRouter?: KnowledgeRouterPort;
   imageEnrichment?: ImageEnrichmentService;
-  webSearch?: WebSearchService;
-  dbLookup?: DbLookupService;
+  pageMemory?: PageMemory;
+  checkMemory?: MemoryCheck;
   extractionQueue?: ExtractionQueuePort;
   locationResolver?: LocationResolver;
   locationConsentChecker?: LocationConsentChecker;
@@ -175,8 +177,8 @@ export class ChatMessageService {
       userMemory: enrichment.userMemory,
       knowledgeBase: enrichment.knowledgeBase,
       knowledgeRouter: enrichment.knowledgeRouter,
-      webSearch: enrichment.webSearch,
-      dbLookup: enrichment.dbLookup,
+      pageMemory: enrichment.pageMemory,
+      checkMemory: enrichment.checkMemory,
       extractionQueue: enrichment.extractionQueue,
       locationResolver: enrichment.locationResolver,
       locationConsentChecker: enrichment.locationConsentChecker,
@@ -189,14 +191,18 @@ export class ChatMessageService {
     sessionId: string,
     prep: PrepareReady,
     aiResult: OrchestratorOutput,
-    auditCtx?: { requestId?: string; ip?: string; cacheKey?: string | null },
+    auditCtx?: {
+      requestId?: string;
+      ip?: string;
+      cacheKey?: string | null;
+      givenPages?: readonly GivenPage[];
+    },
   ): Promise<PostMessageResult> {
     return await commitAssistantResponse(
       {
         guardrail: this.guardrail,
         repository: this.repository,
         userMemory: this.userMemory,
-        urlHeadProbe: this.urlHeadProbe,
         imageEnrichment: this.imageEnrichment,
       },
       sessionId,
@@ -208,8 +214,8 @@ export class ChatMessageService {
         hasVisitorPhoto: prep.imageRef !== undefined,
         requestId: auditCtx?.requestId,
         ip: auditCtx?.ip,
-        routerFacts: prep.routerFacts,
-        routerSources: prep.routerSources,
+        givenPages: auditCtx?.givenPages,
+        answeredFromMemory: prep.knowledge.answeredFromMemory,
         cacheKey: auditCtx?.cacheKey ?? null,
       },
     );
@@ -258,11 +264,13 @@ export class ChatMessageService {
       sessionId,
       requestId,
     };
+    const givenPages = withoutGonePages(prep.knowledge.givenPages, this.urlHeadProbe);
     const commit = async (output: OrchestratorOutput): Promise<PostMessageResult> =>
       await this.commitResponse(sessionId, prep, output, {
         requestId,
         ip,
         cacheKey: cacheCtx.cacheKey,
+        givenPages: await givenPages,
       });
 
     const cached = await this.tryLlmCacheLookup(cacheCtx);

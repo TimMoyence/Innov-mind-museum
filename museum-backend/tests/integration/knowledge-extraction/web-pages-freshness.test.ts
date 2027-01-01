@@ -21,7 +21,10 @@ import {
   buildPageReader,
   type PageReader,
 } from '@modules/knowledge-extraction/useCase/extraction/page-reader.service';
-import { DbLookupService } from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
+import {
+  PageMemory,
+  tellMemory,
+} from '@modules/knowledge-extraction/useCase/lookup/page-memory.service';
 import { setClock } from 'tests/helpers/clock';
 import {
   createIntegrationHarness,
@@ -52,7 +55,7 @@ describeIntegration('MEM-4 · a fact is as old as the last reading of its page [
   let harness: IntegrationHarness;
   let pages: WebPageRepoPort;
   let reader: PageReader;
-  let lookup: DbLookupService;
+  let memory: PageMemory;
 
   beforeAll(async () => {
     harness = await createIntegrationHarness();
@@ -64,7 +67,7 @@ describeIntegration('MEM-4 · a fact is as old as the last reading of its page [
       llmModel: 'gpt-4o-mini',
       timeoutMs: 5_000,
     });
-    lookup = new DbLookupService(
+    memory = new PageMemory(
       pages,
       new TypeOrmMuseumEnrichmentRepo(harness.dataSource.getRepository(MuseumEnrichment)),
     );
@@ -108,9 +111,9 @@ describeIntegration('MEM-4 · a fact is as old as the last reading of its page [
   };
 
   const artwork = async (): Promise<string> =>
-    await lookup.lookup({ title: 'Les Époux Arnolfini' }, 'fr');
+    tellMemory(await memory.recall({ lookedAt: { title: 'Les Époux Arnolfini' } }, 'fr')).block;
   const museum = async (): Promise<string> =>
-    await lookup.lookup({ title: 'Musée du Louvre' }, 'fr');
+    tellMemory(await memory.recall({ lookedAt: { title: 'Musée du Louvre' } }, 'fr')).block;
 
   it('MEM-4 · an artwork is fresh at 89 days, not at 90, when its page is read again', async () => {
     await readArtwork();

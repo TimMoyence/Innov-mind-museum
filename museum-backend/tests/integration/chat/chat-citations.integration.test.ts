@@ -70,7 +70,13 @@ describe('chat citations end-to-end integration (T6.1)', () => {
     const { orchestrator } = makeRecordingOrchestrator({
       metadata: { sources: validSources },
     });
-    const service = buildChatTestService({ orchestrator });
+    const knowledgeRouter = makeFixedRouter({
+      facts: validSources.map(({ quote }) => quote),
+      sources: validSources.slice(1),
+      source: 'wikidata',
+      fallback_triggered: false,
+    });
+    const service = buildChatTestService({ orchestrator, knowledgeRouter });
     const session = await service.createSession({ locale: 'en-US', museumMode: true });
     const response = await service.postMessage(session.id, { text: 'Tell me about Mona Lisa' });
 

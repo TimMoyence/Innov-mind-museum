@@ -1,3 +1,5 @@
+import { withoutAccents } from './names';
+
 const NOT_ONE_YEAR = [
   /\d{3,4}s\b/,
   /[-–—/]\s*\d/,
@@ -37,10 +39,7 @@ const sizesOf = (text: string): number[] => {
 };
 
 const wordsOf = (name: string): string[] =>
-  name
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
+  withoutAccents(name)
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean)
     .sort((one, other) => one.localeCompare(other));

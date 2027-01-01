@@ -10,7 +10,7 @@ import {
   oldestFreshReading,
 } from '@modules/knowledge-extraction/domain/web-page/page-freshness';
 import { agree, isSameArtist } from '@modules/knowledge-extraction/domain/web-page/same-fact';
-import { siteNote } from '@modules/knowledge-extraction/domain/web-page/site-grade';
+import { museumSite, siteNote } from '@modules/knowledge-extraction/domain/web-page/site-grade';
 import { registerWebPageRetentionCron } from '@modules/knowledge-extraction/jobs/web-page-retention-cron.registrar';
 import { registerScheduledJob } from '@shared/queue/scheduled-jobs';
 import {
@@ -75,6 +75,18 @@ describe('siteNote', () => {
     ['pas une adresse', 40],
   ])('%s → %d', (url, note) => {
     expect(siteNote(url)).toBe(note);
+  });
+});
+
+describe('museumSite', () => {
+  it.each([
+    ['https://collections.louvre.fr/a', 'louvre.fr'],
+    ['https://www.petitpalais.paris.fr/a', 'petitpalais.paris.fr'],
+    ['https://carnavalet.paris.fr/a', 'carnavalet.paris.fr'],
+    ['https://paris.fr/a', undefined],
+    ['pas une adresse', undefined],
+  ])('%s → %s', (url, site) => {
+    expect(museumSite(url)).toBe(site);
   });
 });
 

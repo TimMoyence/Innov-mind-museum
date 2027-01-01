@@ -31,14 +31,14 @@ const LABELS: Record<keyof (ArtworkFacts & MuseumFacts), string> = {
   accessibility: 'Accessibility',
 };
 
-const isEstablished = ({ note }: GradedFact): boolean => note >= ESTABLISHED_NOTE;
+export const isEstablished = ({ note }: GradedFact): boolean => note >= ESTABLISHED_NOTE;
 
 const onOneLine = (value: string): string =>
   sanitizePromptInput(value.replace(/\s+/g, ' '), Infinity)
     .replace(/[[［]/g, '(')
     .replace(/[\]］]/g, ')');
 
-const formatFact = (fact: GradedFact): string =>
+export const formatFact = (fact: GradedFact): string =>
   `[${isEstablished(fact) ? 'established' : 'to confirm'}] ${LABELS[fact.field as keyof typeof LABELS]}: ${onOneLine(fact.value)}`;
 
 function formatMuseum(museum: MuseumEnrichment): string {
