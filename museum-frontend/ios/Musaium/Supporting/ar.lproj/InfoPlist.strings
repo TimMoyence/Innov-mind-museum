@@ -3,4 +3,4 @@ NSMicrophoneUsageDescription = "اسمح لتطبيق Musaium باستخدام �
 NSPhotoLibraryUsageDescription = "اسمح لتطبيق Musaium باختيار صور الأعمال الفنية من مكتبة صورك.";
 NSPhotoLibraryAddUsageDescription = "اسمح لتطبيق Musaium بحفظ الصور في مكتبة صورك.";
 NSFaceIDUsageDescription = "اسمح لتطبيق Musaium باستخدام Face ID لفتح قفل التطبيق.";
-NSLocationWhenInUseUsageDescription = "يستخدم Musaium موقعك للعثور على المتاحف والمواقع الثقافية القريبة منك وعرضها على الخريطة واقتراح زيارات. لا يتم تتبّع موقعك أبدًا ولا مشاركته مع أي طرف ثالث.";
+NSLocationWhenInUseUsageDescription = "يستخدم Musaium موقعك للعثور على المتاحف والمواقع الثقافية القريبة منك وعرضها على الخريطة واقتراح زيارات.";

@@ -3,4 +3,4 @@ NSMicrophoneUsageDescription = "Consenti a Musaium di accedere al microfono per 
 NSPhotoLibraryUsageDescription = "Consenti a Musaium di scegliere foto di opere dalla tua libreria.";
 NSPhotoLibraryAddUsageDescription = "Consenti a Musaium di salvare immagini nella tua libreria foto.";
 NSFaceIDUsageDescription = "Consenti a Musaium di usare Face ID per sbloccare l’app.";
-NSLocationWhenInUseUsageDescription = "Musaium usa la tua posizione per trovare musei e luoghi culturali vicino a te, mostrarli sulla mappa e consigliarti visite. La tua posizione non viene mai tracciata né condivisa con terzi.";
+NSLocationWhenInUseUsageDescription = "Musaium usa la tua posizione per trovare musei e luoghi culturali vicino a te, mostrarli sulla mappa e consigliarti visite.";

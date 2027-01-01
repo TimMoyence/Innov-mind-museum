@@ -77,7 +77,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Expo Dev Launcher uses the local network to discover and connect to development servers running on your computer.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Musaium uses your location to find museums and cultural sites near you, show them on the map, and recommend nearby visits — your location is never tracked or shared with third parties.</string>
+	<string>Musaium uses your location to find museums and cultural sites near you, show them on the map, and recommend nearby visits.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Allow Musaium to access your microphone for voice questions about artworks.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

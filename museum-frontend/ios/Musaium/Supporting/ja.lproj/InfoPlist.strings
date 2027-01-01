@@ -3,4 +3,4 @@ NSMicrophoneUsageDescription = "作品について音声で質問するために
 NSPhotoLibraryUsageDescription = "作品の写真をライブラリから選ぶために、Musaiumに写真へのアクセスを許可してください。";
 NSPhotoLibraryAddUsageDescription = "画像を写真ライブラリに保存することを、Musaiumに許可してください。";
 NSFaceIDUsageDescription = "アプリのロック解除のために、MusaiumにFace IDの使用を許可してください。";
-NSLocationWhenInUseUsageDescription = "Musaiumは、近くの美術館や文化施設を探して地図に表示し、訪問先をおすすめするために位置情報を使用します。位置情報が追跡されたり、第三者と共有されたりすることはありません。";
+NSLocationWhenInUseUsageDescription = "Musaiumは、近くの美術館や文化施設を探して地図に表示し、訪問先をおすすめするために位置情報を使用します。";

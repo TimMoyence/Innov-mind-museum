@@ -66,6 +66,12 @@ describe("FIN-6 · l'iPhone demande ses accès dans la langue du visiteur", () =
     expect(Object.values(texts).join(' ')).not.toMatch(/\b(tu|ton|ta|tes)\b/i);
   });
 
+  it.each(LANGUAGES)('ne promet pas en %s que la position reste chez Musaium', (language) => {
+    expect(shippedTexts(language).NSLocationWhenInUseUsageDescription).not.toMatch(
+      /never|third part|jamais|des tiers|nunca|terceros|\bnie\b|Dritte|\bmai\b|con terzi|第三|絶|绝|أبدًا|طرف ثالث/i,
+    );
+  });
+
   it('livre les mêmes textes que la configuration, et aucun sur Android', async () => {
     const locales = (config.locales ?? {}) as Record<string, string>;
     expect(Object.keys(locales).sort()).toEqual([...LANGUAGES].sort());
