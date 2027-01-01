@@ -35,7 +35,11 @@ audienceRouter.patch(
 );
 
 audienceRouter.get('/networks', ownerOnly, async (_req: Request, res: Response) => {
-  res.json({ networks: await knownNetworksUseCase.list() });
+  const [networks, bursts] = await Promise.all([
+    knownNetworksUseCase.list(),
+    knownNetworksUseCase.guestBursts(),
+  ]);
+  res.json({ networks, bursts });
 });
 
 audienceRouter.post(

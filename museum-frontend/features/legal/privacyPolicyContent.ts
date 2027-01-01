@@ -70,7 +70,7 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
         'Provide museum-focused AI assistance about artworks, monuments, museums, architecture, and cultural heritage — Contract performance (Art. 6(1)(b)).',
         'Operate authentication, secure sessions, error handling, and support workflows — Contract performance (Art. 6(1)(b)).',
         'Security monitoring, fraud prevention, service reliability and product diagnostics — Legitimate interests (Art. 6(1)(f)).',
-        'Improve the guide by reading the questions asked, and tell the team and tests from visitors in our usage figures — Legitimate interests (Art. 6(1)(f)).',
+        'Improve the guide by reading the questions asked and its answers, and tell the team and tests from visitors in our usage figures — Legitimate interests (Art. 6(1)(f)).',
         'Device permissions (camera, microphone) — Consent (Art. 6(1)(a)), only when the user explicitly triggers the feature.',
         'Granular third-party AI consent (text/image/audio/profile × OpenAI/Google) — Consent (Art. 6(1)(a)) layered on top of contract performance.',
       ],

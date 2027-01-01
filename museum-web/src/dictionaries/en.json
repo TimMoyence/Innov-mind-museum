@@ -372,6 +372,8 @@
       "readingNotRecorded": "This reading could not be recorded. Please try again.",
       "networks": {
         "title": "Known networks",
+        "burst": "{guests} guests from {network} in 24 hours",
+        "classify": "Classify",
         "address": "Address or range",
         "name": "Name",
         "save": "Save",

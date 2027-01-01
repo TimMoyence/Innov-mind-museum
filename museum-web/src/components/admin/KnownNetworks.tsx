@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { ROW_ACTION_CLASSES } from '@/components/admin/AdminList';
 import { LoadState } from '@/components/admin/LoadState';
@@ -11,7 +11,7 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { SelectField } from '@/components/ui/SelectField';
 import { useAdminDict } from '@/lib/admin-dictionary';
 import { AUDIENCE_BADGE_CLASSES, AUDIENCES, usePeopleRefresh } from '@/lib/admin-people';
-import type { Audience, KnownNetworkDTO } from '@/lib/admin-types';
+import type { Audience, GuestBurstDTO, KnownNetworkDTO } from '@/lib/admin-types';
 import { apiDelete, apiPost, errorMessage } from '@/lib/api';
 import { useFetchData } from '@/lib/hooks/useFetchData';
 
@@ -27,9 +27,11 @@ export function KnownNetworks() {
   const dict = adminDict.people.networks;
   const { audiences, category } = adminDict.people;
   const refreshPeople = usePeopleRefresh();
-  const { data, loading, error, refetch } = useFetchData<{ networks: KnownNetworkDTO[] }>(PATH, {
-    errorFallback: dict.errorLoad,
-  });
+  const { data, loading, error, refetch } = useFetchData<{
+    networks: KnownNetworkDTO[];
+    bursts: GuestBurstDTO[];
+  }>(PATH, { errorFallback: dict.errorLoad });
+  const nameField = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(EMPTY);
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState<KnownNetworkDTO | null>(null);
@@ -66,6 +68,27 @@ export function KnownNetworks() {
   return (
     <Section id="networks" title={dict.title}>
       <LoadState loading={loading && !data} error={error} onRetry={() => void refetch()} />
+      {data?.bursts.map(({ network, guests }) => (
+        <div
+          key={network}
+          role="status"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800"
+        >
+          <span className="wrap-anywhere">
+            {dict.burst.replace('{guests}', String(guests)).replace('{network}', network)}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              edit({ ...EMPTY, network }, false);
+              nameField.current?.focus();
+            }}
+            className="rounded-lg border border-amber-800 px-3 py-1.5 font-medium hover:bg-amber-100"
+          >
+            {dict.classify}
+          </button>
+        </div>
+      ))}
       <ul className="mt-4 divide-y divide-primary-50">
         {data?.networks.map((known) => (
           <li
@@ -132,13 +155,14 @@ export function KnownNetworks() {
         <label className="text-sm text-text-secondary">
           {dict.name}
           <input
+            ref={nameField}
             required
             maxLength={80}
             value={draft.name}
             onChange={(event) => {
               setDraft({ ...draft, name: event.target.value });
             }}
-            className={INPUT_CLASSES}
+            className={`${INPUT_CLASSES} scroll-mb-36`}
           />
         </label>
         <SelectField

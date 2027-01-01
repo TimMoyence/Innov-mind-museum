@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 
+import { knownNetworksUseCase } from '@modules/admin/useCase';
 import { auditOwnAccount } from '@modules/auth/adapters/primary/http/helpers/auth-route.helpers';
 import {
   openGuestSchema,
@@ -29,6 +30,7 @@ export const createGuestRouter = (
   router.post('/', validateBody(openGuestSchema), async (req: Request, res: Response) => {
     const session = await guestTrialUseCase.open(byIp(req));
     await auditOwnAccount(req, session.user.id, AUDIT_AUTH_GUEST_OPENED);
+    if (req.ip !== undefined) await knownNetworksUseCase.signalGuestBurst(req.ip);
     res.status(201).json(session);
   });
 

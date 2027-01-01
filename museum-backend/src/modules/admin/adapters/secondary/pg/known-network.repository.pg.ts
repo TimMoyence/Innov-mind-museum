@@ -9,9 +9,10 @@ import {
   AUDIT_AUTH_SOCIAL_LOGIN,
 } from '@shared/audit/audit.types';
 
-import { peopleWithAudience, touchesPrivateNetwork } from './audience.sql';
+import { knownAt, peopleWithAudience, touchesPrivateNetwork } from './audience.sql';
 
 import type {
+  GuestBurstDTO,
   KnownNetworkDTO,
   KnownNetworkInput,
   KnownTestAccounts,
@@ -27,6 +28,9 @@ const mapNetwork = (known: KnownNetwork): KnownNetworkDTO => ({
   source: known.source === 'delivered' ? 'delivered' : 'entered',
   updatedAt: known.updatedAt.toISOString(),
 });
+
+const BURST_SIZE = 3;
+const BURST_WINDOW_MS = 24 * 3_600_000;
 
 export class KnownNetworkRepositoryPg implements IKnownNetworkRepository {
   private readonly networks: Repository<KnownNetwork>;
@@ -65,6 +69,25 @@ export class KnownNetworkRepositoryPg implements IKnownNetworkRepository {
       [id],
     );
     return rows.at(0) ?? null;
+  }
+
+  async guestBursts(ip?: string): Promise<GuestBurstDTO[]> {
+    return await this.dataSource.query<GuestBurstDTO[]>(
+      `SELECT opening.network::text AS network, COUNT(*)::int AS guests
+         FROM (SELECT network(set_masklen(address.ip, CASE family(address.ip) WHEN 4 THEN 32 ELSE 64 END)) AS network
+                 FROM (SELECT ${unmappedIp('log.ip')} AS ip, log.created_at
+                         FROM audit_logs log
+                        WHERE log.action = $1 AND log.created_at > $2 AND log.ip IS NOT NULL) address
+                WHERE NOT (${touchesPrivateNetwork('address.ip')})
+                  AND NOT EXISTS (
+                    SELECT 1 FROM known_networks known
+                     WHERE ${knownAt('known', 'address.ip', 'address.created_at')})) opening
+        WHERE $3::inet IS NULL OR ${unmappedIp('$3::inet')} <<= opening.network
+        GROUP BY opening.network
+       HAVING COUNT(*) >= $4
+        ORDER BY guests DESC, opening.network`,
+      [AUDIT_AUTH_GUEST_OPENED, new Date(Date.now() - BURST_WINDOW_MS), ip ?? null, BURST_SIZE],
+    );
   }
 
   async hasGithub(): Promise<boolean> {

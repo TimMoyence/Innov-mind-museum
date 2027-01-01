@@ -6,8 +6,16 @@ import {
   type LogActorActionInput,
 } from '@shared/audit';
 import { notFound } from '@shared/errors/app.error';
+import { errorMessage } from '@shared/errors/error-message';
+import { logger } from '@shared/logger/logger';
+import { captureAnonymousMessage } from '@shared/observability/sentry';
+import { countToday, hashIp } from '@shared/rate-limit/daily-count';
 
-import type { KnownNetworkDTO, KnownNetworkInput } from '@modules/admin/domain/audience/audience';
+import type {
+  GuestBurstDTO,
+  KnownNetworkDTO,
+  KnownNetworkInput,
+} from '@modules/admin/domain/audience/audience';
 import type { IKnownNetworkRepository } from '@modules/admin/domain/audience/audience.repository.interface';
 
 export type Actor = Pick<LogActorActionInput, 'actorId' | 'ip' | 'requestId'>;
@@ -17,6 +25,21 @@ export class KnownNetworksUseCase {
 
   async list(): Promise<KnownNetworkDTO[]> {
     return await this.networks.list();
+  }
+
+  async guestBursts(): Promise<GuestBurstDTO[]> {
+    return await this.networks.guestBursts();
+  }
+
+  async signalGuestBurst(ip: string): Promise<void> {
+    try {
+      const burst = (await this.networks.guestBursts(ip)).at(0);
+      if (!burst) return;
+      const signalled = await countToday(`guest-burst:${hashIp(burst.network)}`);
+      if (signalled === 1) captureAnonymousMessage('guest_burst');
+    } catch (error) {
+      logger.warn('guest_burst_unread', { error: errorMessage(error) });
+    }
   }
 
   async save(

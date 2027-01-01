@@ -33,7 +33,7 @@
             "Provide museum-focused AI assistance about artworks, monuments, museums, architecture, and cultural heritage — Contract performance (Art. 6(1)(b)).",
             "Operate authentication, secure sessions, error handling, and support workflows — Contract performance (Art. 6(1)(b)).",
             "Security monitoring, fraud prevention, service reliability and product diagnostics — Legitimate interests (Art. 6(1)(f)).",
-            "Improve the guide by reading the questions asked, and tell the team and tests from visitors in our usage figures — Legitimate interests (Art. 6(1)(f)).",
+            "Improve the guide by reading the questions asked and its answers, and tell the team and tests from visitors in our usage figures — Legitimate interests (Art. 6(1)(f)).",
             "Device permissions (camera, microphone) — Consent (Art. 6(1)(a)), only when the user explicitly triggers the feature.",
             "Granular third-party AI consent (text/image/audio/profile × OpenAI/Google) — Consent (Art. 6(1)(a)) layered on top of contract performance."
           ]
@@ -325,7 +325,7 @@
             "Fournir l'assistance muséale par IA (œuvres, monuments, musées, architecture, patrimoine culturel) — Exécution du contrat (Art. 6(1)(b)).",
             "Opérer l'authentification, les sessions sécurisées, la gestion des erreurs et les flux de support — Exécution du contrat (Art. 6(1)(b)).",
             "Surveillance de sécurité, prévention de la fraude, fiabilité du service et diagnostics produit — Intérêts légitimes (Art. 6(1)(f)).",
-            "Améliorer le guide en lisant les questions posées, et distinguer l'équipe et les tests des visiteurs dans nos chiffres d'usage — Intérêts légitimes (Art. 6(1)(f)).",
+            "Améliorer le guide en lisant les questions posées et ses réponses, et distinguer l'équipe et les tests des visiteurs dans nos chiffres d'usage — Intérêts légitimes (Art. 6(1)(f)).",
             "Permissions d'appareil (caméra, microphone) — Consentement (Art. 6(1)(a)), uniquement sur action explicite de l'utilisateur.",
             "Consentement granulaire pour les IA tierces (texte/image/audio/profil × OpenAI/Google) — Consentement (Art. 6(1)(a)), couche additionnelle au-dessus de l'exécution du contrat."
           ]

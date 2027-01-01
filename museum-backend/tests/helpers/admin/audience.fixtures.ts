@@ -40,6 +40,7 @@ export const seedTrace = async (
   actorId: number,
   ip: string,
   createdAt = new Date(),
+  action = 'AUTH_REGISTER',
 ): Promise<void> => {
   const logs = dataSource.getRepository(AuditLog);
   const tail = await logs.find({ order: { createdAt: 'DESC', id: 'DESC' }, take: 1 });
@@ -47,7 +48,7 @@ export const seedTrace = async (
   const row = {
     id: randomUUID(),
     actorId,
-    action: 'AUTH_REGISTER',
+    action,
     targetType: 'user',
     targetId: String(actorId),
     metadata: null,

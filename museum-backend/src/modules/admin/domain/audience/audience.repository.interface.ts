@@ -1,5 +1,6 @@
 import type {
   AudienceChoice,
+  GuestBurstDTO,
   KnownNetworkDTO,
   KnownNetworkInput,
   PersonAudience,
@@ -20,4 +21,6 @@ export interface IKnownNetworkRepository {
   save(input: KnownNetworkInput): Promise<KnownNetworkDTO>;
 
   remove(id: number): Promise<KnownNetworkInput | null>;
+
+  guestBursts(ip?: string): Promise<GuestBurstDTO[]>;
 }

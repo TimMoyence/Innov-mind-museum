@@ -13,7 +13,9 @@ const CANONICAL_PATH = resolve(
 const OUTPUT_PATH = resolve(FE_ROOT, 'features/legal/privacyPolicyContent.ts');
 
 function tsString(value) {
-  return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n').replace(/\r/g, '\\r')}'`;
+  const quoted = JSON.stringify(value);
+  if (value.includes("'") && !value.includes('"')) return quoted;
+  return `'${quoted.slice(1, -1).replaceAll('\\"', '"').replaceAll("'", "\\'")}'`;
 }
 
 function emitSection(section, indent) {

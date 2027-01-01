@@ -30,6 +30,11 @@ export interface KnownNetworkInput {
   audience: Audience;
 }
 
+export interface GuestBurstDTO {
+  network: string;
+  guests: number;
+}
+
 export interface KnownNetworkDTO extends KnownNetworkInput {
   id: number;
   source: 'entered' | 'delivered';

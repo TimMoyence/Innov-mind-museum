@@ -1319,6 +1319,19 @@
           }
         }
       },
+      "GuestBurstDTO": {
+        "type": "object",
+        "description": "Guests opened from one network over the last 24 hours, from 3 on",
+        "required": ["network", "guests"],
+        "properties": {
+          "network": {
+            "type": "string"
+          },
+          "guests": {
+            "type": "integer"
+          }
+        }
+      },
       "KnownNetworkDTO": {
         "type": "object",
         "required": ["id", "network", "name", "audience", "source", "updatedAt"],
@@ -7824,8 +7837,14 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["networks"],
+                  "required": ["networks", "bursts"],
                   "properties": {
+                    "bursts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GuestBurstDTO"
+                      }
+                    },
                     "networks": {
                       "type": "array",
                       "items": {

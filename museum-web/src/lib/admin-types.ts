@@ -5,6 +5,7 @@ type Schemas = components['schemas'];
 export type AdminPersonDTO = Schemas['AdminPersonDTO'];
 export type AdminVisitDTO = Schemas['AdminVisitDTO'];
 export type KnownNetworkDTO = Schemas['KnownNetworkDTO'];
+export type GuestBurstDTO = Schemas['GuestBurstDTO'];
 export type Audience = Schemas['Audience'];
 export type AudienceChoice = Exclude<Audience, 'to_confirm'>;
 export type AdminAuditLogDTO = Schemas['AdminAuditLogDTO'];

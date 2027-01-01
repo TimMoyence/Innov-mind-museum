@@ -372,6 +372,8 @@
       "readingNotRecorded": "La lecture n'a pas pu être enregistrée. Réessayez.",
       "networks": {
         "title": "Réseaux connus",
+        "burst": "{guests} invités depuis {network} en 24 h",
+        "classify": "Classer",
         "address": "Adresse ou plage",
         "name": "Nom",
         "save": "Enregistrer",

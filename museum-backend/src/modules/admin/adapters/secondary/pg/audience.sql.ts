@@ -21,6 +21,10 @@ const addressAtCreation = (person: string): string => `
    WHERE first.created_at < ${person}."createdAt" + INTERVAL '24 hours'
      AND NOT (${touchesPrivateNetwork('first.ip')})`;
 
+export const knownAt = (network: string, address: string, date: string): string => `
+  ${network}.network && ${address}
+  AND (${network}.retired_at IS NULL OR ${date} < ${network}.retired_at)`;
+
 const closestNetwork = (person: string, address: string): string => `
   SELECT CASE WHEN COUNT(DISTINCT known.audience) > 1 THEN 'to_confirm'
               ELSE MIN(known.audience) END AS audience,
@@ -30,8 +34,7 @@ const closestNetwork = (person: string, address: string): string => `
                  RANK() OVER (ORDER BY masklen(network.network) DESC,
                                        (network.source = 'github')) AS rank
             FROM known_networks network
-           WHERE network.network && ${address}
-             AND (network.retired_at IS NULL OR ${person}."createdAt" < network.retired_at)) known
+           WHERE ${knownAt('network', address, `${person}."createdAt"`)}) known
    WHERE known.rank = 1`;
 
 const literal = (value = ''): string => `'${value.trim().toLowerCase().replaceAll("'", "''")}'`;

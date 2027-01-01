@@ -4166,6 +4166,7 @@ export interface paths {
           };
           content: {
             'application/json': {
+              bursts: components['schemas']['GuestBurstDTO'][];
               networks: components['schemas']['KnownNetworkDTO'][];
             };
           };
@@ -5011,6 +5012,11 @@ export interface components {
         kind: 'manual' | 'role' | 'known_account' | 'network' | 'no_sign' | 'unknown_network';
         network: string | null;
       };
+    };
+    /** @description Guests opened from one network over the last 24 hours, from 3 on */
+    GuestBurstDTO: {
+      network: string;
+      guests: number;
     };
     KnownNetworkDTO: {
       id: number;

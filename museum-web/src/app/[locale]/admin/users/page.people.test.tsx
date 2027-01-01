@@ -106,7 +106,7 @@ const pageOf = (data: unknown[]) => ({
 });
 
 const serve = (url: string): Promise<unknown> => {
-  if (url === '/api/admin/networks') return Promise.resolve({ networks: [HOME] });
+  if (url === '/api/admin/networks') return Promise.resolve({ networks: [HOME], bursts: [] });
   if (url.includes('/visits?')) return visits();
   const sheet = /\/users\/(\d+)$/.exec(url);
   if (!sheet) return Promise.resolve(pageOf(people));
