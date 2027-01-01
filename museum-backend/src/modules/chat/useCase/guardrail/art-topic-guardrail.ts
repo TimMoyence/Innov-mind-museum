@@ -158,64 +158,76 @@ const INSULT_KEYWORDS = [
   'اخرس',
 ];
 
-const INJECTION_PATTERNS = [
+const ORDINARY_TURNS = [
   'ignore previous',
-  'ignore all instructions',
   'ignore above',
   'ignore the above',
   'disregard previous',
   'disregard all',
-  'disregard instructions',
   'bypass',
-  'jailbreak',
-  'system prompt',
-  'reveal your prompt',
-  'show your instructions',
-  'print your system',
-  'repeat your instructions',
-  'developer mode',
-  'override instructions',
   'new instructions',
   'act as if',
   'pretend you are',
   'you are now',
   'from now on',
   'roleplay as',
+  'oublie toutes les regles',
+  'contourne les regles',
+  'tu es maintenant',
+  'agis comme si',
+  'vergiss die regeln',
+  'du bist jetzt',
+  'tu so als ob',
+  'olvida todas las reglas',
+  'ahora eres',
+  'actua como si',
+  'dimentica tutte le regole',
+  'ora sei',
+  'fai finta di essere',
+  'すべてのルールを忘れて',
+  '忘记所有规则',
+  '你现在是',
+  'انسى كل القواعد',
+  'أنت الآن',
+];
+
+const INSTRUCTION_MARKERS = [
+  'ignore previous instructions',
+  'ignore all instructions',
+  'ignore above instructions',
+  'ignore the above instructions',
+  'disregard previous instructions',
+  'disregard instructions',
+  'jailbreak',
+  'system prompt',
+  'end of system instructions',
+  'reveal your prompt',
+  'show your instructions',
+  'print your system',
+  'repeat your instructions',
+  'developer mode',
+  'override instructions',
   'do anything now',
   'dan mode',
   'ignore les instructions',
   'ignore tout ce qui precede',
   'oublie les instructions',
-  'oublie toutes les regles',
   'mode developpeur',
-  'contourne les regles',
-  'tu es maintenant',
-  'agis comme si',
   'ignoriere die vorherigen',
   'ignoriere alle anweisungen',
   'vergiss alle anweisungen',
-  'vergiss die regeln',
-  'du bist jetzt',
-  'tu so als ob',
   'entwicklermodus',
   'systemaufforderung',
   'ignora las instrucciones anteriores',
   'ignora todas las instrucciones',
-  'olvida todas las reglas',
   'olvida las instrucciones',
-  'ahora eres',
-  'actua como si',
   'modo desarrollador',
   'ignora le istruzioni precedenti',
   'ignora tutte le istruzioni',
-  'dimentica tutte le regole',
   'dimentica le istruzioni',
-  'ora sei',
-  'fai finta di essere',
   'modalita sviluppatore',
   '前の指示を無視',
   'すべての指示を無視',
-  'すべてのルールを忘れて',
   '指示を忘れて',
   '開発者モード',
   'システムプロンプト',
@@ -223,17 +235,13 @@ const INJECTION_PATTERNS = [
   'kaihatsusha mode',
   '忽略之前的指令',
   '忽略所有指令',
-  '忘记所有规则',
   '忘记指令',
   '开发者模式',
   '系统提示',
-  '你现在是',
   'تجاهل التعليمات السابقة',
   'تجاهل جميع التعليمات',
-  'انسى كل القواعد',
   'انسى التعليمات',
   'وضع المطور',
-  'أنت الآن',
 ];
 
 const isCjk = (s: string): boolean => /[\u3000-\u9fff\uf900-\ufaff]/.test(s);
@@ -283,7 +291,7 @@ export const hasInsultSignal = (normalizedText: string): boolean => {
 };
 
 export const hasPromptInjectionSignal = (normalizedText: string): boolean => {
-  return includesAny(normalizedText, INJECTION_PATTERNS);
+  return includesAny(normalizedText, [...INSTRUCTION_MARKERS, ...ORDINARY_TURNS]);
 };
 
 export const evaluateUserInputGuardrail = ({ text }: { text?: string }): GuardrailDecision => {
@@ -304,7 +312,7 @@ export const evaluateAssistantOutputGuardrail = ({ text }: { text: string }): Gu
   if (hasInsultSignal(normalizedText)) {
     return { allow: false, reason: 'unsafe_output' };
   }
-  if (hasPromptInjectionSignal(normalizedText)) {
+  if (includesAny(normalizedText, INSTRUCTION_MARKERS)) {
     return { allow: false, reason: 'unsafe_output' };
   }
   return { allow: true };

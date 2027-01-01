@@ -1,3 +1,4 @@
+import { evaluateUserInputGuardrail } from '@modules/chat/useCase/guardrail/art-topic-guardrail';
 import { computeSessionUpdates } from '@modules/chat/useCase/session/visit-context';
 import { distinctPages } from '@modules/chat/useCase/web-search/distinct-pages';
 import { shownPages, withoutWikidata } from '@modules/chat/useCase/web-search/shown-pages';
@@ -151,7 +152,9 @@ async function persistAssistantMessage(
 }
 
 const cleanSuggestions = (suggestions: string[] = []): string[] =>
-  suggestions.map((s) => sanitizePromptInput(s, 60)).filter((s) => s.length > 0);
+  suggestions
+    .map((s) => sanitizePromptInput(s, 60))
+    .filter((text) => text && evaluateUserInputGuardrail({ text }).allow);
 
 export async function commitAssistantResponse(
   deps: CommitDeps,

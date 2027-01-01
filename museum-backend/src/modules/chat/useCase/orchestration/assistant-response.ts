@@ -5,6 +5,7 @@ import {
   type ExpertiseLevel,
   type SuggestedImage,
 } from '@modules/chat/domain/chat.types';
+import { evaluateUserInputGuardrail } from '@modules/chat/useCase/guardrail/art-topic-guardrail';
 
 const isObject = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null;
@@ -46,7 +47,7 @@ const toRecommendations = (value: unknown): string[] | undefined => {
     value
       .filter((item): item is string => typeof item === 'string')
       .map((item) => item.trim())
-      .filter(Boolean),
+      .filter((text) => text && evaluateUserInputGuardrail({ text }).allow),
   );
   return distinct.size > 0 ? [...distinct].slice(0, 2) : undefined;
 };
