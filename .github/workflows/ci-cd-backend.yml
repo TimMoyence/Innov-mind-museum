@@ -705,7 +705,7 @@ jobs:
         working-directory: museum-backend
         run: |
           pnpm build
-          npx @sentry/cli sourcemaps upload --release="${{ github.sha }}" --url-prefix '~/app/dist' dist/
+          npx @sentry/cli sourcemaps upload --release="${{ github.sha }}" --url-prefix \~/app/dist dist/
 
       - name: Upload VPS helpers
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345  # v1.0.0
