@@ -68,7 +68,12 @@ const makeDay = (
   day: OpeningDay,
   opens: string | null,
   closes: string | null,
-): ParsedOpeningDay => ({ day, opens, closes });
+): ParsedOpeningDay => ({
+  day,
+  opens,
+  closes,
+  ranges: opens !== null && closes !== null ? [{ opens, closes }] : [],
+});
 
 const weeklyMonFriOpen: ParsedOpeningDay[] = [
   makeDay('mon', '10:00', '18:00'),

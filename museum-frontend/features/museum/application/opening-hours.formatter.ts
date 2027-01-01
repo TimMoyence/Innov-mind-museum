@@ -31,24 +31,33 @@ const shortDayLabel = (t: I18nTranslator, day: OpeningDay): string => t(`days.${
 const fullDayLabel = (t: I18nTranslator, day: OpeningDay): string => t(`days.on_${day}`);
 
 const rowSignature = (row: ParsedOpeningDay): string =>
-  row.opens === null || row.closes === null ? 'closed' : `${row.opens}|${row.closes}`;
+  row.ranges.map(({ opens, closes }) => `${opens}|${closes}`).join();
 
 interface DayGroup {
   start: ParsedOpeningDay;
   end: ParsedOpeningDay;
 }
 
-const groupLine = ({ start: { day, opens, closes }, end }: DayGroup, t: I18nTranslator): string => {
+const firstRangeLine = ({ start: { day, ranges }, end }: DayGroup, t: I18nTranslator): string => {
+  const [first] = ranges;
   const start = shortDayLabel(t, day);
   if (day === end.day) {
-    return opens === null || closes === null
+    return first === undefined
       ? t('museumDirectory.enrichment.weekly_closed', { day: start })
-      : t('museumDirectory.enrichment.weekly_single', { day: start, opens, closes });
+      : t('museumDirectory.enrichment.weekly_single', { day: start, ...first });
   }
   const last = shortDayLabel(t, end.day);
-  return opens === null || closes === null
+  return first === undefined
     ? t('museumDirectory.enrichment.weekly_closed', { day: `${start}–${last}` })
-    : t('museumDirectory.enrichment.weekly_range', { start, end: last, opens, closes });
+    : t('museumDirectory.enrichment.weekly_range', { start, end: last, ...first });
+};
+
+const groupLine = (group: DayGroup, t: I18nTranslator): string => {
+  const [, ...laterRanges] = group.start.ranges;
+  return laterRanges.reduce(
+    (line, { opens, closes }) => `${line}, ${opens}–${closes}`,
+    firstRangeLine(group, t),
+  );
 };
 
 const buildWeeklyLines = (weekly: ParsedOpeningDay[], t: I18nTranslator): string[] => {

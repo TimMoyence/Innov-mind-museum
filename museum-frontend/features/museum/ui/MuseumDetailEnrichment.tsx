@@ -82,7 +82,12 @@ const TextCard = ({ title, lines }: { title: string; lines: string[] }) => {
   );
 };
 
-const HoursCard = ({ hours }: { hours: OpeningHoursDisplay }) => {
+interface HoursCardProps {
+  hours: OpeningHoursDisplay;
+  isStatusKnown: boolean;
+}
+
+const HoursCard = ({ hours, isStatusKnown }: HoursCardProps) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const color = {
@@ -90,12 +95,15 @@ const HoursCard = ({ hours }: { hours: OpeningHoursDisplay }) => {
     warning: theme.warningText,
     neutral: theme.textSecondary,
   }[hours.tone];
+  if (!isStatusKnown && hours.weeklyLines.length === 0) return null;
   return (
     <GlassCard title={t('museum.opening_hours')}>
-      <View style={styles.row}>
-        <Ionicons name="time-outline" size={16} color={color} />
-        <Text style={[styles.hours, { color }]}>{hours.label}</Text>
-      </View>
+      {isStatusKnown ? (
+        <View style={styles.row}>
+          <Ionicons name="time-outline" size={16} color={color} />
+          <Text style={[styles.hours, { color }]}>{hours.label}</Text>
+        </View>
+      ) : null}
       <TextLines lines={hours.weeklyLines} style={[styles.text, { color: theme.textSecondary }]} />
     </GlassCard>
   );
@@ -125,14 +133,15 @@ const Contact = ({ name, label, url, icon }: ContactProps) =>
 
 interface LoadStateProps {
   status: UseMuseumEnrichmentResult['status'];
+  hasAnswer: boolean;
   isKnown: boolean;
   onRetry: () => void;
 }
 
-const LoadState = ({ status, isKnown, onRetry }: LoadStateProps) => {
+const LoadState = ({ status, hasAnswer, isKnown, onRetry }: LoadStateProps) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  if (status === 'loading') return <Skeleton />;
+  if (status === 'loading' && !hasAnswer) return <Skeleton />;
   if (status === 'error') {
     return (
       <ErrorState
@@ -177,7 +186,7 @@ export const MuseumDetailEnrichment = ({
   return (
     <>
       <TextCard title={t('museum.about')} lines={about} />
-      {hours ? <HoursCard hours={hours} /> : null}
+      {hours ? <HoursCard hours={hours} isStatusKnown={status === 'ready'} /> : null}
       {records.map(({ title, lines }) => (
         <TextCard key={title} title={t(title)} lines={lines} />
       ))}
@@ -198,7 +207,7 @@ export const MuseumDetailEnrichment = ({
         </View>
       ) : null}
 
-      <LoadState status={status} isKnown={isKnown} onRetry={refresh} />
+      <LoadState status={status} hasAnswer={data !== null} isKnown={isKnown} onRetry={refresh} />
     </>
   );
 };

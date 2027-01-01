@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   sheet: {
     paddingHorizontal: semantic.modal.padding,
     paddingTop: semantic.card.paddingCompact,
-    paddingBottom: space['9'],
+    paddingBottom: space['3'],
   },
   handle: {
     alignSelf: 'center',

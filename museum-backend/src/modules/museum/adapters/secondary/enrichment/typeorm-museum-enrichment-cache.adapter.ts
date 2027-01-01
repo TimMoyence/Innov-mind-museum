@@ -1,10 +1,8 @@
 import { MuseumEnrichment } from '@modules/knowledge-extraction/domain/museum-enrichment/museum-enrichment.entity';
+import { parseOpeningHours } from '@modules/museum/adapters/secondary/parsers/opening-hours-parser';
 import { wikimediaHttps } from '@shared/media/wikimedia-https';
 
-import type {
-  MuseumEnrichmentView,
-  ParsedOpeningHours,
-} from '@modules/museum/domain/enrichment/enrichment.types';
+import type { MuseumEnrichmentView } from '@modules/museum/domain/enrichment/enrichment.types';
 import type { Museum } from '@modules/museum/domain/museum/museum.entity';
 import type { MuseumEnrichmentCachePort } from '@modules/museum/domain/ports/museum-enrichment-cache.port';
 import type { DataSource, Repository } from 'typeorm';
@@ -34,7 +32,7 @@ export class TypeOrmMuseumEnrichmentCacheAdapter implements MuseumEnrichmentCach
       .andWhere('me.fetchedAt > :threshold', { threshold })
       .getOne();
 
-    return row ? toView(row) : null;
+    return row ? toView(row, now) : null;
   }
 
   async upsert(input: MuseumEnrichmentView): Promise<void> {
@@ -62,7 +60,7 @@ export class TypeOrmMuseumEnrichmentCacheAdapter implements MuseumEnrichmentCach
       website: input.website,
       phone: input.phone,
       imageUrl: input.imageUrl,
-      openingHours: parsedToJsonb(input.openingHours),
+      openingHours: toStoredHours(input),
       admissionFees: null,
       collections: null,
       currentExhibitions: null,
@@ -112,20 +110,20 @@ function applyViewToEntity(entity: MuseumEnrichment, view: MuseumEnrichmentView)
   entity.website = view.website;
   entity.phone = view.phone;
   entity.imageUrl = view.imageUrl;
-  entity.openingHours = parsedToJsonb(view.openingHours);
+  entity.openingHours = toStoredHours(view);
   entity.fetchedAt = new Date(view.fetchedAt);
 }
 
-function parsedToJsonb(value: ParsedOpeningHours | null): Record<string, unknown> | null {
-  return value === null ? null : { ...value };
-}
+const toStoredHours = ({ openingHours }: MuseumEnrichmentView): { raw: string } | null =>
+  openingHours && { raw: openingHours.raw };
 
-function toView(row: MuseumEnrichment): MuseumEnrichmentView {
+function toView(row: MuseumEnrichment, now: Date): MuseumEnrichmentView {
   if (row.museumId == null) {
     throw new Error(
       `museum_enrichment row ${row.id} has no museumId — legacy row cannot be mapped`,
     );
   }
+  const rawHours = row.openingHours?.raw;
   return {
     museumId: row.museumId,
     locale: row.locale,
@@ -134,7 +132,7 @@ function toView(row: MuseumEnrichment): MuseumEnrichmentView {
     website: row.website,
     phone: row.phone,
     imageUrl: wikimediaHttps(row.imageUrl),
-    openingHours: (row.openingHours ?? null) as ParsedOpeningHours | null,
+    openingHours: typeof rawHours === 'string' ? parseOpeningHours(rawHours, now) : null,
     admissionFees: row.admissionFees ?? null,
     collections: row.collections ?? null,
     currentExhibitions: row.currentExhibitions ?? null,

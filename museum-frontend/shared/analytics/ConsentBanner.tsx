@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { useAnalyticsConsent } from '@/shared/analytics/useAnalyticsConsent';
@@ -11,6 +12,7 @@ import { semantic, space } from '@/shared/ui/tokens';
 export function ConsentBanner(): React.ReactElement | null {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const { status, grant, decline } = useAnalyticsConsent();
 
   if (status !== 'unset') return null;
@@ -19,7 +21,11 @@ export function ConsentBanner(): React.ReactElement | null {
     <View
       style={[
         styles.banner,
-        { backgroundColor: forceOpaque(theme.cardBackground), borderColor: theme.cardBorder },
+        {
+          bottom: Math.max(insets.bottom + space['2'], space['6']),
+          backgroundColor: forceOpaque(theme.cardBackground),
+          borderColor: theme.cardBorder,
+        },
       ]}
       accessibilityRole="alert"
       accessibilityLabel={t('paywall.analyticsConsent.title')}
@@ -47,7 +53,6 @@ export function ConsentBanner(): React.ReactElement | null {
 const styles = StyleSheet.create({
   banner: {
     position: 'absolute',
-    bottom: space['6'],
     start: semantic.screen.padding,
     end: semantic.screen.padding,
     gap: space['2'],

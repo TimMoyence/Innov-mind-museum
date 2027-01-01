@@ -53,7 +53,14 @@ describe("MUS-2 · la page d'un musée, dans l'ordre", () => {
         statusReason: 'currently_open',
         closesAtLocal: '18:00',
         opensAtLocal: null,
-        weekly: [{ day: 'mon', opens: '09:00', closes: '18:00' }],
+        weekly: [
+          {
+            day: 'mon',
+            opens: '09:00',
+            closes: '18:00',
+            ranges: [{ opens: '09:00', closes: '18:00' }],
+          },
+        ],
       },
       admissionFees: { adulte: '22 €' },
       currentExhibitions: { actuelle: 'Cimabue' },

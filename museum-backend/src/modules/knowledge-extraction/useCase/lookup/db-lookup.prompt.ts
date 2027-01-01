@@ -27,8 +27,11 @@ function formatArtwork(art: ArtworkKnowledge): string[] {
 function formatMuseum(museum: MuseumEnrichment): string[] {
   const lines: string[] = [`\nMuseum: "${sanitizePromptInput(museum.name, 200)}"`];
   if (museum.website) lines.push(`  Website: ${museum.website}`);
+  const rawHours = museum.openingHours?.raw;
+  const isRawHours = typeof rawHours === 'string';
+  if (isRawHours) lines.push(`  Hours: ${sanitizePromptInput(rawHours, 255)}`);
   const jsonFields: [Record<string, unknown> | null | undefined, string][] = [
-    [museum.openingHours, 'Hours'],
+    [isRawHours ? null : museum.openingHours, 'Hours'],
     [museum.admissionFees, 'Fees'],
     [museum.collections, 'Collections'],
   ];
