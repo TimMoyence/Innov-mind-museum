@@ -24,6 +24,7 @@ const listOf = (state: Partial<AdminListState<Row>>): AdminListState<Row> => ({
   totalPages: 1,
   total: 0,
   saving: false,
+  refresh: vi.fn(),
   mutate: vi.fn(),
   ...state,
 });

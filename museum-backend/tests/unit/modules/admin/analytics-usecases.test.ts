@@ -12,7 +12,6 @@ import { GetUsageAnalyticsUseCase } from '@modules/admin/useCase/analytics/getUs
 
 function makeAdminRepo(overrides: Partial<IAdminRepository> = {}): IAdminRepository {
   return {
-    listUsers: jest.fn(),
     changeUserRole: jest.fn(),
     countActiveAccounts: jest.fn(),
     listAuditLogs: jest.fn(),

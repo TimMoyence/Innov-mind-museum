@@ -6,6 +6,7 @@ import {
   resolveReportSchema,
   updateTicketSchema,
   listUsersQuerySchema,
+  visitsQuerySchema,
   auditLogsQuerySchema,
   listReportsQuerySchema,
   usageAnalyticsQuerySchema,
@@ -24,6 +25,7 @@ import {
 import {
   listUsersUseCase,
   getUserByIdUseCase,
+  readVisitsUseCase,
   changeUserRoleUseCase,
   changeUserTierUseCase,
   suspendUserUseCase,
@@ -59,6 +61,8 @@ import type { z } from 'zod';
 
 const adminRouter: Router = Router();
 
+const isOwner = (req: Request): boolean => req.user?.role === UserRole.SUPER_ADMIN;
+
 adminRouter.use(audienceRouter);
 
 adminRouter.get(
@@ -66,14 +70,14 @@ adminRouter.get(
   isAuthenticated,
   requireRole('admin', 'moderator'),
   validateQuery(listUsersQuerySchema),
-  async (_req: Request, res: Response) => {
-    const { page, limit, search, role } = res.locals.validatedQuery as z.infer<
+  async (req: Request, res: Response) => {
+    const { page, limit, ...filters } = res.locals.validatedQuery as z.infer<
       typeof listUsersQuerySchema
     >;
 
     const result = await listUsersUseCase.execute({
-      search,
-      role,
+      ...filters,
+      withNetworkNames: isOwner(req),
       pagination: { page, limit },
     });
 
@@ -88,9 +92,27 @@ adminRouter.get(
   async (req: Request, res: Response) => {
     const userId = idParam(req);
 
-    const user = await getUserByIdUseCase.execute({ userId });
+    const user = await getUserByIdUseCase.execute({ userId, withNetworkNames: isOwner(req) });
 
     res.json({ user });
+  },
+);
+
+adminRouter.get(
+  '/users/:id/visits',
+  isAuthenticated,
+  requireRole('admin', 'moderator'),
+  validateQuery(visitsQuerySchema),
+  async (req: Request, res: Response) => {
+    const { id: actorId, role } = requireUser(req);
+
+    const visits = await readVisitsUseCase.execute(
+      idParam(req),
+      res.locals.validatedQuery as z.infer<typeof visitsQuerySchema>,
+      { actorId, role, ip: req.ip, requestId: req.requestId },
+    );
+
+    res.json(visits);
   },
 );
 
@@ -206,7 +228,7 @@ adminRouter.get(
 adminRouter.get(
   '/chat/sessions/:id',
   isAuthenticated,
-  requireRole('admin', 'moderator'),
+  requireRole('super_admin'),
   async (req: Request, res: Response) => {
     const sessionId = parseStringParam(req, 'id');
     if (!sessionId) throw invalidInput('Invalid session ID');

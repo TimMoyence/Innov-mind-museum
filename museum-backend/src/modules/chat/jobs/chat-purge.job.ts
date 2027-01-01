@@ -118,11 +118,15 @@ export async function runChatPurge(
 
   const sessionRepo = dataSource.getRepository(ChatSession);
 
+  const expired = `session.updatedAt < NOW() - INTERVAL '${String(retentionDays)} days'`;
   const candidates = await sessionRepo
     .createQueryBuilder('session')
     .select('session.id', 'id')
     .where('session.purgedAt IS NULL')
-    .andWhere(`session.updatedAt < NOW() - INTERVAL '${String(retentionDays)} days'`)
+    .andWhere(expired)
+    .orWhere(
+      `${expired} AND EXISTS (SELECT 1 FROM chat_messages m WHERE m."sessionId" = session.id)`,
+    )
     .limit(batchSize)
     .getRawMany<CandidateRow>();
 

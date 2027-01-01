@@ -1,6 +1,5 @@
 import type {
   AdminUserDTO,
-  ListUsersFilters,
   AdminAuditLogDTO,
   ListAuditLogsFilters,
   AdminStats,
@@ -18,8 +17,6 @@ import type { UserRole } from '@modules/auth/domain/user/user-role';
 import type { PaginatedResult } from '@shared/types/pagination';
 
 export interface IAdminRepository {
-  listUsers(filters: ListUsersFilters): Promise<PaginatedResult<AdminUserDTO>>;
-
   getUserById(userId: number): Promise<AdminUserDTO | null>;
 
   changeUserRole(userId: number, newRole: UserRole): Promise<AdminUserDTO | null>;

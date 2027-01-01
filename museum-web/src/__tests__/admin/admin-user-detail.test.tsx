@@ -6,8 +6,9 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { AdminDictProvider } from '@/lib/admin-dictionary';
 import UserDetailPage from '@/app/[locale]/admin/users/[id]/page';
 import { mockAdminDict } from '@/__tests__/helpers/admin-dict.fixture';
+import { makeAdminPerson, servePerson } from '@/__tests__/helpers/admin-user.fixture';
 import { requireIndex } from '@/__tests__/helpers/require-index';
-import type { AdminUserDTO } from '@/lib/admin-types';
+import type { AdminPersonDTO } from '@/lib/admin-types';
 import type * as ApiModule from '@/lib/api';
 
 const mockPush = vi.fn();
@@ -51,22 +52,19 @@ vi.mock('@/lib/api', async (importOriginal) => ({
 
 const { ApiError } = await import('@/lib/api');
 
-function makeUser(overrides: Partial<AdminUserDTO> = {}): AdminUserDTO {
-  return {
+const makeUser = (overrides: Partial<AdminPersonDTO> = {}): AdminPersonDTO =>
+  makeAdminPerson({
     id: 42,
     email: 'bob@test.com',
     firstname: 'Bob',
     lastname: 'Smith',
-    role: 'visitor',
-    museumId: null,
-    emailVerified: true,
-    suspended: false,
-    deletedAt: null,
-    createdAt: '2025-01-01T00:00:00Z',
-    updatedAt: '2025-06-01T00:00:00Z',
     ...overrides,
-  };
-}
+  });
+
+const saved = (person: AdminPersonDTO) => () => {
+  mockApiGet.mockImplementation(servePerson(person));
+  return Promise.resolve({ user: person });
+};
 
 interface LoginUser {
   id: number;
@@ -150,7 +148,7 @@ describe('UserDetailPage', () => {
 
   it('renders user identity fields when fetch succeeds', async () => {
     mockLoginAs(ADMIN_LOGIN);
-    mockApiGet.mockResolvedValueOnce({ user: makeUser() });
+    mockApiGet.mockImplementation(servePerson(makeUser()));
 
     render(
       <Providers>
@@ -168,7 +166,7 @@ describe('UserDetailPage', () => {
 
   it('shows error state on 404', async () => {
     mockLoginAs(ADMIN_LOGIN);
-    mockApiGet.mockRejectedValueOnce(new ApiError(404, 'Not Found', 'User not found'));
+    mockApiGet.mockRejectedValueOnce(new ApiError(404, 'Not Found', 'User not found', 'NOT_FOUND'));
 
     render(
       <Providers>
@@ -179,11 +177,29 @@ describe('UserDetailPage', () => {
     await waitFor(() => {
       expect(screen.getByText('User not found.')).toBeInTheDocument();
     });
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it('ADM-8 · une fiche illisible se recharge sur place', async () => {
+    mockLoginAs(ADMIN_LOGIN);
+    mockApiGet.mockRejectedValueOnce(new Error('network'));
+
+    render(
+      <Providers>
+        <AuthenticatedDetailPage loginAs={ADMIN_LOGIN} />
+      </Providers>,
+    );
+
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    mockApiGet.mockImplementation(servePerson(makeUser()));
+    fireEvent.click(retry);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bob Smith' })).toBeInTheDocument();
   });
 
   it('renders the Change role button for admin and exposes the action panel', async () => {
     mockLoginAs(ADMIN_LOGIN);
-    mockApiGet.mockResolvedValueOnce({ user: makeUser() });
+    mockApiGet.mockImplementation(servePerson(makeUser()));
 
     render(
       <Providers>
@@ -201,7 +217,7 @@ describe('UserDetailPage', () => {
 
   it('renders Suspend + Delete buttons for super_admin', async () => {
     mockLoginAs(SUPER_ADMIN_LOGIN);
-    mockApiGet.mockResolvedValueOnce({ user: makeUser() });
+    mockApiGet.mockImplementation(servePerson(makeUser()));
 
     render(
       <Providers>
@@ -218,7 +234,7 @@ describe('UserDetailPage', () => {
 
   it('hides mutation buttons for moderator (read-only)', async () => {
     mockLoginAs(MOD_LOGIN);
-    mockApiGet.mockResolvedValueOnce({ user: makeUser() });
+    mockApiGet.mockImplementation(servePerson(makeUser()));
 
     render(
       <Providers>
@@ -236,8 +252,8 @@ describe('UserDetailPage', () => {
 
   it('issues PATCH /role on change-role confirm', async () => {
     mockLoginAs(ADMIN_LOGIN);
-    mockApiGet.mockResolvedValueOnce({ user: makeUser() });
-    mockApiPatch.mockResolvedValueOnce({ user: makeUser({ role: 'moderator' }) });
+    mockApiGet.mockImplementation(servePerson(makeUser()));
+    mockApiPatch.mockImplementationOnce(saved(makeUser({ role: 'moderator' })));
 
     render(
       <Providers>
@@ -254,7 +270,9 @@ describe('UserDetailPage', () => {
       expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('New role'), { target: { value: 'moderator' } });
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => {
@@ -269,8 +287,8 @@ describe('UserDetailPage', () => {
 
   it('ACTIONS-UTILISATEUR · issues POST /unsuspend on confirm and announces the reactivation', async () => {
     mockLoginAs(SUPER_ADMIN_LOGIN);
-    mockApiGet.mockResolvedValueOnce({ user: makeUser({ suspended: true }) });
-    mockApiPost.mockResolvedValueOnce({ user: makeUser({ suspended: false }) });
+    mockApiGet.mockImplementation(servePerson(makeUser({ suspended: true })));
+    mockApiPost.mockImplementationOnce(saved(makeUser({ suspended: false })));
 
     render(
       <Providers>
@@ -295,8 +313,8 @@ describe('UserDetailPage', () => {
 
   it('issues POST /suspend on confirm', async () => {
     mockLoginAs(SUPER_ADMIN_LOGIN);
-    mockApiGet.mockResolvedValueOnce({ user: makeUser() });
-    mockApiPost.mockResolvedValueOnce({ user: makeUser({ suspended: true }) });
+    mockApiGet.mockImplementation(servePerson(makeUser()));
+    mockApiPost.mockImplementationOnce(saved(makeUser({ suspended: true })));
 
     render(
       <Providers>
@@ -328,9 +346,34 @@ describe('UserDetailPage', () => {
     });
   });
 
+  it('ACTIONS-UTILISATEUR · un refus remplace le succès de l’action précédente', async () => {
+    mockLoginAs(SUPER_ADMIN_LOGIN);
+    mockApiGet.mockImplementation(servePerson(makeUser()));
+    mockApiPost.mockImplementationOnce(saved(makeUser({ suspended: true })));
+    mockApiPost.mockRejectedValueOnce(new Error('network'));
+
+    render(
+      <Providers>
+        <AuthenticatedDetailPage loginAs={SUPER_ADMIN_LOGIN} />
+      </Providers>,
+    );
+
+    for (const [action, outcome] of [
+      ['Suspend', 'User suspended.'],
+      ['Unsuspend', 'This action failed. Please try again.'],
+    ] as const) {
+      fireEvent.click(await screen.findByRole('button', { name: action }));
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.click(within(dialog).getByRole('button', { name: action }));
+      expect(await screen.findByText(outcome)).toBeInTheDocument();
+    }
+
+    expect(screen.queryByText('User suspended.')).not.toBeInTheDocument();
+  });
+
   it('disables Delete confirm until the email is typed exactly', async () => {
     mockLoginAs(SUPER_ADMIN_LOGIN);
-    mockApiGet.mockResolvedValueOnce({ user: makeUser() });
+    mockApiGet.mockImplementation(servePerson(makeUser()));
 
     render(
       <Providers>
@@ -360,7 +403,7 @@ describe('UserDetailPage', () => {
     fireEvent.change(input, { target: { value: 'bob@test.com' } });
     expect(firstDeleteBtn).not.toBeDisabled();
 
-    mockApiDelete.mockResolvedValueOnce({ user: makeUser({ deletedAt: '2026-05-14T10:00:00Z' }) });
+    mockApiDelete.mockResolvedValueOnce({});
     fireEvent.click(firstDeleteBtn);
 
     await waitFor(() => {
@@ -373,7 +416,7 @@ describe('UserDetailPage', () => {
 
   it('surfaces the last-admin error verbatim through the dict mapping', async () => {
     mockLoginAs(SUPER_ADMIN_LOGIN);
-    mockApiGet.mockResolvedValueOnce({ user: makeUser({ role: 'admin' }) });
+    mockApiGet.mockImplementation(servePerson(makeUser({ role: 'admin' })));
     mockApiDelete.mockRejectedValueOnce(
       new ApiError(409, 'Conflict', 'CANNOT_DELETE_LAST_ADMIN', 'CANNOT_DELETE_LAST_ADMIN'),
     );
@@ -403,11 +446,15 @@ describe('UserDetailPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Cannot delete the last admin.')).toBeInTheDocument();
     });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Account' })).toHaveTextContent(
+      'Cannot delete the last admin.',
+    );
   });
 
   it('DERNIER-ADMIN · rétrograder le dernier administrateur affiche « The last admin cannot lose the admin role. »', async () => {
     mockLoginAs(ADMIN_LOGIN);
-    mockApiGet.mockResolvedValueOnce({ user: makeUser({ role: 'admin' }) });
+    mockApiGet.mockImplementation(servePerson(makeUser({ role: 'admin' })));
     mockApiPatch.mockRejectedValueOnce(
       new ApiError(409, 'Conflict', 'Cannot remove the last admin', 'CANNOT_DEMOTE_LAST_ADMIN'),
     );
@@ -435,7 +482,7 @@ describe('UserDetailPage', () => {
 
   it('SUPER-ADMIN-SEUL · un super_admin rétrogradé depuis sa connexion qui touche au rôle d’un super_admin lit « Only a super admin can grant or remove the super admin role. »', async () => {
     mockLoginAs(SUPER_ADMIN_LOGIN);
-    mockApiGet.mockResolvedValueOnce({ user: makeUser({ role: 'super_admin' }) });
+    mockApiGet.mockImplementation(servePerson(makeUser({ role: 'super_admin' })));
     mockApiPatch.mockRejectedValueOnce(
       new ApiError(403, 'Forbidden', 'SUPER_ADMIN_REQUIRED', 'SUPER_ADMIN_REQUIRED'),
     );
@@ -465,7 +512,7 @@ describe('UserDetailPage', () => {
 
   it('SUPER-ADMIN-SEUL · suspendre le dernier administrateur actif affiche « The last admin cannot be suspended. »', async () => {
     mockLoginAs(SUPER_ADMIN_LOGIN);
-    mockApiGet.mockResolvedValueOnce({ user: makeUser({ role: 'admin' }) });
+    mockApiGet.mockImplementation(servePerson(makeUser({ role: 'admin' })));
     mockApiPost.mockRejectedValueOnce(
       new ApiError(409, 'Conflict', 'CANNOT_SUSPEND_LAST_ADMIN', 'CANNOT_SUSPEND_LAST_ADMIN'),
     );

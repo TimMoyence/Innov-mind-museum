@@ -46,6 +46,28 @@ describe('useAdminList', () => {
     ]);
   });
 
+  it('une page vidée ramène à la dernière page qui existe', async () => {
+    const { result } = renderReviews();
+    await waitFor(() => {
+      expect(result.current.totalPages).toBe(3);
+    });
+    act(() => {
+      result.current.setPage(3);
+    });
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+    apiGet.mockResolvedValue({ data: [], total: 40, totalPages: 2 });
+    act(() => {
+      result.current.refresh();
+    });
+
+    await waitFor(() => {
+      expect(requested().at(-1)).toBe('/api/admin/reviews?page=2&limit=20&status=pending');
+    });
+    expect(result.current.page).toBe(2);
+  });
+
   it('une action réussie ferme sa fenêtre et relit la page affichée', async () => {
     const { result } = renderReviews();
     const onSaved = vi.fn();

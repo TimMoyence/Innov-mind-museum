@@ -2,15 +2,21 @@ import { useState } from 'react';
 
 import { adminListUrl } from '@/lib/admin-list-url';
 import { errorMessage } from '@/lib/api';
-import { useFetchData } from '@/lib/hooks/useFetchData';
-import type { AdminAuditLogDTO, AdminUserDTO, Report, ReviewDTO, Ticket } from '@/lib/admin-types';
+import { useExistingPage, useFetchData } from '@/lib/hooks/useFetchData';
+import type {
+  AdminAuditLogDTO,
+  AdminPersonDTO,
+  Report,
+  ReviewDTO,
+  Ticket,
+} from '@/lib/admin-types';
 
 interface AdminLists {
   'audit-logs': AdminAuditLogDTO;
   reports: Report;
   reviews: ReviewDTO;
   tickets: Ticket;
-  users: AdminUserDTO;
+  users: AdminPersonDTO;
 }
 
 interface AdminListRequest<Name extends keyof AdminLists> {
@@ -36,6 +42,7 @@ export interface AdminListState<T> {
   totalPages: number;
   total: number;
   saving: boolean;
+  refresh: () => void;
   mutate: (mutation: AdminListMutation) => Promise<void>;
 }
 
@@ -62,6 +69,8 @@ export function useAdminList<Name extends keyof AdminLists>({
     { errorFallback },
   );
 
+  useExistingPage(page, setPage, { loading, pagination });
+
   async function mutate({ request, onSaved, errorFallback, refusals }: AdminListMutation) {
     setSaving(true);
     setMutationError(null);
@@ -85,6 +94,7 @@ export function useAdminList<Name extends keyof AdminLists>({
     totalPages: pagination?.totalPages ?? 0,
     total: pagination?.total ?? 0,
     saving,
+    refresh: () => void refetch(),
     mutate,
   };
 }

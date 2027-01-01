@@ -1,13 +1,12 @@
 import { Suspense, useEffect, useMemo } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { AdminDictProvider } from '@/lib/admin-dictionary';
 import UserDetailPage from '@/app/[locale]/admin/users/[id]/page';
-import UsersPage from '@/app/[locale]/admin/users/page';
 import { mockAdminDict } from '@/__tests__/helpers/admin-dict.fixture';
-import { makeAdminUser } from '@/__tests__/helpers/admin-user.fixture';
+import { makeAdminPerson, servePerson } from '@/__tests__/helpers/admin-user.fixture';
 import type { UserRole } from '@/lib/admin-types';
 import type * as ApiModule from '@/lib/api';
 
@@ -91,7 +90,7 @@ const renderAs = (role: UserRole, page: React.ReactNode) => {
   );
 };
 
-const owner = makeAdminUser({
+const owner = makeAdminPerson({
   id: 42,
   email: 'owner@test.com',
   firstname: 'Owner',
@@ -106,7 +105,7 @@ describe('BOUTON-ROLE-SUPER-ADMIN', () => {
   });
 
   it('BOUTON-ROLE-SUPER-ADMIN · sur la fiche d’un super_admin, un admin ne voit pas « Change role »', async () => {
-    mockApiGet.mockResolvedValueOnce({ user: owner });
+    mockApiGet.mockImplementation(servePerson(owner));
     renderAs('admin', <DetailOf />);
 
     await screen.findByRole('heading', { level: 1, name: 'Owner Account' });
@@ -114,7 +113,7 @@ describe('BOUTON-ROLE-SUPER-ADMIN', () => {
   });
 
   it('BOUTON-ROLE-SUPER-ADMIN · sur la fiche d’un super_admin, un super_admin voit « Change role »', async () => {
-    mockApiGet.mockResolvedValueOnce({ user: owner });
+    mockApiGet.mockImplementation(servePerson(owner));
     renderAs('super_admin', <DetailOf />);
 
     await screen.findByRole('heading', { level: 1, name: 'Owner Account' });
@@ -122,42 +121,10 @@ describe('BOUTON-ROLE-SUPER-ADMIN', () => {
   });
 
   it('BOUTON-ROLE-SUPER-ADMIN · sur la fiche d’un admin, un admin voit « Change role »', async () => {
-    mockApiGet.mockResolvedValueOnce({ user: { ...owner, role: 'admin' } });
+    mockApiGet.mockImplementation(servePerson({ ...owner, role: 'admin' }));
     renderAs('admin', <DetailOf />);
 
     await screen.findByRole('heading', { level: 1, name: 'Owner Account' });
     expect(screen.getByRole('button', { name: 'Change role' })).toBeInTheDocument();
-  });
-
-  it('BOUTON-ROLE-SUPER-ADMIN · dans la liste, un admin n’a « Change role » que sur les lignes qui ne sont pas super_admin', async () => {
-    mockApiGet.mockResolvedValueOnce({
-      data: [owner, makeAdminUser({ id: 7, email: 'visitor@test.com', firstname: 'Visitor' })],
-      page: 1,
-      limit: 10,
-      total: 2,
-      totalPages: 1,
-    });
-    renderAs('admin', <UsersPage />);
-
-    await waitFor(() => {
-      expect(screen.getByText('owner@test.com')).toBeInTheDocument();
-    });
-    expect(screen.getAllByRole('button', { name: 'Change Role' })).toHaveLength(1);
-  });
-
-  it('BOUTON-ROLE-SUPER-ADMIN · dans la liste, un super_admin a « Change role » sur chaque ligne', async () => {
-    mockApiGet.mockResolvedValueOnce({
-      data: [owner, makeAdminUser({ id: 7, email: 'visitor@test.com', firstname: 'Visitor' })],
-      page: 1,
-      limit: 10,
-      total: 2,
-      totalPages: 1,
-    });
-    renderAs('super_admin', <UsersPage />);
-
-    await waitFor(() => {
-      expect(screen.getByText('owner@test.com')).toBeInTheDocument();
-    });
-    expect(screen.getAllByRole('button', { name: 'Change Role' })).toHaveLength(2);
   });
 });

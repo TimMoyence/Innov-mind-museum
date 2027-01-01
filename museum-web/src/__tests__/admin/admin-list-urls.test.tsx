@@ -7,13 +7,14 @@ import AuditLogsPage from '@/app/[locale]/admin/audit-logs/page';
 import ReportsPage from '@/app/[locale]/admin/reports/page';
 import ReviewsPage from '@/app/[locale]/admin/reviews/page';
 import TicketsPage from '@/app/[locale]/admin/tickets/page';
-import UsersPage from '@/app/[locale]/admin/users/page';
+import UsersLayout from '@/app/[locale]/admin/users/layout';
 import { mockAdminDict } from '../helpers/admin-dict.fixture';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/en/admin',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
+  useSelectedLayoutSegment: () => null,
 }));
 
 vi.mock('next/link', () => ({
@@ -32,6 +33,8 @@ vi.mock('@/lib/api', () => ({
   apiDelete: vi.fn(),
   registerLogoutHandler: vi.fn(),
 }));
+
+const UsersPage = () => <UsersLayout>{null}</UsersLayout>;
 
 const LISTS: [string, ComponentType, string][] = [
   ['audit-logs', AuditLogsPage, '/api/admin/audit-logs?page=1&limit=20'],

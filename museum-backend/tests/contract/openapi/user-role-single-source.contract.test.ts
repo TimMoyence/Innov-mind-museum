@@ -1,5 +1,5 @@
 import openApiSpec from '../../../openapi/openapi.json';
-import { makeAdminUserDTO } from 'tests/helpers/admin/admin.fixtures';
+import { makeAdminPersonDTO } from 'tests/helpers/admin/admin.fixtures';
 import { assertMatchesOpenApiResponse } from 'tests/helpers/openapi/openapi-response-validator';
 import { getMetadataArgsStorage } from 'typeorm';
 
@@ -53,14 +53,14 @@ describe('ROLE-UNIQUE · the server roles are written once', () => {
   });
 
   it('ROLE-UNIQUE · a personal data export never carries a role the server does not know', () => {
-    expect(() =>
+    expect(() => {
       assertMatchesOpenApiResponse({
         path: '/api/users/me/export',
         method: 'get',
         statusCode: 200,
         payload: exportPayload('root'),
-      }),
-    ).toThrow(/OpenAPI response validation failed/);
+      });
+    }).toThrow(/OpenAPI response validation failed/);
   });
 
   it('ROLE-UNIQUE · an admin user listing may carry every server role', () => {
@@ -69,7 +69,7 @@ describe('ROLE-UNIQUE · the server roles are written once', () => {
       method: 'get',
       statusCode: 200,
       payload: {
-        data: SERVER_ROLES.map((role, index) => makeAdminUserDTO({ id: index + 1, role })),
+        data: SERVER_ROLES.map((role, index) => makeAdminPersonDTO({ id: index + 1, role })),
         total: SERVER_ROLES.length,
         page: 1,
         limit: 20,
@@ -79,20 +79,20 @@ describe('ROLE-UNIQUE · the server roles are written once', () => {
   });
 
   it('ROLE-UNIQUE · an admin user listing refuses an unknown role on the role field itself', () => {
-    expect(() =>
+    expect(() => {
       assertMatchesOpenApiResponse({
         path: '/api/admin/users',
         method: 'get',
         statusCode: 200,
         payload: {
-          data: [{ ...makeAdminUserDTO(), role: 'root' }],
+          data: [{ ...makeAdminPersonDTO(), role: 'root' }],
           total: 1,
           page: 1,
           limit: 20,
           totalPages: 1,
         },
-      }),
-    ).toThrow(/\$\.data\[0\]\.role/);
+      });
+    }).toThrow(/\$\.data\[0\]\.role/);
   });
 
   it.each(SERVER_ROLES)('ROLE-UNIQUE · the admin user list filters by %s', (role) => {

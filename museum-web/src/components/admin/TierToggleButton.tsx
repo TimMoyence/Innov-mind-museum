@@ -8,24 +8,19 @@ import { ModalActions } from '@/components/ui/ModalActions';
 import { useAdminDict } from '@/lib/admin-dictionary';
 import { apiPatch } from '@/lib/api';
 
-import type { AdminUserDTO, UserRole } from '@/lib/admin-types';
-
-interface AdminUserWithTier extends AdminUserDTO {
-  tier: 'free' | 'premium';
-}
+import type { AdminPersonDTO, UserRole } from '@/lib/admin-types';
 
 interface TierToggleButtonProps {
-  user: AdminUserDTO;
+  user: Pick<AdminPersonDTO, 'id' | 'tier'>;
   viewerRole: UserRole;
-  onUpdated?: (user: AdminUserDTO) => void;
+  onUpdated?: () => void;
 }
 
 export function TierToggleButton({ user, viewerRole, onUpdated }: TierToggleButtonProps) {
   const adminDict = useAdminDict();
   const tierDict = adminDict.userDetailPage.tier;
-  const tierUser = user as AdminUserWithTier;
-  const currentTier: 'free' | 'premium' = tierUser.tier;
-  const nextTier: 'free' | 'premium' = currentTier === 'free' ? 'premium' : 'free';
+  const currentTier = user.tier;
+  const nextTier = currentTier === 'free' ? 'premium' : 'free';
 
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -46,11 +41,8 @@ export function TierToggleButton({ user, viewerRole, onUpdated }: TierToggleButt
     setBusy(true);
     setErrorMessage(null);
     try {
-      const updated = await apiPatch<{ user: AdminUserDTO }>(
-        `/api/admin/users/${String(user.id)}/tier`,
-        { tier: nextTier },
-      );
-      onUpdated?.(updated.user);
+      await apiPatch(`/api/admin/users/${String(user.id)}/tier`, { tier: nextTier });
+      onUpdated?.();
       setOpen(false);
     } catch {
       setErrorMessage(tierDict.error);

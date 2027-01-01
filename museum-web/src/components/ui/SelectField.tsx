@@ -17,7 +17,7 @@ interface FilterProps<T extends string> extends SelectFieldProps<T> {
 }
 
 const SELECT_CLASSES =
-  'rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200';
+  `appearance-none rounded-lg border border-primary-400 bg-white bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20fill='none'%20stroke='%23334155'%20stroke-width='2'%3E%3Cpath%20d='m4%206%204%204%204-4'/%3E%3C/svg%3E")] bg-size-[1rem] bg-position-[right_1rem_center] bg-no-repeat py-2 ps-4 pe-10 text-sm text-text-primary focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200`;
 
 export function SelectField<T extends string>({
   id,

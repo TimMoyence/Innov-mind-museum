@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import * as Sentry from '@sentry/node';
 
+import { AppError } from '@shared/errors/app.error';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
 import { captureExceptionWithContext } from '@shared/observability/sentry';
@@ -59,6 +60,17 @@ const SEVENTY_TWO_HOURS_MS = 72 * 60 * 60 * 1000;
 const computeCnilDeadline = (detectedAt: Date): string =>
   new Date(detectedAt.getTime() + SEVENTY_TWO_HOURS_MS).toISOString();
 
+const actorEntry = (input: LogActorActionInput): AuditLogEntry => ({
+  action: input.action,
+  actorType: 'user',
+  actorId: input.actorId,
+  targetType: input.targetType ?? null,
+  targetId: input.targetId ?? null,
+  metadata: input.metadata ?? null,
+  ip: input.ip ?? null,
+  requestId: input.requestId ?? null,
+});
+
 export class AuditService {
   constructor(private readonly repository: IAuditLogRepository) {}
 
@@ -72,14 +84,20 @@ export class AuditService {
       return;
     }
 
+    await this.tryInsert(entry);
+  }
+
+  private async tryInsert(entry: AuditLogEntry): Promise<boolean> {
     try {
       await this.repository.insert(entry);
+      return true;
     } catch (error) {
       logger.error('audit_log_failed', {
         action: entry.action,
         error: errorMessage(error),
       });
       captureExceptionWithContext(error, { action: entry.action, kind: 'audit_log_failed' });
+      return false;
     }
   }
 
@@ -107,15 +125,15 @@ export class AuditService {
   }
 
   async logActorAction(input: LogActorActionInput): Promise<void> {
-    await this.log({
-      action: input.action,
-      actorType: 'user',
-      actorId: input.actorId,
-      targetType: input.targetType ?? null,
-      targetId: input.targetId ?? null,
-      metadata: input.metadata ?? null,
-      ip: input.ip ?? null,
-      requestId: input.requestId ?? null,
+    await this.log(actorEntry(input));
+  }
+
+  async recordReading(input: LogActorActionInput): Promise<void> {
+    if (await this.tryInsert(actorEntry(input))) return;
+    throw new AppError({
+      message: 'The reading could not be recorded',
+      statusCode: 503,
+      code: 'READING_NOT_RECORDED',
     });
   }
 

@@ -45,7 +45,10 @@ const paginationQuery = z.object({
 export const listUsersQuerySchema = paginationQuery.extend({
   search: z.string().optional(),
   role: userRole.optional(),
+  audience: z.enum(AUDIENCES).optional(),
 });
+
+export const visitsQuerySchema = paginationQuery;
 
 export const auditLogsQuerySchema = paginationQuery.extend({
   actorId: z.coerce.number().int().optional(),

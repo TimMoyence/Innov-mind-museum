@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import type { AdminUserDTO } from '@/lib/admin-types';
+import { makeAdminPerson } from '@/__tests__/helpers/admin-user.fixture';
+import type { AdminPersonDTO } from '@/lib/admin-types';
 import { AdminDictProvider } from '@/lib/admin-dictionary';
 import { AuthProvider } from '@/lib/auth';
 import { mockAdminDict } from '@/__tests__/helpers/admin-dict.fixture';
@@ -52,25 +53,8 @@ function Providers({ children }: { children: React.ReactNode }) {
   );
 }
 
-function makeUser(
-  overrides: Partial<AdminUserDTO & { tier: 'free' | 'premium' }> = {},
-): AdminUserDTO {
-  return {
-    id: 42,
-    email: 'visitor@example.com',
-    role: 'visitor',
-    firstname: null,
-    lastname: null,
-    museumId: null,
-    emailVerified: true,
-    suspended: false,
-    deletedAt: null,
-    createdAt: '2026-05-01T00:00:00.000Z',
-    updatedAt: '2026-05-15T00:00:00.000Z',
-    tier: 'free',
-    ...overrides,
-  } as unknown as AdminUserDTO;
-}
+const makeUser = (overrides: Partial<AdminPersonDTO> = {}): AdminPersonDTO =>
+  makeAdminPerson({ id: 42, ...overrides });
 
 describe('TierToggleButton (R1 §1 R31-R33)', () => {
   beforeEach(() => {

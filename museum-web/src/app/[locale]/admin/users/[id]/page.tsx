@@ -2,73 +2,35 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, use, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, use, useState } from 'react';
 
+import { LoadState } from '@/components/admin/LoadState';
+import { PersonCategory } from '@/components/admin/PersonCategory';
+import { PersonVisits } from '@/components/admin/PersonVisits';
+import { Section } from '@/components/admin/Section';
 import { TierToggleButton } from '@/components/admin/TierToggleButton';
 import { AlertBanner } from '@/components/ui/AlertBanner';
 import { Badge } from '@/components/ui/Badge';
 import { BaseModal } from '@/components/ui/BaseModal';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { ModalActions } from '@/components/ui/ModalActions';
 import { SelectField } from '@/components/ui/SelectField';
 import { Spinner } from '@/components/ui/Spinner';
 import { useAdminDict, userActionRefusals } from '@/lib/admin-dictionary';
+import { personName, usePeopleRefresh } from '@/lib/admin-people';
 import { ROLE_BADGE_CLASSES, assignableRoles, canChangeRole, isAdminRole } from '@/lib/admin-roles';
-import { apiDelete, apiGet, apiPatch, apiPost, ApiError, errorMessage } from '@/lib/api';
+import { apiDelete, apiPatch, apiPost, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { displayName } from '@/lib/display-name';
-import { formatDateTime, useDateLocale } from '@/lib/i18n-format';
+import { useFetchData } from '@/lib/hooks/useFetchData';
+import { formatDateTime, formatUnbrokenDate, useDateLocale } from '@/lib/i18n-format';
 
-import type { AdminUserDTO, UserRole } from '@/lib/admin-types';
+import type { AdminPersonDTO, UserRole } from '@/lib/admin-types';
 
 interface PageProps {
   params: Promise<{ locale: string; id: string }>;
 }
 
 type Dict = ReturnType<typeof useAdminDict>;
-
-interface SimpleConfirmModalProps {
-  title: string;
-  body: string;
-  confirmLabel: string;
-  cancelLabel: string;
-  busy: boolean;
-  destructive?: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}
-
-function SimpleConfirmModal({
-  title,
-  body,
-  confirmLabel,
-  cancelLabel,
-  busy,
-  destructive,
-  onCancel,
-  onConfirm,
-}: SimpleConfirmModalProps) {
-  return (
-    <BaseModal
-      open
-      onClose={onCancel}
-      title={title}
-      size="md"
-      dismissable={!busy}
-      footer={
-        <ModalActions
-          cancelLabel={cancelLabel}
-          confirmLabel={confirmLabel}
-          onCancel={onCancel}
-          onConfirm={onConfirm}
-          confirmBusy={busy}
-          destructive={destructive}
-        />
-      }
-    >
-      {body !== '' && <p className="mt-2 text-sm text-text-secondary">{body}</p>}
-    </BaseModal>
-  );
-}
 
 const ACTION_TONES = {
   primary: 'bg-primary-50 text-primary-700 hover:bg-primary-100',
@@ -97,105 +59,53 @@ function ActionButton({ tone, label, onClick, blocked = false }: ActionButtonPro
   );
 }
 
-interface SectionProps {
-  id: string;
-  title: string;
-  className?: string;
-  children: ReactNode;
-}
-
-function Section({ id, title, className = '', children }: SectionProps) {
-  return (
-    <section
-      aria-labelledby={`section-${id}`}
-      className={`${className} rounded-xl border border-primary-100 bg-white p-6`}
-    >
-      <h2
-        id={`section-${id}`}
-        className="text-sm font-semibold uppercase tracking-wide text-text-secondary"
-      >
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-interface UserSectionsProps {
-  user: AdminUserDTO;
+interface AccountFieldsProps {
+  user: AdminPersonDTO;
   viewerRole: UserRole | undefined;
-  onUpdated: (next: AdminUserDTO) => void;
+  onUpdated: () => void;
 }
 
-function UserSections({ user, viewerRole, onUpdated }: UserSectionsProps) {
+function AccountFields({ user, viewerRole, onUpdated }: AccountFieldsProps) {
   const dict = useAdminDict().userDetailPage;
   const dateLocale = useDateLocale();
   return (
-    <div className="mt-8 grid gap-4 md:grid-cols-2">
-      <Section id="identity" title={dict.sectionIdentity}>
-        <dl className="mt-4 space-y-3 text-sm">
-          <DescRow label={dict.fieldId}>{user.id}</DescRow>
-          <DescRow label={dict.fieldEmail}>{user.email}</DescRow>
-          <DescRow label={dict.fieldName}>{displayName(user)}</DescRow>
-          <DescRow label={dict.fieldRole}>
-            <Badge className={ROLE_BADGE_CLASSES[user.role]}>{user.role}</Badge>
-          </DescRow>
-          <DescRow label={dict.fieldMuseum}>
-            {user.museumId !== null ? `#${String(user.museumId)}` : dict.noValue}
-          </DescRow>
-          <DescRow label={dict.tier.label}>
-            <TierToggleButton
-              user={user}
-              viewerRole={viewerRole ?? 'visitor'}
-              onUpdated={onUpdated}
-            />
-          </DescRow>
-        </dl>
-      </Section>
-
-      <Section id="status" title={dict.sectionStatus}>
-        <dl className="mt-4 space-y-3 text-sm">
-          <DescRow label={dict.fieldVerified}>
-            <StatusBadge
-              active={user.emailVerified}
-              labelOn={dict.badgeVerified}
-              labelOff={dict.badgeUnverified}
-            />
-          </DescRow>
-          <DescRow label={dict.fieldSuspended}>
-            <StatusBadge
-              active={user.suspended}
-              labelOn={dict.badgeSuspended}
-              labelOff={dict.badgeActive}
-              warningOn
-            />
-          </DescRow>
-          {user.deletedAt !== null && (
-            <DescRow label={dict.fieldDeletedAt}>
-              <Badge className="bg-red-100 text-red-700">
-                {dict.badgeDeleted} · {formatDateTime(user.deletedAt, dateLocale)}
-              </Badge>
-            </DescRow>
-          )}
-        </dl>
-      </Section>
-
-      <Section id="lifecycle" title={dict.sectionLifecycle} className="md:col-span-2">
-        <dl className="mt-4 grid gap-3 text-sm md:grid-cols-2">
-          <DescRow label={dict.fieldCreated}>{formatDateTime(user.createdAt, dateLocale)}</DescRow>
-          <DescRow label={dict.fieldUpdated}>{formatDateTime(user.updatedAt, dateLocale)}</DescRow>
-        </dl>
-      </Section>
-    </div>
+    <dl className="mt-4 space-y-3 text-sm">
+      <DescRow label={dict.fieldId}>{user.id}</DescRow>
+      <DescRow label={dict.fieldRole}>
+        <Badge className={ROLE_BADGE_CLASSES[user.role]}>{user.role}</Badge>
+      </DescRow>
+      <DescRow label={dict.fieldMuseum}>
+        {user.museumId !== null ? `#${String(user.museumId)}` : dict.noValue}
+      </DescRow>
+      <DescRow label={dict.tier.label}>
+        <TierToggleButton user={user} viewerRole={viewerRole ?? 'visitor'} onUpdated={onUpdated} />
+      </DescRow>
+      <DescRow label={dict.fieldVerified}>
+        <StatusBadge
+          active={user.emailVerified}
+          labelOn={dict.badgeVerified}
+          labelOff={dict.badgeUnverified}
+        />
+      </DescRow>
+      <DescRow label={dict.fieldSuspended}>
+        <StatusBadge
+          active={user.suspended}
+          labelOn={dict.badgeSuspended}
+          labelOff={dict.badgeActive}
+          warningOn
+        />
+      </DescRow>
+      <DescRow label={dict.fieldUpdated}>{formatDateTime(user.updatedAt, dateLocale)}</DescRow>
+    </dl>
   );
 }
 
 interface UserActionsProps {
-  user: AdminUserDTO;
+  user: AdminPersonDTO;
   viewer: { id: number; role: UserRole };
-  onUpdated: (next: AdminUserDTO) => void;
+  onUpdated: () => void;
   onDeleted: () => void;
-  onFlash: (message: string) => void;
+  onFlash: (message: string | null) => void;
   onError: (message: string | null) => void;
 }
 
@@ -207,6 +117,7 @@ function UserActions({ user, viewer, onUpdated, onDeleted, onFlash, onError }: U
   const [newRole, setNewRole] = useState<UserRole>(user.role);
   const [deleteEmailTyped, setDeleteEmailTyped] = useState('');
 
+  const email = user.email ?? '';
   const path = `/api/admin/users/${String(user.id)}`;
   const suspension = user.suspended
     ? {
@@ -235,21 +146,21 @@ function UserActions({ user, viewer, onUpdated, onDeleted, onFlash, onError }: U
   };
 
   const runMutation = async (
-    action: () => Promise<{ user: AdminUserDTO } | undefined>,
+    action: () => Promise<unknown>,
     success: string,
-    onSuccess?: () => void,
+    onSuccess: () => void = onUpdated,
   ) => {
     setBusy(true);
+    onFlash(null);
     onError(null);
     try {
-      const result = await action();
-      if (result?.user) onUpdated(result.user);
+      await action();
       onFlash(success);
-      hideModal();
-      onSuccess?.();
+      onSuccess();
     } catch (err) {
       onError(errorMessage(err, dict.errorAction, userActionRefusals(adminDict)));
     } finally {
+      hideModal();
       setBusy(false);
     }
   };
@@ -259,44 +170,42 @@ function UserActions({ user, viewer, onUpdated, onDeleted, onFlash, onError }: U
 
   return (
     <>
-      <Section id="actions" title={dict.actionsTitle} className="mt-8">
-        <div className="mt-4 flex flex-wrap gap-3">
-          {canChangeRole(viewer.role, user.role) && (
+      <div className="mt-6 flex flex-wrap gap-3 border-t border-primary-100 pt-4">
+        {canChangeRole(viewer.role, user.role) && (
+          <ActionButton
+            tone="primary"
+            label={dict.actionChangeRole}
+            onClick={() => {
+              setNewRole(user.role);
+              setModal('role');
+            }}
+          />
+        )}
+        {isSuperAdmin && (
+          <>
             <ActionButton
-              tone="primary"
-              label={dict.actionChangeRole}
+              tone="warning"
+              label={suspension.button}
+              blocked={isSelf && !user.suspended && dict.errorSelfAction}
               onClick={() => {
-                setNewRole(user.role);
-                setModal('role');
+                setModal('suspension');
               }}
             />
-          )}
-          {isSuperAdmin && (
-            <>
-              <ActionButton
-                tone="warning"
-                label={suspension.button}
-                blocked={isSelf && !user.suspended && dict.errorSelfAction}
-                onClick={() => {
-                  setModal('suspension');
-                }}
-              />
-              <ActionButton
-                tone="danger"
-                label={dict.actionDelete}
-                onClick={() => {
-                  setModal('delete');
-                }}
-              />
-            </>
-          )}
-        </div>
-      </Section>
+            <ActionButton
+              tone="danger"
+              label={dict.actionDelete}
+              onClick={() => {
+                setModal('delete');
+              }}
+            />
+          </>
+        )}
+      </div>
 
       {modal === 'role' && (
         <RoleChangeModal
           adminDict={adminDict}
-          targetEmail={user.email}
+          targetEmail={email}
           roles={assignableRoles(viewer.role)}
           newRole={newRole}
           onNewRoleChange={setNewRole}
@@ -305,14 +214,14 @@ function UserActions({ user, viewer, onUpdated, onDeleted, onFlash, onError }: U
           onCancel={closeModal}
           onConfirm={() => {
             void runMutation(
-              () => apiPatch<{ user: AdminUserDTO }>(`${path}/role`, { role: newRole }),
+              () => apiPatch(`${path}/role`, { role: newRole }),
               dict.successRoleChanged,
             );
           }}
         />
       )}
       {modal === 'suspension' && (
-        <SimpleConfirmModal
+        <ConfirmModal
           title={suspension.title}
           body={suspension.body}
           confirmLabel={suspension.confirmLabel}
@@ -322,7 +231,7 @@ function UserActions({ user, viewer, onUpdated, onDeleted, onFlash, onError }: U
           onCancel={closeModal}
           onConfirm={() => {
             void runMutation(
-              () => apiPost<{ user: AdminUserDTO }>(`${path}/${suspension.action}`, undefined),
+              () => apiPost(`${path}/${suspension.action}`, undefined),
               suspension.success,
             );
           }}
@@ -332,18 +241,14 @@ function UserActions({ user, viewer, onUpdated, onDeleted, onFlash, onError }: U
         <DeleteConfirmModal
           dict={dict}
           cancelLabel={adminDict.common.cancel}
-          targetEmail={user.email}
+          targetEmail={email}
           typed={deleteEmailTyped}
           onTypedChange={setDeleteEmailTyped}
           canConfirm={deleteEmailTyped === user.email}
           busy={busy}
           onCancel={closeModal}
           onConfirm={() => {
-            void runMutation(
-              () => apiDelete<{ user: AdminUserDTO }>(path),
-              dict.successDeleted,
-              onDeleted,
-            );
+            void runMutation(() => apiDelete(path), dict.successDeleted, onDeleted);
           }}
         />
       )}
@@ -351,102 +256,129 @@ function UserActions({ user, viewer, onUpdated, onDeleted, onFlash, onError }: U
   );
 }
 
-export default function UserDetailPage({ params }: PageProps) {
-  const { locale, id } = use(params);
+interface AccountPartProps {
+  person: AdminPersonDTO;
+  list: string;
+  onChanged: () => void;
+}
+
+function AccountPart({ person, list, onChanged }: AccountPartProps) {
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
   const dict = useAdminDict().userDetailPage;
   const router = useRouter();
   const { user: viewer } = useAuth();
-  const userId = Number.parseInt(id, 10);
+  const refreshPeople = usePeopleRefresh();
 
-  const [user, setUser] = useState<AdminUserDTO | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [flash, setFlash] = useState<string | null>(null);
+  return (
+    <Section id="account" title={dict.sectionAccount} className="mt-8">
+      <AccountFields user={person} viewerRole={viewer?.role} onUpdated={onChanged} />
+      <AlertBanner variant="success" message={flash} className="mt-4" />
+      <AlertBanner variant="error" message={refusal} className="mt-4" />
+      {viewer && isAdminRole(viewer.role) && (
+        <UserActions
+          user={person}
+          viewer={viewer}
+          onUpdated={onChanged}
+          onDeleted={() => {
+            refreshPeople();
+            router.push(list);
+          }}
+          onFlash={setFlash}
+          onError={setRefusal}
+        />
+      )}
+    </Section>
+  );
+}
 
-  const fetchUser = useCallback(async () => {
-    if (Number.isNaN(userId)) {
-      setError(dict.errorNotFound);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await apiGet<{ user: AdminUserDTO }>(`/api/admin/users/${String(userId)}`);
-      setUser(data.user);
-    } catch (err) {
-      const missing = err instanceof ApiError && err.status === 404;
-      setError(missing ? dict.errorNotFound : dict.errorGeneric);
-    } finally {
-      setLoading(false);
-    }
-  }, [userId, dict.errorNotFound, dict.errorGeneric]);
-
-  useEffect(() => {
-    void fetchUser();
-  }, [fetchUser]);
-
-  const list = `/${locale}/admin/users`;
-  const back = (
-    <Link href={list} className="text-sm text-primary-600 hover:underline">
-      ← {dict.backToList}
-    </Link>
+function PersonSheet({ id, list }: { id: string; list: string }) {
+  const adminDict = useAdminDict();
+  const dict = adminDict.userDetailPage;
+  const dateLocale = useDateLocale();
+  const { user: viewer } = useAuth();
+  const refreshPeople = usePeopleRefresh();
+  const { data, error, refetch } = useFetchData<{ user: AdminPersonDTO }>(
+    `/api/admin/users/${encodeURIComponent(id)}`,
+    {
+      errorFallback: dict.errorGeneric,
+      refusals: { NOT_FOUND: dict.errorNotFound, BAD_REQUEST: dict.errorNotFound },
+    },
   );
 
-  if (loading) {
-    return (
+  if (!data) {
+    return error ? (
+      <div className="lg:-mt-4">
+        <LoadState
+          loading={false}
+          error={error}
+          onRetry={error === dict.errorNotFound ? undefined : () => void refetch()}
+        />
+      </div>
+    ) : (
       <div className="flex items-center justify-center py-24" aria-live="polite">
         <Spinner label={dict.loading} />
       </div>
     );
   }
 
-  if (error && !user) {
-    return (
-      <div className="max-w-xl">
-        {back}
-        <div className="mt-6 rounded-xl bg-red-50 p-6 text-red-700">{error}</div>
-      </div>
-    );
-  }
+  const person = data.user;
+  const changed = () => {
+    void refetch();
+    refreshPeople();
+  };
 
-  if (!user) {
-    return null;
-  }
+  return (
+    <>
+      <h1 className="mt-3 text-2xl font-bold text-text-primary lg:mt-0">
+        {personName(person, adminDict.people)}
+      </h1>
+      <p className="mt-1 text-sm text-text-secondary">
+        {person.email !== null && <span className="wrap-anywhere">{person.email}</span>}
+        {person.email !== null && ' · '}
+        {(person.guest ? adminDict.people.trialSince : adminDict.people.accountSince).replace(
+          '{date}',
+          formatUnbrokenDate(person.createdAt, dateLocale),
+        )}
+      </p>
+      <PersonCategory
+        person={person}
+        canChange={viewer?.role === 'super_admin'}
+        onChanged={changed}
+      />
+
+      <AlertBanner variant="error" message={error} className="mt-4" />
+
+      <PersonVisits personId={person.id} />
+
+      {!person.guest && <AccountPart person={person} list={list} onChanged={changed} />}
+    </>
+  );
+}
+
+export default function UserDetailPage({ params }: PageProps) {
+  const { locale, id } = use(params);
+  const dict = useAdminDict().userDetailPage;
+  const list = `/${locale}/admin/users`;
 
   return (
     <div>
-      {back}
-
-      <h1 className="mt-3 text-2xl font-bold text-text-primary">{displayName(user)}</h1>
-      <p className="mt-1 text-text-secondary">{dict.subtitle}</p>
-
-      <AlertBanner variant="success" message={flash} className="mt-4" />
-      <AlertBanner variant="error" message={error} className="mt-4" />
-
-      <UserSections user={user} viewerRole={viewer?.role} onUpdated={setUser} />
-
-      {viewer && isAdminRole(viewer.role) && user.deletedAt === null && (
-        <UserActions
-          user={user}
-          viewer={viewer}
-          onUpdated={setUser}
-          onDeleted={() => {
-            router.push(list);
-          }}
-          onFlash={setFlash}
-          onError={setError}
-        />
-      )}
+      <Link
+        href={list}
+        className="inline-block py-1 text-sm text-primary-600 hover:underline lg:hidden"
+      >
+        ← {dict.backToList}
+      </Link>
+      <PersonSheet key={id} id={id} list={list} />
     </div>
   );
 }
 
 function DescRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex gap-4">
+    <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-4">
       <dt className="w-32 shrink-0 font-medium text-text-secondary">{label}</dt>
-      <dd className="text-text-primary">{children}</dd>
+      <dd className="min-w-0 wrap-anywhere text-text-primary">{children}</dd>
     </div>
   );
 }
@@ -587,7 +519,7 @@ function DeleteConfirmModal({
         onChange={(e) => {
           onTypedChange(e.target.value);
         }}
-        className="mt-1 w-full rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm text-text-primary focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-200"
+        className="mt-1 w-full rounded-lg border border-primary-400 bg-white px-4 py-2 text-sm text-text-primary focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-200"
       />
     </BaseModal>
   );

@@ -5,7 +5,7 @@ import { SuspendUserUseCase } from '@modules/admin/useCase/users/suspendUser.use
 import { UnsuspendUserUseCase } from '@modules/admin/useCase/users/unsuspendUser.useCase';
 
 import ADDRESSES from 'tests/fixtures/addresses.json';
-import { makeAdminRepo } from '../../../helpers/admin/repo.fixtures';
+import { makeAdminRepo, makePeopleRepo } from '../../../helpers/admin/repo.fixtures';
 
 import type { AdminUserDTO } from '@modules/admin/domain/admin/admin.types';
 import type { IRefreshTokenRepository } from '@modules/auth/domain/refresh-token/refresh-token.repository.interface';
@@ -53,22 +53,19 @@ describe('GetUserByIdUseCase', () => {
   });
 
   it('returns the user DTO when found', async () => {
-    const repo = makeAdminRepo({
-      getUserById: jest.fn().mockResolvedValue(makeDto()),
+    const repo = makePeopleRepo({
+      find: jest.fn().mockResolvedValue(makeDto()),
     });
     const sut = new GetUserByIdUseCase(repo);
 
     const result = await sut.execute({ userId: 1 });
 
     expect(result.email).toBe('target@example.com');
-    expect(repo.getUserById).toHaveBeenCalledWith(1);
+    expect(repo.find).toHaveBeenCalledWith(1, undefined);
   });
 
   it('throws 404 when user does not exist', async () => {
-    const repo = makeAdminRepo({
-      getUserById: jest.fn().mockResolvedValue(null),
-    });
-    const sut = new GetUserByIdUseCase(repo);
+    const sut = new GetUserByIdUseCase(makePeopleRepo());
 
     await expect(sut.execute({ userId: 999 })).rejects.toMatchObject({
       statusCode: 404,

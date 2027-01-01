@@ -7,6 +7,8 @@ export interface UseFetchDataOptions<T> {
 
   errorFallback: string;
 
+  refusals?: Parameters<typeof errorMessage>[2];
+
   parseData?: (response: unknown) => T | { data: T; totalPages?: number; total?: number };
 }
 
@@ -78,10 +80,14 @@ export function useFetchData<T>(
   const optionsRef = useRef<UseFetchDataOptions<T>>(options);
   optionsRef.current = options;
 
+  const urlRef = useRef(url);
+  urlRef.current = url;
+
   const depsKey = JSON.stringify(options.deps ?? []);
 
   const refetch = useCallback((): Promise<void> => {
-    if (url === null) return Promise.resolve();
+    const currentUrl = urlRef.current;
+    if (currentUrl === null) return Promise.resolve();
 
     controllerRef.current?.abort();
 
@@ -92,7 +98,7 @@ export function useFetchData<T>(
     setLoading(true);
     setError(null);
 
-    const settle = apiGet<unknown>(url, { signal }).then(
+    const settle = apiGet<unknown>(currentUrl, { signal }).then(
       (raw) => {
         if (signal.aborted) return;
         const parsed = parseResponse<T>(raw, optionsRef.current);
@@ -103,14 +109,14 @@ export function useFetchData<T>(
       },
       (err: unknown) => {
         if (signal.aborted || isAbortError(err)) return;
-        setError(errorMessage(err, optionsRef.current.errorFallback));
+        setError(errorMessage(err, optionsRef.current.errorFallback, optionsRef.current.refusals));
         setLoading(false);
       },
     );
 
     void settle;
     return Promise.resolve();
-  }, [url]);
+  }, []);
 
   useEffect(() => {
     if (url === null) {
@@ -126,4 +132,13 @@ export function useFetchData<T>(
   }, [refetch, url, depsKey]);
 
   return { data, loading, error, pagination, refetch };
+}
+
+export function useExistingPage(
+  page: number,
+  setPage: (page: number) => void,
+  { loading, pagination }: Pick<UseFetchDataResult<unknown>, 'loading' | 'pagination'>,
+): void {
+  const lastPage = Math.max(1, pagination?.totalPages ?? 1);
+  if (!loading && page > lastPage) setPage(lastPage);
 }

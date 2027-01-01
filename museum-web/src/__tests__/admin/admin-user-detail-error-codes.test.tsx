@@ -7,26 +7,20 @@ import { AdminDictProvider } from '@/lib/admin-dictionary';
 import UserDetailPage from '@/app/[locale]/admin/users/[id]/page';
 import { mockAdminDict } from '@/__tests__/helpers/admin-dict.fixture';
 import { requireIndex } from '@/__tests__/helpers/require-index';
-import type { AdminUserDTO } from '@/lib/admin-types';
+import { makeAdminPerson, servePerson } from '@/__tests__/helpers/admin-user.fixture';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/en/admin/users/42',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
-const TARGET: AdminUserDTO = {
+const TARGET = makeAdminPerson({
   id: 42,
   email: 'bob@test.com',
   firstname: 'Bob',
   lastname: 'Smith',
   role: 'admin',
-  museumId: null,
-  emailVerified: true,
-  suspended: false,
-  deletedAt: null,
-  createdAt: '2025-01-01T00:00:00Z',
-  updatedAt: '2025-06-01T00:00:00Z',
-};
+});
 
 const json = (status: number, body: unknown): Response =>
   ({
@@ -61,7 +55,7 @@ const serverRefuses = (method: string, path: string, code: string) => {
     if (verb === method && url.endsWith(path)) {
       return Promise.resolve(json(409, { error: { code, message: code, requestId: 'req-1' } }));
     }
-    return Promise.resolve(json(200, { user: TARGET }));
+    return servePerson(TARGET)(url).then((body) => json(200, body));
   });
 };
 

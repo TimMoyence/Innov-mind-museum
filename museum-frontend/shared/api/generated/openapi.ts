@@ -1900,7 +1900,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Paginated user list */
+    /** Paginated list of accounts and guests (admin & moderator) */
     get: {
       parameters: {
         query?: {
@@ -1908,10 +1908,12 @@ export interface paths {
           page?: number;
           /** @description Items per page */
           limit?: number;
-          /** @description Search by email or name */
+          /** @description Search an account by email or name, a guest by number */
           search?: string;
           /** @description Filter by role */
           role?: components['schemas']['UserRole'];
+          /** @description Filter by audience */
+          audience?: components['schemas']['Audience'];
         };
         header?: never;
         path?: never;
@@ -1926,7 +1928,7 @@ export interface paths {
           };
           content: {
             'application/json': {
-              data: components['schemas']['AdminUserDTO'][];
+              data: components['schemas']['AdminPersonDTO'][];
               total: number;
               page: number;
               limit: number;
@@ -1953,7 +1955,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get a single user (admin & moderator) */
+    /** Get one account or guest (admin & moderator) */
     get: {
       parameters: {
         query?: never;
@@ -1973,7 +1975,7 @@ export interface paths {
           };
           content: {
             'application/json': {
-              user: components['schemas']['AdminUserDTO'];
+              user: components['schemas']['AdminPersonDTO'];
             };
           };
         };
@@ -2017,6 +2019,69 @@ export interface paths {
         409: components['responses']['Conflict'];
       };
     };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/users/{id}/visits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List a person's visits, with the questions for a super_admin (audited) */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Page number */
+          page?: number;
+          /** @description Items per page */
+          limit?: number;
+        };
+        header?: never;
+        path: {
+          /** @description User ID */
+          id: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Visits, latest first */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              data: components['schemas']['AdminVisitDTO'][];
+              total: number;
+              page: number;
+              limit: number;
+              totalPages: number;
+            };
+          };
+        };
+        400: components['responses']['BadRequest'];
+        401: components['responses']['Unauthorized'];
+        403: components['responses']['Forbidden'];
+        404: components['responses']['NotFound'];
+        /** @description READING_NOT_RECORDED: the audit trail refused the reading, no text is returned */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -4250,7 +4315,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Read a chat session for moderation (audited) */
+    /** Read a chat session (super_admin only, audited) */
     get: {
       parameters: {
         query?: {
@@ -4281,6 +4346,15 @@ export interface paths {
         401: components['responses']['Unauthorized'];
         403: components['responses']['Forbidden'];
         404: components['responses']['NotFound'];
+        /** @description READING_NOT_RECORDED: the audit trail refused the reading, no text is returned */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
       };
     };
     put?: never;
@@ -4969,6 +5043,51 @@ export interface components {
       createdAt: string;
       /** Format: date-time */
       updatedAt: string;
+    };
+    /** @description An account or a guest (email null), with the audience that decides whether it counts as a visitor. */
+    AdminPersonDTO: {
+      id: number;
+      firstname: string | null;
+      lastname: string | null;
+      role: components['schemas']['UserRole'];
+      /** @description B2B museum tenant identifier for museum_manager / admin roles; null for platform-wide accounts. */
+      museumId: number | null;
+      emailVerified: boolean;
+      /** @description Operator-driven account freeze (admin endpoints can flip; blocks login + refresh). */
+      suspended: boolean;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      /** @enum {string} */
+      tier: 'free' | 'premium';
+      /** Format: email */
+      email: string | null;
+      guest: boolean;
+      audience: components['schemas']['PersonAudience'];
+      questions: number;
+      /** Format: date-time */
+      lastActivityAt: string;
+    };
+    /** @description A conversation with at least one question. title and asked are null unless the reader is a super_admin. */
+    AdminVisitDTO: {
+      /** Format: uuid */
+      id: string;
+      museumName: string | null;
+      /** Format: date-time */
+      lastQuestionAt: string;
+      questions: number;
+      title: string | null;
+      asked:
+        | {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            askedAt: string;
+            text: string | null;
+            withPhoto: boolean;
+          }[]
+        | null;
     };
     AdminAuditLogDTO: {
       id: string;

@@ -16,12 +16,6 @@ export interface AdminUserDTO {
   updatedAt: string;
 }
 
-export interface ListUsersFilters {
-  search?: string;
-  role?: UserRole;
-  pagination: PaginationParams;
-}
-
 export interface AdminAuditLogDTO {
   id: string;
   action: string;

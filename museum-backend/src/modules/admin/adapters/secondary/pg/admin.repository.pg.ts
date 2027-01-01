@@ -18,7 +18,6 @@ import { visitors } from './audience.sql';
 import type { IAdminRepository } from '@modules/admin/domain/admin/admin.repository.interface';
 import type {
   AdminUserDTO,
-  ListUsersFilters,
   AdminAuditLogDTO,
   ListAuditLogsFilters,
   AdminStats,
@@ -126,28 +125,6 @@ export class AdminRepositoryPg implements IAdminRepository {
       await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [PRIVILEGED_ACCOUNTS_LOCK]);
       return await work(new AdminRepositoryPg(this.dataSource, this.knownAccounts, manager));
     });
-  }
-
-  async listUsers(filters: ListUsersFilters): Promise<PaginatedResult<AdminUserDTO>> {
-    const qb = this.userRepo.createQueryBuilder('u');
-
-    if (filters.search) {
-      const pattern = `%${filters.search}%`;
-      qb.where('(u.email ILIKE :search OR u.firstname ILIKE :search OR u.lastname ILIKE :search)', {
-        search: pattern,
-      });
-    }
-
-    if (filters.role) {
-      qb.andWhere('u.role = :role', { role: filters.role });
-    }
-
-    qb.andWhere('u.deleted_at IS NULL');
-    qb.andWhere('u.guest_since IS NULL');
-
-    qb.orderBy('u.createdAt', 'DESC');
-
-    return await paginate(qb, filters.pagination, mapUser);
   }
 
   private async findAccount(userId: number): Promise<User | null> {

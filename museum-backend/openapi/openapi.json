@@ -1401,6 +1401,128 @@
           }
         }
       },
+      "AdminPersonDTO": {
+        "type": "object",
+        "description": "An account or a guest (email null), with the audience that decides whether it counts as a visitor.",
+        "required": [
+          "id",
+          "email",
+          "firstname",
+          "lastname",
+          "role",
+          "museumId",
+          "emailVerified",
+          "suspended",
+          "tier",
+          "guest",
+          "audience",
+          "questions",
+          "lastActivityAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "firstname": {
+            "type": ["string", "null"]
+          },
+          "lastname": {
+            "type": ["string", "null"]
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "museumId": {
+            "type": ["integer", "null"],
+            "description": "B2B museum tenant identifier for museum_manager / admin roles; null for platform-wide accounts."
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Operator-driven account freeze (admin endpoints can flip; blocks login + refresh)."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tier": {
+            "type": "string",
+            "enum": ["free", "premium"]
+          },
+          "email": {
+            "type": ["string", "null"],
+            "format": "email"
+          },
+          "guest": {
+            "type": "boolean"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/PersonAudience"
+          },
+          "questions": {
+            "type": "integer"
+          },
+          "lastActivityAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminVisitDTO": {
+        "type": "object",
+        "description": "A conversation with at least one question. title and asked are null unless the reader is a super_admin.",
+        "required": ["id", "museumName", "lastQuestionAt", "questions", "title", "asked"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "museumName": {
+            "type": ["string", "null"]
+          },
+          "lastQuestionAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "questions": {
+            "type": "integer"
+          },
+          "title": {
+            "type": ["string", "null"]
+          },
+          "asked": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "required": ["id", "askedAt", "text", "withPhoto"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "askedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "text": {
+                  "type": ["string", "null"]
+                },
+                "withPhoto": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
       "AdminAuditLogDTO": {
         "type": "object",
         "required": ["id", "action", "actorType", "createdAt"],
@@ -4617,7 +4739,7 @@
     "/api/admin/users": {
       "get": {
         "tags": ["Admin"],
-        "summary": "Paginated user list",
+        "summary": "Paginated list of accounts and guests (admin & moderator)",
         "security": [
           {
             "bearerAuth": []
@@ -4651,7 +4773,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Search by email or name"
+            "description": "Search an account by email or name, a guest by number"
           },
           {
             "in": "query",
@@ -4661,6 +4783,15 @@
               "$ref": "#/components/schemas/UserRole"
             },
             "description": "Filter by role"
+          },
+          {
+            "in": "query",
+            "name": "audience",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Audience"
+            },
+            "description": "Filter by audience"
           }
         ],
         "responses": {
@@ -4675,7 +4806,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/AdminUserDTO"
+                        "$ref": "#/components/schemas/AdminPersonDTO"
                       }
                     },
                     "total": {
@@ -4707,7 +4838,7 @@
     "/api/admin/users/{id}": {
       "get": {
         "tags": ["Admin"],
-        "summary": "Get a single user (admin & moderator)",
+        "summary": "Get one account or guest (admin & moderator)",
         "security": [
           {
             "bearerAuth": []
@@ -4734,7 +4865,7 @@
                   "required": ["user"],
                   "properties": {
                     "user": {
-                      "$ref": "#/components/schemas/AdminUserDTO"
+                      "$ref": "#/components/schemas/AdminPersonDTO"
                     }
                   }
                 }
@@ -4800,6 +4931,103 @@
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/visits": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List a person's visits, with the questions for a super_admin (audited)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "User ID"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20
+            },
+            "description": "Items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visits, latest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "total", "page", "limit", "totalPages"],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminVisitDTO"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "totalPages": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "description": "READING_NOT_RECORDED: the audit trail refused the reading, no text is returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -7789,7 +8017,7 @@
     "/api/admin/chat/sessions/{id}": {
       "get": {
         "tags": ["Admin"],
-        "summary": "Read a chat session for moderation (audited)",
+        "summary": "Read a chat session (super_admin only, audited)",
         "security": [
           {
             "bearerAuth": []
@@ -7847,6 +8075,16 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "description": "READING_NOT_RECORDED: the audit trail refused the reading, no text is returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
