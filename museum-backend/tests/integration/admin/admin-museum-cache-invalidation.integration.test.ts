@@ -21,8 +21,8 @@ describe('admin → invalidateMuseum cache contract', () => {
 
     await service.invalidateMuseum(42);
 
-    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v5:museum-mode:42:');
-    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v5:personalized:42:');
+    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v6:museum-mode:42:');
+    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v6:personalized:42:');
     expect(cache.delByPrefix).toHaveBeenCalledTimes(2);
   });
 
@@ -46,8 +46,8 @@ describe('admin → invalidateMuseum cache contract', () => {
 
     await expect(service.invalidateMuseum(99)).resolves.toBeUndefined();
     expect(cache.delByPrefix).toHaveBeenCalledTimes(2);
-    expect(cache.delByPrefix).toHaveBeenNthCalledWith(1, 'llm:v5:museum-mode:99:');
-    expect(cache.delByPrefix).toHaveBeenNthCalledWith(2, 'llm:v5:personalized:99:');
+    expect(cache.delByPrefix).toHaveBeenNthCalledWith(1, 'llm:v6:museum-mode:99:');
+    expect(cache.delByPrefix).toHaveBeenNthCalledWith(2, 'llm:v6:personalized:99:');
   });
 
   it('uses the same key shape the cache lookup writes to', async () => {
@@ -90,9 +90,9 @@ describe('admin → invalidateMuseum cache contract', () => {
 
     await service.invalidateMuseum(7);
 
-    expect(writtenKeys[0]).toMatch(/^llm:v5:museum-mode:7:/);
-    expect(writtenKeys[1]).toMatch(/^llm:v5:personalized:7:/);
-    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v5:museum-mode:7:');
-    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v5:personalized:7:');
+    expect(writtenKeys[0]).toMatch(/^llm:v6:museum-mode:7:/);
+    expect(writtenKeys[1]).toMatch(/^llm:v6:personalized:7:/);
+    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v6:museum-mode:7:');
+    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v6:personalized:7:');
   });
 });

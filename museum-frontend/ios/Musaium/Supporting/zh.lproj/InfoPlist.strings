@@ -1,0 +1,6 @@
+NSCameraUsageDescription = "Musaium 使用您的相机拍摄艺术品、古迹和博物馆展品。拍摄的图像会发送给我们的 AI 助手，由其识别作品并为您介绍其历史和背景。";
+NSMicrophoneUsageDescription = "请允许 Musaium 访问您的麦克风，以便用语音提出有关艺术品的问题。";
+NSPhotoLibraryUsageDescription = "请允许 Musaium 从您的图库中选择艺术品照片。";
+NSPhotoLibraryAddUsageDescription = "请允许 Musaium 将图像保存到您的图库。";
+NSFaceIDUsageDescription = "请允许 Musaium 使用 Face ID 解锁应用。";
+NSLocationWhenInUseUsageDescription = "Musaium 使用您的位置查找附近的博物馆和文化场所，在地图上显示并推荐参观地点。您的位置绝不会被跟踪，也不会与第三方共享。";

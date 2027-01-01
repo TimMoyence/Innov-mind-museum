@@ -1,0 +1,6 @@
+NSCameraUsageDescription = "Musaiumは、作品や記念建造物、展示物を撮影するためにカメラを使用します。撮影した画像はAIアシスタントに送信され、作品を識別して歴史や背景をお伝えします。";
+NSMicrophoneUsageDescription = "作品について音声で質問するために、Musaiumにマイクの使用を許可してください。";
+NSPhotoLibraryUsageDescription = "作品の写真をライブラリから選ぶために、Musaiumに写真へのアクセスを許可してください。";
+NSPhotoLibraryAddUsageDescription = "画像を写真ライブラリに保存することを、Musaiumに許可してください。";
+NSFaceIDUsageDescription = "アプリのロック解除のために、MusaiumにFace IDの使用を許可してください。";
+NSLocationWhenInUseUsageDescription = "Musaiumは、近くの美術館や文化施設を探して地図に表示し、訪問先をおすすめするために位置情報を使用します。位置情報が追跡されたり、第三者と共有されたりすることはありません。";

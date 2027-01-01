@@ -92,8 +92,8 @@ describe('C3 — LlmCacheServiceImpl key derivation extension (R6-R10)', () => {
     const keyWithImage = String(cache.set.mock.calls[1][0]);
 
     expect(keyTextOnly).not.toBe(keyWithImage);
-    expect(keyTextOnly).toMatch(/^llm:v5:generic:none:anon:[0-9a-f]{32}$/);
-    expect(keyWithImage).toMatch(/^llm:v5:generic:none:anon:[0-9a-f]{32}$/);
+    expect(keyTextOnly).toMatch(/^llm:v6:generic:none:anon:[0-9a-f]{32}$/);
+    expect(keyWithImage).toMatch(/^llm:v6:generic:none:anon:[0-9a-f]{32}$/);
   });
 
   it('R7 — two requests with the SAME imageContentHash and otherwise identical fields produce the SAME key', async () => {
@@ -369,7 +369,7 @@ describe('C3 — bypass preservation when no visual signature (R12)', () => {
     expect(cache.get).toHaveBeenCalledTimes(1);
     expect(result.hit).toBe(false);
     const key = String(cache.get.mock.calls[0][0]);
-    expect(key).toMatch(/^llm:v5:generic:none:anon:[0-9a-f]{32}$/);
+    expect(key).toMatch(/^llm:v6:generic:none:anon:[0-9a-f]{32}$/);
   });
 
   it('R8 — non-regression on existing fail-open contract (cache.get throws → hit=false, contextClass propagated)', async () => {

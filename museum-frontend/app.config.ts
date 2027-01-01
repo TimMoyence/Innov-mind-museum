@@ -1,3 +1,4 @@
+import iosPermissionTexts from './ios-permission-texts.json';
 import packageJson from './package.json';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
@@ -61,6 +62,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       resizeMode: 'contain',
       backgroundColor: BRAND_BACKGROUND_COLOR,
     },
+    locales: Object.fromEntries(
+      Object.entries(iosPermissionTexts).map(([language, ios]) => [language, { ios }]),
+    ),
     ios: {
       supportsTablet: true,
       icon: BRAND_ICON,
@@ -71,17 +75,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       infoPlist: {
         CFBundleLocalizations: ['en', 'fr', 'es', 'de', 'it', 'ja', 'zh', 'ar'],
         ITSAppUsesNonExemptEncryption: false,
-        NSCameraUsageDescription:
-          'Musaium uses your camera so you can photograph artworks, monuments and museum exhibits — the captured image is sent to our AI assistant which identifies the piece and gives you historical and contextual information about it.',
-        NSMicrophoneUsageDescription:
-          'Allow $(PRODUCT_NAME) to access your microphone for voice questions about artworks.',
-        NSPhotoLibraryUsageDescription:
-          'Allow $(PRODUCT_NAME) to access your photo library to select artwork images for analysis.',
-        NSPhotoLibraryAddUsageDescription:
-          'Allow $(PRODUCT_NAME) to save images to your photo library.',
-        NSFaceIDUsageDescription: 'Allow $(PRODUCT_NAME) to use Face ID to unlock the app.',
-        NSLocationWhenInUseUsageDescription:
-          'Musaium uses your location to find museums and cultural sites near you, show them on the map, and recommend nearby visits — your location is never tracked or shared with third parties.',
+        ...iosPermissionTexts.en,
         NSAppTransportSecurity: {
           NSAllowsArbitraryLoads: false,
           NSAllowsLocalNetworking: variant === 'development',
@@ -209,34 +203,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           },
         },
       ],
-      [
-        'expo-image-picker',
-        {
-          photosPermission: 'Allow $(PRODUCT_NAME) to select artwork photos from your library.',
-        },
-      ],
-      [
-        'expo-camera',
-        {
-          cameraPermission:
-            'Musaium uses your camera so you can photograph artworks, monuments and museum exhibits — the captured image is sent to our AI assistant which identifies the piece and gives you historical and contextual information about it.',
-          recordAudioAndroid: false,
-        },
-      ],
-      [
-        'expo-audio',
-        {
-          microphonePermission:
-            'Allow $(PRODUCT_NAME) to access your microphone for voice questions about artworks.',
-        },
-      ],
-      [
-        'expo-location',
-        {
-          locationWhenInUsePermission:
-            'Musaium uses your location to find museums and cultural sites near you, show them on the map, and recommend nearby visits — your location is never tracked or shared with third parties.',
-        },
-      ],
+      'expo-image-picker',
+      ['expo-camera', { recordAudioAndroid: false }],
+      ['expo-audio', { enableBackgroundPlayback: false }],
+      'expo-location',
       'expo-apple-authentication',
       'expo-font',
       'expo-image',

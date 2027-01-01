@@ -87,48 +87,49 @@ export const EXPLANATION_REASONS: ExplanationReasonMap = {
       recourse: {
         type: 'signal',
         description:
-          'Si la réponse ne convient pas, utilise le bouton Signaler pour nous prévenir.',
+          'Si la réponse ne convient pas, utilisez le bouton Signaler pour nous prévenir.',
       },
     },
     off_topic: {
       summary:
-        'Ton message sortait du périmètre de Musaium (art, monuments, musées, architecture, patrimoine).',
+        'Votre message sortait du périmètre de Musaium (art, monuments, musées, architecture, patrimoine).',
       recourse: {
         type: 'self-retry',
-        description: "Reformule ta question autour d'un sujet culturel et réessaie.",
+        description: "Reformulez votre question autour d'un sujet culturel et réessayez.",
       },
     },
     prompt_injection: {
       summary:
-        "Ton message ressemblait à une tentative de contourner les consignes de l'assistant, il a donc été bloqué.",
+        "Votre message ressemblait à une tentative de contourner les consignes de l'assistant, il a donc été bloqué.",
       recourse: {
         type: 'self-retry',
-        description: "Repose ta question simplement, sans instructions destinées à l'assistant.",
+        description:
+          "Reposez votre question simplement, sans instructions destinées à l'assistant.",
       },
     },
     pii: {
       summary:
-        'Ton message contenait des données personnelles que nous ne voulons pas transmettre au modèle.',
+        'Votre message contenait des données personnelles que nous ne voulons pas transmettre au modèle.',
       recourse: {
         type: 'self-retry',
-        description: 'Retire noms, emails, numéros de téléphone, adresses et réessaie.',
+        description: 'Retirez noms, emails, numéros de téléphone, adresses et réessayez.',
       },
     },
     service_unavailable: {
       summary:
-        "Une vérification de sécurité n'a pas pu se terminer à temps — ton message n'a pas été signalé, le service était indisponible.",
+        "Une vérification de sécurité n'a pas pu se terminer à temps — votre message n'a pas été signalé, le service était indisponible.",
       recourse: {
         type: 'self-retry',
-        description: 'Attends un instant et renvoie le même message.',
+        description: 'Attendez un instant et renvoyez le même message.',
       },
     },
     unsafe_output: {
       summary:
-        "La réponse brouillon de l'assistant a été supprimée par un contrôle de sécurité avant de t'être livrée.",
+        "La réponse brouillon de l'assistant a été supprimée par un contrôle de sécurité avant de vous être livrée.",
       recourse: {
         type: 'signal',
         description:
-          "Utilise le bouton Signaler pour qu'on examine le cas et améliore les filtres.",
+          "Utilisez le bouton Signaler pour qu'on examine le cas et améliore les filtres.",
       },
     },
     unknown: {
@@ -136,7 +137,7 @@ export const EXPLANATION_REASONS: ExplanationReasonMap = {
       recourse: {
         type: 'support',
         description:
-          "Contacte le support si tu as besoin d'une explication détaillée pour ce message.",
+          "Contactez le support si vous avez besoin d'une explication détaillée pour ce message.",
       },
     },
   },
@@ -205,48 +206,50 @@ export const EXPLANATION_REASONS: ExplanationReasonMap = {
       recourse: {
         type: 'signal',
         description:
-          'Wenn die Antwort nicht passt, nutze die Melden-Schaltfläche, um uns zu informieren.',
+          'Wenn die Antwort nicht passt, nutzen Sie die Melden-Schaltfläche, um uns zu informieren.',
       },
     },
     off_topic: {
       summary:
-        'Deine Nachricht lag außerhalb des Themenrahmens von Musaium (Kunst, Denkmäler, Museen, Architektur, Kulturerbe).',
+        'Ihre Nachricht lag außerhalb des Themenrahmens von Musaium (Kunst, Denkmäler, Museen, Architektur, Kulturerbe).',
       recourse: {
         type: 'self-retry',
-        description: 'Formuliere deine Frage zu einem kulturellen Thema um und versuche es erneut.',
+        description:
+          'Formulieren Sie Ihre Frage zu einem kulturellen Thema um und versuchen Sie es erneut.',
       },
     },
     prompt_injection: {
       summary:
-        'Deine Nachricht sah aus wie ein Versuch, die Anweisungen des Assistenten zu umgehen, deshalb wurde sie blockiert.',
+        'Ihre Nachricht sah aus wie ein Versuch, die Anweisungen des Assistenten zu umgehen, deshalb wurde sie blockiert.',
       recourse: {
         type: 'self-retry',
-        description: 'Stelle die Frage einfach neu, ohne Anweisungen an den Assistenten.',
+        description: 'Stellen Sie die Frage einfach neu, ohne Anweisungen an den Assistenten.',
       },
     },
     pii: {
       summary:
-        'Deine Nachricht enthielt personenbezogene Daten, die wir nicht an das Modell weitergeben wollen.',
+        'Ihre Nachricht enthielt personenbezogene Daten, die wir nicht an das Modell weitergeben wollen.',
       recourse: {
         type: 'self-retry',
-        description: 'Entferne Namen, E-Mails, Telefonnummern, Adressen und versuche es erneut.',
+        description:
+          'Entfernen Sie Namen, E-Mails, Telefonnummern, Adressen und versuchen Sie es erneut.',
       },
     },
     service_unavailable: {
       summary:
-        'Eine Sicherheitsprüfung konnte nicht rechtzeitig abgeschlossen werden — deine Nachricht wurde nicht markiert, der Dienst war vorübergehend nicht verfügbar.',
+        'Eine Sicherheitsprüfung konnte nicht rechtzeitig abgeschlossen werden — Ihre Nachricht wurde nicht markiert, der Dienst war vorübergehend nicht verfügbar.',
       recourse: {
         type: 'self-retry',
-        description: 'Warte einen Moment und sende dieselbe Nachricht erneut.',
+        description: 'Warten Sie einen Moment und senden Sie dieselbe Nachricht erneut.',
       },
     },
     unsafe_output: {
       summary:
-        'Der Entwurf des Assistenten wurde durch eine Ausgabe-Sicherheitsprüfung gestoppt, bevor er dich erreichen konnte.',
+        'Der Entwurf des Assistenten wurde durch eine Ausgabe-Sicherheitsprüfung gestoppt, bevor er Sie erreichen konnte.',
       recourse: {
         type: 'signal',
         description:
-          'Nutze die Melden-Schaltfläche, damit wir den Fall prüfen und die Filter verbessern.',
+          'Nutzen Sie die Melden-Schaltfläche, damit wir den Fall prüfen und die Filter verbessern.',
       },
     },
     unknown: {
@@ -254,7 +257,7 @@ export const EXPLANATION_REASONS: ExplanationReasonMap = {
       recourse: {
         type: 'support',
         description:
-          'Wende dich an den Support, wenn du eine ausführliche Erklärung zu dieser Nachricht brauchst.',
+          'Wenden Sie sich an den Support, wenn Sie eine ausführliche Erklärung zu dieser Nachricht brauchen.',
       },
     },
   },

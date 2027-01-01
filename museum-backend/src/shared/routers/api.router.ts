@@ -229,7 +229,7 @@ function mountDomainRouters(
   router.use('/auth/guest', createGuestRouter(cacheService, mediaPurger));
   router.use('/auth', authRouter);
   router.use('/users', meRouter);
-  router.use('/daily-art', createDailyArtRouter(cacheService));
+  router.use('/daily-art', createDailyArtRouter());
   router.use(
     '/museums',
     createMuseumRouter({

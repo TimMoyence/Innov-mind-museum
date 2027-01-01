@@ -7,7 +7,7 @@ describe('selectArtworkForDate — locale-aware funFact (QA-08)', () => {
 
   it('returns the French funFact when locale is "fr"', () => {
     const dto = selectArtworkForDate(monaLisaDate, 'fr');
-    expect(dto.title).toBe('Mona Lisa');
+    expect(dto.title).toBe('La Joconde');
     expect(dto.funFact).toBe(artworks[0].funFact.fr);
     expect(dto.funFact).not.toBe(artworks[0].funFact.en);
     expect(typeof dto.funFact).toBe('string');

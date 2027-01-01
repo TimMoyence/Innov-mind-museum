@@ -49,7 +49,7 @@ const hashFromStoredKey = async (
     throw new Error('cache.set was not called — service.store contract changed');
   }
   const key = lastCall[0];
-  const match = /^llm:v5:[a-z-]+:[0-9a-z-]+:[0-9a-z-]+:([0-9a-f]{32})$/.exec(key);
+  const match = /^llm:v6:[a-z-]+:[0-9a-z-]+:[0-9a-z-]+:([0-9a-f]{32})$/.exec(key);
   if (!match) {
     throw new Error(`cache key shape unexpected : ${key}`);
   }

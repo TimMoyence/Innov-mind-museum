@@ -1,0 +1,6 @@
+NSCameraUsageDescription = "Musaium verwendet Ihre Kamera, damit Sie Kunstwerke, Denkmäler und Museumsobjekte fotografieren können. Das Bild wird an unseren KI-Assistenten gesendet, der das Werk erkennt und Ihnen seine Geschichte und seinen Kontext erklärt.";
+NSMicrophoneUsageDescription = "Erlauben Sie Musaium den Zugriff auf Ihr Mikrofon, um Fragen zu Kunstwerken per Stimme zu stellen.";
+NSPhotoLibraryUsageDescription = "Erlauben Sie Musaium, Fotos von Kunstwerken aus Ihrer Mediathek auszuwählen.";
+NSPhotoLibraryAddUsageDescription = "Erlauben Sie Musaium, Bilder in Ihrer Mediathek zu speichern.";
+NSFaceIDUsageDescription = "Erlauben Sie Musaium, Face ID zum Entsperren der App zu verwenden.";
+NSLocationWhenInUseUsageDescription = "Musaium verwendet Ihren Standort, um Museen und Kulturstätten in Ihrer Nähe zu finden, sie auf der Karte anzuzeigen und Ihnen Besuche zu empfehlen. Ihr Standort wird nie verfolgt oder an Dritte weitergegeben.";

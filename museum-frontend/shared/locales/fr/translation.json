@@ -260,7 +260,7 @@
       },
       "walkIntent": {
         "title": "Visites guidées",
-        "description": "Lance une balade. Reçois un parcours guidé avec suggestions d'œuvres suivantes."
+        "description": "Lancez une balade. Recevez un parcours guidé avec suggestions d'œuvres suivantes."
       }
     }
   },
@@ -476,7 +476,7 @@
       "google_no_id_token": "Impossible de finaliser la connexion Google. Veuillez réessayer.",
       "google_in_progress": "Une connexion Google est déjà en cours.",
       "google_play_services_unavailable": "Google Play Services indisponible. Mettez à jour Play Services puis réessayez.",
-      "google_developer_error": "Connexion Google indisponible sur cette version. Utilise l'email ou Apple en attendant.",
+      "google_developer_error": "Connexion Google indisponible sur cette version. Utilisez l'email ou Apple en attendant.",
       "apple_no_identity_token": "Connexion Apple interrompue. Veuillez réessayer.",
       "ios_unavailable": "La connexion Google n'est pas disponible sur cette version. Utilisez Apple ou email."
     },
@@ -583,7 +583,7 @@
     "accessibility": "Accessibilité",
     "offlinePack": {
       "title": "Vous êtes près de {{cityName}}",
-      "description": "Télécharge le contenu hors-ligne pour explorer sans connexion.",
+      "description": "Téléchargez le contenu hors-ligne pour explorer sans connexion.",
       "accept": "Télécharger",
       "decline": "Plus tard",
       "transparency": "Carte de la zone · ~30 Mo · environ 1 min en wifi",
@@ -763,7 +763,7 @@
     "summary_revoke_anytime": "Vous pouvez gérer ou révoquer votre consentement à tout moment depuis les Paramètres.",
     "accept_all": "Accepter tout",
     "manage_choices": "Gérer mes choix",
-    "manage_subtitle": "Décoche chaque catégorie librement. Le scope « Textes OpenAI » est requis pour pouvoir discuter avec l'IA.",
+    "manage_subtitle": "Décochez chaque catégorie librement. Le scope « Textes OpenAI » est requis pour pouvoir discuter avec l'IA.",
     "save_required_hint": "Activez « Textes OpenAI » pour pouvoir enregistrer.",
     "scope_location": "Localisation",
     "scope_location_hint": "Votre quartier approximatif (quartier + ville) est partagé avec l'IA pour reconnaître les musées et monuments à proximité. Votre rue, votre adresse et votre localisation précise ne sont jamais partagés.",
@@ -868,11 +868,11 @@
     "submit": "Rejoindre la liste premium",
     "sending": "Envoi…",
     "success": "Merci — on revient vers vous.",
-    "error": "Une erreur est survenue. Réessaye plus tard.",
+    "error": "Une erreur est survenue. Réessayez plus tard.",
     "consent": "J'accepte de recevoir un email à l'ouverture du premium.",
     "resetsOn": "Réinitialisation le {{date}}",
     "analyticsConsent": {
-      "title": "Aide-nous à améliorer Musaium",
+      "title": "Aidez-nous à améliorer Musaium",
       "description": "Avec votre accord, nous mesurons de manière anonyme l'usage de l'application (pages vues, fonctionnalités utilisées). Aucune donnée personnelle, aucun traceur publicitaire — uniquement des compteurs agrégés pour comprendre ce qui fonctionne.",
       "optIn": "J'accepte",
       "optOut": "Refuser"

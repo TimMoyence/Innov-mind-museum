@@ -1,0 +1,6 @@
+NSCameraUsageDescription = "يستخدم Musaium الكاميرا لتصوير الأعمال الفنية والمعالم ومعروضات المتاحف. تُرسل الصورة إلى مساعدنا المعتمد على الذكاء الاصطناعي، الذي يتعرّف على العمل ويقدّم لك تاريخه وسياقه.";
+NSMicrophoneUsageDescription = "اسمح لتطبيق Musaium باستخدام الميكروفون لطرح أسئلة صوتية عن الأعمال الفنية.";
+NSPhotoLibraryUsageDescription = "اسمح لتطبيق Musaium باختيار صور الأعمال الفنية من مكتبة صورك.";
+NSPhotoLibraryAddUsageDescription = "اسمح لتطبيق Musaium بحفظ الصور في مكتبة صورك.";
+NSFaceIDUsageDescription = "اسمح لتطبيق Musaium باستخدام Face ID لفتح قفل التطبيق.";
+NSLocationWhenInUseUsageDescription = "يستخدم Musaium موقعك للعثور على المتاحف والمواقع الثقافية القريبة منك وعرضها على الخريطة واقتراح زيارات. لا يتم تتبّع موقعك أبدًا ولا مشاركته مع أي طرف ثالث.";

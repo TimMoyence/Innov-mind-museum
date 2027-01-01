@@ -215,7 +215,6 @@ import { NoopCacheService } from '@shared/cache/noop-cache.service';
 import { createAdminKeRouter } from '@modules/admin/adapters/primary/http/routes/admin-ke.route';
 import { createCachePurgeRouter } from '@modules/admin/adapters/primary/http/routes/cache-purge.route';
 import { createChatRouter } from '@modules/chat/adapters/primary/http/routes/chat.route';
-import { createDailyArtRouter } from '@modules/daily-art';
 import { buildLowDataPackService, buildEnrichMuseumUseCase } from '@modules/museum';
 import { createMuseumRouter } from '@modules/museum/adapters/primary/http/routes/museum.route';
 import { BullmqMuseumEnrichmentQueueAdapter } from '@modules/museum/adapters/secondary/enrichment/bullmq-museum-enrichment-queue.adapter';
@@ -600,12 +599,6 @@ describe('createApiRouter — dependency injection wiring', () => {
     buildApp({ cacheService: cache });
     const firstArg = (buildLowDataPackService as jest.Mock).mock.calls[0]?.[0];
     expect(firstArg).toBe(cache);
-  });
-
-  it('passes the injected cacheService into createDailyArtRouter', () => {
-    const cache = new NoopCacheService();
-    buildApp({ cacheService: cache });
-    expect(createDailyArtRouter).toHaveBeenCalledWith(cache);
   });
 
   it('passes the resolved cacheService into createCachePurgeRouter', () => {

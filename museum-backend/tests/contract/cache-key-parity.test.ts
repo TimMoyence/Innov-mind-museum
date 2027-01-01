@@ -39,11 +39,11 @@ describe('cache-key parity contract (sentinel: cache-key-parity)', () => {
     expect(stamped).toBe(readKey);
   });
 
-  it('R3 — key matches llm:v5:{ctx}:{museum|none}:{user|anon}:{32-lowercase-hex}', () => {
+  it('R3 — key matches llm:v6:{ctx}:{museum|none}:{user|anon}:{32-lowercase-hex}', () => {
     const key = service.computeKey(makeLlmCacheKeyInput());
 
     expect(key).toMatch(
-      /^llm:v5:(generic|museum-mode|personalized):(\d+|none):(\d+|anon):[0-9a-f]{32}$/,
+      /^llm:v6:(generic|museum-mode|personalized):(\d+|none):(\d+|anon):[0-9a-f]{32}$/,
     );
   });
 

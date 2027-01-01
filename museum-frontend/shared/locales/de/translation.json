@@ -256,7 +256,7 @@
       },
       "cameraIntent": {
         "title": "Kunstwerke fotografieren",
-        "description": "Mach ein Foto. Musaium erkennt, erklärt und kontextualisiert."
+        "description": "Machen Sie ein Foto. Musaium erkennt, erklärt und kontextualisiert."
       },
       "walkIntent": {
         "title": "Geführte Rundgänge",
@@ -349,7 +349,7 @@
       "permission_title": "Kamerazugriff erforderlich",
       "permission_body": "Musaium benötigt Kamerazugriff zum Scannen von Werkschildern. Öffnen Sie die Einstellungen, um ihn zu erlauben.",
       "permission_open_settings": "Einstellungen öffnen",
-      "lookup_template": "Erzähl mir mehr über das Werk mit dem Schild-Code: {{code}}",
+      "lookup_template": "Erzählen Sie mir mehr über das Werk mit dem Schild-Code: {{code}}",
       "detected_artwork": {
         "title": "Kunstwerk erkannt"
       }
@@ -583,7 +583,7 @@
     "accessibility": "Barrierefreiheit",
     "offlinePack": {
       "title": "Sie sind in der Nähe von {{cityName}}",
-      "description": "Lade die Offline-Inhalte, um auch ohne Verbindung zu erkunden.",
+      "description": "Laden Sie die Offline-Inhalte, um auch ohne Verbindung zu erkunden.",
       "accept": "Herunterladen",
       "decline": "Später",
       "transparency": "Karte des Gebiets · ca. 30 MB · etwa 1 Min im WLAN",
@@ -871,7 +871,7 @@
     "consent": "Ich stimme zu, eine E-Mail beim Premium-Start zu erhalten.",
     "resetsOn": "Setzt zurück am {{date}}",
     "analyticsConsent": {
-      "title": "Hilf uns, Musaium zu verbessern",
+      "title": "Helfen Sie uns, Musaium zu verbessern",
       "description": "Mit Ihrer Zustimmung messen wir anonym, wie die App genutzt wird (aufgerufene Seiten, verwendete Funktionen). Keine personenbezogenen Daten, keine Werbetracker — nur aggregierte Zähler, die uns helfen zu verstehen, was funktioniert.",
       "optIn": "Ich stimme zu",
       "optOut": "Ablehnen"

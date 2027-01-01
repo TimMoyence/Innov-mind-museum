@@ -39,8 +39,8 @@ describe('daily-art', () => {
 
     it('every artwork has a non-empty title, artist, and imageUrl', () => {
       for (const artwork of artworks) {
-        expect(artwork.title.length).toBeGreaterThan(0);
-        expect(artwork.artist.length).toBeGreaterThan(0);
+        expect(artwork.title.en.length).toBeGreaterThan(0);
+        expect(artwork.artist.en.length).toBeGreaterThan(0);
         expect(artwork.imageUrl).toMatch(/^https:\/\//);
       }
     });
