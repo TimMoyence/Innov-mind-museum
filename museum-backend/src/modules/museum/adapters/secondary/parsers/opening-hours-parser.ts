@@ -1,40 +1,42 @@
+import {
+  readOpeningRules,
+  UnreadableHours,
+  type OpeningRule,
+} from '@modules/museum/adapters/secondary/parsers/opening-rules';
+import {
+  parisWeekFrom,
+  type CalendarDay,
+} from '@modules/museum/adapters/secondary/parsers/paris-calendar';
+
 import type {
   OpeningDay,
+  OpeningRange,
   ParsedOpeningDay,
   ParsedOpeningHours,
 } from '@modules/museum/domain/enrichment/enrichment.types';
 
 const WEEK: OpeningDay[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const ALWAYS_OPEN = '24/7';
+const CLOSED_UNLESS_NAMED = [101, 501, 1225];
 
-const DAY_TOKENS: Partial<Record<string, OpeningDay>> = {
-  Mo: 'mon',
-  Tu: 'tue',
-  We: 'wed',
-  Th: 'thu',
-  Fr: 'fri',
-  Sa: 'sat',
-  Su: 'sun',
-};
+const toRow = (day: OpeningDay, ranges: OpeningRange[]): ParsedOpeningDay => ({
+  day,
+  opens: ranges.at(0)?.opens ?? null,
+  closes: ranges.at(-1)?.closes ?? null,
+  ranges,
+});
 
-const DAY_INDEX: Record<OpeningDay, number> = {
-  mon: 0,
-  tue: 1,
-  wed: 2,
-  thu: 3,
-  fri: 4,
-  sat: 5,
-  sun: 6,
-};
-
-const jsDayToIndex = (d: number): number => (d + 6) % 7;
-
-const unparseable = (raw: string, reason: 'unparseable' | 'no_data'): ParsedOpeningHours => ({
+const unknown = (
+  raw: string,
+  statusReason: 'unparseable' | 'no_data',
+  weekly: ParsedOpeningDay[],
+): ParsedOpeningHours => ({
   raw,
   status: 'unknown',
-  statusReason: reason,
+  statusReason,
   closesAtLocal: null,
   opensAtLocal: null,
-  weekly: WEEK.map<ParsedOpeningDay>((day) => ({ day, opens: null, closes: null })),
+  weekly,
 });
 
 const allOpen = (raw: string): ParsedOpeningHours => ({
@@ -43,155 +45,129 @@ const allOpen = (raw: string): ParsedOpeningHours => ({
   statusReason: 'currently_open',
   closesAtLocal: '23:59',
   opensAtLocal: '00:00',
-  weekly: WEEK.map<ParsedOpeningDay>((day) => ({ day, opens: '00:00', closes: '23:59' })),
+  weekly: WEEK.map((day) => toRow(day, [{ opens: '00:00', closes: '23:59' }])),
 });
 
-function expandDayFragment(fragment: string): number[] | null {
-  if (fragment.includes('-')) {
-    return expandDayRange(fragment);
+const covers = ({ periods }: OpeningRule, { yearDay }: CalendarDay): boolean =>
+  periods.length === 0 ||
+  periods.some(({ from, to }) =>
+    from <= to ? yearDay >= from && yearDay <= to : yearDay >= from || yearDay <= to,
+  );
+
+const isForHolidaysOnly = (rule: OpeningRule): boolean =>
+  rule.publicHolidays && rule.weekdays.length === 0;
+
+const appliesTo = (rule: OpeningRule, day: CalendarDay): boolean =>
+  (rule.publicHolidays && day.isPublicHoliday) ||
+  (!isForHolidaysOnly(rule) && (rule.weekdays.length === 0 || rule.weekdays.includes(day.weekday)));
+
+const isDated = (rule: OpeningRule, day: CalendarDay): boolean =>
+  rule.periods.length > 0 || (rule.publicHolidays && day.isPublicHoliday);
+
+const names = (rule: OpeningRule, day: CalendarDay): boolean =>
+  (rule.publicHolidays && covers(rule, day)) ||
+  rule.periods.some(({ from, to }) => from === day.yearDay && to === day.yearDay);
+
+const isClosure = (rule: OpeningRule): boolean => rule.ranges.length === 0;
+
+function applyRule(
+  ranges: OpeningRange[] | null,
+  rule: OpeningRule,
+  day: CalendarDay,
+): OpeningRange[] | null {
+  if (!appliesTo(rule, day)) {
+    return isClosure(rule) || isForHolidaysOnly(rule) ? ranges : (ranges ?? []);
   }
-  const day = DAY_TOKENS[fragment];
-  if (!day) return null;
-  return [DAY_INDEX[day]];
+  return rule.addsToPrevious && !isClosure(rule)
+    ? [...(ranges ?? []), ...rule.ranges]
+    : rule.ranges;
 }
 
-function expandDayRange(range: string): number[] | null {
-  const [from, to] = range.split('-').map((s) => s.trim());
-  const fromDay = DAY_TOKENS[from];
-  const toDay = DAY_TOKENS[to];
-  if (!fromDay || !toDay) return null;
-  const fromIdx = DAY_INDEX[fromDay];
-  const toIdx = DAY_INDEX[toDay];
-  const result: number[] = [];
-  if (fromIdx <= toIdx) {
-    for (let i = fromIdx; i <= toIdx; i += 1) result.push(i);
-  } else {
-    for (let i = fromIdx; i < 7; i += 1) result.push(i);
-    for (let i = 0; i <= toIdx; i += 1) result.push(i);
+function declaredRanges(rules: OpeningRule[], day: CalendarDay): OpeningRange[] | null {
+  const covering = rules.filter((rule) => covers(rule, day));
+  const isClosedOnThatDate = covering.some(
+    (rule) => isClosure(rule) && appliesTo(rule, day) && isDated(rule, day),
+  );
+  if (isClosedOnThatDate) return [];
+  return covering.reduce<OpeningRange[] | null>(
+    (ranges, rule) => applyRule(ranges, rule, day),
+    null,
+  );
+}
+
+function joinRanges(ranges: OpeningRange[]): OpeningRange[] {
+  const joined: OpeningRange[] = [];
+  for (const range of [...ranges].sort((a, b) => a.opens.localeCompare(b.opens))) {
+    const last = joined.at(-1);
+    if (!last || range.opens > last.closes) joined.push({ ...range });
+    else if (range.closes > last.closes) last.closes = range.closes;
   }
-  return result;
+  return joined;
 }
 
-function expandDaySpec(spec: string): number[] | null {
-  const result: number[] = [];
-  for (const part of spec.split(',').map((s) => s.trim())) {
-    const expanded = expandDayFragment(part);
-    if (!expanded) return null;
-    result.push(...expanded);
+function rangesOn(rules: OpeningRule[], day: CalendarDay): OpeningRange[] | null {
+  const ranges = declaredRanges(rules, day);
+  if (!ranges) return null;
+  const isClosedByDefault =
+    CLOSED_UNLESS_NAMED.includes(day.yearDay) && !rules.some((rule) => names(rule, day));
+  return isClosedByDefault ? [] : joinRanges(ranges);
+}
+
+function weekOf(rules: OpeningRule[], days: CalendarDay[]): ParsedOpeningDay[] {
+  const rows: ParsedOpeningDay[] = [];
+  for (const day of [...days].sort((a, b) => a.weekday - b.weekday)) {
+    const ranges = rangesOn(rules, day);
+    if (!ranges) return [];
+    rows.push(toRow(WEEK[day.weekday], ranges));
   }
-  return result;
+  return rows;
 }
 
-const TIME_RANGE_REGEX = /^([0-2]\d:[0-5]\d)-([0-2]\d:[0-5]\d)$/;
-
-function parseTimeRanges(rangesSpec: string): { opens: string; closes: string } | null {
-  const parts = rangesSpec.split(',').map((s) => s.trim());
-  const last = parts.at(-1);
-  if (!last) return null;
-  const match = TIME_RANGE_REGEX.exec(last);
-  if (!match) return null;
-  const [, opens, closes] = match;
-  return { opens, closes };
-}
-
-const TRAILING_SPACE = /\s$/;
-
-function offDaysOf(clause: string): string | null {
-  if (!clause.toLowerCase().endsWith('off')) return null;
-  const head = clause.slice(0, -3);
-  const spec = head.trim();
-  return TRAILING_SPACE.test(head) && spec !== '' ? spec : null;
-}
-
-function applyClause(clause: string, weekly: (ParsedOpeningDay | null)[]): boolean {
-  const trimmed = clause.trim();
-  if (!trimmed) return true;
-
-  const offDaySpec = offDaysOf(trimmed);
-  if (offDaySpec !== null) {
-    const days = expandDaySpec(offDaySpec);
-    if (!days) return false;
-    for (const idx of days) {
-      weekly[idx] = { day: WEEK[idx], opens: null, closes: null };
-    }
-    return true;
+function readRulesOrNull(groups: string[]): OpeningRule[] | null {
+  try {
+    return readOpeningRules(groups);
+  } catch (error) {
+    if (error instanceof UnreadableHours) return null;
+    throw error;
   }
-
-  const firstSpace = trimmed.indexOf(' ');
-  if (firstSpace === -1) return false;
-  const daySpec = trimmed.slice(0, firstSpace).trim();
-  const timeSpec = trimmed.slice(firstSpace + 1).trim();
-
-  const days = expandDaySpec(daySpec);
-  if (!days) return false;
-  const times = parseTimeRanges(timeSpec);
-  if (!times) return false;
-
-  for (const idx of days) {
-    weekly[idx] = { day: WEEK[idx], opens: times.opens, closes: times.closes };
-  }
-  return true;
 }
 
-function computeStatus(
-  weekly: ParsedOpeningDay[],
-  now: Date,
-): Pick<ParsedOpeningHours, 'status' | 'statusReason' | 'opensAtLocal' | 'closesAtLocal'> {
-  const today = weekly[jsDayToIndex(now.getDay())];
-  if (today.opens == null || today.closes == null) {
+function statusAt(
+  time: string,
+  ranges: OpeningRange[],
+): Omit<ParsedOpeningHours, 'raw' | 'weekly'> {
+  const range = ranges.find(({ closes }) => time < closes);
+  if (!range) {
     return {
       status: 'closed',
       statusReason: 'currently_closed',
-      opensAtLocal: null,
       closesAtLocal: null,
+      opensAtLocal: null,
     };
   }
-
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  const [openH, openM] = today.opens.split(':').map(Number);
-  const [closeH, closeM] = today.closes.split(':').map(Number);
-  const openMinutes = openH * 60 + openM;
-  const closeMinutes = closeH * 60 + closeM;
-
-  const isOpen = nowMinutes >= openMinutes && nowMinutes < closeMinutes;
+  const isOpen = time >= range.opens;
   return {
     status: isOpen ? 'open' : 'closed',
     statusReason: isOpen ? 'currently_open' : 'currently_closed',
-    opensAtLocal: today.opens,
-    closesAtLocal: today.closes,
+    closesAtLocal: range.closes,
+    opensAtLocal: range.opens,
   };
 }
 
 export function parseOpeningHours(raw: string, now: Date = new Date()): ParsedOpeningHours {
-  const trimmed = raw.trim();
-  if (!trimmed) return unparseable(raw, 'no_data');
-
-  if (trimmed === '24/7') return allOpen(raw);
-
-  const weekly: (ParsedOpeningDay | null)[] = WEEK.map((day) => ({
-    day,
-    opens: null,
-    closes: null,
-  }));
-
-  const clauses = trimmed
+  const closedWeek = WEEK.map((day) => toRow(day, []));
+  const groups = raw
     .split(';')
-    .map((s) => s.trim())
+    .map((group) => group.trim())
     .filter(Boolean);
-  for (const clause of clauses) {
-    if (!applyClause(clause, weekly)) {
-      return unparseable(raw, 'unparseable');
-    }
-  }
+  if (groups.length === 0) return unknown(raw, 'no_data', closedWeek);
+  if (groups.length === 1 && groups[0] === ALWAYS_OPEN) return allOpen(raw);
 
-  const concreteWeekly = weekly as ParsedOpeningDay[];
-  const hasAnyOpenDay = concreteWeekly.some((d) => d.opens != null);
-  if (!hasAnyOpenDay) return unparseable(raw, 'unparseable');
+  const rules = readRulesOrNull(groups);
+  if (!rules) return unknown(raw, 'unparseable', closedWeek);
 
-  const status = computeStatus(concreteWeekly, now);
-  return {
-    raw,
-    ...status,
-    weekly: concreteWeekly,
-  };
+  const { time, days } = parisWeekFrom(now);
+  const today = rangesOn(rules, days[0]);
+  if (!today) return unknown(raw, 'no_data', []);
+  return { raw, ...statusAt(time, today), weekly: weekOf(rules, days) };
 }

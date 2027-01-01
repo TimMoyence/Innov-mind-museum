@@ -5166,6 +5166,12 @@ export interface components {
       /** @description Optional list of Wikidata museum QIDs scoping the kNN search to the selected museums (R4). */
       museumQids?: string[];
     };
+    OpeningRange: {
+      /** @description HH:mm in Paris */
+      opens: string;
+      /** @description HH:mm in Paris, 24:00 for midnight */
+      closes: string;
+    };
     ParsedOpeningDay: {
       /** @enum {string} */
       day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
@@ -5173,6 +5179,8 @@ export interface components {
       opens: string | null;
       /** @description HH:mm local time, null when closed that day */
       closes: string | null;
+      /** @description Every opening range of the day, in order; empty when closed that day */
+      ranges: components['schemas']['OpeningRange'][];
     };
     ParsedOpeningHours: {
       /** @description Original OSM opening_hours value */

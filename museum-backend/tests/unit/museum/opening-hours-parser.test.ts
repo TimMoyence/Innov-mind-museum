@@ -9,11 +9,13 @@ describe('parseOpeningHours', () => {
       day: 'wed',
       opens: '10:00',
       closes: '18:00',
+      ranges: [{ opens: '10:00', closes: '18:00' }],
     });
     expect(result.weekly.find((d) => d.day === 'sat')).toEqual({
       day: 'sat',
       opens: null,
       closes: null,
+      ranges: [],
     });
     expect(result.statusReason).toBe('currently_open');
     expect(result.opensAtLocal).toBe('10:00');
@@ -37,6 +39,7 @@ describe('parseOpeningHours', () => {
       day: 'mon',
       opens: null,
       closes: null,
+      ranges: [],
     });
     expect(result.weekly.find((d) => d.day === 'tue')?.opens).toBe('10:00');
   });
@@ -48,10 +51,18 @@ describe('parseOpeningHours', () => {
     expect(result.closesAtLocal).toBe('23:59');
   });
 
-  it('keeps last range when a day has split midday hours', () => {
+  it('keeps both ranges when a day has split midday hours', () => {
     const result = parseOpeningHours('Mo-Fr 10:00-12:00, 14:00-18:00', wednesdayNoon);
     const wed = result.weekly.find((d) => d.day === 'wed');
-    expect(wed).toEqual({ day: 'wed', opens: '14:00', closes: '18:00' });
+    expect(wed).toEqual({
+      day: 'wed',
+      opens: '10:00',
+      closes: '18:00',
+      ranges: [
+        { opens: '10:00', closes: '12:00' },
+        { opens: '14:00', closes: '18:00' },
+      ],
+    });
   });
 
   it('returns unparseable on unknown day token', () => {
@@ -107,19 +118,19 @@ describe('parseOpeningHours', () => {
   });
 
   it('flags currently_open at exactly opening time', () => {
-    const atOpening = new Date('2026-04-22T10:00:00Z');
+    const atOpening = new Date('2026-04-22T08:00:00Z');
     const result = parseOpeningHours('Mo-Fr 10:00-18:00', atOpening);
     expect(result.statusReason).toBe('currently_open');
   });
 
   it('flags currently_closed at exactly closing time', () => {
-    const atClosing = new Date('2026-04-22T18:00:00Z');
+    const atClosing = new Date('2026-04-22T16:00:00Z');
     const result = parseOpeningHours('Mo-Fr 10:00-18:00', atClosing);
     expect(result.statusReason).toBe('currently_closed');
   });
 
-  it('treats a clause with everything off as fully unparseable', () => {
-    const result = parseOpeningHours('Mo-Su off');
-    expect(result.statusReason).toBe('unparseable');
+  it('treats a clause with everything off as closed', () => {
+    const result = parseOpeningHours('Mo-Su off', wednesdayNoon);
+    expect(result.statusReason).toBe('currently_closed');
   });
 });

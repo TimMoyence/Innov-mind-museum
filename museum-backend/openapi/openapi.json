@@ -2123,9 +2123,23 @@
           }
         }
       },
+      "OpeningRange": {
+        "type": "object",
+        "required": ["opens", "closes"],
+        "properties": {
+          "opens": {
+            "type": "string",
+            "description": "HH:mm in Paris"
+          },
+          "closes": {
+            "type": "string",
+            "description": "HH:mm in Paris, 24:00 for midnight"
+          }
+        }
+      },
       "ParsedOpeningDay": {
         "type": "object",
-        "required": ["day", "opens", "closes"],
+        "required": ["day", "opens", "closes", "ranges"],
         "properties": {
           "day": {
             "type": "string",
@@ -2140,6 +2154,13 @@
             "type": "string",
             "nullable": true,
             "description": "HH:mm local time, null when closed that day"
+          },
+          "ranges": {
+            "type": "array",
+            "description": "Every opening range of the day, in order; empty when closed that day",
+            "items": {
+              "$ref": "#/components/schemas/OpeningRange"
+            }
           }
         }
       },

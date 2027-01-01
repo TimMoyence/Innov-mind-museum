@@ -9,10 +9,16 @@ export type OpeningDay = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 
 export type OpeningDayStatus = 'open' | 'closed' | 'unknown';
 
+export interface OpeningRange {
+  opens: string;
+  closes: string;
+}
+
 export interface ParsedOpeningDay {
   day: OpeningDay;
   opens: string | null;
   closes: string | null;
+  ranges: OpeningRange[];
 }
 
 export interface ParsedOpeningHours {
