@@ -4,13 +4,7 @@ import { describe, it, expect } from '@jest/globals';
 import { commandsOf } from './helpers/maestro-commands.mjs';
 import { flowNames, readFlow } from './helpers/maestro-flows.mjs';
 
-const SYSTEM_WINDOWS = [
-  'Ouvrir|Open',
-  'Allow|OK|Autoriser',
-  'test-artwork.jpg',
-  '15%,30%',
-  'Add|Choose|Ajouter|Choisir|Done|OK',
-];
+const SYSTEM_WINDOWS = ['Ouvrir|Open', 'Allow|OK|Autoriser'];
 
 const stepsIn = (commands, conditions = []) =>
   commands.flatMap((command) => {

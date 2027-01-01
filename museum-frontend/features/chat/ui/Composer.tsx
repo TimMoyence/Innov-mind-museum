@@ -16,6 +16,7 @@ interface ComposerProps {
   readonly disabled?: boolean;
   readonly isMicDisabled?: boolean;
   readonly imageUri?: string | null;
+  readonly isPhotoPending?: boolean;
   readonly onClearImage?: () => void;
   readonly onSpeak: () => void;
   readonly onOpenAttachments: () => void;
@@ -29,12 +30,14 @@ export const Composer = React.memo(function Composer({
   disabled = false,
   isMicDisabled = disabled,
   imageUri,
+  isPhotoPending = false,
   onClearImage,
   onSpeak,
   onOpenAttachments,
 }: ComposerProps) {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const isBusy = isSending || isPhotoPending;
 
   return (
     <View
@@ -49,13 +52,14 @@ export const Composer = React.memo(function Composer({
         label={t('chat.composer.a11y.open_attachments')}
         hint={t('chat.composer.a11y.open_attachments_hint')}
         onPress={onOpenAttachments}
-        isDisabled={disabled}
+        isDisabled={isPhotoPending || disabled}
       />
       <ChatInput
         value={text}
         onChangeText={onChangeText}
         disabled={disabled}
         imageUri={imageUri}
+        isPhotoPending={isPhotoPending}
         onClearImage={onClearImage}
       />
       {text.trim() || imageUri ? (
@@ -68,7 +72,7 @@ export const Composer = React.memo(function Composer({
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             onSend();
           }}
-          isDisabled={isSending || disabled}
+          isDisabled={isBusy || disabled}
           isMain
         />
       ) : (
@@ -77,7 +81,7 @@ export const Composer = React.memo(function Composer({
           icon="mic"
           label={t('chat.composer.a11y.mic')}
           onPress={onSpeak}
-          isDisabled={isSending || isMicDisabled}
+          isDisabled={isBusy || isMicDisabled}
           isMain
         />
       )}

@@ -11,13 +11,8 @@ appId: com.musaium.mobile.preview
     timeout: 40000
 - tapOn:
     id: 'attachment-picker-compare'
-- tapOn:
-    text: 'test-artwork.jpg'
-    optional: true
-- tapOn:
-    point: '15%,30%'
-    optional: true
-- waitForAnimationToEnd
+- runFlow:
+    file: helpers/pick-photo.yaml
 
 - extendedWaitUntil:
     visible:

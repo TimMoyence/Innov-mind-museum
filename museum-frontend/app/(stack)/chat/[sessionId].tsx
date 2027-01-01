@@ -117,8 +117,14 @@ export default function ChatSessionScreen() {
 
   const voice = useVoiceMessage({ sessionId, locale, isAiBlocked, openSheet, sendMessage });
 
-  const { selectedImage, setSelectedImage, onPickImage, onTakePicture, clearSelectedImage } =
-    useImagePicker();
+  const {
+    selectedImage,
+    isPhotoPending,
+    setSelectedImage,
+    onPickImage,
+    onTakePicture,
+    clearSelectedImage,
+  } = useImagePicker();
 
   const { pickForCompare } = useCompareImagePicker();
   const compareLocale = locale === 'fr' ? 'fr' : 'en';
@@ -285,6 +291,7 @@ export default function ChatSessionScreen() {
             disabled={isAiBlocked}
             isMicDisabled={consent.showAiConsent}
             imageUri={selectedImage}
+            isPhotoPending={isPhotoPending}
             onClearImage={clearSelectedImage}
             onSpeak={voice.requestVoice}
             onOpenAttachments={onOpenAttachments}

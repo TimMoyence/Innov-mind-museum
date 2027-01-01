@@ -99,6 +99,7 @@ export class TokenJwtService {
     museumId?: number | null;
     jti: string;
     familyId: string;
+    guest?: boolean;
   }): string {
     return jwt.sign(
       {
@@ -108,6 +109,7 @@ export class TokenJwtService {
         role: params.role,
         familyId: params.familyId,
         ...(params.museumId ? { museumId: params.museumId } : {}),
+        ...(params.guest && { guest: true }),
       },
       env.auth.accessTokenSecret,
       {

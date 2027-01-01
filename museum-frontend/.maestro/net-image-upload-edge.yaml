@@ -17,24 +17,18 @@ appId: com.musaium.mobile.preview
 - waitForAnimationToEnd
 - tapOn:
     id: 'attachment-picker-gallery'
-- waitForAnimationToEnd
-- tapOn:
-    text: 'test-artwork.jpg'
-    optional: true
-- tapOn:
-    point: '15%,30%'
-    optional: true
-- waitForAnimationToEnd
-- tapOn:
-    text: 'Add|Choose|Ajouter|Choisir|Done|OK'
-    optional: true
-- waitForAnimationToEnd
+- runFlow:
+    file: helpers/pick-photo.yaml
 
 - tapOn:
     id: 'chat-input'
 - inputText: 'Que peux-tu me dire sur cette oeuvre ?'
 - runFlow:
     file: helpers/close-chat-keyboard.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'composer-photo'
+    timeout: 60000
 - tapOn:
     id: 'send-button'
 

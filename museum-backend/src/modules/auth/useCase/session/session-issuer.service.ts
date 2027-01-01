@@ -88,6 +88,7 @@ export class SessionIssuerService {
         museumId: user.museumId,
         jti: crypto.randomUUID(),
         familyId,
+        guest: user.guest,
       }),
       refreshToken,
       expiresIn: this.tokenJwt.accessTtlSeconds,

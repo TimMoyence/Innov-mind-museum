@@ -200,7 +200,7 @@ export const BottomSheetContainer = ({
         onLayout={handleSheetLayout}
         {...panHandlers}
       >
-        <View style={innerStyle} pointerEvents="auto">
+        <View style={innerStyle} pointerEvents={phase === 'closing' ? 'none' : 'auto'}>
           {children}
         </View>
       </Animated.View>

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import * as ImagePickerLib from 'expo-image-picker';
@@ -9,10 +9,17 @@ export const useImagePicker = () => {
   const { t } = useTranslation();
   const photoFrom = useOptimizedPhoto();
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [isPhotoPending, setIsPhotoPending] = useState(false);
+  const isPickingRef = useRef(false);
 
   const selectFrom = useCallback(
     async (open: OpenPicker) => {
+      if (isPickingRef.current) return;
+      isPickingRef.current = true;
+      setIsPhotoPending(true);
       const uri = await photoFrom(open);
+      isPickingRef.current = false;
+      setIsPhotoPending(false);
       if (uri) setSelectedImage(uri);
     },
     [photoFrom],
@@ -41,6 +48,7 @@ export const useImagePicker = () => {
 
   return {
     selectedImage,
+    isPhotoPending,
     setSelectedImage,
     onPickImage,
     onTakePicture,
