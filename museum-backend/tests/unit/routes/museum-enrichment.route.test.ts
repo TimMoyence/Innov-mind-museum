@@ -14,14 +14,13 @@ import type { EnrichMuseumResult } from '@modules/museum/domain/enrichment/enric
 const mockExecute = jest.fn<Promise<EnrichMuseumResult>, [{ museumId: number; locale: string }]>();
 const mockGetJobStatus = jest.fn<
   Promise<EnrichMuseumResult>,
-  [{ museumId: number; locale: string; jobId: string }]
+  [{ museumId: number; locale: string }]
 >();
 
 jest.mock('@modules/museum/useCase', () => {
   const fakeEnrichUseCase = {
     execute: (input: { museumId: number; locale: string }) => mockExecute(input),
-    getJobStatus: (input: { museumId: number; locale: string; jobId: string }) =>
-      mockGetJobStatus(input),
+    getJobStatus: (input: { museumId: number; locale: string }) => mockGetJobStatus(input),
   };
   return {
     listMuseumsUseCase: { execute: jest.fn().mockResolvedValue([]) },
@@ -45,7 +44,6 @@ jest.mock(
     MUSEUM_ENRICHMENT_QUEUE_NAME: 'museum-enrichment',
     BullmqMuseumEnrichmentQueueAdapter: jest.fn().mockImplementation(() => ({
       enqueue: jest.fn(),
-      getJobStatus: jest.fn(),
       isJobActive: jest.fn(),
       close: jest.fn(),
     })),
@@ -69,10 +67,11 @@ describe('Museum Enrichment Routes — HTTP Layer', () => {
   });
 
   describe('GET /api/museums/:id/enrichment', () => {
-    it('returns 401 when not authenticated', async () => {
+    it('reads without a session', async () => {
+      mockExecute.mockResolvedValueOnce({ status: 'pending', jobId: 'mus:1:fr' });
       const res = await request(app).get('/api/museums/1/enrichment?locale=fr');
-      expect(res.status).toBe(401);
-      expect(mockExecute).not.toHaveBeenCalled();
+      expect(res.status).toBe(202);
+      expect(mockExecute).toHaveBeenCalledWith({ museumId: 1, locale: 'fr' });
     });
 
     it('returns 200 + data when cache hit (ready)', async () => {
@@ -175,7 +174,6 @@ describe('Museum Enrichment Routes — HTTP Layer', () => {
       expect(mockGetJobStatus).toHaveBeenCalledWith({
         museumId: 1,
         locale: 'fr',
-        jobId: 'mus:1:fr',
       });
     });
 
@@ -190,12 +188,13 @@ describe('Museum Enrichment Routes — HTTP Layer', () => {
       expect(res.body).toEqual({ status: 'pending', jobId: 'mus:1:fr' });
     });
 
-    it('returns 401 when not authenticated', async () => {
+    it('reads without a session', async () => {
+      mockGetJobStatus.mockResolvedValueOnce({ status: 'pending', jobId: 'mus:1:fr' });
       const res = await request(app).get(
         '/api/museums/1/enrichment/status?locale=fr&jobId=mus:1:fr',
       );
-      expect(res.status).toBe(401);
-      expect(mockGetJobStatus).not.toHaveBeenCalled();
+      expect(res.status).toBe(202);
+      expect(mockGetJobStatus).toHaveBeenCalledWith({ museumId: 1, locale: 'fr' });
     });
 
     it('returns 400 when jobId missing', async () => {

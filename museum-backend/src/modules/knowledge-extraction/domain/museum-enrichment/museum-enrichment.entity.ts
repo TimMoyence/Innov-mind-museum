@@ -22,7 +22,14 @@ import { jsonbValidator } from '@shared/db/jsonb-validator';
 import type { Relation } from 'typeorm';
 
 @Entity({ name: 'museum_enrichment' })
-@Index('IDX_museum_enrichment_name_locale', ['name', 'locale'], { unique: true })
+@Index('IDX_museum_enrichment_museum_locale', ['museumId', 'locale'], {
+  unique: true,
+  where: '"museumId" IS NOT NULL',
+})
+@Index('IDX_museum_enrichment_web_name_locale', ['name', 'locale'], {
+  unique: true,
+  where: '"museumId" IS NULL',
+})
 export class MuseumEnrichment {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
