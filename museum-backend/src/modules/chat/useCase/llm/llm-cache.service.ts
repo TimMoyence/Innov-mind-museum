@@ -15,14 +15,21 @@ import type { CacheService } from '@shared/cache/cache.port';
 const KEY_VERSION = 'v6';
 const KEY_PREFIX = 'llm';
 
-const TTL_GENERIC_S = 7 * 24 * 60 * 60;
-const TTL_MUSEUM_MODE_S = 24 * 60 * 60;
+const DAY_S = 24 * 60 * 60;
+const TTL_GENERIC_S = 7 * DAY_S;
+const TTL_MUSEUM_MODE_S = DAY_S;
 const TTL_PERSONALIZED_S = 60 * 60;
+
+export const isSharedAnswer = (key: string): boolean =>
+  key.startsWith(`${KEY_PREFIX}:${KEY_VERSION}:shared:`);
+
+const secondsUntil = (time: number): number => Math.floor((time - Date.now()) / 1000);
 
 export class LlmCacheServiceImpl implements LlmCacheService {
   constructor(private readonly cache: CacheService) {}
 
   classify(input: LlmCacheKeyInput): LlmContextClass {
+    if (input.sharedOn) return 'shared';
     if (input.userPreferencesHash) {
       return 'personalized';
     }
@@ -53,10 +60,14 @@ export class LlmCacheServiceImpl implements LlmCacheService {
     return { hit: value !== null, value, contextClass };
   }
 
-  async store(input: LlmCacheKeyInput, value: unknown): Promise<void> {
+  async store(input: LlmCacheKeyInput, value: unknown, validUntil?: Date): Promise<void> {
     const contextClass = this.classify(input);
     const key = this.buildKey(input, contextClass);
-    const ttl = this.ttlFor(contextClass);
+    const ttl = Math.min(
+      this.ttlFor(contextClass, input),
+      validUntil ? secondsUntil(validUntil.getTime()) : Infinity,
+    );
+    if (ttl <= 0) return;
     try {
       await this.cache.set(key, value, ttl);
     } catch (err) {
@@ -69,7 +80,7 @@ export class LlmCacheServiceImpl implements LlmCacheService {
   }
 
   async invalidateMuseum(museumId: number): Promise<void> {
-    const contextClasses: LlmContextClass[] = ['museum-mode', 'personalized'];
+    const contextClasses: LlmContextClass[] = ['museum-mode', 'personalized', 'shared'];
     for (const ctxClass of contextClasses) {
       const prefix = `${KEY_PREFIX}:${KEY_VERSION}:${ctxClass}:${String(museumId)}:`;
       try {
@@ -85,17 +96,18 @@ export class LlmCacheServiceImpl implements LlmCacheService {
     }
   }
 
-  private ttlFor(contextClass: LlmContextClass): number {
+  private ttlFor(contextClass: LlmContextClass, { sharedOn }: LlmCacheKeyInput): number {
+    if (sharedOn) return secondsUntil(Date.parse(sharedOn)) + DAY_S;
     if (contextClass === 'generic') return TTL_GENERIC_S;
     if (contextClass === 'museum-mode') return TTL_MUSEUM_MODE_S;
     return TTL_PERSONALIZED_S;
   }
 
   private buildKey(input: LlmCacheKeyInput, contextClass: LlmContextClass): string {
-    const userIdSeg = input.userId === 'anon' ? 'anon' : String(input.userId);
+    const ownerSeg = input.sharedOn ?? String(input.userId);
     const museumIdSeg = input.museumContext?.museumId ?? 'none';
     const hash = sha256OfCanonicalInput(input);
-    return `${KEY_PREFIX}:${KEY_VERSION}:${contextClass}:${String(museumIdSeg)}:${userIdSeg}:${hash}`;
+    return `${KEY_PREFIX}:${KEY_VERSION}:${contextClass}:${String(museumIdSeg)}:${ownerSeg}:${hash}`;
   }
 }
 

@@ -1,11 +1,13 @@
 import { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
+import { unreadableTerm } from '@shared/security/unreadable-term';
 import { makeMockCache } from '../../helpers/chat/cacheService.fixtures';
 import type {
   ArtworkFacts,
   KnowledgeBaseProvider,
-  KnowledgeBaseQuery,
   KnowledgeBaseServiceConfig,
 } from '@modules/chat/domain/ports/knowledge-base.port';
+
+const MONA_LISA_KEY = `kb:wikidata:${unreadableTerm('mona lisa')}`;
 
 jest.mock('@shared/logger/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
@@ -21,7 +23,7 @@ class FakeProvider implements KnowledgeBaseProvider {
     artist: 'Leonardo da Vinci',
   };
 
-  async lookup(_query: KnowledgeBaseQuery): Promise<ArtworkFacts | null> {
+  async lookup(): Promise<ArtworkFacts | null> {
     this.callCount++;
     if (this.shouldThrow) throw new Error('Network error');
     if (this.delay > 0) await new Promise((r) => setTimeout(r, this.delay));
@@ -83,7 +85,7 @@ describe('KnowledgeBaseService', () => {
     await service.lookup('Mona Lisa');
 
     expect(provider.callCount).toBe(1);
-    expect(cache.store.has('kb:wikidata:mona lisa')).toBe(true);
+    expect(cache.store.has(MONA_LISA_KEY)).toBe(true);
   });
 
   it('normalises cache key (case-insensitive, trimmed)', async () => {
@@ -107,7 +109,7 @@ describe('KnowledgeBaseService', () => {
     await service.lookup('Mona Lisa');
 
     expect(setSpy).toHaveBeenCalledWith(
-      'kb:wikidata:mona lisa',
+      MONA_LISA_KEY,
       { facts: expect.objectContaining({ title: 'Mona Lisa' }) },
       60,
     );
@@ -172,7 +174,7 @@ describe('KnowledgeBaseService', () => {
       title: 'Mona Lisa',
       artist: 'Leonardo da Vinci',
     };
-    await cache.set('kb:wikidata:mona lisa', { facts: expectedFacts });
+    await cache.set(MONA_LISA_KEY, { facts: expectedFacts });
 
     const provider = new FakeProvider();
     const service = new KnowledgeBaseService(provider, defaultConfig, cache);

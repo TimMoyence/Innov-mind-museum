@@ -1,3 +1,4 @@
+import { keepUnlessErased } from '@shared/cache/keep-unless-erased';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
 
@@ -26,7 +27,7 @@ const MIN_SESSIONS_FOR_P90 = 5;
 const MAX_DURATION_MINUTES = 240;
 
 const CACHE_TTL_SECONDS = 3600;
-const CACHE_PREFIX = 'memory:prompt:';
+export const memoryPromptKey = (userId: number): string => `memory:prompt:${String(userId)}`;
 
 const mergeExpertise = (updates: UserMemoryUpdates, visitContext: VisitContext): void => {
   if (visitContext.expertiseSignals >= 3) {
@@ -104,7 +105,7 @@ export class UserMemoryService {
   }
 
   async getMemoryForPrompt(userId: number): Promise<string> {
-    const cacheKey = `${CACHE_PREFIX}${String(userId)}`;
+    const cacheKey = memoryPromptKey(userId);
 
     if (this.cache) {
       const cached = await this.cache.get<string>(cacheKey);
@@ -115,9 +116,12 @@ export class UserMemoryService {
     if (memory?.disabledByUser) return '';
     const block = buildUserMemoryPromptBlock(memory);
 
-    if (this.cache) {
-      await this.cache.set(cacheKey, block, CACHE_TTL_SECONDS);
-    }
+    await keepUnlessErased(
+      this.cache,
+      cacheKey,
+      async () => await this.cache?.set(cacheKey, block, CACHE_TTL_SECONDS),
+      async () => !memory || (await this.repository.getByUserId(userId)) !== null,
+    );
 
     return block;
   }
@@ -252,7 +256,7 @@ export class UserMemoryService {
 
   async invalidateCache(userId: number): Promise<void> {
     if (this.cache) {
-      await this.cache.del(`${CACHE_PREFIX}${String(userId)}`);
+      await this.cache.del(memoryPromptKey(userId));
     }
   }
 }

@@ -26,10 +26,10 @@ export async function clearMessageAudio(
   );
 }
 
-export async function findStoredRefsByUserId(
+async function findStoredRefsByUserId(
   messageRepo: Repository<ChatMessage>,
   userId: number,
-  column: 'imageRef' | 'audioUrl' | 'cacheKey',
+  column: 'imageRef' | 'audioUrl',
 ): Promise<string[]> {
   const rows = await messageRepo
     .createQueryBuilder('message')

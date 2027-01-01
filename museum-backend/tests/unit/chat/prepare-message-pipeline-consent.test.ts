@@ -67,6 +67,7 @@ function makePipeline(args: {
       }),
     ),
     runOcrGuard: jest.fn().mockResolvedValue(undefined),
+    keepIfRecorded: async (_ref: string, record: () => Promise<unknown>) => await record(),
   } as unknown as ImageProcessingService;
 
   const thirdPartyAiConsentChecker = buildThirdPartyAiConsentChecker(args.consentRepo);

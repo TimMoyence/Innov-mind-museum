@@ -45,8 +45,9 @@ describe('searchWeb', () => {
     await expect(call('x')).resolves.toEqual([]);
     expect(warn).toHaveBeenCalledWith(
       `engine_search_${event}`,
-      expect.objectContaining({ instance: 'one', query: 'x' }),
+      expect.objectContaining({ instance: 'one' }),
     );
+    expect(warn.mock.calls[0][1]).not.toHaveProperty('query');
   });
 });
 

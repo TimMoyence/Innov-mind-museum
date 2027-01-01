@@ -45,7 +45,8 @@ describe('POST /api/admin/museums/:id/cache/purge', () => {
     expect(typeof res.body.durationMs).toBe('number');
     expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v6:museum-mode:42:');
     expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v6:personalized:42:');
-    expect(cache.delByPrefix).toHaveBeenCalledTimes(2);
+    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v6:shared:42:');
+    expect(cache.delByPrefix).toHaveBeenCalledTimes(3);
   });
 
   it('rejects non-integer museum id with 400', async () => {

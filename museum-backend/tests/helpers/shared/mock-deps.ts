@@ -13,10 +13,11 @@ export function makeMockTypeOrmRepo<T extends ObjectLiteral>(
 ): { repo: jest.Mocked<Repository<T>>; qb: Record<string, jest.Mock> } {
   const qb = options.qb ?? makeMockQb();
 
+  const columns = new Map(Object.entries(options.columnMap ?? {}));
   const metadata = options.columnMap
     ? {
         findColumnWithPropertyName: (propertyName: string) => {
-          const databaseName = options.columnMap?.[propertyName];
+          const databaseName = columns.get(propertyName);
           if (databaseName === undefined) return undefined;
           return { databaseName };
         },
@@ -46,9 +47,16 @@ export function makeMockTypeOrmRepo<T extends ObjectLiteral>(
 export function makeMockDataSource<T extends ObjectLiteral>(
   repo: jest.Mocked<Repository<T>>,
 ): DataSource {
-  return {
+  const manager = {
     getRepository: jest.fn().mockReturnValue(repo),
     query: jest.fn(),
+    existsBy: jest.fn().mockResolvedValue(true),
+  };
+  return {
+    ...manager,
+    transaction: jest.fn(async (work: (within: typeof manager) => Promise<unknown>) =>
+      work(manager),
+    ),
   } as unknown as DataSource;
 }
 

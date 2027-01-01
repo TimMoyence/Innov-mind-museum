@@ -130,6 +130,15 @@ function rememberVisit(
   }
 }
 
+function namePendingArtwork(
+  sessionUpdates: ReturnType<typeof computeSessionUpdates> | undefined,
+  messageId: string,
+): void {
+  const discussed = sessionUpdates?.visitContext?.artworksDiscussed ?? [];
+  const pendingArtwork = discussed.find((artwork) => artwork.messageId === 'pending');
+  if (pendingArtwork) pendingArtwork.messageId = messageId;
+}
+
 async function persistAssistantMessage(
   repository: ChatRepository,
   sessionId: string,
@@ -178,6 +187,7 @@ export async function commitAssistantResponse(
     givenPages?: readonly GivenPage[];
     answeredFromMemory?: boolean;
     cacheKey?: string | null;
+    onAdmitted?: () => Promise<void>;
   },
 ): Promise<PostMessageResult> {
   const { requestedLocale, ownerId, hasVisitorPhoto, requestId, ip, cacheKey } = options;
@@ -213,16 +223,9 @@ export async function commitAssistantResponse(
     cacheKey: cacheKey ?? null,
   });
 
-  if (outputCheck.allowed && sessionUpdates?.visitContext) {
-    const pendingArtwork = sessionUpdates.visitContext.artworksDiscussed.find(
-      (a) => a.messageId === 'pending',
-    );
-    if (pendingArtwork) {
-      pendingArtwork.messageId = assistantMessage.id;
-    }
-  }
-
+  if (outputCheck.allowed) namePendingArtwork(sessionUpdates, assistantMessage.id);
   rememberVisit(deps, sessionId, ownerId, sessionUpdates, session.locale);
+  if (outputCheck.allowed) await options.onAdmitted?.();
 
   const suggestions = outputCheck.allowed ? cleanSuggestions(aiResult.suggestions) : [];
 

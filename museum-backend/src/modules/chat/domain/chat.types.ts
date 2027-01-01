@@ -81,6 +81,7 @@ export interface PostMessageInput {
     sizeBytes?: number;
   };
   context?: ChatRequestContext;
+  dictated?: boolean;
 }
 
 export interface PostAudioMessageInput {

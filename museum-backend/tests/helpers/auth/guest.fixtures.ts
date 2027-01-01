@@ -18,6 +18,7 @@ import {
 } from 'tests/helpers/integration/integration-harness';
 
 import type { ChatMediaPurger } from '@modules/chat/jobs/chat-media-purger';
+import type { ChatServiceDeps } from '@modules/chat/useCase/orchestration/chat.service';
 import type { Express } from 'express';
 
 const AI_CHANNELS = ['text', 'image', 'audio', 'profile'] as const;
@@ -66,7 +67,7 @@ export class GuestBench {
     return new GuestBench(harness);
   }
 
-  async reset(): Promise<void> {
+  async reset(overrides: Partial<ChatServiceDeps> = {}): Promise<void> {
     await this.harness.reset();
     resetRateLimits();
     this.counter = installSiteCounter();
@@ -98,8 +99,13 @@ export class GuestBench {
           deleteByPrefix: async () => {
             await Promise.resolve();
           },
+          deleteByRef: async (ref) => {
+            this.photos.delete(ref);
+            await Promise.resolve();
+          },
         },
         thirdPartyAiConsentChecker: buildThirdPartyAiConsentChecker(),
+        ...overrides,
       }),
     });
   }

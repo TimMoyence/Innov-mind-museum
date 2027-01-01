@@ -14,7 +14,7 @@ export class InMemoryCacheService implements CacheService {
     return entry.value as T;
   }
 
-  async set<T>(key: string, value: T, ttlSeconds?: number): Promise<void> {
+  async set(key: string, value: unknown, ttlSeconds?: number): Promise<void> {
     this.store.set(key, {
       value,
       expiresAt: ttlSeconds ? Date.now() + ttlSeconds * 1000 : undefined,
@@ -33,7 +33,7 @@ export class InMemoryCacheService implements CacheService {
     }
   }
 
-  async setNx<T>(key: string, value: T, ttlSeconds: number): Promise<boolean> {
+  async setNx(key: string, value: unknown, ttlSeconds: number): Promise<boolean> {
     const existing = this.store.get(key);
     if (existing && (!existing.expiresAt || Date.now() <= existing.expiresAt)) return false;
     await this.set(key, value, ttlSeconds);
@@ -70,6 +70,10 @@ export class InMemoryCacheService implements CacheService {
 
   has(key: string): boolean {
     return this.store.has(key);
+  }
+
+  kept(): { key: string; value: unknown }[] {
+    return [...this.store].map(([key, { value }]) => ({ key, value }));
   }
 
   clear(): void {

@@ -1,5 +1,6 @@
 import { findNearbyMuseums } from '@modules/chat/useCase/enrichment/nearby-museums.provider';
 import { isValidSessionListCursor } from '@modules/chat/useCase/image/chat-image.helpers';
+import { keepUnlessErased } from '@shared/cache/keep-unless-erased';
 import { invalidInput } from '@shared/errors/app.error';
 import { nonEmpty } from '@shared/utils/defaults';
 import { env } from '@src/config/env';
@@ -162,12 +163,22 @@ export class ChatSessionService {
     key: string,
     ttlSeconds: number,
     load: () => Promise<T>,
+    conversationOf: (page: T) => string | undefined,
   ): Promise<T> {
-    if (!this.cache) return await load();
-    const cached = await this.cache.get<T>(key);
+    const cache = this.cache;
+    if (!cache) return await load();
+    const cached = await cache.get<T>(key);
     if (cached) return cached;
     const page = await load();
-    await this.cache.set(key, page, ttlSeconds);
+    const conversation = conversationOf(page);
+    await keepUnlessErased(
+      cache,
+      key,
+      async () => {
+        await cache.set(key, page, ttlSeconds);
+      },
+      async () => !conversation || (await this.repository.getSessionById(conversation)) !== null,
+    );
     return page;
   }
 
@@ -182,8 +193,11 @@ export class ChatSessionService {
     const cacheKey = `session:${sessionId}:${page.cursor ?? 'first'}:${String(limit)}`;
 
     return withHttpsImages(
-      await this.cachedPage(cacheKey, env.cache?.sessionTtlSeconds ?? 3600, () =>
-        this.loadSessionPage(session, page.cursor, limit),
+      await this.cachedPage(
+        cacheKey,
+        env.cache?.sessionTtlSeconds ?? 3600,
+        () => this.loadSessionPage(session, page.cursor, limit),
+        () => session.id,
       ),
     );
   }
@@ -223,14 +237,19 @@ export class ChatSessionService {
     const limit = toPageLimit(page.limit);
     const cacheKey = `sessions:user:${String(userId)}:${page.cursor ?? 'first'}:${String(limit)}`;
 
-    return await this.cachedPage(cacheKey, env.cache?.listTtlSeconds ?? 300, async () => {
-      const { sessions, nextCursor, hasMore } = await this.repository.listSessions({
-        userId,
-        limit,
-        cursor: page.cursor,
-      });
-      return { sessions: sessions.map(toSessionSummary), page: { nextCursor, hasMore, limit } };
-    });
+    return await this.cachedPage(
+      cacheKey,
+      env.cache?.listTtlSeconds ?? 300,
+      async () => {
+        const { sessions, nextCursor, hasMore } = await this.repository.listSessions({
+          userId,
+          limit,
+          cursor: page.cursor,
+        });
+        return { sessions: sessions.map(toSessionSummary), page: { nextCursor, hasMore, limit } };
+      },
+      ({ sessions }) => sessions.at(0)?.id,
+    );
   }
 
   async deleteSessionIfEmpty(

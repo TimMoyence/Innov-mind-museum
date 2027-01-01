@@ -2,12 +2,22 @@ import { randomUUID } from 'node:crypto';
 
 import { nonEmpty } from '@shared/utils/defaults';
 
-import { buildS3SignedHeadersForPut, httpPut, type S3ImageStorageConfig } from './s3-operations';
+import {
+  buildS3SignedHeadersForPut,
+  deleteObjectsBatch,
+  httpPut,
+  type S3ImageStorageConfig,
+} from './s3-operations';
 import { normalizeObjectKey } from './s3-path-utils';
 
 export const parseS3Ref = (ref: string): { key: string } | null => {
   const key = /^s3:\/\/(.+)$/.exec(ref)?.[1];
   return key ? { key } : null;
+};
+
+export const deleteS3Object = async (config: S3ImageStorageConfig, ref: string): Promise<void> => {
+  const parsed = parseS3Ref(ref);
+  if (parsed) await deleteObjectsBatch(config, [parsed.key]);
 };
 
 export async function saveS3Object(

@@ -7,7 +7,7 @@ import {
 } from '@modules/auth/adapters/primary/http/schemas/auth.schemas';
 import { guestTrialUseCase } from '@modules/auth/useCase';
 import { buildChatMediaPurgerFromEnv } from '@modules/chat/jobs/chat-media-purger';
-import { forgetSessionPages } from '@modules/chat/useCase/session/session-cache';
+import { forgetSessionPages, forgetVisit } from '@modules/chat/useCase/session/session-cache';
 import { AUDIT_AUTH_GUEST_OPENED } from '@shared/audit/audit.types';
 import { requireUser } from '@shared/http/requireUser';
 import {
@@ -48,8 +48,7 @@ export const createGuestRouter = (
   router.delete('/conversations', isAuthenticatedOrGuest, async (req: Request, res: Response) => {
     const guest = requireUser(req);
     const erased = await guestTrialUseCase.eraseVisit(guest.id, files);
-    for (const id of erased.conversations) await forgetSessionPages(cache, id, guest.id);
-    for (const key of erased.cachedAnswers) await cache?.del(key);
+    await forgetVisit(cache, guest.id, erased);
     res.status(200).json({ conversations: erased.conversations.length });
   });
 

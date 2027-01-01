@@ -126,14 +126,14 @@ describeIntegration('MEM-6 · a thumb down expires the pages of the answer [vrai
 
   it('MEM-6 · a search still in cache costs nothing and has the expired page read again', async () => {
     const searched = openGuide({ check: NOT_ANSWERED });
-    await searched.ask(WHO);
+    await searched.ask(WHO, { dictated: true });
     const remembered = openGuide();
     const { id } = await remembered.ask(WHO);
     await remembered.setFeedback(id, LEA, 'negative');
     expect(await memory.isFresh(GALLERY)).toBe(false);
     searched.queued.length = 0;
 
-    await searched.ask(WHO, { userId: PAUL });
+    await searched.ask(WHO, { userId: PAUL, dictated: true });
 
     expect(searched.searches).toHaveLength(1);
     expect(searched.queued).toEqual([GALLERY]);
@@ -180,20 +180,20 @@ describeIntegration('MEM-6 · a thumb down expires the pages of the answer [vrai
       for (const [url, facts] of pages) await memory.readArtwork(url, facts);
       memory.passMinutes(10);
       const guide = openGuide({ cited: [asSource(makeFoundPage(GALLERY))] });
-      const { id, sources } = await guide.ask(WHO);
+      const { id, sources } = await guide.ask(WHO, { dictated: true });
       expect(guide.searches).toEqual([]);
 
       await guide.setFeedback(id, LEA, 'negative');
-      await guide.ask(WHO, { userId: PAUL });
+      await guide.ask(WHO, { userId: PAUL, dictated: true });
       expect(guide.searches).toHaveLength(1);
 
       memory.passMinutes(2 * DAY);
       await memory.purge();
-      await guide.ask(WHO, { userId: 9 });
+      await guide.ask(WHO, { userId: 9, dictated: true });
       expect(guide.generated[2].facts?.join('\n')).toContain(makeFoundPage(GALLERY).snippet);
 
       for (const { url } of sources) await memory.readAgain(url);
-      const again = await guide.ask(WHO, { userId: 10 });
+      const again = await guide.ask(WHO, { userId: 10, dictated: true });
       expect(again.given.facts ?? []).toEqual([]);
     },
   );
@@ -248,11 +248,11 @@ describeIntegration('MEM-6 · a thumb down expires the pages of the answer [vrai
 
   it('MEM-6 · once its page is contested by someone else, a cached answer is written again', async () => {
     const guide = openGuide({ found: [makeFoundPage(BRITANNICA)] });
-    await guide.ask(WHO);
-    const { id } = await guide.ask(WHO, { userId: PAUL });
+    await guide.ask(WHO, { dictated: true });
+    const { id } = await guide.ask(WHO, { userId: PAUL, dictated: true });
     await guide.setFeedback(id, PAUL, 'negative');
 
-    const { sources } = await guide.ask(WHO);
+    const { sources } = await guide.ask(WHO, { dictated: true });
 
     expect(guide.generated).toHaveLength(3);
     expect(sources.map(({ url }) => url)).toEqual([BRITANNICA]);

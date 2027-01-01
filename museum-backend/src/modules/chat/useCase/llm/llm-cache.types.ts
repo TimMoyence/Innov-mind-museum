@@ -1,8 +1,9 @@
-export type LlmContextClass = 'generic' | 'museum-mode' | 'personalized';
+export type LlmContextClass = 'generic' | 'museum-mode' | 'personalized' | 'shared';
 
 export interface LlmCacheKeyInput {
   model: string;
   userId: number | 'anon';
+  sharedOn?: string;
   systemSection: string;
   locale: string;
   museumContext?: { museumId?: number | null; museumName?: string | null };
@@ -29,6 +30,6 @@ export interface LlmCacheService {
   classify(input: LlmCacheKeyInput): LlmContextClass;
   computeKey(input: LlmCacheKeyInput): string;
   lookup<T>(input: LlmCacheKeyInput): Promise<LlmCacheLookupResult<T>>;
-  store(input: LlmCacheKeyInput, value: unknown): Promise<void>;
+  store(input: LlmCacheKeyInput, value: unknown, validUntil?: Date): Promise<void>;
   invalidateMuseum(museumId: number): Promise<void>;
 }

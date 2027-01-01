@@ -112,7 +112,6 @@ describe('FallbackSearchProvider', () => {
 
     expect(logger.info).toHaveBeenCalledWith('fallback_search_hit', {
       provider: 'tavily',
-      query: TEST_QUERY.query,
       resultCount: 1,
     });
   });
@@ -126,7 +125,6 @@ describe('FallbackSearchProvider', () => {
 
     expect(logger.info).toHaveBeenCalledWith('fallback_search_empty', {
       provider: 'tavily',
-      query: TEST_QUERY.query,
     });
   });
 
@@ -140,7 +138,6 @@ describe('FallbackSearchProvider', () => {
     expect(logger.warn).toHaveBeenCalledWith('fallback_search_provider_error', {
       provider: 'tavily',
       error: 'tavily failed',
-      query: TEST_QUERY.query,
     });
   });
 
@@ -151,9 +148,7 @@ describe('FallbackSearchProvider', () => {
 
     await fallback.search(TEST_QUERY);
 
-    expect(logger.warn).toHaveBeenCalledWith('fallback_search_all_failed', {
-      query: TEST_QUERY.query,
-    });
+    expect(logger.warn).toHaveBeenCalledWith('fallback_search_all_failed');
   });
 
   it('does not log fallback_search_all_failed when a provider succeeds', async () => {
@@ -162,7 +157,7 @@ describe('FallbackSearchProvider', () => {
 
     await fallback.search(TEST_QUERY);
 
-    expect(logger.warn).not.toHaveBeenCalledWith('fallback_search_all_failed', expect.anything());
+    expect(logger.warn).not.toHaveBeenCalledWith('fallback_search_all_failed');
   });
 
   it('uses "unknown" as provider name when name is undefined', async () => {
@@ -175,7 +170,6 @@ describe('FallbackSearchProvider', () => {
 
     expect(logger.info).toHaveBeenCalledWith('fallback_search_empty', {
       provider: 'unknown',
-      query: TEST_QUERY.query,
     });
   });
 
@@ -191,7 +185,6 @@ describe('FallbackSearchProvider', () => {
     expect(logger.warn).toHaveBeenCalledWith('fallback_search_provider_error', {
       provider: 'broken',
       error: 'raw string error',
-      query: TEST_QUERY.query,
     });
   });
 });

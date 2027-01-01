@@ -7,6 +7,7 @@ export interface FileEraser {
 export interface ErasedVisit {
   conversations: string[];
   cachedAnswers: string[];
+  answers: string[];
 }
 
 export interface IGuestRepository {

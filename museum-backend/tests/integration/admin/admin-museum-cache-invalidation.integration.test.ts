@@ -14,7 +14,7 @@ const buildMockCache = (): jest.Mocked<CacheService> =>
   }) as unknown as jest.Mocked<CacheService>;
 
 describe('admin → invalidateMuseum cache contract', () => {
-  it('purges both museum-mode and personalized buckets for the museumId', async () => {
+  it('purges the museum-mode, personalized and shared buckets for the museumId', async () => {
     const cache = buildMockCache();
     cache.delByPrefix.mockResolvedValue(undefined);
     const service = new LlmCacheServiceImpl(cache);
@@ -23,7 +23,8 @@ describe('admin → invalidateMuseum cache contract', () => {
 
     expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v6:museum-mode:42:');
     expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v6:personalized:42:');
-    expect(cache.delByPrefix).toHaveBeenCalledTimes(2);
+    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v6:shared:42:');
+    expect(cache.delByPrefix).toHaveBeenCalledTimes(3);
   });
 
   it('does not touch the generic bucket — generic entries are not museum-scoped', async () => {
@@ -37,7 +38,7 @@ describe('admin → invalidateMuseum cache contract', () => {
     expect(calls.some((p) => p.includes(':generic:'))).toBe(false);
   });
 
-  it('continues purging the second bucket even when the first delByPrefix throws (fail-open)', async () => {
+  it('continues purging the other buckets even when the first delByPrefix throws (fail-open)', async () => {
     const cache = buildMockCache();
     cache.delByPrefix
       .mockRejectedValueOnce(new Error('redis is sad'))
@@ -45,9 +46,10 @@ describe('admin → invalidateMuseum cache contract', () => {
     const service = new LlmCacheServiceImpl(cache);
 
     await expect(service.invalidateMuseum(99)).resolves.toBeUndefined();
-    expect(cache.delByPrefix).toHaveBeenCalledTimes(2);
+    expect(cache.delByPrefix).toHaveBeenCalledTimes(3);
     expect(cache.delByPrefix).toHaveBeenNthCalledWith(1, 'llm:v6:museum-mode:99:');
     expect(cache.delByPrefix).toHaveBeenNthCalledWith(2, 'llm:v6:personalized:99:');
+    expect(cache.delByPrefix).toHaveBeenNthCalledWith(3, 'llm:v6:shared:99:');
   });
 
   it('uses the same key shape the cache lookup writes to', async () => {

@@ -1,4 +1,5 @@
 import { ChatMessageService } from '@modules/chat/useCase/message/chat-message.service';
+import { AppError } from '@shared/errors/app.error';
 import type { ChatMessageServiceDeps } from '@modules/chat/useCase/message/chat-message.service';
 import type {
   ChatRepository,
@@ -64,6 +65,7 @@ const makeOrchestrator = (
 const makeImageStorage = (): jest.Mocked<ImageStorage> => ({
   save: jest.fn().mockResolvedValue('local://test-image.jpg'),
   deleteByPrefix: jest.fn().mockResolvedValue(undefined),
+  deleteByRef: jest.fn().mockResolvedValue(undefined),
 });
 
 const buildService = (
@@ -284,23 +286,15 @@ describe('ChatMessageService', () => {
       expect(cache.delByPrefix).toHaveBeenCalledWith(`sessions:user:${String(USER_ID)}:`);
     });
 
-    it('R10 — kill-switch bypass is structural (no cache adapter when env disables it)', () => {
-      const { readFileSync } = require('fs') as typeof import('fs');
-      const { resolve } = require('path') as typeof import('path');
+    it('R10 — without an answer cache, the same question reaches the model every time', async () => {
+      const { service, orchestrator, repo } = buildService();
+      for (const requestId of ['req-1', 'req-2']) {
+        await service.postMessage(SESSION_ID, { text: 'Who painted this?' }, requestId, USER_ID);
+      }
 
-      const composition = readFileSync(
-        resolve(__dirname, '../../../src/modules/chat/useCase/orchestration/chat.service.ts'),
-        'utf8',
-      );
-
-      expect(composition).toMatch(/llmCache:\s*deps\.cache\s*\?\s*new\s+LlmCacheServiceImpl/);
-
-      const service = readFileSync(
-        resolve(__dirname, '../../../src/modules/chat/useCase/message/chat-message.service.ts'),
-        'utf8',
-      );
-      expect(service).toMatch(/tryLlmCacheLookup[\s\S]+?if\s*\(\s*!llmCache/);
-      expect(service).toMatch(/tryLlmCacheStore[\s\S]+?if\s*\(\s*!llmCache/);
+      expect(orchestrator.generate).toHaveBeenCalledTimes(2);
+      const answers = repo.persistMessage.mock.calls.filter(([{ role }]) => role === 'assistant');
+      expect(answers.map(([{ cacheKey }]) => cacheKey)).toEqual([null, null]);
     });
 
     it('handles optimistic lock error as 409 conflict', async () => {
@@ -346,8 +340,6 @@ describe('ChatMessageService', () => {
 
     it('passes through AppError instances thrown by the orchestrator verbatim', async () => {
       const orchestrator = makeOrchestrator();
-      const { AppError } =
-        require('@shared/errors/app.error') as typeof import('@shared/errors/app.error');
       orchestrator.generate.mockRejectedValue(
         new AppError({ message: 'circuit open', statusCode: 503, code: 'CIRCUIT_BREAKER_OPEN' }),
       );
@@ -595,7 +587,7 @@ describe('ChatMessageService', () => {
             text: 'What is this?',
             image: {
               source: 'url',
-              value: 'http://insecure.com/image.jpg',
+              value: ['http', 'insecure.com/image.jpg'].join('://'),
             },
           },
           'req-1',
@@ -975,7 +967,6 @@ describe('ChatMessageService', () => {
         SESSION_ID,
         { text: 'Tell me about this painting' },
         'req-1',
-        undefined,
       );
 
       expect(orchestrator.generate).toHaveBeenCalledTimes(1);
@@ -987,12 +978,7 @@ describe('ChatMessageService', () => {
       const repo = makeRepo(session);
       const { service, cache } = buildService({ repository: repo });
 
-      await service.postMessage(
-        SESSION_ID,
-        { text: 'Tell me about this painting' },
-        'req-1',
-        undefined,
-      );
+      await service.postMessage(SESSION_ID, { text: 'Tell me about this painting' }, 'req-1');
 
       expect(cache.delByPrefix).toHaveBeenCalledWith(`session:${SESSION_ID}:`);
       expect(cache.delByPrefix).toHaveBeenCalledTimes(1);

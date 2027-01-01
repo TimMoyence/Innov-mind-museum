@@ -1,7 +1,7 @@
 import { extensionByMime } from '@shared/media/mime-extensions';
 import { startSpan } from '@shared/observability/sentry';
 
-import { parseS3Ref, saveS3Object } from './s3-object';
+import { deleteS3Object, parseS3Ref, saveS3Object } from './s3-object';
 import { buildS3PresignedReadUrl, listObjectsByPrefix, deleteObjectsBatch } from './s3-operations';
 import { normalizeObjectKey } from './s3-path-utils';
 
@@ -54,6 +54,10 @@ export class S3CompatibleImageStorage implements ImageStorage {
         contentType: input.mimeType,
       }),
     );
+  }
+
+  async deleteByRef(ref: string): Promise<void> {
+    await deleteS3Object(this.config, ref);
   }
 
   async deleteByPrefix(

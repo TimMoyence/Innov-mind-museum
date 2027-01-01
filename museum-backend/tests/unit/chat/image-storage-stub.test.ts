@@ -1,8 +1,28 @@
+import { globSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'path';
+
 import {
+  LocalImageStorage,
   resolveLocalImageFilePath,
   DEFAULT_LOCAL_UPLOADS_DIR,
 } from '@modules/chat/adapters/secondary/storage/image-storage.stub';
-import path from 'path';
+
+describe('LocalImageStorage.deleteByRef', () => {
+  it('removes the file of this photo only, and accepts a photo already gone', async () => {
+    const uploads = mkdtempSync(path.join(tmpdir(), 'photos-'));
+    const storage = new LocalImageStorage(uploads);
+    const photo = { base64: 'AAAA', mimeType: 'image/png' };
+    const [gone, kept] = [await storage.save(photo), await storage.save(photo)];
+
+    await storage.deleteByRef(gone);
+    await storage.deleteByRef(gone);
+    await storage.deleteByRef('https://musee.fr/photo.png');
+
+    expect(globSync('*', { cwd: uploads })).toEqual([kept.replace('local://', '')]);
+    rmSync(uploads, { recursive: true });
+  });
+});
 
 describe('resolveLocalImageFilePath', () => {
   it('resolves a valid local:// reference to a file path', () => {

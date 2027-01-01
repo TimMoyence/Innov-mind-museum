@@ -30,6 +30,7 @@ export interface FoundKnowledge {
   foundPages: readonly CitationSource[];
   givenPages: readonly GivenPage[];
   answeredFromMemory: boolean;
+  freshUntil?: Date;
 }
 
 const NOTHING: FoundKnowledge = {
@@ -76,7 +77,7 @@ export const findKnowledge = async (
   };
   const { kept, answers } = await checkSubjects(recollection, question, checkMemory);
   const memory = tellMemory(kept);
-  const known = { ...NOTHING, localKnowledgeBlock: memory.block };
+  const known = { ...NOTHING, localKnowledgeBlock: memory.block, freshUntil: memory.freshUntil };
   if (answers) {
     return { ...known, givenPages: givenPages([], memory.pages), answeredFromMemory: true };
   }

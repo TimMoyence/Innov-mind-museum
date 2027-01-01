@@ -14,7 +14,7 @@ export interface FrictionScopes {
 }
 
 export type FrictionTurnOutcome =
-  | { kind: 'answer'; aiResult: OrchestratorOutput }
+  | { kind: 'answer'; aiResult: OrchestratorOutput; admitted: boolean }
   | { kind: 'cooldown' };
 
 interface FrictionAudit {
@@ -81,16 +81,15 @@ export class FrictionEscalationService {
     if (genRes.status === 'rejected') throw genRes.reason;
     const aiResult = genRes.value;
 
-    if (judgeRes.status === 'rejected' || judgeRes.value.verdict === 'allow') {
-      return { kind: 'answer', aiResult };
-    }
+    if (judgeRes.status === 'rejected') return { kind: 'answer', aiResult, admitted: false };
+    if (judgeRes.value.verdict === 'allow') return { kind: 'answer', aiResult, admitted: true };
 
     await this.recordStrikeSafely(scopes, env.guardrails.frictionWeightOfftopic);
     const { sessionCount, userCount } = await this.frictionCounts(scopes);
 
     const escalate = sessionCount >= this.sessionThreshold || userCount >= this.userThreshold;
     if (!escalate) {
-      return { kind: 'answer', aiResult };
+      return { kind: 'answer', aiResult, admitted: false };
     }
 
     if (userCount >= this.userThreshold) {

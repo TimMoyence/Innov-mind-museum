@@ -21,13 +21,14 @@ jest.mock('@src/config/env', () => ({
 import { ImageProcessingService } from '@modules/chat/useCase/image/image-processing.service';
 import { AppError } from '@shared/errors/app.error';
 
-import type { ImageStorage, SaveImageInput } from '@modules/chat/domain/ports/image-storage.port';
+import type { ImageStorage } from '@modules/chat/domain/ports/image-storage.port';
 import type { OcrService } from '@modules/chat/domain/ports/ocr.port';
 import type { PostMessageInput } from '@modules/chat/domain/chat.types';
 
 const makeMockImageStorage = (): jest.Mocked<ImageStorage> => ({
   save: jest.fn().mockResolvedValue('s3://bucket/stored-key'),
   deleteByPrefix: jest.fn().mockResolvedValue(undefined),
+  deleteByRef: jest.fn().mockResolvedValue(undefined),
 });
 
 const makeMockOcr = (): jest.Mocked<OcrService> => ({
@@ -114,7 +115,7 @@ describe('ImageProcessingService', () => {
 
       expect(result.imageRef).toBe('s3://bucket/uploaded.jpg');
       expect(storage.save).toHaveBeenCalledTimes(1);
-      const saveArg = storage.save.mock.calls[0][0] as SaveImageInput;
+      const saveArg = storage.save.mock.calls[0][0];
       expect(saveArg.mimeType).toBe('image/jpeg');
     });
 
@@ -207,6 +208,31 @@ describe('ImageProcessingService', () => {
 
       expect(result.imageRef).toBe('s3://bucket/legacy.jpg');
       expect(storage.save).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('keepIfRecorded', () => {
+    const failure = new Error('message not recorded');
+
+    it('keeps the photo of a recorded message', async () => {
+      const storage = makeMockImageStorage();
+      const service = new ImageProcessingService({ imageStorage: storage });
+
+      expect(await service.keepIfRecorded('s3://k', () => Promise.resolve('fait'))).toBe('fait');
+      expect(storage.deleteByRef).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['removes the photo', undefined],
+      ['says the first failure even when the store is down', new Error('S3 503')],
+    ])('%s when the message is not recorded', async (_case, storeFailure) => {
+      const storage = makeMockImageStorage();
+      if (storeFailure) storage.deleteByRef.mockRejectedValue(storeFailure);
+      const service = new ImageProcessingService({ imageStorage: storage });
+
+      const recorded = service.keepIfRecorded('s3://k', () => Promise.reject(failure));
+      await expect(recorded).rejects.toBe(failure);
+      expect(storage.deleteByRef).toHaveBeenCalledWith('s3://k');
     });
   });
 

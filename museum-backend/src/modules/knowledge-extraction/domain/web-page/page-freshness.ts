@@ -19,9 +19,11 @@ export const oldestFreshReading = (now: Date): Date => new Date(now.getTime() - 
 export const lastRetryableAttempt = (now: Date): Date =>
   new Date(now.getTime() - PAUSE_BETWEEN_ATTEMPTS_MS);
 
+export const freshUntil = (field: string, readAt: Date): Date =>
+  new Date(readAt.getTime() + (VISIT_INFO.includes(field) ? VISIT_INFO_LIFE_MS : PAGE_LIFE_MS));
+
 export const isFresh = (field: string, readAt: Date, now: Date): boolean =>
-  now.getTime() - readAt.getTime() <
-  (VISIT_INFO.includes(field) ? VISIT_INFO_LIFE_MS : PAGE_LIFE_MS);
+  now < freshUntil(field, readAt);
 
 export const isToRead = ({ readAt, attemptedAt, museum }: WebPage, now: Date): boolean => {
   if (attemptedAt > lastRetryableAttempt(now)) return false;

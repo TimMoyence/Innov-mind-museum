@@ -1,11 +1,7 @@
 import { startSpan } from '@shared/observability/sentry';
 
-import { parseS3Ref, saveS3Object } from './s3-object';
-import {
-  buildS3PresignedReadUrl,
-  deleteObjectsBatch,
-  type S3ImageStorageConfig,
-} from './s3-operations';
+import { deleteS3Object, parseS3Ref, saveS3Object } from './s3-object';
+import { buildS3PresignedReadUrl, type S3ImageStorageConfig } from './s3-operations';
 
 import type {
   AudioStorage,
@@ -49,8 +45,6 @@ export class S3CompatibleAudioStorage implements AudioStorage {
   }
 
   async deleteByRef(ref: string): Promise<void> {
-    const parsed = parseS3Ref(ref);
-    if (!parsed) return;
-    await deleteObjectsBatch(this.config, [parsed.key]);
+    await deleteS3Object(this.config, ref);
   }
 }

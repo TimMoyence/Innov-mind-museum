@@ -32,7 +32,6 @@ export async function searchWeb<TResponse>({
       logger.warn(`${engine}_search_http_error`, {
         status: response.status,
         ...context,
-        query: query.query,
       });
       return [];
     }
@@ -41,7 +40,6 @@ export async function searchWeb<TResponse>({
     logger.warn(`${engine}_search_exception`, {
       error: errorMessage(err),
       ...context,
-      query: query.query,
     });
     return [];
   }

@@ -8,11 +8,16 @@ import { InMemoryCacheService } from 'tests/helpers/cache/inMemoryCacheService';
 
 import { InMemoryChatRepository } from './chatTestApp';
 
-import type { CitationSource } from '@modules/chat/domain/chat.types';
+import type {
+  CitationSource,
+  CreateSessionInput,
+  PostMessageInput,
+} from '@modules/chat/domain/chat.types';
 import type { ChatModel } from '@modules/chat/domain/llm/chat-model.port';
 import type { OrchestratorInput } from '@modules/chat/domain/ports/chat-orchestrator.port';
 import type { ArtworkFacts } from '@modules/chat/domain/ports/knowledge-base.port';
 import type { SearchResult } from '@modules/chat/domain/ports/web-search.port';
+import type { ChatServiceDeps } from '@modules/chat/useCase/orchestration/chat.service';
 import type { PageMemory } from '@modules/knowledge-extraction/useCase/lookup/page-memory.service';
 
 type Reply = object | 'late' | 'down';
@@ -66,20 +71,35 @@ interface GuideOptions {
   check?: Reply;
   cited?: CitationSource[];
   refused?: boolean;
+  degraded?: boolean;
+  outages?: number;
   statuses?: Record<string, number>;
+  deps?: Partial<ChatServiceDeps>;
 }
 
 interface Visitor {
   userId?: number;
   lookedAt?: { title: string; artist?: string } | 'unrecognised';
   locale?: string;
+  sessionId?: string;
+  opening?: Partial<CreateSessionInput>;
+  context?: PostMessageInput['context'];
+  image?: PostMessageInput['image'];
+  currentArtworkId?: string;
+  dictated?: boolean;
 }
 
 export interface Guide {
   ask: (
     text: string,
     visitor?: Visitor,
-  ) => Promise<{ id: string; sources: CitationSource[]; given: OrchestratorInput }>;
+  ) => Promise<{
+    id: string;
+    sessionId: string;
+    text: string;
+    sources: CitationSource[];
+    given: OrchestratorInput;
+  }>;
   setFeedback: ChatService['setMessageFeedback'];
   generated: OrchestratorInput[];
   searches: string[];
@@ -87,6 +107,8 @@ export interface Guide {
   checked: string[];
   probed: string[];
   queued: string[];
+  cache: InMemoryCacheService;
+  service: ChatService;
 }
 
 export const makeGuide = ({
@@ -97,12 +119,16 @@ export const makeGuide = ({
   check = ANSWERED,
   cited,
   refused = false,
+  degraded = false,
+  outages = 0,
   statuses = {},
+  deps = {},
 }: GuideOptions = {}): Guide => {
   const searches: string[] = [];
   const probed: string[] = [];
   const queued: string[] = [];
   const inputs: OrchestratorInput[] = [];
+  const dictation = { text: '' };
   const cache = new InMemoryCacheService();
   const repository = new InMemoryChatRepository();
   const judge = makeModel({ decision: 'allow', confidence: judgeConfidence });
@@ -124,10 +150,11 @@ export const makeGuide = ({
     orchestrator: {
       generate: (input) => {
         inputs.push(input);
+        if (inputs.length <= outages) return Promise.reject(new Error('model down'));
         return Promise.resolve({
           text: refused ? INSULT : ANSWER,
           metadata: cited ? { sources: cited } : {},
-          degraded: false,
+          degraded,
         });
       },
     },
@@ -159,11 +186,34 @@ export const makeGuide = ({
         );
       },
     }),
+    audioTranscriber: {
+      transcribe: () =>
+        Promise.resolve({ text: dictation.text, model: 'test', provider: 'openai' as const }),
+    },
+    ...deps,
   });
 
   return {
-    ask: async (text, { userId = 7, lookedAt, locale = 'fr' } = {}) => {
-      const session = await service.createSession({ userId, locale });
+    ask: async (
+      text,
+      {
+        userId = 7,
+        lookedAt,
+        locale = 'fr',
+        sessionId,
+        opening,
+        context,
+        image,
+        currentArtworkId,
+        dictated = false,
+      } = {},
+    ) => {
+      const session = sessionId
+        ? { id: sessionId }
+        : await service.createSession({ userId, locale, ...opening });
+      if (currentArtworkId) {
+        await repository.updateSessionContext(session.id, { currentArtworkId });
+      }
       if (lookedAt === 'unrecognised') {
         await repository.persistMessage({
           sessionId: session.id,
@@ -178,14 +228,23 @@ export const makeGuide = ({
           metadata: { detectedArtwork: lookedAt },
         });
       }
-      const answer = await service.postMessage(
-        session.id,
-        { text, context: { locale } },
-        undefined,
-        userId,
-      );
+      const settings = { locale, ...context };
+      dictation.text = text;
+      const answer = await (dictated
+        ? service.postAudioMessage(
+            session.id,
+            {
+              audio: { base64: 'SUQz', mimeType: 'audio/mpeg', sizeBytes: 3 },
+              context: settings,
+            },
+            undefined,
+            userId,
+          )
+        : service.postMessage(session.id, { text, image, context: settings }, undefined, userId));
       return {
         id: answer.message.id,
+        sessionId: session.id,
+        text: answer.message.text,
         sources: answer.metadata.sources ?? [],
         given: inputs[inputs.length - 1],
       };
@@ -197,5 +256,7 @@ export const makeGuide = ({
     checked: checker.received,
     probed,
     queued,
+    cache,
+    service,
   };
 };

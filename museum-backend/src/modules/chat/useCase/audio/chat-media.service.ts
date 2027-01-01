@@ -2,6 +2,8 @@ import { validate as isUuid } from 'uuid';
 
 import { resolveLocalImageMeta } from '@modules/chat/useCase/image/chat-image.helpers';
 import { ensureMessageAccess } from '@modules/chat/useCase/session/session-access';
+import { speechPrefix } from '@modules/chat/useCase/session/session-cache';
+import { keepUnlessErased } from '@shared/cache/keep-unless-erased';
 import { AppError, badRequest, invalidInput, notFound } from '@shared/errors/app.error';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
@@ -225,7 +227,7 @@ export class ChatMediaService {
 
     const targetVoice = row.session.user?.ttsVoice ?? env.tts.voice;
 
-    const cacheKey = `tts:v2:${messageId}:${targetVoice}`;
+    const cacheKey = `${speechPrefix(messageId)}${targetVoice}`;
     const cached = await this.cachedSpeech(cacheKey);
     if (cached) return cached;
 
@@ -235,15 +237,21 @@ export class ChatMediaService {
       requestId: messageId,
     });
 
-    if (this.cache) {
-      await this.cache.set(
-        cacheKey,
-        { audio: result.audio.toString('base64'), contentType: result.contentType },
-        env.tts.cacheTtlSeconds,
-      );
-    }
+    const isStillThere = async (): Promise<boolean> =>
+      (await this.repository.getMessageById(messageId)) !== null;
+    const isKept = await keepUnlessErased(
+      this.cache,
+      cacheKey,
+      async () =>
+        await this.cache?.set(
+          cacheKey,
+          { audio: result.audio.toString('base64'), contentType: result.contentType },
+          env.tts.cacheTtlSeconds,
+        ),
+      isStillThere,
+    );
 
-    if (this.audioStorage) {
+    if (isKept && this.audioStorage) {
       const audioStorage = this.audioStorage;
       const repository = this.repository;
       const audioBuffer = result.audio;
@@ -259,6 +267,7 @@ export class ChatMediaService {
             audioGeneratedAt: new Date(),
             audioVoice: targetVoice,
           });
+          if (!(await isStillThere())) await audioStorage.deleteByRef(ref);
         } catch (error: unknown) {
           logger.warn('audio_storage_persist_failed', {
             messageId,

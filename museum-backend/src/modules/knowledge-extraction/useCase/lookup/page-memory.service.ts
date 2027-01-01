@@ -1,4 +1,5 @@
 import { nameOf, namesIn } from '@modules/knowledge-extraction/domain/web-page/names';
+import { freshUntil } from '@modules/knowledge-extraction/domain/web-page/page-freshness';
 import { isSameArtist } from '@modules/knowledge-extraction/domain/web-page/same-fact';
 import { museumSite } from '@modules/knowledge-extraction/domain/web-page/site-grade';
 import { errorMessage } from '@shared/errors/error-message';
@@ -50,6 +51,7 @@ export interface RecalledFor {
 export interface ToldMemory {
   block: string;
   pages: RememberedPage[];
+  freshUntil?: Date;
 }
 
 type NamesOf = (page: NamedPage) => readonly string[];
@@ -178,15 +180,27 @@ const tellPages = (
     ];
   });
 
+const limitsOf = ({ facts, pages }: KeptSubject, isTold: (fact: GradedFact) => boolean): number[] =>
+  facts
+    .filter(isTold)
+    .flatMap(({ field, urls }) =>
+      pages.flatMap(({ url, readAt }) =>
+        readAt && urls.includes(url) ? [freshUntil(field, readAt).getTime()] : [],
+      ),
+    );
+
 export const tellMemory = ({ subjects, museums }: Recollection): ToldMemory => {
   const block = buildLocalKnowledgeBlock(
     subjects.map(({ facts }) => [...facts]),
     museums,
   );
   const lines = new Set(block.split('\n'));
+  const isTold = (fact: GradedFact): boolean => lines.has(formatFact(fact));
+  const limits = subjects.flatMap((subject) => limitsOf(subject, isTold));
   return {
     block,
-    pages: subjects.flatMap((subject) => tellPages(subject, (fact) => lines.has(formatFact(fact)))),
+    pages: subjects.flatMap((subject) => tellPages(subject, isTold)),
+    ...(limits.length > 0 && { freshUntil: new Date(Math.min(...limits)) }),
   };
 };
 

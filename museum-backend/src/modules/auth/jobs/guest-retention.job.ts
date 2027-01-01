@@ -3,6 +3,7 @@ import { LessThanOrEqual, type DataSource } from 'typeorm';
 import { GuestRepositoryPg } from '@modules/auth/adapters/secondary/pg/guest.repository.pg';
 import { lastExpiredOpening } from '@modules/auth/domain/guest/guest-trial';
 import { User } from '@modules/auth/domain/user/user.entity';
+import { forgetVisit } from '@modules/chat/useCase/session/session-cache';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
 
@@ -29,7 +30,7 @@ export async function eraseExpiredGuests(
     try {
       const erased = await guests.erase(id, mediaPurger);
       if (!erased) continue;
-      for (const key of erased.cachedAnswers) await cache.del(key);
+      await forgetVisit(cache, id, erased);
       rowsAffected += 1;
     } catch (error) {
       logger.error('guest_erasure_failed', { guestId: id, error: errorMessage(error) });
