@@ -217,7 +217,7 @@
       "error": "Identifiants invalides",
       "googleButton": "Continuer avec Google",
       "divider": "ou",
-      "oauthError": "La connexion Google a échoué. Réessaie ou utilise ton mot de passe."
+      "oauthError": "La connexion Google a échoué. Réessayez ou utilisez votre mot de passe."
     },
     "common": {
       "date": "Date",

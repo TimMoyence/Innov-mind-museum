@@ -43,8 +43,8 @@ describe('POST /api/admin/museums/:id/cache/purge', () => {
     expect(res.status).toBe(200);
     expect(res.body.museumId).toBe(42);
     expect(typeof res.body.durationMs).toBe('number');
-    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v5:museum-mode:42:');
-    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v5:personalized:42:');
+    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v6:museum-mode:42:');
+    expect(cache.delByPrefix).toHaveBeenCalledWith('llm:v6:personalized:42:');
     expect(cache.delByPrefix).toHaveBeenCalledTimes(2);
   });
 

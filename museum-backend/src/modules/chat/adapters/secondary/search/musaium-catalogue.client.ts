@@ -8,7 +8,8 @@ import type {
 } from '@modules/chat/domain/ports/image-source.port';
 import type { Artwork } from '@modules/daily-art/domain/artwork.types';
 
-const legendOf = ({ title, artist, museum }: Artwork): string => `${title}, ${artist}, ${museum}`;
+const legendOf = ({ title, artist, museum }: Artwork): string =>
+  `${title.en}, ${artist.en}, ${museum.en}`;
 
 export class MusaiumCatalogueClient implements ImageSourceClient {
   constructor(private readonly catalogue: readonly Artwork[] = artworks) {}
@@ -16,7 +17,7 @@ export class MusaiumCatalogueClient implements ImageSourceClient {
   searchPhotos(query: string): Promise<ImageSourcePhoto[]> {
     const match = this.catalogue.find(
       (artwork) =>
-        wordCoverage(query, artwork.title) === 1 && wordCoverage(legendOf(artwork), query) === 1,
+        wordCoverage(query, artwork.title.en) === 1 && wordCoverage(legendOf(artwork), query) === 1,
     );
     if (!match) return Promise.resolve([]);
 

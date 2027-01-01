@@ -1,0 +1,6 @@
+NSCameraUsageDescription = "Musaium uses your camera so you can photograph artworks, monuments and museum exhibits — the captured image is sent to our AI assistant which identifies the piece and gives you historical and contextual information about it.";
+NSMicrophoneUsageDescription = "Allow Musaium to access your microphone for voice questions about artworks.";
+NSPhotoLibraryUsageDescription = "Allow Musaium to select artwork photos from your library.";
+NSPhotoLibraryAddUsageDescription = "Allow Musaium to save images to your photo library.";
+NSFaceIDUsageDescription = "Allow Musaium to use Face ID to unlock the app.";
+NSLocationWhenInUseUsageDescription = "Musaium uses your location to find museums and cultural sites near you, show them on the map, and recommend nearby visits.";

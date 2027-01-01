@@ -10,13 +10,16 @@ const getDayOfYear = (date: Date): number => {
   return Math.floor(diff / oneDay);
 };
 
-export const toDateString = (date: Date): string => date.toISOString().slice(0, 10);
-
 export const selectArtworkForDate = (date: Date, locale: SupportedLocale): DailyArtworkDTO => {
   const dayOfYear = getDayOfYear(date);
   const artwork = artworks[dayOfYear % artworks.length];
   return {
-    ...artwork,
+    title: artwork.title[locale],
+    artist: artwork.artist[locale],
+    year: artwork.year[locale],
+    imageUrl: artwork.imageUrl,
+    description: artwork.description,
     funFact: artwork.funFact[locale],
+    museum: artwork.museum[locale],
   };
 };

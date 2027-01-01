@@ -1,0 +1,66 @@
+{
+  "en": {
+    "NSCameraUsageDescription": "Musaium uses your camera so you can photograph artworks, monuments and museum exhibits — the captured image is sent to our AI assistant which identifies the piece and gives you historical and contextual information about it.",
+    "NSMicrophoneUsageDescription": "Allow Musaium to access your microphone for voice questions about artworks.",
+    "NSPhotoLibraryUsageDescription": "Allow Musaium to select artwork photos from your library.",
+    "NSPhotoLibraryAddUsageDescription": "Allow Musaium to save images to your photo library.",
+    "NSFaceIDUsageDescription": "Allow Musaium to use Face ID to unlock the app.",
+    "NSLocationWhenInUseUsageDescription": "Musaium uses your location to find museums and cultural sites near you, show them on the map, and recommend nearby visits."
+  },
+  "fr": {
+    "NSCameraUsageDescription": "Musaium utilise votre appareil photo pour photographier œuvres, monuments et objets de musée. L’image est envoyée à notre assistant IA, qui reconnaît l’œuvre et vous raconte son histoire et son contexte.",
+    "NSMicrophoneUsageDescription": "Autorisez Musaium à utiliser votre micro pour poser vos questions sur les œuvres à voix haute.",
+    "NSPhotoLibraryUsageDescription": "Autorisez Musaium à choisir des photos d’œuvres dans votre photothèque.",
+    "NSPhotoLibraryAddUsageDescription": "Autorisez Musaium à enregistrer des images dans votre photothèque.",
+    "NSFaceIDUsageDescription": "Autorisez Musaium à utiliser Face ID pour déverrouiller votre app.",
+    "NSLocationWhenInUseUsageDescription": "Musaium utilise votre position pour trouver les musées et sites culturels près de vous, les afficher sur la carte et vous conseiller des visites."
+  },
+  "es": {
+    "NSCameraUsageDescription": "Musaium usa tu cámara para que fotografíes obras, monumentos y piezas de museo. La imagen se envía a nuestro asistente de IA, que identifica la obra y te cuenta su historia y su contexto.",
+    "NSMicrophoneUsageDescription": "Permite que Musaium acceda a tu micrófono para hacer preguntas de voz sobre las obras.",
+    "NSPhotoLibraryUsageDescription": "Permite que Musaium elija fotos de obras en tu fototeca.",
+    "NSPhotoLibraryAddUsageDescription": "Permite que Musaium guarde imágenes en tu fototeca.",
+    "NSFaceIDUsageDescription": "Permite que Musaium use Face ID para desbloquear la app.",
+    "NSLocationWhenInUseUsageDescription": "Musaium usa tu ubicación para encontrar museos y lugares culturales cerca de ti, mostrarlos en el mapa y recomendarte visitas."
+  },
+  "de": {
+    "NSCameraUsageDescription": "Musaium verwendet Ihre Kamera, damit Sie Kunstwerke, Denkmäler und Museumsobjekte fotografieren können. Das Bild wird an unseren KI-Assistenten gesendet, der das Werk erkennt und Ihnen seine Geschichte und seinen Kontext erklärt.",
+    "NSMicrophoneUsageDescription": "Erlauben Sie Musaium den Zugriff auf Ihr Mikrofon, um Fragen zu Kunstwerken per Stimme zu stellen.",
+    "NSPhotoLibraryUsageDescription": "Erlauben Sie Musaium, Fotos von Kunstwerken aus Ihrer Mediathek auszuwählen.",
+    "NSPhotoLibraryAddUsageDescription": "Erlauben Sie Musaium, Bilder in Ihrer Mediathek zu speichern.",
+    "NSFaceIDUsageDescription": "Erlauben Sie Musaium, Face ID zum Entsperren der App zu verwenden.",
+    "NSLocationWhenInUseUsageDescription": "Musaium verwendet Ihren Standort, um Museen und Kulturstätten in Ihrer Nähe zu finden, sie auf der Karte anzuzeigen und Ihnen Besuche zu empfehlen."
+  },
+  "it": {
+    "NSCameraUsageDescription": "Musaium usa la fotocamera per farti fotografare opere, monumenti e oggetti esposti nei musei. L’immagine viene inviata al nostro assistente IA, che riconosce l’opera e te ne racconta la storia e il contesto.",
+    "NSMicrophoneUsageDescription": "Consenti a Musaium di accedere al microfono per fare domande a voce sulle opere.",
+    "NSPhotoLibraryUsageDescription": "Consenti a Musaium di scegliere foto di opere dalla tua libreria.",
+    "NSPhotoLibraryAddUsageDescription": "Consenti a Musaium di salvare immagini nella tua libreria foto.",
+    "NSFaceIDUsageDescription": "Consenti a Musaium di usare Face ID per sbloccare l’app.",
+    "NSLocationWhenInUseUsageDescription": "Musaium usa la tua posizione per trovare musei e luoghi culturali vicino a te, mostrarli sulla mappa e consigliarti visite."
+  },
+  "ja": {
+    "NSCameraUsageDescription": "Musaiumは、作品や記念建造物、展示物を撮影するためにカメラを使用します。撮影した画像はAIアシスタントに送信され、作品を識別して歴史や背景をお伝えします。",
+    "NSMicrophoneUsageDescription": "作品について音声で質問するために、Musaiumにマイクの使用を許可してください。",
+    "NSPhotoLibraryUsageDescription": "作品の写真をライブラリから選ぶために、Musaiumに写真へのアクセスを許可してください。",
+    "NSPhotoLibraryAddUsageDescription": "画像を写真ライブラリに保存することを、Musaiumに許可してください。",
+    "NSFaceIDUsageDescription": "アプリのロック解除のために、MusaiumにFace IDの使用を許可してください。",
+    "NSLocationWhenInUseUsageDescription": "Musaiumは、近くの美術館や文化施設を探して地図に表示し、訪問先をおすすめするために位置情報を使用します。"
+  },
+  "zh": {
+    "NSCameraUsageDescription": "Musaium 使用您的相机拍摄艺术品、古迹和博物馆展品。拍摄的图像会发送给我们的 AI 助手，由其识别作品并为您介绍其历史和背景。",
+    "NSMicrophoneUsageDescription": "请允许 Musaium 访问您的麦克风，以便用语音提出有关艺术品的问题。",
+    "NSPhotoLibraryUsageDescription": "请允许 Musaium 从您的图库中选择艺术品照片。",
+    "NSPhotoLibraryAddUsageDescription": "请允许 Musaium 将图像保存到您的图库。",
+    "NSFaceIDUsageDescription": "请允许 Musaium 使用 Face ID 解锁应用。",
+    "NSLocationWhenInUseUsageDescription": "Musaium 使用您的位置查找附近的博物馆和文化场所，在地图上显示并推荐参观地点。"
+  },
+  "ar": {
+    "NSCameraUsageDescription": "يستخدم Musaium الكاميرا لتصوير الأعمال الفنية والمعالم ومعروضات المتاحف. تُرسل الصورة إلى مساعدنا المعتمد على الذكاء الاصطناعي، الذي يتعرّف على العمل ويقدّم لك تاريخه وسياقه.",
+    "NSMicrophoneUsageDescription": "اسمح لتطبيق Musaium باستخدام الميكروفون لطرح أسئلة صوتية عن الأعمال الفنية.",
+    "NSPhotoLibraryUsageDescription": "اسمح لتطبيق Musaium باختيار صور الأعمال الفنية من مكتبة صورك.",
+    "NSPhotoLibraryAddUsageDescription": "اسمح لتطبيق Musaium بحفظ الصور في مكتبة صورك.",
+    "NSFaceIDUsageDescription": "اسمح لتطبيق Musaium باستخدام Face ID لفتح قفل التطبيق.",
+    "NSLocationWhenInUseUsageDescription": "يستخدم Musaium موقعك للعثور على المتاحف والمواقع الثقافية القريبة منك وعرضها على الخريطة واقتراح زيارات."
+  }
+}

@@ -23,9 +23,9 @@ export const GUARDRAIL_REFUSALS: Record<SupportedLocale, RefusalMessages> = {
     default:
       "Je réponds uniquement sur l'art, les monuments, les musées, l'architecture et le patrimoine culturel.",
     serviceUnavailable:
-      "Service temporairement indisponible. Réessaie dans un instant — ton message n'a pas été signalé.",
+      "Service temporairement indisponible. Réessayez dans un instant — votre message n'a pas été signalé.",
     refocus:
-      "Je suis ton compagnon culturel — restons sur l'art, les monuments et le patrimoine. On reprend quand tu veux.",
+      "Je suis votre compagnon culturel — restons sur l'art, les monuments et le patrimoine. On reprend quand vous voulez.",
   },
   es: {
     insult:
@@ -41,9 +41,9 @@ export const GUARDRAIL_REFUSALS: Record<SupportedLocale, RefusalMessages> = {
       'Ich kann beleidigende Sprache nicht verarbeiten. Ich kann nur bei Kunst, Denkmälern, Museen und Kulturerbe helfen.',
     default: 'Ich antworte nur zu Kunst, Denkmälern, Museen, Architektur und Kulturerbe.',
     serviceUnavailable:
-      'Dienst vorübergehend nicht verfügbar. Bitte versuche es gleich erneut — deine Nachricht wurde nicht markiert.',
+      'Dienst vorübergehend nicht verfügbar. Bitte versuchen Sie es gleich erneut — Ihre Nachricht wurde nicht markiert.',
     refocus:
-      'Ich bin dein Kulturbegleiter — bleiben wir bei Kunst, Denkmälern und Kulturerbe. Wir machen weiter, wann immer du möchtest.',
+      'Ich bin Ihr Kulturbegleiter — bleiben wir bei Kunst, Denkmälern und Kulturerbe. Wir machen weiter, wann immer Sie möchten.',
   },
   it: {
     insult:
