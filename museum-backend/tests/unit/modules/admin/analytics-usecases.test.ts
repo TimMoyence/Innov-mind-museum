@@ -30,7 +30,6 @@ describe('GetStatsUseCase', () => {
   it('delegates to repository.getStats', async () => {
     const stats: AdminStats = {
       totalUsers: 42,
-      usersByRole: { visitor: 40, admin: 2 },
       totalSessions: 100,
       totalMessages: 500,
       recentSignups: 5,

@@ -47,7 +47,6 @@ function Providers({ children }: { children: React.ReactNode }) {
 
 const mockStats: AdminStats = {
   totalUsers: 1250,
-  usersByRole: { visitor: 1100, moderator: 100, admin: 50 },
   totalSessions: 8920,
   totalMessages: 45000,
   recentSignups: 12,

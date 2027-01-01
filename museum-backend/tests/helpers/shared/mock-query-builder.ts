@@ -13,6 +13,7 @@ export function makeMockQb(overrides: Record<string, jest.Mock> = {}): Record<st
     addSelect: jest.fn().mockReturnThis(),
     leftJoinAndSelect: jest.fn().mockReturnThis(),
     leftJoin: jest.fn().mockReturnThis(),
+    innerJoin: jest.fn().mockReturnThis(),
     groupBy: jest.fn().mockReturnThis(),
     addGroupBy: jest.fn().mockReturnThis(),
     from: jest.fn().mockReturnThis(),

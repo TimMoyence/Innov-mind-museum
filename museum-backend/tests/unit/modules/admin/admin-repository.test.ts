@@ -302,10 +302,7 @@ describe('AdminRepositoryPg', () => {
 
   describe('getStats', () => {
     it('returns aggregated stats from all tables', async () => {
-      userQb.getRawMany.mockResolvedValue([
-        { role: 'visitor', total: '100', recent: '10' },
-        { role: 'admin', total: '5', recent: '1' },
-      ]);
+      (dataSource.query as jest.Mock).mockResolvedValue([{ total: '105', recent: '11' }]);
       sessionQb.getRawOne.mockResolvedValue({ total: '500', recent: '50' });
       messageQb.getRawOne.mockResolvedValue({ total: '2000' });
 
@@ -313,7 +310,6 @@ describe('AdminRepositoryPg', () => {
 
       expect(result).toEqual({
         totalUsers: 105,
-        usersByRole: { visitor: 100, admin: 5 },
         totalSessions: 500,
         totalMessages: 2000,
         recentSignups: 11,
@@ -322,7 +318,7 @@ describe('AdminRepositoryPg', () => {
     });
 
     it('handles null/missing results gracefully', async () => {
-      userQb.getRawMany.mockResolvedValue([]);
+      (dataSource.query as jest.Mock).mockResolvedValue([]);
       sessionQb.getRawOne.mockResolvedValue(null);
       messageQb.getRawOne.mockResolvedValue(null);
 

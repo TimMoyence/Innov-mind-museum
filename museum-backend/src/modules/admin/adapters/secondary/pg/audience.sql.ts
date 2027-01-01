@@ -58,3 +58,6 @@ export const peopleWithAudience = ({ automated, storeTester }: KnownTestAccounts
     LEFT JOIN LATERAL (${addressAtCreation('u')}) origin ON TRUE
     LEFT JOIN LATERAL (${closestNetwork('u', 'origin.ip')}) closest ON TRUE
    WHERE u.deleted_at IS NULL`;
+
+export const visitors = (known: KnownTestAccounts): string => `
+  SELECT person.id FROM (${peopleWithAudience(known)}) person WHERE person.audience = 'visitor'`;

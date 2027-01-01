@@ -49,7 +49,6 @@ export interface AdminStats {
   totalMessages: number;
   recentSessions: number;
   totalUsers?: number;
-  usersByRole?: Record<string, number>;
   recentSignups?: number;
 }
 

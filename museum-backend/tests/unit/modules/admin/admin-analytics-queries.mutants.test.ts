@@ -413,7 +413,10 @@ describe('admin-analytics-queries — mutation kills', () => {
         await queryEngagementAnalytics(repos as never, {});
 
         expect(qb.select).toHaveBeenCalledWith('s.id', 'id');
-        expect(qb.addSelect).toHaveBeenCalledWith('COUNT(m.id)', 'msg_count');
+        expect(qb.addSelect).toHaveBeenCalledWith(
+          "COUNT(m.id) FILTER (WHERE m.role = 'user')",
+          'msg_count',
+        );
         expect(qb.leftJoin).toHaveBeenCalledWith(ChatMessage, 'm', 'm."sessionId" = s.id');
         expect(qb.groupBy).toHaveBeenCalledWith('s.id');
       });

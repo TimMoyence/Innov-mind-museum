@@ -2,6 +2,7 @@ import { ChangeUserRoleUseCase } from '@modules/admin/useCase/users/changeUserRo
 import type { AdminUserDTO } from '@modules/admin/domain/admin/admin.types';
 import type { PaginatedResult } from '@shared/types/pagination';
 import { AppError } from '@shared/errors/app.error';
+import ADDRESSES from 'tests/fixtures/addresses.json';
 import { makeAdminUserDTO } from '../../../helpers/admin/admin.fixtures';
 import { makeAdminRepo } from '../../../helpers/admin/repo.fixtures';
 
@@ -118,7 +119,7 @@ describe('ChangeUserRoleUseCase', () => {
       userId: 1,
       newRole: 'moderator',
       actorId: 99,
-      ip: '10.0.0.1',
+      ip: ADDRESSES.elsewhere,
       requestId: 'req-abc',
     });
 
@@ -129,7 +130,7 @@ describe('ChangeUserRoleUseCase', () => {
         targetType: 'user',
         targetId: '1',
         metadata: { newRole: 'moderator' },
-        ip: '10.0.0.1',
+        ip: ADDRESSES.elsewhere,
         requestId: 'req-abc',
       }),
     );

@@ -29,13 +29,11 @@ function granularityToTrunc(g: AnalyticsGranularity): string {
   }
 }
 
-const isAccount = (alias: string): string =>
-  `NOT EXISTS (SELECT 1 FROM "users" AS guest WHERE guest."id" = ${alias}."userId" AND guest."guest_since" IS NOT NULL)`;
-
 interface AnalyticsRepositories {
   dataSource: DataSource;
   sessionRepo: Repository<ChatSession>;
   messageRepo: Repository<ChatMessage>;
+  visitors: string;
 }
 
 export async function queryUsageAnalytics(
@@ -76,6 +74,7 @@ export async function queryUsageAnalytics(
       .select(`date_trunc('${trunc}', session."createdAt")`, 'd')
       .addSelect('COUNT(*)', 'c')
       .where(sessionFilter.conditions.join(' AND '), sessionFilter.params)
+      .andWhere(`session."userId" IN (${repos.visitors})`)
       .groupBy('d')
       .orderBy('d')
       .getRawMany<{ d: Date; c: string }>(),
@@ -83,7 +82,10 @@ export async function queryUsageAnalytics(
       .createQueryBuilder('message')
       .select(`date_trunc('${trunc}', message."createdAt")`, 'd')
       .addSelect('COUNT(*)', 'c')
+      .innerJoin('message.session', 'asked')
       .where(messageFilter.conditions.join(' AND '), messageFilter.params)
+      .andWhere("message.role = 'user'")
+      .andWhere(`asked."userId" IN (${repos.visitors})`)
       .groupBy('d')
       .orderBy('d')
       .getRawMany<{ d: Date; c: string }>(),
@@ -95,7 +97,7 @@ export async function queryUsageAnalytics(
         activeFilter.conditions.join(' AND ') + ' AND session."userId" IS NOT NULL',
         activeFilter.params,
       )
-      .andWhere(isAccount('session'))
+      .andWhere(`session."userId" IN (${repos.visitors})`)
       .groupBy('d')
       .orderBy('d')
       .getRawMany<{ d: Date; c: string }>(),
@@ -135,14 +137,16 @@ const addDateFilters = (
 const REFUSED = `jsonb_path_exists(message.metadata, '$.citations[*] ? (@ starts with "policy:")')`;
 
 async function queryGuardrailBlockRate(
-  { messageRepo }: AnalyticsRepositories,
+  { messageRepo, visitors }: AnalyticsRepositories,
   filters: ContentAnalyticsFilters,
 ): Promise<number> {
   const qb = messageRepo
     .createQueryBuilder('message')
     .select('COUNT(*)', 'total')
     .addSelect(`COUNT(*) FILTER (WHERE ${REFUSED})`, 'refused')
-    .where("message.role = 'assistant'");
+    .innerJoin('message.session', 'answered')
+    .where("message.role = 'assistant'")
+    .andWhere(`answered."userId" IN (${visitors})`);
   addDateFilters(qb, 'message.createdAt', filters);
 
   const replies = await qb.getRawOne<{ total: string; refused: string }>();
@@ -162,6 +166,9 @@ export async function queryContentAnalytics(
     .select('a.title', 'title')
     .addSelect('a.artist', 'artist')
     .addSelect('COUNT(*)', 'c')
+    .innerJoin('a.message', 'answer')
+    .innerJoin('answer.session', 'visit')
+    .where(`visit."userId" IN (${repos.visitors})`)
     .groupBy('a.title')
     .addGroupBy('a.artist')
     .orderBy('c', 'DESC')
@@ -174,6 +181,7 @@ export async function queryContentAnalytics(
     .select('session.museumName', 'name')
     .addSelect('COUNT(*)', 'c')
     .where('session.museumName IS NOT NULL')
+    .andWhere(`session."userId" IN (${repos.visitors})`)
     .groupBy('session.museumName')
     .orderBy('c', 'DESC')
     .limit(topN);
@@ -227,9 +235,11 @@ export async function queryEngagementAnalytics(
     .from((subQuery) => {
       const sq = subQuery
         .select('s.id', 'id')
-        .addSelect('COUNT(m.id)', 'msg_count')
+        .addSelect("COUNT(m.id) FILTER (WHERE m.role = 'user')", 'msg_count')
         .from(ChatSession, 's')
         .leftJoin(ChatMessage, 'm', 'm."sessionId" = s.id')
+        .where(`s."userId" IN (${repos.visitors})`)
+        .andWhere('s.purged_at IS NULL')
         .groupBy('s.id');
       addDateFilters(sq, 's."createdAt"', filters);
       return sq;
@@ -237,17 +247,16 @@ export async function queryEngagementAnalytics(
 
   const avgDurationQb = repos.sessionRepo
     .createQueryBuilder('s')
-    .select(
-      'COALESCE(AVG(EXTRACT(EPOCH FROM (s."updatedAt" - s."createdAt")) / 60), 0)',
-      'avg_dur',
-    );
+    .select('COALESCE(AVG(EXTRACT(EPOCH FROM (s."updatedAt" - s."createdAt")) / 60), 0)', 'avg_dur')
+    .where(`s."userId" IN (${repos.visitors})`)
+    .andWhere('s.purged_at IS NULL');
   addDateFilters(avgDurationQb, 's."createdAt"', filters);
 
   const returnRateMainQb = repos.sessionRepo
     .createQueryBuilder('s')
     .select('COUNT(DISTINCT s."userId")', 'total_unique')
     .where('s."userId" IS NOT NULL')
-    .andWhere(isAccount('s'));
+    .andWhere(`s."userId" IN (${repos.visitors})`);
   addDateFilters(returnRateMainQb, 's."createdAt"', filters);
 
   const returning = positionalDateFilters('sub', filters);
@@ -260,7 +269,7 @@ export async function queryEngagementAnalytics(
       `SELECT COUNT(*) AS returning_users FROM (
            SELECT sub."userId"
            FROM "chat_sessions" sub
-           WHERE sub."userId" IS NOT NULL AND ${isAccount('sub')}${returning.sql}
+           WHERE sub."userId" IN (${repos.visitors})${returning.sql}
            GROUP BY sub."userId"
            HAVING COUNT(*) > 1
          ) t`,

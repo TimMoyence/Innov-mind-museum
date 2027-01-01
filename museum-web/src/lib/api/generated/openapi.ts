@@ -4986,9 +4986,6 @@ export interface components {
     };
     AdminStats: {
       totalUsers?: number;
-      usersByRole?: {
-        [key: string]: number;
-      };
       totalSessions: number;
       totalMessages: number;
       recentSignups?: number;

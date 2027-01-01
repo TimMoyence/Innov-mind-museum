@@ -4,6 +4,7 @@ import { GetUserByIdUseCase } from '@modules/admin/useCase/users/getUserById.use
 import { SuspendUserUseCase } from '@modules/admin/useCase/users/suspendUser.useCase';
 import { UnsuspendUserUseCase } from '@modules/admin/useCase/users/unsuspendUser.useCase';
 
+import ADDRESSES from 'tests/fixtures/addresses.json';
 import { makeAdminRepo } from '../../../helpers/admin/repo.fixtures';
 
 import type { AdminUserDTO } from '@modules/admin/domain/admin/admin.types';
@@ -87,7 +88,12 @@ describe('SuspendUserUseCase', () => {
     });
     const sut = new SuspendUserUseCase(repo);
 
-    const result = await sut.execute({ userId: 1, actorId: 99, ip: '1.1.1.1', requestId: 'r1' });
+    const result = await sut.execute({
+      userId: 1,
+      actorId: 99,
+      ip: ADDRESSES.elsewhere,
+      requestId: 'r1',
+    });
 
     expect(result.suspended).toBe(true);
     expect(repo.suspendUser).toHaveBeenCalledWith(1);
@@ -96,7 +102,7 @@ describe('SuspendUserUseCase', () => {
         action: 'ADMIN_USER_SUSPENDED',
         actorId: 99,
         targetId: '1',
-        ip: '1.1.1.1',
+        ip: ADDRESSES.elsewhere,
       }),
     );
   });

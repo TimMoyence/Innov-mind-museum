@@ -13,6 +13,7 @@ import {
   queryContentAnalytics,
   queryEngagementAnalytics,
 } from './admin-analytics-queries';
+import { visitors } from './audience.sql';
 
 import type { IAdminRepository } from '@modules/admin/domain/admin/admin.repository.interface';
 import type {
@@ -31,6 +32,7 @@ import type {
   EngagementAnalytics,
   EngagementAnalyticsFilters,
 } from '@modules/admin/domain/admin/admin.types';
+import type { KnownTestAccounts } from '@modules/admin/domain/audience/audience';
 import type { UserRole } from '@modules/auth/domain/user/user-role';
 import type { PaginatedResult } from '@shared/types/pagination';
 
@@ -97,9 +99,11 @@ export class AdminRepositoryPg implements IAdminRepository {
   private readonly reportRepo: Repository<MessageReport>;
   private readonly sessionRepo: Repository<ChatSession>;
   private readonly messageRepo: Repository<ChatMessage>;
+  private readonly visitors: string;
 
   constructor(
     private readonly dataSource: DataSource,
+    private readonly knownAccounts: KnownTestAccounts = {},
     manager: Pick<EntityManager, 'getRepository'> = dataSource,
   ) {
     this.userRepo = manager.getRepository(User);
@@ -107,6 +111,12 @@ export class AdminRepositoryPg implements IAdminRepository {
     this.reportRepo = manager.getRepository(MessageReport);
     this.sessionRepo = manager.getRepository(ChatSession);
     this.messageRepo = manager.getRepository(ChatMessage);
+    this.visitors = visitors(knownAccounts);
+  }
+
+  private analyticsSources(): Parameters<typeof queryUsageAnalytics>[0] {
+    const { dataSource, sessionRepo, messageRepo } = this;
+    return { dataSource, sessionRepo, messageRepo, visitors: this.visitors };
   }
 
   async withPrivilegedAccountsLock<T>(
@@ -114,7 +124,7 @@ export class AdminRepositoryPg implements IAdminRepository {
   ): Promise<T> {
     return await this.dataSource.transaction(async (manager) => {
       await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [PRIVILEGED_ACCOUNTS_LOCK]);
-      return await work(new AdminRepositoryPg(this.dataSource, manager));
+      return await work(new AdminRepositoryPg(this.dataSource, this.knownAccounts, manager));
     });
   }
 
@@ -240,52 +250,44 @@ export class AdminRepositoryPg implements IAdminRepository {
       .addSelect(
         'COUNT(*) FILTER (WHERE session."createdAt" >= NOW() - INTERVAL \'7 days\')',
         'recent',
-      );
+      )
+      .where(`session."userId" IN (${this.visitors})`);
 
-    const messagesQb = this.messageRepo.createQueryBuilder('message').select('COUNT(*)', 'total');
+    const messagesQb = this.messageRepo
+      .createQueryBuilder('message')
+      .select('COUNT(*)', 'total')
+      .innerJoin('message.session', 'asked')
+      .where("message.role = 'user'")
+      .andWhere(`asked."userId" IN (${this.visitors})`);
 
     if (museumId !== undefined) {
       sessionsQb.andWhere('session.museum_id = :scope', { scope: museumId });
-      messagesQb
-        .innerJoin('message.session', 'ms')
-        .andWhere('ms.museum_id = :scope', { scope: museumId });
+      messagesQb.andWhere('asked.museum_id = :scope', { scope: museumId });
     }
 
-    const [accounts, sessions, messages] = await Promise.all([
-      museumId === undefined ? this.countAccounts() : undefined,
+    const [people, sessions, messages] = await Promise.all([
+      museumId === undefined ? this.countPeople() : undefined,
       sessionsQb.getRawOne<{ total: string; recent: string }>(),
       messagesQb.getRawOne<{ total: string }>(),
     ]);
 
     return {
-      ...accounts,
+      ...people,
       totalSessions: toCount(sessions?.total),
       totalMessages: toCount(messages?.total),
       recentSessions: toCount(sessions?.recent),
     };
   }
 
-  private async countAccounts(): Promise<
-    Pick<AdminStats, 'totalUsers' | 'usersByRole' | 'recentSignups'>
-  > {
-    const rows = await this.userRepo
-      .createQueryBuilder('u')
-      .select('u.role', 'role')
-      .addSelect('COUNT(*)', 'total')
-      .addSelect('COUNT(*) FILTER (WHERE u."createdAt" >= NOW() - INTERVAL \'7 days\')', 'recent')
-      .where('u.guest_since IS NULL')
-      .groupBy('u.role')
-      .getRawMany<{ role: string; total: string; recent: string }>();
-
-    let totalUsers = 0;
-    let recentSignups = 0;
-    const usersByRole: Record<string, number> = {};
-    for (const row of rows) {
-      usersByRole[row.role] = toCount(row.total);
-      totalUsers += usersByRole[row.role];
-      recentSignups += toCount(row.recent);
-    }
-    return { totalUsers, usersByRole, recentSignups };
+  private async countPeople(): Promise<Pick<AdminStats, 'totalUsers' | 'recentSignups'>> {
+    const rows = await this.dataSource.query<{ total: string; recent: string }[]>(
+      `SELECT COUNT(*) AS total,
+              COUNT(*) FILTER (WHERE u."createdAt" >= NOW() - INTERVAL '7 days') AS recent
+         FROM users u
+        WHERE u.id IN (${this.visitors})`,
+    );
+    const people = rows.at(0);
+    return { totalUsers: toCount(people?.total), recentSignups: toCount(people?.recent) };
   }
 
   async listReports(filters: ListReportsFilters): Promise<PaginatedResult<AdminReportDTO>> {
@@ -332,35 +334,14 @@ export class AdminRepositoryPg implements IAdminRepository {
   }
 
   async getUsageAnalytics(filters: UsageAnalyticsFilters): Promise<UsageAnalytics> {
-    return await queryUsageAnalytics(
-      {
-        dataSource: this.dataSource,
-        sessionRepo: this.sessionRepo,
-        messageRepo: this.messageRepo,
-      },
-      filters,
-    );
+    return await queryUsageAnalytics(this.analyticsSources(), filters);
   }
 
   async getContentAnalytics(filters: ContentAnalyticsFilters): Promise<ContentAnalytics> {
-    return await queryContentAnalytics(
-      {
-        dataSource: this.dataSource,
-        sessionRepo: this.sessionRepo,
-        messageRepo: this.messageRepo,
-      },
-      filters,
-    );
+    return await queryContentAnalytics(this.analyticsSources(), filters);
   }
 
   async getEngagementAnalytics(filters: EngagementAnalyticsFilters): Promise<EngagementAnalytics> {
-    return await queryEngagementAnalytics(
-      {
-        dataSource: this.dataSource,
-        sessionRepo: this.sessionRepo,
-        messageRepo: this.messageRepo,
-      },
-      filters,
-    );
+    return await queryEngagementAnalytics(this.analyticsSources(), filters);
   }
 }

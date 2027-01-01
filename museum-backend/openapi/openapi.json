@@ -1443,12 +1443,6 @@
           "totalUsers": {
             "type": "integer"
           },
-          "usersByRole": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "integer"
-            }
-          },
           "totalSessions": {
             "type": "integer"
           },

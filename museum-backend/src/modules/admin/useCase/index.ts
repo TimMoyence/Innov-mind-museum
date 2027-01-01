@@ -31,7 +31,7 @@ import {
   updateTicketStatusUseCase as peerUpdateTicketStatusUseCase,
 } from '@modules/support/useCase';
 
-const adminRepository = new AdminRepositoryPg(AppDataSource);
+const adminRepository = new AdminRepositoryPg(AppDataSource, knownTestAccounts);
 const adminRefreshTokenRepository = new RefreshTokenRepositoryPg(AppDataSource);
 
 export const chooseAudienceUseCase = new ChooseAudienceUseCase(
