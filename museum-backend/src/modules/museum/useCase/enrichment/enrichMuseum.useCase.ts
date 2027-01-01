@@ -1,4 +1,6 @@
+import { museumEnrichmentJobId } from '@modules/museum/domain/ports/museum-enrichment-queue.port';
 import { notFound } from '@shared/errors/app.error';
+import { resolveLocale } from '@shared/i18n/locale';
 
 import type {
   EnrichMuseumResult,
@@ -6,7 +8,10 @@ import type {
 } from '@modules/museum/domain/enrichment/enrichment.types';
 import type { IMuseumRepository } from '@modules/museum/domain/museum/museum.repository.interface';
 import type { MuseumEnrichmentCachePort } from '@modules/museum/domain/ports/museum-enrichment-cache.port';
-import type { MuseumEnrichmentQueuePort } from '@modules/museum/domain/ports/museum-enrichment-queue.port';
+import type {
+  MuseumEnrichmentJob,
+  MuseumEnrichmentQueuePort,
+} from '@modules/museum/domain/ports/museum-enrichment-queue.port';
 
 const DEFAULT_FRESH_WINDOW_MS = 30 * 24 * 60 * 60 * 1_000;
 
@@ -25,33 +30,25 @@ export class EnrichMuseumUseCase {
   ) {}
 
   async execute(input: EnrichMuseumInput): Promise<EnrichMuseumResult> {
-    await this.assertMuseumExists(input.museumId);
+    const job = await this.jobFor(input);
 
-    const hit = await this.findFresh(input);
+    const hit = await this.findFresh(job);
     if (hit) return ready(hit);
 
-    const active = await this.queue.isJobActive(input);
+    const active = await this.queue.isJobActive(job);
     if (active) return { status: 'pending', jobId: active };
 
-    const jobId = await this.queue.enqueue(input);
+    const jobId = await this.queue.enqueue(job);
     return { status: 'pending', jobId };
   }
 
-  async getJobStatus(input: EnrichMuseumInput & { jobId: string }): Promise<EnrichMuseumResult> {
-    await this.assertMuseumExists(input.museumId);
-
-    const hit = await this.findFresh(input);
-    if (hit) return ready(hit);
-
-    const status = await this.queue.getJobStatus(input.jobId);
-    if (status === 'completed') {
-      const retry = await this.findFresh(input);
-      if (retry) return ready(retry);
-    }
-    return { status: 'pending', jobId: input.jobId };
+  async getJobStatus(input: EnrichMuseumInput): Promise<EnrichMuseumResult> {
+    const job = await this.jobFor(input);
+    const hit = await this.findFresh(job);
+    return hit ? ready(hit) : { status: 'pending', jobId: museumEnrichmentJobId(job) };
   }
 
-  private async findFresh({ museumId, locale }: EnrichMuseumInput) {
+  private async findFresh({ museumId, locale }: MuseumEnrichmentJob) {
     return await this.cache.findFresh({
       museumId,
       locale,
@@ -60,9 +57,10 @@ export class EnrichMuseumUseCase {
     });
   }
 
-  private async assertMuseumExists(museumId: number): Promise<void> {
+  private async jobFor({ museumId, locale }: EnrichMuseumInput): Promise<MuseumEnrichmentJob> {
     const museum = await this.museumRepo.findById(museumId);
-    if (!museum) throw notFound('Museum not found');
+    if (!museum?.isActive) throw notFound('Museum not found');
+    return { museumId, locale: resolveLocale([locale]) };
   }
 }
 

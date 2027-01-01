@@ -3,12 +3,11 @@ export interface MuseumEnrichmentJob {
   locale: string;
 }
 
-export type MuseumEnrichmentJobStatus = 'active' | 'completed' | 'failed' | 'notfound';
+export const museumEnrichmentJobId = ({ museumId, locale }: MuseumEnrichmentJob): string =>
+  `mus:${String(museumId)}:${locale}`;
 
 export interface MuseumEnrichmentQueuePort {
   enqueue(input: MuseumEnrichmentJob): Promise<string>;
-
-  getJobStatus(jobId: string): Promise<MuseumEnrichmentJobStatus>;
 
   isJobActive(input: MuseumEnrichmentJob): Promise<string | null>;
 }

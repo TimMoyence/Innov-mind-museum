@@ -108,8 +108,8 @@ describeIntegration('ESS-7 · lire avant la première question, sans session [vr
     expect((await bench.send(method, path)).status).toBe(401);
   });
 
-  it('ESS-7 · l’enrichissement d’un musée ne part jamais sans session', async () => {
-    const execute = jest.fn();
+  it('ESS-7 · les informations d’un musée se lisent sans session et pendant un essai', async () => {
+    const execute = jest.fn().mockResolvedValue({ status: 'pending', jobId: 'mus:42:fr' });
     const app = express();
     app.use(
       '/museums',
@@ -117,7 +117,11 @@ describeIntegration('ESS-7 · lire avant la première question, sans session [vr
     );
     app.use(errorHandler);
 
-    expect((await request(app).get('/museums/42/enrichment?locale=fr')).status).toBe(401);
-    expect(execute).not.toHaveBeenCalled();
+    const guest = await bench.open();
+    for (const headers of [{}, as(guest)]) {
+      const res = await request(app).get('/museums/42/enrichment?locale=fr').set(headers);
+      expect(res.status).toBe(202);
+    }
+    expect(execute).toHaveBeenCalledWith({ museumId: 42, locale: 'fr' });
   });
 });

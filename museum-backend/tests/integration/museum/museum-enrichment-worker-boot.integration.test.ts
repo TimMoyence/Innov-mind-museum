@@ -1,3 +1,5 @@
+import { Queue, UnrecoverableError, Worker } from 'bullmq';
+
 import {
   createIntegrationHarness,
   type IntegrationHarness,
@@ -14,6 +16,7 @@ import type { WikipediaClient } from '@modules/museum/adapters/secondary/externa
 const shouldRunIntegration = process.env.RUN_INTEGRATION === 'true';
 const describeIntegration = shouldRunIntegration ? describe : describe.skip;
 
+const MUSEUM_ENRICHMENT_QUEUE = 'museum-enrichment';
 const FRESH_WINDOW_MS = 30 * 24 * 60 * 60 * 1_000;
 
 const makeNoQidWikidata = (): WikidataMuseumClient =>
@@ -144,6 +147,130 @@ describeIntegration(
         await worker.close();
         await producer.close();
       }
+    });
+
+    describe('MUS-3 · une recherche finie ne bloque pas la suivante', () => {
+      const job = { museumId: 42, locale: 'fr' };
+      const jobId = 'mus:42:fr';
+      let queue: Queue;
+      let producer: InstanceType<typeof BullmqMuseumEnrichmentQueueAdapter>;
+
+      beforeEach(async () => {
+        queue = new Queue(MUSEUM_ENRICHMENT_QUEUE, { connection: container.connection });
+        await queue.obliterate({ force: true });
+        producer = new BullmqMuseumEnrichmentQueueAdapter(container.connection);
+      });
+
+      afterEach(async () => {
+        await producer.close();
+        await queue.close();
+      });
+
+      const failForGood = async () => {
+        const failing = new Worker(
+          MUSEUM_ENRICHMENT_QUEUE,
+          () => {
+            throw new UnrecoverableError('source en panne');
+          },
+          { connection: container.connection },
+        );
+        await producer.enqueue(job);
+        await waitFor(async () => {
+          expect(await queue.getJobState(jobId)).toBe('failed');
+        });
+        await failing.close();
+      };
+
+      it('MUS-3 · une fiche vieille de 31 jours est vraiment relue', async () => {
+        const cache = new TypeOrmMuseumEnrichmentCacheAdapter(harness.dataSource, Museum);
+        const fresh = async () => await cache.findFresh({ ...job, freshWindowMs: FRESH_WINDOW_MS });
+        const worker = buildMuseumEnrichmentWorker(container.connection, {
+          dataSource: harness.dataSource,
+          wikidata: makeNoQidWikidata(),
+          wikipedia: makeNoopWikipedia(),
+          fetchOpeningHoursTag: noOverpass,
+        });
+        try {
+          worker.start();
+          await producer.enqueue(job);
+          await waitFor(async () => {
+            expect(await queue.getJobState(jobId)).toBe('completed');
+          });
+          await harness.dataSource.query(
+            `UPDATE "museum_enrichment" SET "fetchedAt" = now() - interval '31 days'`,
+          );
+          expect(await fresh()).toBeNull();
+
+          await producer.enqueue(job);
+
+          await waitFor(async () => {
+            expect(await fresh()).not.toBeNull();
+          });
+        } finally {
+          await worker.close();
+        }
+      });
+
+      it('MUS-3 · après un échec définitif, deux ajouts simultanés ne font qu’une tâche', async () => {
+        await failForGood();
+        expect(await producer.isJobActive(job)).toBeNull();
+
+        await Promise.all([producer.enqueue(job), producer.enqueue(job)]);
+
+        expect(await queue.getJobState(jobId)).toBe('waiting');
+        expect(await queue.getJobCounts('waiting', 'failed', 'completed')).toEqual({
+          waiting: 1,
+          failed: 0,
+          completed: 0,
+        });
+      });
+
+      it('MUS-3 · une recherche en cours est gardée, et seule une recherche vivante est annoncée', async () => {
+        expect(await producer.isJobActive(job)).toBeNull();
+        let finish = (): void => undefined;
+        const held = new Promise<void>((resolve) => {
+          finish = resolve;
+        });
+        const worker = new Worker(
+          MUSEUM_ENRICHMENT_QUEUE,
+          async () => {
+            await held;
+          },
+          {
+            connection: container.connection,
+          },
+        );
+        try {
+          await producer.enqueue(job);
+          await waitFor(async () => {
+            expect(await queue.getJobState(jobId)).toBe('active');
+          });
+
+          await producer.enqueue(job);
+
+          expect(await producer.isJobActive(job)).toBe(jobId);
+          expect(await queue.getJobCounts('active', 'waiting')).toEqual({ active: 1, waiting: 0 });
+          finish();
+          await waitFor(async () => {
+            expect(await queue.getJobState(jobId)).toBe('completed');
+          });
+          expect(await producer.isJobActive(job)).toBeNull();
+        } finally {
+          finish();
+          await worker.close();
+        }
+      });
+
+      it('MUS-3 · une recherche en attente est gardée telle quelle', async () => {
+        await producer.enqueue(job);
+        const waiting = await queue.getJob(jobId);
+
+        await producer.enqueue(job);
+
+        expect(await producer.isJobActive(job)).toBe(jobId);
+        expect((await queue.getJob(jobId))?.timestamp).toBe(waiting?.timestamp);
+        expect(await queue.getJobCounts('waiting')).toEqual({ waiting: 1 });
+      });
     });
 
     describe('MUS-4 · chaque musée a sa propre fiche', () => {

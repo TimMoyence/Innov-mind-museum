@@ -110,36 +110,26 @@ const handleGetMuseum = async (req: Request, res: Response) => {
   res.json({ museum });
 };
 
+const LARGEST_MUSEUM_ID = 2_147_483_647;
+
 const parseMuseumIdParam = (raw: string | undefined): number => {
   if (!raw) throw invalidInput(INVALID_MUSEUM_ID);
   const id = Number.parseInt(raw, 10);
-  if (Number.isNaN(id) || id <= 0) throw invalidInput(INVALID_MUSEUM_ID);
+  if (Number.isNaN(id) || id <= 0 || id > LARGEST_MUSEUM_ID) throw invalidInput(INVALID_MUSEUM_ID);
   return id;
 };
 
-const buildHandleGetEnrichment = (useCase: EnrichMuseumUseCase) => {
+const buildHandleEnrichment = (read: EnrichMuseumUseCase['execute']) => {
   return async (req: Request, res: Response) => {
     const museumId = parseMuseumIdParam(parseStringParam(req, 'id'));
     const { locale } = res.locals.validatedQuery as { locale: string };
-    const result = await useCase.execute({ museumId, locale });
-    res.status(result.status === 'ready' ? 200 : 202).json(result);
-  };
-};
-
-const buildHandleGetEnrichmentStatus = (useCase: EnrichMuseumUseCase) => {
-  return async (req: Request, res: Response) => {
-    const museumId = parseMuseumIdParam(parseStringParam(req, 'id'));
-    const { locale, jobId } = res.locals.validatedQuery as { locale: string; jobId: string };
-    const result = await useCase.getJobStatus({ museumId, locale, jobId });
+    const result = await read({ museumId, locale });
     res.status(result.status === 'ready' ? 200 : 202).json(result);
   };
 };
 
 const handleUpdateMuseum = async (req: Request, res: Response) => {
-  const rawId = parseStringParam(req, 'id');
-  if (!rawId) throw invalidInput(INVALID_MUSEUM_ID);
-  const id = Number.parseInt(rawId, 10);
-  if (Number.isNaN(id)) throw invalidInput(INVALID_MUSEUM_ID);
+  const id = parseMuseumIdParam(parseStringParam(req, 'id'));
   const museum = await updateMuseumUseCase.execute(id, req.body as UpdateMuseumInput);
   await auditService.log({
     action: 'MUSEUM_UPDATED',
@@ -218,18 +208,18 @@ export const createMuseumRouter = (deps: CreateMuseumRouterDeps = {}): Router =>
     handleUpdateMuseum,
   );
 
-  if (deps.enrichMuseumUseCase) {
+  const { enrichMuseumUseCase } = deps;
+  if (enrichMuseumUseCase) {
     museumRouter.get(
       '/:id/enrichment',
-      isAuthenticated,
       validateQuery(getEnrichmentQuerySchema),
-      buildHandleGetEnrichment(deps.enrichMuseumUseCase),
+      createRateLimitMiddleware({ limit: 60, windowMs: 60_000, keyGenerator: byIp }),
+      buildHandleEnrichment(async (museum) => await enrichMuseumUseCase.execute(museum)),
     );
     museumRouter.get(
       '/:id/enrichment/status',
-      isAuthenticated,
       validateQuery(getEnrichmentStatusQuerySchema),
-      buildHandleGetEnrichmentStatus(deps.enrichMuseumUseCase),
+      buildHandleEnrichment(async (museum) => await enrichMuseumUseCase.getJobStatus(museum)),
     );
   }
 

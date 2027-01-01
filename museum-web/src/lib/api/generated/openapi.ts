@@ -3845,8 +3845,8 @@ export interface paths {
           };
         };
         400: components['responses']['BadRequest'];
-        401: components['responses']['Unauthorized'];
         404: components['responses']['NotFound'];
+        429: components['responses']['TooManyRequests'];
       };
     };
     put?: never;
@@ -3901,7 +3901,6 @@ export interface paths {
           };
         };
         400: components['responses']['BadRequest'];
-        401: components['responses']['Unauthorized'];
         404: components['responses']['NotFound'];
       };
     };
