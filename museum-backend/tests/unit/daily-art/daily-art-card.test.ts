@@ -36,11 +36,11 @@ describe("FIN-2 · la carte de l'œuvre du jour parle la langue du visiteur", ()
   });
 
   it.each([
-    ['kiss', 'fr', 'Le Baiser', 'Gustav Klimt', '1907-1908', 'Belvédère, Vienne'],
-    ['kiss', 'en', 'The Kiss', 'Gustav Klimt', '1907-1908', 'Belvedere, Vienna'],
-    ['kiss', 'de', 'Der Kuss', 'Gustav Klimt', '1907-1908', 'Belvedere, Wien'],
+    [DAY.kiss, 'fr', 'Le Baiser', 'Gustav Klimt', '1907-1908', 'Belvédère, Vienne'],
+    [DAY.kiss, 'en', 'The Kiss', 'Gustav Klimt', '1907-1908', 'Belvedere, Vienna'],
+    [DAY.kiss, 'de', 'Der Kuss', 'Gustav Klimt', '1907-1908', 'Belvedere, Wien'],
     [
-      'pearl',
+      DAY.pearl,
       'fr',
       'La Jeune Fille à la perle',
       'Johannes Vermeer',
@@ -48,7 +48,7 @@ describe("FIN-2 · la carte de l'œuvre du jour parle la langue du visiteur", ()
       'Mauritshuis, La Haye',
     ],
     [
-      'pearl',
+      DAY.pearl,
       'de',
       'Das Mädchen mit dem Perlenohrring',
       'Johannes Vermeer',
@@ -56,25 +56,25 @@ describe("FIN-2 · la carte de l'œuvre du jour parle la langue du visiteur", ()
       'Mauritshuis, Den Haag',
     ],
     [
-      'pearl',
+      DAY.pearl,
       'en',
       'Girl with a Pearl Earring',
       'Johannes Vermeer',
       'c. 1665',
       'Mauritshuis, The Hague',
     ],
-    ['monaLisa', 'fr', 'La Joconde', 'Léonard de Vinci', 'vers 1503-1519', 'Louvre, Paris'],
-    ['monaLisa', 'es', 'La Mona Lisa', 'Leonardo da Vinci', 'hacia 1503-1519', 'Louvre, París'],
-    ['olympia', 'fr', 'Olympia', 'Édouard Manet', '1863', "Musée d'Orsay, Paris"],
-    ['olympia', 'en', 'Olympia', 'Édouard Manet', '1863', "Musée d'Orsay, Paris"],
-    ['olympia', 'de', 'Olympia', 'Édouard Manet', '1863', "Musée d'Orsay, Paris"],
-    ['olympia', 'es', 'Olympia', 'Édouard Manet', '1863', 'Museo de Orsay, París'],
-    ['olympia', 'it', 'Olympia', 'Édouard Manet', '1863', "Museo d'Orsay, Parigi"],
-    ['waterLilies', 'fr', 'Les Nymphéas', 'Claude Monet', '1906', 'Art Institute of Chicago'],
-    ['scream', 'fr', 'Le Cri', 'Edvard Munch', '1893', 'Musée national, Oslo'],
-    ['scream', 'en', 'The Scream', 'Edvard Munch', '1893', 'National Museum, Oslo'],
-  ] as const)('%s en %s → %s', (day, locale, title, artist, year, museum) => {
-    expect(cardOn(DAY[day], locale)).toMatchObject({ title, artist, year, museum });
+    [DAY.monaLisa, 'fr', 'La Joconde', 'Léonard de Vinci', 'vers 1503-1519', 'Louvre, Paris'],
+    [DAY.monaLisa, 'es', 'La Mona Lisa', 'Leonardo da Vinci', 'hacia 1503-1519', 'Louvre, París'],
+    [DAY.olympia, 'fr', 'Olympia', 'Édouard Manet', '1863', "Musée d'Orsay, Paris"],
+    [DAY.olympia, 'en', 'Olympia', 'Édouard Manet', '1863', "Musée d'Orsay, Paris"],
+    [DAY.olympia, 'de', 'Olympia', 'Édouard Manet', '1863', "Musée d'Orsay, Paris"],
+    [DAY.olympia, 'es', 'Olympia', 'Édouard Manet', '1863', 'Museo de Orsay, París'],
+    [DAY.olympia, 'it', 'Olympia', 'Édouard Manet', '1863', "Museo d'Orsay, Parigi"],
+    [DAY.waterLilies, 'fr', 'Les Nymphéas', 'Claude Monet', '1906', 'Art Institute of Chicago'],
+    [DAY.scream, 'fr', 'Le Cri', 'Edvard Munch', '1893', 'Musée national, Oslo'],
+    [DAY.scream, 'en', 'The Scream', 'Edvard Munch', '1893', 'National Museum, Oslo'],
+  ] as const)('jour %s en %s → %s', (day, locale, title, artist, year, museum) => {
+    expect(cardOn(day, locale)).toMatchObject({ title, artist, year, museum });
   });
 
   it('date la Vénus de Milo avant notre ère, en français', () => {

@@ -6,9 +6,9 @@ const INFORMAL = {
   de: 'du dich dir dein deine deinen deinem deiner nutze stelle entferne warte sende wende',
 };
 
-const isInformal = (text: string, locale: keyof typeof INFORMAL): boolean => {
+const isInformal = (text: string, informal: string): boolean => {
   const words = text.toLowerCase().split(/[^\p{L}]+/u);
-  return INFORMAL[locale].split(' ').some((word) => words.includes(word));
+  return informal.split(' ').some((word) => words.includes(word));
 };
 
 describe('FIN-4 · le serveur vouvoie en français et en allemand', () => {
@@ -48,13 +48,16 @@ describe('FIN-4 · le serveur vouvoie en français et en allemand', () => {
     });
   });
 
-  it.each(['fr', 'de'] as const)('ne tutoie dans aucune des sept explications en %s', (locale) => {
-    const texts = Object.values(EXPLANATION_REASONS[locale]).flatMap(({ summary, recourse }) => [
+  it.each([
+    ['fr', EXPLANATION_REASONS.fr, INFORMAL.fr],
+    ['de', EXPLANATION_REASONS.de, INFORMAL.de],
+  ])('ne tutoie dans aucune des sept explications en %s', (_locale, reasons, informal) => {
+    const texts = Object.values(reasons).flatMap(({ summary, recourse }) => [
       summary,
       recourse.description,
     ]);
     expect(texts).toHaveLength(14);
-    expect(texts.filter((text) => isInformal(text, locale))).toEqual([]);
+    expect(texts.filter((text) => isInformal(text, informal))).toEqual([]);
   });
 
   it("laisse l'espagnol et l'italien au tutoiement", () => {
