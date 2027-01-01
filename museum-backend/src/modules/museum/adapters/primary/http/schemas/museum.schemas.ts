@@ -105,8 +105,8 @@ export const searchMuseumsQuerySchema = z
       const parts = data.bbox.split(',').map(Number);
       const [minLng, minLat, maxLng, maxLat] = parts;
       return (
-        minLng >= -180 &&
-        maxLng <= 180 &&
+        minLng >= -360 &&
+        maxLng <= 360 &&
         minLat >= -90 &&
         maxLat <= 90 &&
         minLng < maxLng &&

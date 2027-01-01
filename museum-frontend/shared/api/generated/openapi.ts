@@ -2679,7 +2679,7 @@ export interface paths {
           radius?: number;
           /** @description Text search query (name filter or geocode input) */
           q?: string;
-          /** @description Bounding box "minLng,minLat,maxLng,maxLat" (WGS84). When provided, takes precedence over lat/lng/radius — distance is measured from the bbox center. */
+          /** @description Bounding box "minLng,minLat,maxLng,maxLat" (WGS84). When provided, takes precedence over lat/lng/radius — distance is measured from the bbox center. Longitudes range from -360 to 360 so that an area may cross the 180th meridian. Above 300 km on a side, only the museums of Musaium are returned. */
           bbox?: string;
         };
         header?: never;

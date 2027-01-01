@@ -8,7 +8,7 @@ import {
   type OverpassMuseumResult,
 } from '@shared/http/overpass.client';
 import { logger } from '@shared/logger/logger';
-import { haversineDistanceMeters } from '@shared/utils/haversine';
+import { EARTH_RADIUS_M, haversineDistanceMeters, toRad } from '@shared/utils/haversine';
 import { museumNamesAreSimilar } from '@shared/utils/string-similarity';
 
 import type { Museum } from '@modules/museum/domain/museum/museum.entity';
@@ -52,9 +52,9 @@ export interface SearchMuseumsResult {
 
 const DEFAULT_RADIUS = 30_000;
 const MAX_RADIUS = 50_000;
-const DEDUP_OSM_OSM_METERS = 100;
-const DEDUP_OSM_LOCAL_PURE_METERS = 100;
-const DEDUP_OSM_LOCAL_DISTANCE_METERS = 500;
+const SAME_PLACE_METERS = 100;
+const SAME_NAME_METERS = 500;
+const MAX_OSM_AREA_METERS = 300_000;
 
 type LocalMuseumWithCoords = Pick<
   SearchMuseumEntry,
@@ -91,9 +91,15 @@ async function fetchLocalMuseumsWithCoords(
   }
 }
 
-const isSameMuseum = (a: OverpassMuseumResult, b: OverpassMuseumResult): boolean =>
-  haversineDistanceMeters(a.latitude, a.longitude, b.latitude, b.longitude) <=
-    DEDUP_OSM_OSM_METERS || museumNamesAreSimilar(a.name, b.name);
+type Place = Pick<SearchMuseumEntry, 'name' | 'latitude' | 'longitude'>;
+
+const isSameMuseum = (a: Place, b: Place): boolean => {
+  const distance = haversineDistanceMeters(a.latitude, a.longitude, b.latitude, b.longitude);
+  return (
+    distance <= SAME_PLACE_METERS ||
+    (distance <= SAME_NAME_METERS && museumNamesAreSimilar(a.name, b.name))
+  );
+};
 
 const addressLength = (museum: OverpassMuseumResult): number => museum.address?.length ?? 0;
 
@@ -105,46 +111,53 @@ const moreComplete = (
   return gain > 0 ? other : best;
 };
 
-function dedupeOsmResults(osmResults: OverpassMuseumResult[]): OverpassMuseumResult[] {
-  let clusters: OverpassMuseumResult[][] = [];
-  for (const museum of osmResults) {
-    const linked = clusters.filter((cluster) =>
-      cluster.some((other) => isSameMuseum(other, museum)),
-    );
-    const merged = [...linked.flat(), museum];
-    clusters =
-      linked.length === 0
-        ? [...clusters, merged]
-        : clusters
-            .map((cluster) => (cluster === linked[0] ? merged : cluster))
-            .filter((cluster) => !linked.includes(cluster));
+const cellOf = ({ latitude, longitude }: Place): [number, number, number] => {
+  const [lat, lng] = [toRad(latitude), toRad(longitude)];
+  const cell = (ratio: number): number => Math.floor((ratio * EARTH_RADIUS_M) / SAME_NAME_METERS);
+  return [
+    cell(Math.cos(lat) * Math.cos(lng)),
+    cell(Math.cos(lat) * Math.sin(lng)),
+    cell(Math.sin(lat)),
+  ];
+};
+
+const cellsAround = ([x, y, z]: [number, number, number]): string[] =>
+  [x - 1, x, x + 1].flatMap((i) =>
+    [y - 1, y, y + 1].flatMap((j) => [z - 1, z, z + 1].map((k) => [i, j, k].join())),
+  );
+
+function groupNeighbours(museums: readonly OverpassMuseumResult[]): number[] {
+  const groups = museums.map((_, index) => index);
+  const groupOf = (index: number): number => {
+    let group = index;
+    while (groups[group] !== group) {
+      groups[group] = groups[groups[group]];
+      group = groups[group];
+    }
+    return group;
+  };
+  const byCell = new Map<string, number[]>();
+  for (const [index, museum] of museums.entries()) {
+    const cell = cellOf(museum);
+    for (const other of cellsAround(cell).flatMap((key) => byCell.get(key) ?? [])) {
+      if (!isSameMuseum(museums[other], museum)) continue;
+      const [first, last] = [groupOf(other), groupOf(index)].sort((a, b) => a - b);
+      groups[last] = first;
+    }
+    const sameCell = byCell.get(cell.join());
+    if (sameCell) sameCell.push(index);
+    else byCell.set(cell.join(), [index]);
   }
-  return clusters.map((cluster) => {
-    const [first, ...others] = osmResults.filter((museum) => cluster.includes(museum));
-    return others.reduce(moreComplete, first);
-  });
+  return museums.map((_, index) => groupOf(index));
 }
 
-function osmDuplicatesLocal(
-  osm: OverpassMuseumResult,
-  locals: readonly LocalMuseumWithCoords[],
-): boolean {
-  for (const local of locals) {
-    const distance = haversineDistanceMeters(
-      local.latitude,
-      local.longitude,
-      osm.latitude,
-      osm.longitude,
-    );
-    if (distance <= DEDUP_OSM_LOCAL_PURE_METERS) return true;
-    if (
-      distance <= DEDUP_OSM_LOCAL_DISTANCE_METERS &&
-      museumNamesAreSimilar(local.name, osm.name)
-    ) {
-      return true;
-    }
+function dedupeOsmResults(osmResults: readonly OverpassMuseumResult[]): OverpassMuseumResult[] {
+  const kept = new Map<number, OverpassMuseumResult>();
+  for (const [index, group] of groupNeighbours(osmResults).entries()) {
+    const best = kept.get(group);
+    kept.set(group, best ? moreComplete(best, osmResults[index]) : osmResults[index]);
   }
-  return false;
+  return [...kept.values()];
 }
 
 function mergeAndDedupe(
@@ -163,9 +176,9 @@ function mergeAndDedupe(
     }
   }
 
-  const dedupedOsm = dedupeOsmResults([...osmResults]);
+  const dedupedOsm = dedupeOsmResults(osmResults);
   for (const osm of dedupedOsm) {
-    if (osmDuplicatesLocal(osm, locals)) continue;
+    if (locals.some((local) => isSameMuseum(local, osm))) continue;
     const distance = haversineDistanceMeters(centerLat, centerLng, osm.latitude, osm.longitude);
     entries.push({
       name: osm.name,
@@ -185,6 +198,25 @@ function mergeAndDedupe(
   }
 
   return entries;
+}
+
+const isTooWideForOsm = ([minLng, minLat, maxLng, maxLat]: BoundingBox): boolean => {
+  const nearestToEquator = Math.max(minLat, -maxLat, 0);
+  const height = EARTH_RADIUS_M * toRad(maxLat - minLat);
+  const width = EARTH_RADIUS_M * toRad(maxLng - minLng) * Math.cos(toRad(nearestToEquator));
+  return Math.max(height, width) > MAX_OSM_AREA_METERS;
+};
+
+function splitAtAntimeridian([minLng, minLat, maxLng, maxLat]: BoundingBox): BoundingBox[] {
+  if (maxLng - minLng >= 360) return [[-180, minLat, 180, maxLat]];
+  const turn = minLng < -180 ? 360 : 0;
+  const [west, east] = [minLng + turn, maxLng + turn];
+  if (east <= 180) return [[west, minLat, east, maxLat]];
+  if (west >= 180) return [[west - 360, minLat, east - 360, maxLat]];
+  return [
+    [west, minLat, 180, maxLat],
+    [-180, minLat, east - 360, maxLat],
+  ];
 }
 
 function named(entries: SearchMuseumEntry[], q: string | undefined): SearchMuseumsResult {
@@ -241,10 +273,14 @@ export class SearchMuseumsUseCase {
     const centerLat = (minLat + maxLat) / 2;
     const centerLng = (minLng + maxLng) / 2;
 
-    const localWithCoords = await this.fetchLocalInBbox(bbox);
-    const osmResults = await this.overpassSearch({ bbox });
+    const areas = splitAtAntimeridian(bbox);
 
-    const entries = mergeAndDedupe(centerLat, centerLng, null, localWithCoords, osmResults);
+    const locals = await Promise.all(areas.map((area) => this.fetchLocalInBbox(area)));
+    const osmResults = isTooWideForOsm(bbox)
+      ? []
+      : await Promise.all(areas.map((area) => this.overpassSearch({ bbox: area })));
+
+    const entries = mergeAndDedupe(centerLat, centerLng, null, locals.flat(), osmResults.flat());
 
     return nearestFirst(entries, q);
   }
