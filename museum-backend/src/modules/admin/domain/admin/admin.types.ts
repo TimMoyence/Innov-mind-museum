@@ -35,6 +35,7 @@ export interface AdminAuditLogDTO {
 }
 
 export interface ListAuditLogsFilters {
+  withAddresses?: boolean;
   action?: string;
   actorId?: number;
   targetType?: string;

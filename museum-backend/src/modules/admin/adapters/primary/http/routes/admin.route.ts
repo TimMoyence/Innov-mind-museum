@@ -40,28 +40,26 @@ import {
   adminSupportFacade,
 } from '@modules/admin/useCase';
 import { getChatSessionForModerationUseCase } from '@modules/admin/useCase/chat/composition';
-import { MUSEUM_STAFF_ROLES } from '@modules/auth/domain/user/user-role';
+import { MUSEUM_STAFF_ROLES, UserRole } from '@modules/auth/domain/user/user-role';
 import { moderateReviewSchema } from '@modules/review/adapters/primary/http/schemas/review.schemas';
 import { getNpsUseCase } from '@modules/review/useCase';
 import { computeTenantScope } from '@shared/authz/tenant-scope';
 import { invalidInput } from '@shared/errors/app.error';
+import { requireUser } from '@shared/http/requireUser';
 import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
+import { idParam } from '@shared/middleware/idParam';
 import { parseStringParam } from '@shared/middleware/parseStringParam';
 import { requireRole } from '@shared/middleware/require-role.middleware';
 import { validateBody } from '@shared/middleware/validate-body.middleware';
 import { validateQuery } from '@shared/middleware/validate-query.middleware';
 
+import audienceRouter from './admin-audience.route';
+
 import type { z } from 'zod';
 
 const adminRouter: Router = Router();
 
-function parseUserIdParam(req: Request): number {
-  const raw = parseStringParam(req, 'id');
-  if (!raw) throw invalidInput('Invalid user ID');
-  const userId = Number.parseInt(raw, 10);
-  if (Number.isNaN(userId)) throw invalidInput('Invalid user ID');
-  return userId;
-}
+adminRouter.use(audienceRouter);
 
 adminRouter.get(
   '/users',
@@ -88,7 +86,7 @@ adminRouter.get(
   isAuthenticated,
   requireRole('admin', 'moderator'),
   async (req: Request, res: Response) => {
-    const userId = parseUserIdParam(req);
+    const userId = idParam(req);
 
     const user = await getUserByIdUseCase.execute({ userId });
 
@@ -102,7 +100,7 @@ adminRouter.patch(
   requireRole('admin'),
   validateBody(changeUserRoleSchema),
   async (req: Request, res: Response) => {
-    const userId = parseUserIdParam(req);
+    const userId = idParam(req);
 
     const { role } = req.body as z.infer<typeof changeUserRoleSchema>;
 
@@ -124,7 +122,7 @@ adminRouter.patch(
   requireRole('super_admin'),
   validateBody(changeUserTierSchema),
   async (req: Request, res: Response) => {
-    const userId = parseUserIdParam(req);
+    const userId = idParam(req);
 
     const { tier } = req.body as { tier: 'free' | 'premium' };
 
@@ -144,7 +142,7 @@ const userAccountAction =
   (useCase: typeof suspendUserUseCase | typeof unsuspendUserUseCase | typeof deleteUserUseCase) =>
   async (req: Request, res: Response) => {
     const user = await useCase.execute({
-      userId: parseUserIdParam(req),
+      userId: idParam(req),
       actorId: req.user?.id ?? 0,
       ip: req.ip,
       requestId: req.requestId,
@@ -179,7 +177,7 @@ adminRouter.get(
   isAuthenticated,
   requireRole('admin'),
   validateQuery(auditLogsQuerySchema),
-  async (_req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const { page, limit, action, actorId, dateFrom, dateTo, targetType } = res.locals
       .validatedQuery as {
       page: number;
@@ -197,6 +195,7 @@ adminRouter.get(
       targetType,
       dateFrom,
       dateTo,
+      withAddresses: requireUser(req).role === UserRole.SUPER_ADMIN,
       pagination: { page, limit },
     });
 

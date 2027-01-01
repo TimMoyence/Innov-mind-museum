@@ -30,6 +30,9 @@ const MOVE_TO_ACCOUNT = [
        WHERE own."user_id" = $2 AND own."scope" = trial."scope")`,
   `UPDATE "user_memories" SET "user_id" = $2 WHERE "user_id" = $1
      AND NOT EXISTS (SELECT 1 FROM "user_memories" AS own WHERE own."user_id" = $2)`,
+  `UPDATE "users" AS account SET "audience_choice" = trial."audience_choice"
+     FROM "users" AS trial
+     WHERE trial."id" = $1 AND account."id" = $2 AND account."audience_choice" IS NULL`,
 ];
 
 const isOurFile = (ref: string): boolean => !/^https?:/i.test(ref);

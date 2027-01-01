@@ -1,9 +1,14 @@
 import { AppDataSource } from '@data/db/data-source';
 import { AdminRepositoryPg } from '@modules/admin/adapters/secondary/pg/admin.repository.pg';
+import { AudienceRepositoryPg } from '@modules/admin/adapters/secondary/pg/audience.repository.pg';
+import { KnownNetworkRepositoryPg } from '@modules/admin/adapters/secondary/pg/known-network.repository.pg';
 import { GetContentAnalyticsUseCase } from '@modules/admin/useCase/analytics/getContentAnalytics.useCase';
 import { GetEngagementAnalyticsUseCase } from '@modules/admin/useCase/analytics/getEngagementAnalytics.useCase';
 import { GetStatsUseCase } from '@modules/admin/useCase/analytics/getStats.useCase';
 import { GetUsageAnalyticsUseCase } from '@modules/admin/useCase/analytics/getUsageAnalytics.useCase';
+import { ChooseAudienceUseCase } from '@modules/admin/useCase/audience/chooseAudience.useCase';
+import { KnownNetworksUseCase } from '@modules/admin/useCase/audience/knownNetworks.useCase';
+import { knownTestAccounts } from '@modules/admin/useCase/audience/knownTestAccounts';
 import { ListAuditLogsUseCase } from '@modules/admin/useCase/audit/listAuditLogs.useCase';
 import { AdminReviewFacade } from '@modules/admin/useCase/facades/admin-review.facade';
 import { AdminSupportFacade } from '@modules/admin/useCase/facades/admin-support.facade';
@@ -29,6 +34,12 @@ import {
 const adminRepository = new AdminRepositoryPg(AppDataSource);
 const adminRefreshTokenRepository = new RefreshTokenRepositoryPg(AppDataSource);
 
+export const chooseAudienceUseCase = new ChooseAudienceUseCase(
+  new AudienceRepositoryPg(AppDataSource, knownTestAccounts),
+);
+export const knownNetworksUseCase = new KnownNetworksUseCase(
+  new KnownNetworkRepositoryPg(AppDataSource),
+);
 export const listUsersUseCase = new ListUsersUseCase(adminRepository);
 export const getUserByIdUseCase = new GetUserByIdUseCase(adminRepository);
 export const changeUserRoleUseCase = new ChangeUserRoleUseCase(adminRepository);

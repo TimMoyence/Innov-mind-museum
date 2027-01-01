@@ -75,7 +75,7 @@ function mapReport(report: MessageReport, message?: ChatMessage): AdminReportDTO
   };
 }
 
-function mapAuditLog(log: AuditLog): AdminAuditLogDTO {
+function mapAuditLog(log: AuditLog, withAddresses = false): AdminAuditLogDTO {
   return {
     id: log.id,
     action: log.action,
@@ -84,7 +84,7 @@ function mapAuditLog(log: AuditLog): AdminAuditLogDTO {
     targetType: log.targetType ?? null,
     targetId: log.targetId ?? null,
     metadata: log.metadata ?? null,
-    ip: log.ip ?? null,
+    ip: withAddresses ? (log.ip ?? null) : null,
     createdAt: log.createdAt.toISOString(),
   };
 }
@@ -230,7 +230,7 @@ export class AdminRepositoryPg implements IAdminRepository {
 
     qb.orderBy('log.createdAt', 'DESC');
 
-    return await paginate(qb, filters.pagination, mapAuditLog);
+    return await paginate(qb, filters.pagination, (log) => mapAuditLog(log, filters.withAddresses));
   }
 
   async getStats(museumId?: number): Promise<AdminStats> {

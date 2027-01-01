@@ -19,6 +19,7 @@ import {
 import { auditService } from '@shared/audit';
 import { invalidInput } from '@shared/errors/app.error';
 import { isAuthenticated } from '@shared/middleware/authenticated.middleware';
+import { idParam } from '@shared/middleware/idParam';
 import { parseStringParam } from '@shared/middleware/parseStringParam';
 import {
   byIp,
@@ -37,8 +38,6 @@ import type { DetectMuseumUseCase } from '@modules/museum/useCase/detect/detect-
 import type { EnrichMuseumUseCase } from '@modules/museum/useCase/enrichment/enrichMuseum.useCase';
 import type { CacheService } from '@shared/cache/cache.port';
 import type { z } from 'zod';
-
-const INVALID_MUSEUM_ID = 'Invalid museum ID';
 
 const handleGetDirectory = async (_req: Request, res: Response) => {
   const museums = await listMuseumsUseCase.execute({ activeOnly: true });
@@ -110,18 +109,9 @@ const handleGetMuseum = async (req: Request, res: Response) => {
   res.json({ museum });
 };
 
-const LARGEST_MUSEUM_ID = 2_147_483_647;
-
-const parseMuseumIdParam = (raw: string | undefined): number => {
-  if (!raw) throw invalidInput(INVALID_MUSEUM_ID);
-  const id = Number.parseInt(raw, 10);
-  if (Number.isNaN(id) || id <= 0 || id > LARGEST_MUSEUM_ID) throw invalidInput(INVALID_MUSEUM_ID);
-  return id;
-};
-
 const buildHandleEnrichment = (read: EnrichMuseumUseCase['execute']) => {
   return async (req: Request, res: Response) => {
-    const museumId = parseMuseumIdParam(parseStringParam(req, 'id'));
+    const museumId = idParam(req);
     const { locale } = res.locals.validatedQuery as { locale: string };
     const result = await read({ museumId, locale });
     res.status(result.status === 'ready' ? 200 : 202).json(result);
@@ -129,7 +119,7 @@ const buildHandleEnrichment = (read: EnrichMuseumUseCase['execute']) => {
 };
 
 const handleUpdateMuseum = async (req: Request, res: Response) => {
-  const id = parseMuseumIdParam(parseStringParam(req, 'id'));
+  const id = idParam(req);
   const museum = await updateMuseumUseCase.execute(id, req.body as UpdateMuseumInput);
   await auditService.log({
     action: 'MUSEUM_UPDATED',

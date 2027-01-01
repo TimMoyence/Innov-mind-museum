@@ -271,9 +271,9 @@ describe('Museum Routes — HTTP Layer', () => {
       expect(mockUpdateMuseum).toHaveBeenCalledWith(1, { name: 'Updated Louvre' });
     });
 
-    it('PUT /api/museums/abc returns 400 for non-numeric ID', async () => {
+    it.each(['abc', '1abc', '0x1', '1.5', '01'])('PUT /api/museums/%s returns 400', async (id) => {
       const res = await request(app)
-        .put('/api/museums/abc')
+        .put(`/api/museums/${id}`)
         .set('Authorization', `Bearer ${adminToken()}`)
         .send({ name: 'Test' });
 

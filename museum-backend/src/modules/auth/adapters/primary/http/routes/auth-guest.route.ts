@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 
+import { auditOwnAccount } from '@modules/auth/adapters/primary/http/helpers/auth-route.helpers';
 import {
   openGuestSchema,
   refreshSchema,
@@ -7,6 +8,7 @@ import {
 import { guestTrialUseCase } from '@modules/auth/useCase';
 import { buildChatMediaPurgerFromEnv } from '@modules/chat/jobs/chat-media-purger';
 import { forgetSessionPages } from '@modules/chat/useCase/session/session-cache';
+import { AUDIT_AUTH_GUEST_OPENED } from '@shared/audit/audit.types';
 import { requireUser } from '@shared/http/requireUser';
 import {
   isAuthenticated,
@@ -25,7 +27,9 @@ export const createGuestRouter = (
   const router = Router();
 
   router.post('/', validateBody(openGuestSchema), async (req: Request, res: Response) => {
-    res.status(201).json(await guestTrialUseCase.open(byIp(req)));
+    const session = await guestTrialUseCase.open(byIp(req));
+    await auditOwnAccount(req, session.user.id, AUDIT_AUTH_GUEST_OPENED);
+    res.status(201).json(session);
   });
 
   router.post(
