@@ -5790,7 +5790,7 @@
               "type": "string",
               "pattern": "^-?\\d+(?:\\.\\d+)?,-?\\d+(?:\\.\\d+)?,-?\\d+(?:\\.\\d+)?,-?\\d+(?:\\.\\d+)?$"
             },
-            "description": "Bounding box \"minLng,minLat,maxLng,maxLat\" (WGS84). When provided, takes precedence over lat/lng/radius — distance is measured from the bbox center."
+            "description": "Bounding box \"minLng,minLat,maxLng,maxLat\" (WGS84). When provided, takes precedence over lat/lng/radius — distance is measured from the bbox center. Longitudes range from -360 to 360 so that an area may cross the 180th meridian. Above 300 km on a side, only the museums of Musaium are returned."
           }
         ],
         "responses": {

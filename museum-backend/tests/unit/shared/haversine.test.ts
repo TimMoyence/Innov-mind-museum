@@ -1,4 +1,4 @@
-import { haversineDistanceMeters } from '@shared/utils/haversine';
+import { haversineDistanceMeters, toRad } from '@shared/utils/haversine';
 
 describe('haversineDistanceMeters', () => {
   it('returns approximately 392km for Paris to Lyon', () => {
@@ -34,5 +34,16 @@ describe('haversineDistanceMeters', () => {
     const d1 = haversineDistanceMeters(48.8566, 2.3522, 45.764, 4.8357);
     const d2 = haversineDistanceMeters(45.764, 4.8357, 48.8566, 2.3522);
     expect(d1).toBeCloseTo(d2, 6);
+  });
+});
+
+describe('toRad', () => {
+  it.each([
+    [0, 0],
+    [180, Math.PI],
+    [-90, -Math.PI / 2],
+    [360, 2 * Math.PI],
+  ])('turns %d degrees into radians', (degrees, radians) => {
+    expect(toRad(degrees)).toBeCloseTo(radians, 12);
   });
 });
