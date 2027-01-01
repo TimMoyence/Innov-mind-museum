@@ -9,9 +9,14 @@ export const SENSITIVE_QUERY_KEYS: ReadonlySet<string> = new Set([
   'apikey',
   'code',
   'email',
+  'lat',
+  'lng',
+  'lon',
   'password',
   'phone',
+  'q',
   'refresh_token',
+  'search',
   'secret',
   'sig',
   'signature',
@@ -56,6 +61,7 @@ export interface ScrubbableEvent {
   extra?: Record<string, unknown>;
   contexts?: Record<string, unknown>;
   tags?: Record<string, unknown>;
+  breadcrumbs?: { data?: Record<string, unknown> }[];
 }
 
 export interface ScrubbableBreadcrumb {
@@ -172,6 +178,13 @@ export const scrubEvent = <T extends ScrubbableEvent>(event: T, deps: ScrubberDe
 
   if (next.extra && typeof next.extra === 'object') {
     next.extra = scrubRecord(next.extra) as Record<string, unknown>;
+  }
+
+  if (next.breadcrumbs) {
+    next.breadcrumbs = next.breadcrumbs.map((breadcrumb) => ({
+      ...breadcrumb,
+      ...(breadcrumb.data && { data: scrubRecord(breadcrumb.data) as Record<string, unknown> }),
+    }));
   }
 
   if (next.tags && typeof next.tags === 'object') {

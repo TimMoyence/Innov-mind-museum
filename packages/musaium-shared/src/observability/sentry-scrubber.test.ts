@@ -46,7 +46,7 @@ describe('constants are frozen / well-formed', () => {
     assert.equal(SENSITIVE_FIELD_REGEX.test('name'), false);
   });
 
-  it('SENSITIVE_QUERY_KEYS contains exactly the 16 expected entries (R1 + cycle-10 S3/signature)', () => {
+  it('SENSITIVE_QUERY_KEYS contains exactly the 21 expected entries (R1 + cycle-10 S3/signature)', () => {
     assert.deepEqual(
       [...SENSITIVE_QUERY_KEYS].sort(),
       [
@@ -55,9 +55,14 @@ describe('constants are frozen / well-formed', () => {
         'apikey',
         'code',
         'email',
+        'lat',
+        'lng',
+        'lon',
         'password',
         'phone',
+        'q',
         'refresh_token',
+        'search',
         'secret',
         'sig',
         'signature',
