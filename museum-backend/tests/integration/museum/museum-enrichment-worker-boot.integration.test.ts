@@ -145,5 +145,132 @@ describeIntegration(
         await producer.close();
       }
     });
+
+    describe('MUS-4 · chaque musée a sa propre fiche', () => {
+      const addSheet = async (museumId: number | null, name: string) =>
+        await harness.dataSource.query(
+          `INSERT INTO "museum_enrichment" ("museumId", name, locale, confidence) VALUES ($1, $2, 'fr', 1)`,
+          [museumId, name],
+        );
+
+      const owners = async () =>
+        (
+          await harness.dataSource.query<{ museumId: number | null }[]>(
+            `SELECT "museumId" FROM "museum_enrichment" ORDER BY "museumId" NULLS LAST`,
+          )
+        ).map((r) => r.museumId);
+
+      const save = async (museumId: number, summary: string | null = null) => {
+        const cache = new TypeOrmMuseumEnrichmentCacheAdapter(harness.dataSource, Museum);
+        await cache.upsert({
+          museumId,
+          locale: 'fr',
+          summary,
+          wikidataQid: null,
+          website: null,
+          phone: null,
+          imageUrl: null,
+          openingHours: null,
+          admissionFees: null,
+          collections: null,
+          currentExhibitions: null,
+          accessibility: null,
+          fetchedAt: new Date().toISOString(),
+        });
+        return await cache.findFresh({ museumId, locale: 'fr', freshWindowMs: FRESH_WINDOW_MS });
+      };
+
+      it('MUS-4 · une ligne du web de même nom n’empêche pas la fiche du musée', async () => {
+        await addSheet(null, 'Test Tenant 42');
+
+        expect(await save(42)).toMatchObject({ museumId: 42 });
+        expect(await owners()).toEqual([42, null]);
+      });
+
+      it('MUS-4 · deux musées homonymes ont chacun leur ligne', async () => {
+        await harness.dataSource.query(
+          `UPDATE "museums" SET name = 'Test Tenant 42' WHERE id = 99`,
+        );
+
+        expect(await save(42)).toMatchObject({ museumId: 42 });
+        expect(await save(99)).toMatchObject({ museumId: 99 });
+        expect(await owners()).toEqual([42, 99]);
+      });
+
+      it('MUS-4 · une deuxième recherche met à jour la même ligne', async () => {
+        await addSheet(null, 'Test Tenant 42');
+        await save(42, 'premier');
+
+        expect(await save(42, 'second')).toMatchObject({ summary: 'second' });
+        expect(await owners()).toEqual([42, null]);
+      });
+
+      it('MUS-4 · la base refuse deux lignes du même musée, ou deux lignes du web de même nom', async () => {
+        await addSheet(42, 'Un nom');
+        await addSheet(null, 'Un nom');
+
+        await expect(addSheet(42, 'Un autre nom')).rejects.toMatchObject({ code: '23505' });
+        await expect(addSheet(null, 'Un nom')).rejects.toMatchObject({ code: '23505' });
+      });
+
+      it('MUS-4 · une page du web ne réécrit jamais la fiche d’un musée de même nom', async () => {
+        const { MuseumEnrichment } =
+          await import('@modules/knowledge-extraction/domain/museum-enrichment/museum-enrichment.entity');
+        const { TypeOrmMuseumEnrichmentRepo } =
+          await import('@modules/knowledge-extraction/adapters/secondary/pg/typeorm-museum-enrichment.repo');
+        const web = new TypeOrmMuseumEnrichmentRepo(
+          harness.dataSource.getRepository(MuseumEnrichment),
+        );
+        const page = (confidence: number, website: string) => ({
+          museumId: null,
+          name: 'Test Tenant 42',
+          locale: 'fr',
+          openingHours: null,
+          admissionFees: null,
+          website,
+          collections: null,
+          currentExhibitions: null,
+          accessibility: null,
+          summary: null,
+          phone: null,
+          imageUrl: null,
+          wikidataQid: null,
+          sourceUrls: [],
+          confidence,
+          needsReview: false,
+          fetchedAt: new Date(),
+        });
+        await save(42, 'écrit par le musée');
+
+        await web.upsertFromClassification(page(0.9, 'https://a.test'), 'https://a.test/1');
+        await web.upsertFromClassification(page(0.95, 'https://b.test'), 'https://b.test/2');
+
+        expect(
+          await harness.dataSource.query(
+            `SELECT "museumId", summary, website FROM "museum_enrichment" ORDER BY "museumId" NULLS LAST`,
+          ),
+        ).toEqual([
+          { museumId: 42, summary: 'écrit par le musée', website: null },
+          { museumId: null, summary: null, website: 'https://b.test' },
+        ]);
+      });
+
+      it('MUS-4 · rejouer les données de départ n’ajoute rien', async () => {
+        const { MuseumEnrichment } =
+          await import('@modules/knowledge-extraction/domain/museum-enrichment/museum-enrichment.entity');
+        await save(42);
+        await addSheet(null, 'Test Tenant 42');
+
+        await harness.dataSource
+          .getRepository(MuseumEnrichment)
+          .createQueryBuilder()
+          .insert()
+          .values({ name: 'Test Tenant 42', locale: 'fr', confidence: 1 })
+          .orIgnore()
+          .execute();
+
+        expect(await owners()).toEqual([42, null]);
+      });
+    });
   },
 );

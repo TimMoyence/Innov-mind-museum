@@ -11,6 +11,7 @@ export class TypeOrmMuseumEnrichmentRepo implements MuseumEnrichmentRepoPort {
     return await this.repo
       .createQueryBuilder('me')
       .where('LOWER(me.name) = LOWER(:name)', { name })
+      .andWhere('me.museumId IS NULL')
       .andWhere('me.locale = :locale', { locale })
       .getOne();
   }
