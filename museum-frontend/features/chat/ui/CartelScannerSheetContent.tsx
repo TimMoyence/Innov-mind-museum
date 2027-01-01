@@ -133,7 +133,10 @@ export function CartelScannerSheetContent({ onScanned, close }: CartelScannerShe
           onPress={close}
         />
       </View>
-      <View style={styles.overlayBottom} pointerEvents="none">
+      <View
+        style={[styles.overlayBottom, { bottom: insets.bottom + space['8'] }]}
+        pointerEvents="none"
+      >
         <Text
           style={[
             styles.instructions,
@@ -167,7 +170,6 @@ const styles = StyleSheet.create({
   },
   overlayBottom: {
     position: 'absolute',
-    bottom: space['8'],
     left: space['4'],
     right: space['4'],
     alignItems: 'center',

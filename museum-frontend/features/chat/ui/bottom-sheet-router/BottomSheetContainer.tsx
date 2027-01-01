@@ -2,6 +2,7 @@ import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import type { AccessibilityRole, LayoutChangeEvent, PanResponderInstance } from 'react-native';
 import { Animated, PanResponder, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { forceOpaque } from '@/shared/ui/colorUtils';
@@ -40,6 +41,7 @@ export const BottomSheetContainer = ({
   children,
 }: BottomSheetContainerProps) => {
   const { theme } = useTheme();
+  const { bottom } = useSafeAreaInsets();
   const backgroundColor = forceOpaque(theme.cardBackground);
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
@@ -164,10 +166,13 @@ export const BottomSheetContainer = ({
       return [styles.card, { backgroundColor, borderColor: theme.cardBorder }];
     }
     if (presentation === 'sheet') {
-      return [styles.sheet, { backgroundColor, borderColor: theme.cardBorder }];
+      return [
+        styles.sheet,
+        { backgroundColor, borderColor: theme.cardBorder, paddingBottom: bottom },
+      ];
     }
     return [styles.fullscreenInner];
-  }, [presentation, backgroundColor, theme.cardBorder]);
+  }, [presentation, backgroundColor, theme.cardBorder, bottom]);
 
   const dialogRole = 'dialog' as AccessibilityRole;
 

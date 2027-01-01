@@ -1,9 +1,9 @@
 import { useCallback, useMemo } from 'react';
 import { Keyboard, Pressable, Text } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { useChatPageRoom } from '@/features/chat/application/useChatPageRoom';
 import { useChatSession } from '@/features/chat/application/useChatSession';
 import {
   buildVisitSummary,
@@ -33,7 +33,6 @@ import { ErrorState } from '@/shared/ui/ErrorState';
 import { KeyboardPage } from '@/shared/ui/KeyboardPage';
 import { LiquidScreen } from '@/shared/ui/LiquidScreen';
 import { useTheme } from '@/shared/ui/ThemeContext';
-import { semantic } from '@/shared/ui/tokens';
 import { styles } from './_styles/chatSession';
 
 interface ChatNoticesProps {
@@ -80,7 +79,7 @@ export default function ChatSessionScreen() {
     intent?: string;
   }>();
   const sessionId = params.sessionId;
-  const insets = useSafeAreaInsets();
+  const room = useChatPageRoom();
 
   const bottomSheetRouter = useBottomSheetRouter();
   const openSheet = bottomSheetRouter.open;
@@ -232,9 +231,7 @@ export default function ChatSessionScreen() {
   });
 
   return (
-    <LiquidScreen
-      contentStyle={[styles.screen, { paddingTop: insets.top + semantic.card.gapSmall }]}
-    >
+    <LiquidScreen contentStyle={[styles.screen, room]}>
       <KeyboardPage>
         <Pressable onPress={Keyboard.dismiss} accessible={false}>
           <ChatHeader

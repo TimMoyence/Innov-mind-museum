@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     gap: space['2.5'],
     paddingHorizontal: semantic.screen.padding,
     paddingTop: space['6'],
-    paddingBottom: space['10'],
+    paddingBottom: space['6'],
   },
   tile: {
     flex: 1,

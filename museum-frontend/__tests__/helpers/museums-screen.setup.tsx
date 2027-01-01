@@ -1,5 +1,6 @@
 import './test-utils';
 import type * as ReactTypes from 'react';
+import type { QueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 
@@ -126,11 +127,16 @@ export const { router } = jest.requireMock<{ router: Record<'push' | 'back', jes
 interface MuseumsSetup {
   position?: { latitude: number; longitude: number };
   page?: Params;
+  queryClient?: QueryClient;
 }
 
 export const BORDEAUX = { latitude: 44.84, longitude: -0.57 };
 
-export const openMuseums = async ({ position, page }: MuseumsSetup = {}): Promise<void> => {
+export const openMuseums = async ({
+  position,
+  page,
+  queryClient,
+}: MuseumsSetup = {}): Promise<void> => {
   jest.useFakeTimers();
   speakAppLanguage('fr');
   Object.assign(mockPlace, position ?? { latitude: null, longitude: null });
@@ -144,7 +150,7 @@ export const openMuseums = async ({ position, page }: MuseumsSetup = {}): Promis
   router.back.mockImplementation(() => {
     show(pages.slice(0, -1));
   });
-  render(<App />);
+  render(<App />, { queryClient });
   await wait();
 };
 
