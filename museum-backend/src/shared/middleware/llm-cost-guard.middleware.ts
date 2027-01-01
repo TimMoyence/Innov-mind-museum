@@ -49,6 +49,19 @@ const toHttpAppError = (err: LlmCostGuardError): AppError =>
     headers: { 'Retry-After': '60' },
   });
 
+const refundOf = (guard: LlmCostGuard, userId: string | null) => (): void => {
+  guard.refund().catch((err: unknown) => {
+    logger.warn('llm_cost_refund_failed', { userId, reason: errorMessage(err) });
+  });
+};
+
+export const refundLlmCost = (res: Response): void => {
+  res.locals.llmCostRefunded = true;
+  (res.locals.refundLlmCost as (() => void) | undefined)?.();
+};
+
+export const isLlmCostRefunded = (res: Response): boolean => res.locals.llmCostRefunded === true;
+
 export const llmCostGuard: RequestHandler = (
   req: Request,
   res: Response,
@@ -83,14 +96,9 @@ export const llmCostGuard: RequestHandler = (
   guard
     .assertAllowed(userId, estimatedCostUsd)
     .then(() => {
-      onInputRejected(res, () => {
-        guard.refund().catch((err: unknown) => {
-          logger.warn('llm_cost_refund_failed', {
-            userId,
-            reason: errorMessage(err),
-          });
-        });
-      });
+      const refund = refundOf(guard, userId);
+      res.locals.refundLlmCost = refund;
+      onInputRejected(res, refund);
       next();
     })
     .catch((err: unknown) => {

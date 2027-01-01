@@ -1,7 +1,6 @@
 import { ChangeUserRoleUseCase } from '@modules/admin/useCase/users/changeUserRole.useCase';
-import type { AdminUserDTO } from '@modules/admin/domain/admin/admin.types';
-import type { PaginatedResult } from '@shared/types/pagination';
 import { AppError } from '@shared/errors/app.error';
+import ADDRESSES from 'tests/fixtures/addresses.json';
 import { makeAdminUserDTO } from '../../../helpers/admin/admin.fixtures';
 import { makeAdminRepo } from '../../../helpers/admin/repo.fixtures';
 
@@ -13,14 +12,6 @@ jest.mock('@shared/audit', () => ({
 import { auditService } from '@shared/audit';
 
 const makeUser = makeAdminUserDTO;
-
-const makePaginatedAdmins = (admins: AdminUserDTO[]): PaginatedResult<AdminUserDTO> => ({
-  data: admins,
-  total: admins.length,
-  page: 1,
-  limit: 1,
-  totalPages: 1,
-});
 
 describe('ChangeUserRoleUseCase', () => {
   beforeEach(() => {
@@ -46,9 +37,6 @@ describe('ChangeUserRoleUseCase', () => {
       const repo = makeAdminRepo({
         countActiveAccounts: jest.fn().mockResolvedValue(1),
         getUserById: jest.fn().mockResolvedValue(lastAdmin),
-        listUsers: jest
-          .fn()
-          .mockResolvedValue(makePaginatedAdmins(role === 'admin' ? [lastAdmin] : [])),
         changeUserRole: jest.fn().mockResolvedValue(makeUser({ id: 5, role: 'visitor' })),
       });
       const uc = new ChangeUserRoleUseCase(repo);
@@ -71,7 +59,6 @@ describe('ChangeUserRoleUseCase', () => {
       getUserById: jest.fn((id: number) =>
         Promise.resolve(id === superAdminActor.id ? superAdminActor : lastAdmin),
       ),
-      listUsers: jest.fn().mockResolvedValue(makePaginatedAdmins([lastAdmin])),
       changeUserRole: jest.fn().mockResolvedValue(makeUser({ id: 5, role: 'super_admin' })),
     });
     const uc = new ChangeUserRoleUseCase(repo);
@@ -94,10 +81,8 @@ describe('ChangeUserRoleUseCase', () => {
   });
 
   it('allows demoting when target user is not admin (even if 1 admin exists)', async () => {
-    const adminUser = makeUser({ id: 5, role: 'admin' });
     const repo = makeAdminRepo({
       countActiveAccounts: jest.fn().mockResolvedValue(1),
-      listUsers: jest.fn().mockResolvedValue(makePaginatedAdmins([adminUser])),
       changeUserRole: jest.fn().mockResolvedValue(makeUser({ id: 10, role: 'moderator' })),
     });
     const uc = new ChangeUserRoleUseCase(repo);
@@ -118,7 +103,7 @@ describe('ChangeUserRoleUseCase', () => {
       userId: 1,
       newRole: 'moderator',
       actorId: 99,
-      ip: '10.0.0.1',
+      ip: ADDRESSES.elsewhere,
       requestId: 'req-abc',
     });
 
@@ -129,7 +114,7 @@ describe('ChangeUserRoleUseCase', () => {
         targetType: 'user',
         targetId: '1',
         metadata: { newRole: 'moderator' },
-        ip: '10.0.0.1',
+        ip: ADDRESSES.elsewhere,
         requestId: 'req-abc',
       }),
     );

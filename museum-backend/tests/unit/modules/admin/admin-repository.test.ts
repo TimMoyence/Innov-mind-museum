@@ -79,92 +79,6 @@ describe('AdminRepositoryPg', () => {
     sut = new AdminRepositoryPg(dataSource);
   });
 
-  describe('listUsers', () => {
-    it('returns paginated users without filters', async () => {
-      const users = [makeUser({ id: 1 }), makeUser({ id: 2 })];
-      userQb.getManyAndCount.mockResolvedValue([users, 2]);
-
-      const result = await sut.listUsers({
-        pagination: { page: 1, limit: 10 },
-      });
-
-      expect(userQb.orderBy).toHaveBeenCalledWith('u.createdAt', 'DESC');
-      expect(userQb.skip).toHaveBeenCalledWith(0);
-      expect(userQb.take).toHaveBeenCalledWith(10);
-      expect(result.data).toHaveLength(2);
-      expect(result.total).toBe(2);
-      expect(result.page).toBe(1);
-      expect(result.limit).toBe(10);
-      expect(result.totalPages).toBe(1);
-    });
-
-    it('applies search filter with ILIKE', async () => {
-      userQb.getManyAndCount.mockResolvedValue([[], 0]);
-
-      await sut.listUsers({
-        search: 'john',
-        pagination: { page: 1, limit: 10 },
-      });
-
-      expect(userQb.where).toHaveBeenCalledWith(
-        '(u.email ILIKE :search OR u.firstname ILIKE :search OR u.lastname ILIKE :search)',
-        { search: '%john%' },
-      );
-    });
-
-    it('applies role filter', async () => {
-      userQb.getManyAndCount.mockResolvedValue([[], 0]);
-
-      await sut.listUsers({
-        role: 'admin',
-        pagination: { page: 1, limit: 10 },
-      });
-
-      expect(userQb.andWhere).toHaveBeenCalledWith('u.role = :role', { role: 'admin' });
-    });
-
-    it('computes correct offset and totalPages for page 2', async () => {
-      userQb.getManyAndCount.mockResolvedValue([[], 25]);
-
-      const result = await sut.listUsers({
-        pagination: { page: 2, limit: 10 },
-      });
-
-      expect(userQb.skip).toHaveBeenCalledWith(10);
-      expect(result.totalPages).toBe(3);
-    });
-
-    it('maps user entity to AdminUserDTO with ISO dates', async () => {
-      const user = makeUser({
-        id: 1,
-        email: 'test@test.com',
-        firstname: 'Jane',
-        lastname: 'Doe',
-        role: 'visitor',
-        email_verified: true,
-        createdAt: new Date('2025-01-01T00:00:00.000Z'),
-        updatedAt: new Date('2025-06-01T00:00:00.000Z'),
-      });
-      userQb.getManyAndCount.mockResolvedValue([[user], 1]);
-
-      const result = await sut.listUsers({ pagination: { page: 1, limit: 10 } });
-
-      expect(result.data[0]).toEqual({
-        id: 1,
-        email: 'test@test.com',
-        firstname: 'Jane',
-        lastname: 'Doe',
-        role: 'visitor',
-        museumId: null,
-        emailVerified: true,
-        suspended: false,
-        deletedAt: null,
-        createdAt: '2025-01-01T00:00:00.000Z',
-        updatedAt: '2025-06-01T00:00:00.000Z',
-      });
-    });
-  });
-
   describe('changeUserRole', () => {
     it('updates role and returns user DTO', async () => {
       const user = makeUser({ role: 'visitor' });
@@ -302,10 +216,7 @@ describe('AdminRepositoryPg', () => {
 
   describe('getStats', () => {
     it('returns aggregated stats from all tables', async () => {
-      userQb.getRawMany.mockResolvedValue([
-        { role: 'visitor', total: '100', recent: '10' },
-        { role: 'admin', total: '5', recent: '1' },
-      ]);
+      (dataSource.query as jest.Mock).mockResolvedValue([{ total: '105', recent: '11' }]);
       sessionQb.getRawOne.mockResolvedValue({ total: '500', recent: '50' });
       messageQb.getRawOne.mockResolvedValue({ total: '2000' });
 
@@ -313,7 +224,6 @@ describe('AdminRepositoryPg', () => {
 
       expect(result).toEqual({
         totalUsers: 105,
-        usersByRole: { visitor: 100, admin: 5 },
         totalSessions: 500,
         totalMessages: 2000,
         recentSignups: 11,
@@ -322,7 +232,7 @@ describe('AdminRepositoryPg', () => {
     });
 
     it('handles null/missing results gracefully', async () => {
-      userQb.getRawMany.mockResolvedValue([]);
+      (dataSource.query as jest.Mock).mockResolvedValue([]);
       sessionQb.getRawOne.mockResolvedValue(null);
       messageQb.getRawOne.mockResolvedValue(null);
 

@@ -7,7 +7,11 @@ import type { CacheService } from '@shared/cache/cache.port';
 export interface IIdempotencyStore {
   read<T>(key: string): Promise<T | null>;
   write(key: string, value: unknown): Promise<void>;
+  forget(prefix: string): Promise<void>;
 }
+
+export const repliesPrefix = (userId: number | undefined): string =>
+  `idem:${userId === undefined ? 'anon' : String(userId)}:`;
 
 let nowProvider: () => Date = () => new Date();
 
@@ -32,6 +36,13 @@ class InProcessIdempotencyStore implements IIdempotencyStore {
 
   write(key: string, value: unknown): Promise<void> {
     this.results.set(key, { value, expiresAt: nowProvider().getTime() + ttlMs() });
+    return Promise.resolve();
+  }
+
+  forget(prefix: string): Promise<void> {
+    for (const key of this.results.keys()) {
+      if (key.startsWith(prefix)) this.results.delete(key);
+    }
     return Promise.resolve();
   }
 }
@@ -62,6 +73,10 @@ class RedisIdempotencyStore implements IIdempotencyStore {
       this.onFallback('set', error);
     }
   }
+
+  async forget(prefix: string): Promise<void> {
+    await this.cache.delByPrefix(resultKey(prefix));
+  }
 }
 
 let store: IIdempotencyStore | null = null;
@@ -75,9 +90,17 @@ function ensureStore(): IIdempotencyStore {
   return store;
 }
 
-const isPresent = (value: unknown): boolean => value !== null && value !== undefined;
-
 const running = new Map<string, Promise<unknown>>();
+
+export const forgetReplies = async (userId: number): Promise<void> => {
+  const prefix = repliesPrefix(userId);
+  for (const key of running.keys()) {
+    if (key.startsWith(prefix)) running.delete(key);
+  }
+  await ensureStore().forget(prefix);
+};
+
+const isPresent = (value: unknown): boolean => value !== null && value !== undefined;
 
 export const remember = async <T>(
   key: string,
@@ -87,18 +110,19 @@ export const remember = async <T>(
   const already = running.get(key);
   if (already) return (await already) as T;
 
-  const work = (async (): Promise<T> => {
+  const answer = async (isStillWanted: () => boolean): Promise<T> => {
     const stored = await ensureStore().read<T>(key);
     if (stored !== null) return stored;
     const value = await producer();
-    if (isWorthKeeping(value)) await ensureStore().write(key, value);
+    if (isWorthKeeping(value) && isStillWanted()) await ensureStore().write(key, value);
     return value;
-  })();
+  };
+  const work: Promise<T> = answer(() => running.get(key) === work);
   running.set(key, work);
   try {
     return await work;
   } finally {
-    running.delete(key);
+    if (running.get(key) === work) running.delete(key);
   }
 };
 

@@ -20,10 +20,8 @@ function makeFakeCache(): CacheService & { store: Map<string, unknown>; lastTtl:
     get lastTtl() {
       return lastTtl;
     },
-    async get<T>(key: string): Promise<T | null> {
-      return store.has(key) ? (store.get(key) as T) : null;
-    },
-    async set<T>(key: string, value: T, ttlSeconds?: number): Promise<void> {
+    get: (key: string) => Promise.resolve((store.get(key) ?? null) as never),
+    async set(key: string, value: unknown, ttlSeconds?: number): Promise<void> {
       store.set(key, value);
       lastTtl = ttlSeconds ?? null;
     },
@@ -65,6 +63,17 @@ function makeResp(status: number): Response {
 describe('UrlHeadProbe — probeBatch', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('never contacts an internal address', async () => {
+    const contact = jest.spyOn(global, 'fetch').mockResolvedValue(makeResp(200));
+    const url = 'https://127.0.0.1/admin';
+
+    const result = await new UrlHeadProbe({ cache: makeFakeCache() }).probeBatch([url]);
+
+    expect(result.get(url)).toEqual({ reachable: false, cached: false });
+    expect(contact).not.toHaveBeenCalled();
+    contact.mockRestore();
   });
 
   it('1. HEAD 200 → reachable:true, cached:false (first call); writes Redis with TTL 3600', async () => {
@@ -114,7 +123,7 @@ describe('UrlHeadProbe — probeBatch', () => {
     expect(result.get(url)).toEqual({ reachable: true, statusCode: 206, cached: false });
     expect(fetchFn).toHaveBeenCalledTimes(2);
     expect(fetchFn).toHaveBeenNthCalledWith(1, url, expect.objectContaining({ method: 'HEAD' }));
-    const secondCallInit = fetchFn.mock.calls[1][1] as RequestInit;
+    const secondCallInit = fetchFn.mock.calls[1][1]!;
     expect(secondCallInit.method).toBe('GET');
     const headers = secondCallInit.headers as Record<string, string>;
     expect(headers.Range).toBe('bytes=0-0');
@@ -170,7 +179,7 @@ describe('UrlHeadProbe — probeBatch', () => {
     const fetchFn = jest
       .fn<Promise<Response>, Parameters<typeof fetch>>()
       .mockImplementation((_url, init) => {
-        const signal = (init as RequestInit | undefined)?.signal;
+        const signal = init?.signal;
         return new Promise((_, reject) => {
           const onAbort = (): void => {
             const err = new Error('aborted') as Error & { name: string };
@@ -198,7 +207,7 @@ describe('UrlHeadProbe — probeBatch', () => {
     const fetchFn = jest
       .fn<Promise<Response>, Parameters<typeof fetch>>()
       .mockImplementation((_url, init) => {
-        const signal = (init as RequestInit | undefined)?.signal;
+        const signal = init?.signal;
         return new Promise((_, reject) => {
           const onAbort = (): void => {
             const err = new Error('timeout') as Error & { name: string };
@@ -227,7 +236,7 @@ describe('UrlHeadProbe — probeBatch', () => {
     const fetchFn = jest
       .fn<Promise<Response>, Parameters<typeof fetch>>()
       .mockImplementation((u) => {
-        const url = String(u);
+        const { url } = new Request(u);
         if (url === okUrl) return Promise.resolve(makeResp(200));
         if (url === koUrl) return Promise.resolve(makeResp(404));
         return Promise.reject(new Error('unexpected fetch'));
@@ -253,7 +262,7 @@ describe('UrlHeadProbe — probeBatch', () => {
     const probe = new UrlHeadProbe({ cache, fetchFn });
     await probe.probeBatch([url]);
 
-    const init = fetchFn.mock.calls[0][1] as RequestInit;
+    const init = fetchFn.mock.calls[0][1]!;
     const headers = init.headers as Record<string, string>;
     expect(headers['User-Agent']).toMatch(/Musaium-CitationProbe/);
   });

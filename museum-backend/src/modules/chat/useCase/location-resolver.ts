@@ -164,6 +164,16 @@ async function grantedGranularity({
   }
 }
 
+export async function isLocationReceived(
+  resolver: LocationResolver | undefined,
+  rawLocation: string | undefined,
+  options: ResolveLocationOptions,
+): Promise<boolean> {
+  if (!rawLocation) return false;
+  if (!parseLocationString(rawLocation)) return true;
+  return resolver !== undefined && (await grantedGranularity(options)) !== null;
+}
+
 export async function resolveLocationForMessage(
   resolver: LocationResolver | undefined,
   rawLocation: string | undefined,

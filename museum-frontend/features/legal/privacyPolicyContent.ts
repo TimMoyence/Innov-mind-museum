@@ -20,7 +20,7 @@ export interface PrivacyPolicyContent {
 export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
   title: 'Privacy Policy (GDPR / RGPD)',
   version: '1.0.0',
-  lastUpdated: '2026-12-31',
+  lastUpdated: '2027-01-01',
   controllerName: 'InnovMind (Tim Moyence, Entrepreneur Individuel)',
   controllerAddress: 'France',
   contactEmail: 'contact@musaium.com',
@@ -70,6 +70,7 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
         'Provide museum-focused AI assistance about artworks, monuments, museums, architecture, and cultural heritage — Contract performance (Art. 6(1)(b)).',
         'Operate authentication, secure sessions, error handling, and support workflows — Contract performance (Art. 6(1)(b)).',
         'Security monitoring, fraud prevention, service reliability and product diagnostics — Legitimate interests (Art. 6(1)(f)).',
+        'Improve the guide by reading the questions asked and its answers, and tell the team and tests from visitors in our usage figures — Legitimate interests (Art. 6(1)(f)).',
         'Device permissions (camera, microphone) — Consent (Art. 6(1)(a)), only when the user explicitly triggers the feature.',
         'Granular third-party AI consent (text/image/audio/profile × OpenAI/Google) — Consent (Art. 6(1)(a)) layered on top of contract performance.',
       ],
@@ -89,6 +90,7 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
       title: '5. Recipients & Sub-processors',
       paragraphs: [
         'Authorised internal personnel, on a need-to-know basis.',
+        "The operator of Musaium may read the questions you ask in the app and the guide's answers, in order to improve the guide. Every reading is recorded in our audit trail.",
         'Sub-processors are listed in §5.1 below. Each transfer outside the European Economic Area (EEA) is governed by appropriate safeguards (Standard Contractual Clauses, adequacy decision, or equivalent mechanism).',
         'OpenAI (United States) — LLM provider for text and vision; transfer mechanism: SCC.',
         'Google Cloud / Vertex AI (United States / EU) — alternative LLM provider; transfer mechanism: SCC.',
@@ -126,6 +128,7 @@ export const PRIVACY_POLICY_CONTENT: PrivacyPolicyContent = {
         'Trial without an account: your questions, the answers, your photos and your choices are erased automatically 30 days after the trial starts. If you create an account or sign in before then, they move to your account.',
         'Conversations: messages and photos are erased 180 days after the last exchange. A conversation deleted from your notebook disappears from the app at once; its messages and photos are erased after the same period. The title, date, museum, artworks discussed and location sent remain stored until you delete your account. To request complete erasure sooner, write to contact@musaium.com. After any erasure, encrypted backup copies may still contain this data.',
         'Audio recordings (voice questions): not stored — transmitted for transcription then immediately deleted.',
+        'Connection address (IP address): recorded with the actions listed in our audit trail, such as starting a trial, creating an account or signing in. It is used for security and to tell the team and tests from visitors. It is kept for 13 months, then reduced so that it no longer designates a single connection; this also applies to a trial erased after 30 days.',
         'Authentication tokens: access tokens valid for 15 minutes; refresh tokens valid for 14 days.',
       ],
     },

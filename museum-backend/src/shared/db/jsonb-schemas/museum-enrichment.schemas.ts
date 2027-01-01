@@ -1,6 +1,6 @@
-import { z } from 'zod';
-
 import { LooseRecordSchema } from './loose-record.schema';
+
+import type { z } from 'zod';
 
 export const OpeningHoursSchema = LooseRecordSchema;
 
@@ -15,5 +15,3 @@ export type CurrentExhibitions = z.infer<typeof CurrentExhibitionsSchema>;
 
 export const AccessibilitySchema = LooseRecordSchema;
 export type Accessibility = z.infer<typeof AccessibilitySchema>;
-
-export const SourceUrlsSchema = z.array(z.string()).max(256);

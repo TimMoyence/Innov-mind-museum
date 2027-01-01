@@ -99,15 +99,7 @@ describeE2E('UserMemoryService personalization full lifecycle (Spec C T1.9)', ()
         title: 'Mona Lisa',
         artist: 'Leonardo',
         period: 'Renaissance',
-        technique: 'Oil',
-        description: 'x',
-        dimensions: null,
-        currentLocation: null,
-        sourceUrls: [],
-        confidence: 1,
-        needsReview: false,
         locale: 'fr',
-        historicalContext: null,
       }),
     );
     await artworkRepo.save(
@@ -115,15 +107,7 @@ describeE2E('UserMemoryService personalization full lifecycle (Spec C T1.9)', ()
         title: 'Impression, soleil levant',
         artist: 'Monet',
         period: 'Impressionism',
-        technique: 'Oil',
-        description: 'x',
-        dimensions: null,
-        currentLocation: null,
-        sourceUrls: [],
-        confidence: 1,
-        needsReview: false,
         locale: 'fr',
-        historicalContext: null,
       }),
     );
 

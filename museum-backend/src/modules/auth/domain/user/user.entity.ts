@@ -15,6 +15,10 @@ import type { ContentPreference } from '@modules/auth/domain/consent/content-pre
 
 @Entity({ name: 'users' })
 @Check('CHK_users_tier', `"tier" IN ('free','premium')`)
+@Check(
+  'CHK_users_audience_choice',
+  `"audience_choice" IN ('visitor','team','store_tester','automated')`,
+)
 export class User {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -127,6 +131,9 @@ export class User {
 
   @Column({ type: 'smallint', default: 0, name: 'guest_questions' })
   guestQuestions!: number;
+
+  @Column({ type: 'varchar', length: 16, nullable: true, update: false, name: 'audience_choice' })
+  audienceChoice!: string | null;
 
   @CreateDateColumn({ type: 'timestamp' })
   createdAt!: Date;

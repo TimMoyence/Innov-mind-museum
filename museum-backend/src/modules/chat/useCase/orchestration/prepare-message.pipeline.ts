@@ -1,12 +1,22 @@
 import {
-  extractSourceQuery,
   fetchEnrichmentData,
   type LookedAt,
 } from '@modules/chat/useCase/enrichment/enrichment-fetcher';
 import { evaluateUserInputGuardrail } from '@modules/chat/useCase/guardrail/art-topic-guardrail';
+import {
+  findKnowledge,
+  type FoundKnowledge,
+  type KnowledgeDeps,
+} from '@modules/chat/useCase/knowledge/find-knowledge';
 import { resolveLocationForMessage } from '@modules/chat/useCase/location-resolver';
+import {
+  SharedAnswers,
+  type SharedAnswer,
+  type SharedQuestion,
+} from '@modules/chat/useCase/message/shared-answers';
 import { checkThirdPartyAiConsent } from '@modules/chat/useCase/orchestration/consent-gate';
 import { ensureSessionAccess } from '@modules/chat/useCase/session/session-access';
+import { pagesToRead } from '@modules/chat/useCase/web-search/source-rank';
 import { invalidInput } from '@shared/errors/app.error';
 import { maskPersonalData } from '@shared/pii/mask-personal-data';
 import { nonEmpty } from '@shared/utils/defaults';
@@ -14,19 +24,23 @@ import { fireAndForget } from '@shared/utils/fire-and-forget';
 import { env } from '@src/config/env';
 
 import type { PostMessageResult } from './chat.service.types';
-import type { CitationSource, PostMessageInput } from '@modules/chat/domain/chat.types';
+import type { PostMessageInput } from '@modules/chat/domain/chat.types';
 import type { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
 import type { OrchestratorInput } from '@modules/chat/domain/ports/chat-orchestrator.port';
-import type { SearchResult } from '@modules/chat/domain/ports/web-search.port';
-import type { ChatRepository } from '@modules/chat/domain/session/chat.repository.interface';
+import type {
+  ChatRepository,
+  PersistMessageInput,
+} from '@modules/chat/domain/session/chat.repository.interface';
 import type { ChatSession } from '@modules/chat/domain/session/chatSession.entity';
 import type { GuardrailEvaluationService } from '@modules/chat/useCase/guardrail/guardrail-evaluation.service';
-import type { ImageProcessingService } from '@modules/chat/useCase/image/image-processing.service';
-import type { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
 import type {
-  KnowledgeRouterPort,
-  KnowledgeRouterSource,
-} from '@modules/chat/useCase/knowledge/knowledge-router.service';
+  ImageProcessingService,
+  ProcessedImage,
+} from '@modules/chat/useCase/image/image-processing.service';
+import type { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
+import type { KnowledgeRouterPort } from '@modules/chat/useCase/knowledge/knowledge-router.service';
+import type { MemoryCheck } from '@modules/chat/useCase/knowledge/memory-check';
+import type { LlmCacheService } from '@modules/chat/useCase/llm/llm-cache.types';
 import type {
   LocationConsentChecker,
   LocationResolver,
@@ -34,13 +48,11 @@ import type {
 } from '@modules/chat/useCase/location-resolver';
 import type { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
 import type { ThirdPartyAiConsentChecker } from '@modules/chat/useCase/third-party-ai-consent-checker';
-import type { WebSearchService } from '@modules/chat/useCase/web-search/web-search.service';
 import type { ArtworkKnowledgeRepoPort } from '@modules/knowledge-extraction/domain/ports/artwork-knowledge-repo.port';
 import type { ExtractionQueuePort } from '@modules/knowledge-extraction/domain/ports/extraction-queue.port';
-import type { DbLookupService } from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
+import type { PageMemory } from '@modules/knowledge-extraction/useCase/lookup/page-memory.service';
 
-export interface PrepareReady {
-  kind: 'ready';
+export interface OpenedMessage {
   session: Awaited<ReturnType<typeof ensureSessionAccess>>;
   currentArtwork?: { title: string; artist: string | null; roomId: string | null } | null;
   lookedAt?: LookedAt;
@@ -50,14 +62,15 @@ export interface PrepareReady {
   requestedLocale?: string;
   history: Awaited<ReturnType<ChatRepository['listSessionHistory']>>;
   ownerId?: number;
+}
+
+export interface PrepareReady extends OpenedMessage {
+  kind: 'ready';
+  sharedQuestion?: SharedQuestion;
   userMemoryBlock?: string;
   knowledgeBaseBlock?: string;
-  localKnowledgeBlock?: string;
-  webSearchBlock?: string;
+  knowledge: FoundKnowledge;
   resolvedLocation?: ResolvedLocation;
-  routerFacts?: readonly string[];
-  routerSources?: readonly CitationSource[];
-  routerSource?: KnowledgeRouterSource;
 }
 
 export interface PrepareRefused {
@@ -66,7 +79,13 @@ export interface PrepareRefused {
   securityBlock?: boolean;
 }
 
-export type PrepareResult = PrepareReady | PrepareRefused;
+export interface PrepareShared extends OpenedMessage {
+  kind: 'shared';
+  sharedQuestion: SharedQuestion;
+  answer: SharedAnswer;
+}
+
+export type PrepareResult = PrepareReady | PrepareShared | PrepareRefused;
 
 export interface PrepareMessagePipelineDeps {
   repository: ChatRepository;
@@ -75,24 +94,24 @@ export interface PrepareMessagePipelineDeps {
   userMemory?: UserMemoryService;
   knowledgeBase?: KnowledgeBaseService;
   knowledgeRouter?: KnowledgeRouterPort;
-  webSearch?: WebSearchService;
-  dbLookup?: DbLookupService;
+  pageMemory?: PageMemory;
+  checkMemory?: MemoryCheck;
   extractionQueue?: ExtractionQueuePort;
   locationResolver?: LocationResolver;
   locationConsentChecker?: LocationConsentChecker;
   thirdPartyAiConsentChecker?: ThirdPartyAiConsentChecker;
   artworkKnowledgeRepo?: ArtworkKnowledgeRepoPort;
+  llmCache?: LlmCacheService;
 }
 
 export class PrepareMessagePipeline {
+  readonly sharedAnswers: SharedAnswers;
   private readonly repository: ChatRepository;
   private readonly imageProcessor: ImageProcessingService;
   private readonly guardrail: GuardrailEvaluationService;
   private readonly userMemory?: UserMemoryService;
   private readonly knowledgeBase?: KnowledgeBaseService;
-  private readonly knowledgeRouter?: KnowledgeRouterPort;
-  private readonly webSearch?: WebSearchService;
-  private readonly dbLookup?: DbLookupService;
+  private readonly knowledgeSources: KnowledgeDeps;
   private readonly extractionQueue?: ExtractionQueuePort;
   private readonly locationResolver?: LocationResolver;
   private readonly locationConsentChecker?: LocationConsentChecker;
@@ -105,18 +124,13 @@ export class PrepareMessagePipeline {
     this.guardrail = deps.guardrail;
     this.userMemory = deps.userMemory;
     this.knowledgeBase = deps.knowledgeBase;
-    this.knowledgeRouter = deps.knowledgeRouter;
-    this.webSearch = deps.webSearch;
-    this.dbLookup = deps.dbLookup;
+    this.knowledgeSources = deps;
+    this.sharedAnswers = new SharedAnswers(deps);
     this.extractionQueue = deps.extractionQueue;
     this.locationResolver = deps.locationResolver;
     this.locationConsentChecker = deps.locationConsentChecker;
     this.thirdPartyAiConsentChecker = deps.thirdPartyAiConsentChecker;
     this.artworkKnowledgeRepo = deps.artworkKnowledgeRepo;
-  }
-
-  getKnowledgeRouter(): KnowledgeRouterPort | undefined {
-    return this.knowledgeRouter;
   }
 
   private validateMessageInput(text: string | undefined, image: PostMessageInput['image']): void {
@@ -128,13 +142,12 @@ export class PrepareMessagePipeline {
     }
   }
 
-  private enqueueForExtraction(results: SearchResult[], locale: string | undefined): void {
-    if (!this.extractionQueue || results.length === 0 || !locale) return;
+  private enqueueForReading(found: readonly { url: string }[]): void {
     const queue = this.extractionQueue;
+    const pages = pagesToRead(found);
+    if (!queue || pages.length === 0) return;
     fireAndForget(
-      Promise.resolve().then(() =>
-        queue.enqueueUrls(results.slice(0, 5).map((r) => ({ url: r.url, locale }))),
-      ),
+      Promise.resolve().then(() => queue.enqueueUrls(pages)),
       'extraction_enqueue_web_results',
     );
   }
@@ -143,24 +156,18 @@ export class PrepareMessagePipeline {
     image: PostMessageInput['image'],
     sessionId: string,
     ownerId: number | undefined,
-  ): Promise<{
-    imageRef?: string;
-    orchestratorImage?: PostMessageInput['image'];
-    imageContentHash?: string;
-  }> {
+  ): Promise<Partial<ProcessedImage>> {
     if (!image) return {};
 
     const processed = await this.imageProcessor.processImage(image, sessionId, ownerId);
-    await this.imageProcessor.runOcrGuard(
-      processed.orchestratorImage,
-      evaluateUserInputGuardrail,
-      sessionId,
-    );
-    return {
-      imageRef: processed.imageRef,
-      orchestratorImage: processed.orchestratorImage,
-      imageContentHash: processed.imageContentHash,
-    };
+    await this.imageProcessor.keepIfRecorded(processed.imageRef, async () => {
+      await this.imageProcessor.runOcrGuard(
+        processed.orchestratorImage,
+        evaluateUserInputGuardrail,
+        sessionId,
+      );
+    });
+    return processed;
   }
 
   private async runConsentGate(
@@ -208,32 +215,74 @@ export class PrepareMessagePipeline {
 
     const requestedLocale = nonEmpty(locale?.trim()) ?? nonEmpty(session.locale);
 
-    const userGuardrail = await this.guardrail.evaluateInput(text, preClassified, {
-      sessionId,
-      userId,
-      requestId,
-      ip,
-      locale: requestedLocale,
-    });
-
-    if (!userGuardrail.allow) {
-      const result = await this.guardrail.handleInputBlock({
+    const record = async (): Promise<PrepareRefused | null> =>
+      await this.admitAndRecord({ sessionId, role: 'user', text, imageRef }, preClassified, {
         sessionId,
-        reason: userGuardrail.reason,
-        requestedLocale,
-        userId: ownerId,
-        userMessage: { sessionId, role: 'user', text, imageRef },
+        userId,
+        requestId,
+        ip,
+        locale: requestedLocale,
       });
-      const securityBlock =
-        userGuardrail.reason !== undefined && userGuardrail.reason !== 'off_topic';
-      return { kind: 'refused', result, securityBlock };
-    }
-
-    await this.repository.persistMessage({ sessionId, role: 'user', text, imageRef });
+    const refused = await (imageRef
+      ? this.imageProcessor.keepIfRecorded(imageRef, record)
+      : record());
+    if (refused) return refused;
 
     const history = await this.repository.listSessionHistory(sessionId, env.llm.maxHistoryMessages);
     const currentArtwork = await this.resolveCurrentArtwork(session);
     const lookedAt = await this.resolveLookedAt(sessionId, currentArtwork);
+    const opened = {
+      session,
+      lookedAt,
+      imageRef,
+      orchestratorImage,
+      imageContentHash,
+      requestedLocale,
+      history,
+      ownerId,
+      currentArtwork,
+    };
+
+    return await this.shareOrEnrich(opened, input, currentUserId);
+  }
+
+  private async admitAndRecord(
+    userMessage: PersistMessageInput,
+    preClassified: 'art' | undefined,
+    context: NonNullable<Parameters<GuardrailEvaluationService['evaluateInput']>[2]>,
+  ): Promise<PrepareRefused | null> {
+    const { allow, reason } = await this.guardrail.evaluateInput(
+      userMessage.text,
+      preClassified,
+      context,
+    );
+    if (allow) {
+      await this.repository.persistMessage(userMessage);
+      return null;
+    }
+    const result = await this.guardrail.handleInputBlock({
+      sessionId: userMessage.sessionId,
+      reason,
+      requestedLocale: context.locale,
+      userMessage,
+    });
+    return {
+      kind: 'refused',
+      result,
+      securityBlock: reason !== undefined && reason !== 'off_topic',
+    };
+  }
+
+  private async shareOrEnrich(
+    opened: OpenedMessage,
+    input: PostMessageInput,
+    currentUserId: number | undefined,
+  ): Promise<PrepareReady | PrepareShared> {
+    const { session, requestedLocale, lookedAt, ownerId } = opened;
+    const sharedQuestion = await this.sharedAnswers.questionOf(opened, input, currentUserId);
+    const answer = sharedQuestion && (await this.sharedAnswers.find(sharedQuestion));
+    if (answer) return { kind: 'shared', ...opened, sharedQuestion, answer };
+
     const enrichment = await this.enrichAndResolveLocation({
       input,
       session,
@@ -245,15 +294,8 @@ export class PrepareMessagePipeline {
 
     return {
       kind: 'ready',
-      session,
-      lookedAt,
-      imageRef,
-      orchestratorImage,
-      imageContentHash,
-      requestedLocale,
-      history,
-      ownerId,
-      currentArtwork,
+      ...opened,
+      sharedQuestion: sharedQuestion ?? undefined,
       ...enrichment,
     };
   }
@@ -291,23 +333,6 @@ export class PrepareMessagePipeline {
     }
   }
 
-  private async resolveRouterFacts(sourceQuery: string | null): Promise<{
-    routerFacts: readonly string[];
-    routerSources: readonly CitationSource[];
-    routerSource: KnowledgeRouterSource;
-  }> {
-    const router = this.knowledgeRouter;
-    if (!router || !sourceQuery) {
-      return { routerFacts: [], routerSources: [], routerSource: 'none' };
-    }
-    const result = await router.resolve(sourceQuery);
-    return {
-      routerFacts: result.facts,
-      routerSources: result.sources,
-      routerSource: result.source,
-    };
-  }
-
   private async enrichAndResolveLocation(args: {
     input: PostMessageInput;
     session: ChatSession;
@@ -318,56 +343,40 @@ export class PrepareMessagePipeline {
   }): Promise<{
     userMemoryBlock: string | undefined;
     knowledgeBaseBlock: string | undefined;
-    localKnowledgeBlock: string | undefined;
-    webSearchBlock: string | undefined;
+    knowledge: FoundKnowledge;
     resolvedLocation: ResolvedLocation | undefined;
-    routerFacts: readonly string[];
-    routerSources: readonly CitationSource[];
-    routerSource: KnowledgeRouterSource;
   }> {
     const { input, session, requestedLocale, lookedAt, ownerId, currentUserId } = args;
     const searchText = input.text ? maskPersonalData(input.text).text.trim() : undefined;
-    const [
-      {
-        userMemoryBlock,
-        knowledgeBaseBlock,
-        localKnowledgeBlock,
-        webSearchBlock,
-        webSearchResults,
-      },
-      resolvedLocation,
-      { routerFacts, routerSources, routerSource },
-    ] = await Promise.all([
-      fetchEnrichmentData({
-        deps: {
-          userMemory: this.userMemory,
-          knowledgeBase: this.knowledgeBase,
-          webSearch: this.webSearch,
-          dbLookup: this.dbLookup,
-        },
-        lookedAt,
-        inputText: searchText,
-        ownerId,
-        locale: requestedLocale,
-      }),
-      resolveLocationForMessage(this.locationResolver, input.context?.location, session, {
-        userId: ownerId ?? currentUserId,
-        consentChecker: this.locationConsentChecker,
-      }),
-      this.resolveRouterFacts(extractSourceQuery(lookedAt, searchText)),
-    ]);
+    const [{ userMemoryBlock, knowledgeBaseBlock }, resolvedLocation, knowledge] =
+      await Promise.all([
+        fetchEnrichmentData({
+          deps: {
+            userMemory: this.userMemory,
+            knowledgeBase: this.knowledgeBase,
+          },
+          lookedAt,
+          inputText: searchText,
+          ownerId,
+        }),
+        resolveLocationForMessage(this.locationResolver, input.context?.location, session, {
+          userId: ownerId ?? currentUserId,
+          consentChecker: this.locationConsentChecker,
+        }),
+        findKnowledge(this.knowledgeSources, {
+          lookedAt,
+          question: searchText,
+          locale: requestedLocale ?? 'en',
+        }),
+      ]);
 
-    this.enqueueForExtraction(webSearchResults, requestedLocale);
+    this.enqueueForReading(knowledge.foundPages);
 
     return {
       userMemoryBlock,
       knowledgeBaseBlock,
-      localKnowledgeBlock,
-      webSearchBlock,
+      knowledge,
       resolvedLocation: resolvedLocation ?? undefined,
-      routerFacts,
-      routerSources,
-      routerSource,
     };
   }
 
@@ -407,16 +416,15 @@ export class PrepareMessagePipeline {
       requestId,
       userMemoryBlock: prep.userMemoryBlock,
       knowledgeBaseBlock: prep.knowledgeBaseBlock,
-      localKnowledgeBlock: prep.localKnowledgeBlock,
-      webSearchBlock: prep.webSearchBlock,
+      localKnowledgeBlock: prep.knowledge.localKnowledgeBlock,
       audioDescriptionMode,
       voiceMode,
       lowDataMode: lowDataMode ?? false,
       resolvedLocation: prep.resolvedLocation,
       contentPreferences,
       intent: prep.session.intent,
-      facts: prep.routerFacts,
-      factsSource: prep.routerSource,
+      facts: prep.knowledge.routerFacts,
+      factsSource: prep.knowledge.routerSource,
       currentArtwork: prep.currentArtwork ?? null,
     };
   }

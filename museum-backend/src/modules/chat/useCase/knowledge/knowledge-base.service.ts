@@ -1,5 +1,6 @@
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
+import { unreadableTerm } from '@shared/security/unreadable-term';
 
 import { buildKnowledgeBasePromptBlock } from './knowledge-base.prompt';
 
@@ -33,9 +34,9 @@ export class KnowledgeBaseService {
     const key = searchTerm.toLowerCase().trim();
     if (!key) return null;
 
-    const cacheKey = `kb:wikidata:${key}`;
+    const cacheKey = `kb:wikidata:${unreadableTerm(key)}`;
 
-    const cacheHit = await this.tryCacheHit(cacheKey, key);
+    const cacheHit = await this.tryCacheHit(cacheKey);
     if (cacheHit !== undefined) {
       return cacheHit.facts;
     }
@@ -43,20 +44,20 @@ export class KnowledgeBaseService {
     try {
       const { facts, source, answered } = await this.fetchAndCascade(key, language);
       if (answered) await this.writeCache(cacheKey, facts);
-      logger.info('kb_lookup_success', { searchTerm: key, found: facts !== null, source });
+      logger.info('kb_lookup_success', { found: facts !== null, source });
       return facts;
     } catch (err) {
-      this.logFetchError(key, err);
+      this.logFetchError(err);
       return null;
     }
   }
 
-  private async tryCacheHit(cacheKey: string, key: string): Promise<CacheEntry | undefined> {
+  private async tryCacheHit(cacheKey: string): Promise<CacheEntry | undefined> {
     if (!this.cacheService) return undefined;
     try {
       const cached = await this.cacheService.get<CacheEntry>(cacheKey);
       if (cached) {
-        logger.info('kb_cache_hit', { searchTerm: key });
+        logger.info('kb_cache_hit');
         return cached;
       }
       return undefined;
@@ -85,7 +86,7 @@ export class KnowledgeBaseService {
         }),
       ]);
     } catch (err) {
-      this.logFetchError(key, err);
+      this.logFetchError(err);
       return { ...(await this.applyCascade(key, language)), answered: false };
     } finally {
       clearTimeout(timeout);
@@ -117,12 +118,12 @@ export class KnowledgeBaseService {
     } catch {}
   }
 
-  private logFetchError(key: string, err: unknown): void {
+  private logFetchError(err: unknown): void {
     const message = errorMessage(err);
     if (message === 'KB_TIMEOUT') {
-      logger.warn('kb_lookup_timeout', { searchTerm: key, timeoutMs: this.config.timeoutMs });
+      logger.warn('kb_lookup_timeout', { timeoutMs: this.config.timeoutMs });
     } else {
-      logger.warn('kb_lookup_error', { searchTerm: key, error: message });
+      logger.warn('kb_lookup_error', { error: message });
     }
   }
 

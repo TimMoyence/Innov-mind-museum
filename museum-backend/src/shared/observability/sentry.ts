@@ -88,6 +88,20 @@ export const captureExceptionWithContext = (
   });
 };
 
+export const captureAnonymousMessage = (message: string): void => {
+  if (!initialized) return;
+
+  const scope = new Sentry.Scope();
+  scope.addEventProcessor((event) => {
+    delete event.request;
+    delete event.user;
+    delete event.breadcrumbs;
+    event.fingerprint = [message, String(event.event_id)];
+    return event;
+  });
+  Sentry.getClient()?.captureMessage(message, 'error', undefined, scope);
+};
+
 export const startSpan = <T>(
   context: { name: string; op: string; attributes?: Record<string, string | number | boolean> },
   callback: (span: Span) => T,

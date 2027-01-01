@@ -3,7 +3,8 @@ import request from 'supertest';
 
 import { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
 import { ChatSession } from '@modules/chat/domain/session/chatSession.entity';
-import { makeMessage, makeSession } from 'tests/helpers/chat/message.fixtures';
+import { seedPerson } from 'tests/helpers/admin/audience.fixtures';
+import { makeMessage, makeSession, makeSessionUser } from 'tests/helpers/chat/message.fixtures';
 import {
   createIntegrationHarness,
   type IntegrationHarness,
@@ -60,11 +61,13 @@ describeIntegration(
       sessionCount: number,
       messageCount: number,
     ): Promise<void> {
+      const user = makeSessionUser(await seedPerson(harness.dataSource));
       const sessions: ChatSession[] = [];
       for (let i = 0; i < sessionCount; i += 1) {
         const session = await sessionRepo.save(
           makeSession({
             id: undefined,
+            user,
             museumId,
             museumMode: true,
             intent: 'default',
@@ -81,7 +84,7 @@ describeIntegration(
             id: undefined,
             session: anchor,
             sessionId: anchor.id,
-            role: i % 2 === 0 ? 'user' : 'assistant',
+            role: 'user',
             text: `tenant ${String(museumId)} message ${String(i)}`,
             createdAt: new Date(),
           }),
@@ -130,7 +133,7 @@ describeIntegration(
       expect(res.body).not.toHaveProperty('totalMessages');
     });
 
-    it('manager(42) GET /stats → response OMITS usersByRole / totalUsers / recentSignups', async () => {
+    it('manager(42) GET /stats → response OMITS totalUsers / recentSignups', async () => {
       const token = makeToken({ sub: '1', role: 'museum_manager', museumId: MUSEUM_A });
 
       const res = await request(app)
@@ -138,7 +141,6 @@ describeIntegration(
         .set('Authorization', `Bearer ${token}`);
 
       expect(res.status).toBe(200);
-      expect(res.body).not.toHaveProperty('usersByRole');
       expect(res.body).not.toHaveProperty('totalUsers');
       expect(res.body).not.toHaveProperty('recentSignups');
     });
@@ -153,7 +155,6 @@ describeIntegration(
       expect(res.status).toBe(200);
       expect(res.body.totalSessions).toBe(GLOBAL_SESSIONS);
       expect(res.body.totalMessages).toBe(GLOBAL_MESSAGES);
-      expect(res.body).toHaveProperty('usersByRole');
       expect(res.body).toHaveProperty('totalUsers');
       expect(res.body).toHaveProperty('recentSignups');
     });

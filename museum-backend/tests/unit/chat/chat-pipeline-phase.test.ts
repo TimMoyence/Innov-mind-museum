@@ -68,6 +68,7 @@ const makeOrchestrator = (
 const makeImageStorage = (): jest.Mocked<ImageStorage> => ({
   save: jest.fn().mockResolvedValue('local://test-image.jpg'),
   deleteByPrefix: jest.fn().mockResolvedValue(undefined),
+  deleteByRef: jest.fn().mockResolvedValue(undefined),
 });
 
 const buildService = (
@@ -106,7 +107,8 @@ describe('A5 — Chat pipeline phase exposure', () => {
         'synthesizing-voice': true,
         done: true,
       };
-      expect(Object.keys(exhaustive).sort()).toEqual([...EXPECTED_PHASES].sort());
+      expect(new Set(Object.keys(exhaustive))).toEqual(new Set(EXPECTED_PHASES));
+      expect(Object.keys(exhaustive)).toHaveLength(EXPECTED_PHASES.length);
     });
 
     it('ChatAssistantMetadata.phase is optional ChatPipelinePhase (NFR8 backward-compat)', () => {

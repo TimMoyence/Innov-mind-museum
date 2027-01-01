@@ -37,7 +37,6 @@ vi.mock('@/lib/api', () => ({
 
 const mockStats: AdminStats = {
   totalUsers: 12,
-  usersByRole: { visitor: 10, admin: 2 },
   totalSessions: 7,
   totalMessages: 42,
   recentSignups: 1,

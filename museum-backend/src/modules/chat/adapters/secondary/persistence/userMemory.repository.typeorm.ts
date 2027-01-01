@@ -22,7 +22,22 @@ export class TypeOrmUserMemoryRepository implements UserMemoryRepository {
     return await this.repo.findOne({ where: { userId } });
   }
 
-  async upsert(userId: number, updates: UserMemoryUpdates): Promise<UserMemory> {
+  async upsert(userId: number, updates: UserMemoryUpdates): Promise<UserMemory | null> {
+    const { lastSessionId } = updates;
+    if (!lastSessionId) return await this.write(this.repo, userId, updates);
+    return await this.dataSource.transaction(async (manager) => {
+      await manager.query('SELECT 1 FROM "users" WHERE "id" = $1 FOR KEY SHARE', [userId]);
+      const visit = { id: lastSessionId, user: { id: userId } };
+      if (!(await manager.existsBy(ChatSession, visit))) return null;
+      return await this.write(manager.getRepository(UserMemory), userId, updates);
+    });
+  }
+
+  private async write(
+    repo: Repository<UserMemory>,
+    userId: number,
+    updates: UserMemoryUpdates,
+  ): Promise<UserMemory> {
     const values: Partial<UserMemory> = { userId, ...updates };
 
     const propertyToColumnName = (propertyName: string): string => {
@@ -35,7 +50,7 @@ export class TypeOrmUserMemoryRepository implements UserMemoryRepository {
       return column.databaseName;
     };
 
-    await this.repo
+    await repo
       .createQueryBuilder()
       .insert()
       .into(UserMemory)
@@ -43,7 +58,7 @@ export class TypeOrmUserMemoryRepository implements UserMemoryRepository {
       .orUpdate(Object.keys(updates).map(propertyToColumnName), [propertyToColumnName('userId')])
       .execute();
 
-    const row = await this.repo.findOne({ where: { userId } });
+    const row = await repo.findOne({ where: { userId } });
     if (!row) {
       throw new Error('User memory row missing after upsert');
     }

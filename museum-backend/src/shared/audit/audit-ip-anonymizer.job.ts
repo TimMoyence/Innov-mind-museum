@@ -15,6 +15,14 @@ export interface AuditIpAnonymizerResult {
   anonymized: number;
 }
 
+export const unmappedIp = (ip: string): string =>
+  `regexp_replace(host(${ip}), '^::ffff:(?=[0-9]+[.])', '')::inet`;
+
+export const reducedIp = (ip: string): string =>
+  `(SELECT CASE WHEN family(ip) = 4 THEN network(set_masklen(ip, 24))::inet
+                WHEN family(ip) = 6 THEN network(set_masklen(ip, 64))::inet END
+      FROM (SELECT ${unmappedIp(ip)} AS ip) address)`;
+
 export async function runAuditIpAnonymizer(
   dataSource: DataSource,
   batchSize: number = DEFAULT_BATCH_SIZE,
@@ -28,7 +36,7 @@ export async function runAuditIpAnonymizer(
       `SELECT id, host(ip) AS ip
          FROM "audit_logs"
         WHERE "created_at" < NOW() - INTERVAL '13 months'
-          AND "ip" IS NOT NULL
+          AND "ip" <> ${reducedIp('"ip"')}
         LIMIT $1`,
       [batchSize],
     );
@@ -39,11 +47,7 @@ export async function runAuditIpAnonymizer(
 
     const result = await manager.query<UpdateResult>(
       `UPDATE "audit_logs"
-          SET "ip" = CASE
-            WHEN family("ip") = 4 THEN host("ip")::inet & '255.255.255.0'::inet
-            WHEN family("ip") = 6 THEN set_masklen("ip", 64)
-            ELSE "ip"
-          END
+          SET "ip" = ${reducedIp('"ip"')}
         WHERE "id" = ANY($1::uuid[])`,
       [ids],
     );

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { extensionByMime } from '@shared/media/mime-extensions';
@@ -36,6 +36,11 @@ export class LocalImageStorage implements ImageStorage {
     await writeFile(filePath, Buffer.from(base64, 'base64'));
 
     return `local://${fileName}`;
+  }
+
+  async deleteByRef(ref: string): Promise<void> {
+    const filePath = resolveLocalImageFilePath(ref, this.uploadsDir);
+    if (filePath) await rm(filePath, { force: true });
   }
 
   deleteByPrefix(_userId: number | string, _legacyFetcher?: LegacyImageKeyFetcher): Promise<void> {

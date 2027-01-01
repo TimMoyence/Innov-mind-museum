@@ -28,20 +28,6 @@ describe('distinctPages', () => {
     ]);
   });
 
-  it('prefers the first citable address, at its own rank', () => {
-    const [first, other, second, third] = [
-      page('https://louvre.fr/a', 'La Joconde'),
-      page('https://louvre.fr/b', 'Vénus de Milo'),
-      page('https://louvre.fr/c', 'La Joconde'),
-      page('https://louvre.fr/d', 'La Joconde'),
-    ];
-
-    expect(distinctPages([first, other, second, third], ({ url }) => url !== first.url)).toEqual([
-      other,
-      second,
-    ]);
-  });
-
   it('never compares pages without a title or a readable address', () => {
     const pages = [
       page('https://louvre.fr/a', ' '),

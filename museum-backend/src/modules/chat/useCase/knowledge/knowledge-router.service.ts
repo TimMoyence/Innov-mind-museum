@@ -32,7 +32,11 @@ export interface KnowledgeRouterResult {
 }
 
 export interface KnowledgeRouterPort {
-  resolve(searchTerm: string, signal?: AbortSignal): Promise<KnowledgeRouterResult>;
+  resolve(
+    searchTerm: string,
+    signal?: AbortSignal,
+    isWorthSearching?: boolean,
+  ): Promise<KnowledgeRouterResult>;
 }
 
 export interface KnowledgeRouterConfig {
@@ -62,6 +66,9 @@ const toWebSource = ({ url, title, snippet }: SearchResult): CitationSource | un
     quote: snippet,
   }).data;
 
+const sourceOfWeb = (pages: readonly CitationSource[]): KnowledgeRouterSource =>
+  pages.length > 0 ? 'web' : 'none';
+
 const RERANK_CALLER_LABEL = 'knowledge-router';
 
 function buildLegSignal(legBudgetMs: number, parentSignal?: AbortSignal): AbortSignal {
@@ -69,16 +76,19 @@ function buildLegSignal(legBudgetMs: number, parentSignal?: AbortSignal): AbortS
   return parentSignal ? AbortSignal.any([timeoutSignal, parentSignal]) : timeoutSignal;
 }
 
-function formatKbFacts(facts: {
-  qid: string;
-  title: string;
-  artist?: string;
-  date?: string;
-  technique?: string;
-  collection?: string;
-  movement?: string;
-  genre?: string;
-}): string[] {
+function formatKbFacts(
+  facts: null | {
+    qid: string;
+    title: string;
+    artist?: string;
+    date?: string;
+    technique?: string;
+    collection?: string;
+    movement?: string;
+    genre?: string;
+  },
+): string[] {
+  if (!facts) return [];
   const out: string[] = [`${facts.title} (Wikidata ${facts.qid}).`];
   if (facts.artist) out.push(`Artist: ${facts.artist}.`);
   if (facts.date) out.push(`Date: ${facts.date}.`);
@@ -122,13 +132,10 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
     });
   }
 
-  async resolve(searchTerm: string, parentSignal?: AbortSignal): Promise<KnowledgeRouterResult> {
-    return await this.resolveCore(searchTerm, parentSignal);
-  }
-
-  private async resolveCore(
+  async resolve(
     searchTerm: string,
     parentSignal?: AbortSignal,
+    isWorthSearching = false,
   ): Promise<KnowledgeRouterResult> {
     const latencyMs: { kb?: number; judge?: number; web?: number } = {};
     const searchTermNormalised = searchTerm;
@@ -142,6 +149,10 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
         metadata: { searchTerm: searchTermNormalised, latencyMs },
       };
     }
+
+    const earlySearch = isWorthSearching
+      ? this.runWebSearchLeg(searchTermNormalised, parentSignal)
+      : undefined;
 
     const kbStart = performance.now();
     const kbLeg = this.runWithLegBudget(
@@ -157,18 +168,16 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
     });
     latencyMs.kb = performance.now() - kbStart;
 
-    if (kbFacts) {
-      const { webFacts, webSources, latencyWeb } = await this.runWebSearchLeg(
-        searchTermNormalised,
-        parentSignal,
-      );
+    if (kbFacts || earlySearch) {
+      const { webFacts, webSources, latencyWeb } = await (earlySearch ??
+        this.runWebSearchLeg(searchTermNormalised, parentSignal));
       latencyMs.web = latencyWeb;
 
       return {
         facts: [...formatKbFacts(kbFacts), ...webFacts],
         sources: webSources,
-        source: 'wikidata',
-        fallback_triggered: false,
+        source: kbFacts ? 'wikidata' : sourceOfWeb(webSources),
+        fallback_triggered: !kbFacts,
         metadata: { searchTerm: searchTermNormalised, latencyMs },
       };
     }
@@ -196,7 +205,7 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
       };
     }
 
-    const { webFacts, webSources, webResultCount, latencyWeb } = await this.runWebSearchLeg(
+    const { webFacts, webSources, latencyWeb } = await this.runWebSearchLeg(
       searchTermNormalised,
       parentSignal,
     );
@@ -205,7 +214,7 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
     return {
       facts: webFacts,
       sources: webSources,
-      source: webResultCount > 0 ? 'web' : 'none',
+      source: sourceOfWeb(webSources),
       fallback_triggered: true,
       judge_confidence: judge.confidence,
       metadata: { searchTerm: searchTermNormalised, latencyMs },
@@ -218,7 +227,6 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
   ): Promise<{
     webFacts: string[];
     webSources: CitationSource[];
-    webResultCount: number;
     latencyWeb: number;
   }> {
     const webStart = performance.now();
@@ -238,18 +246,19 @@ export class KnowledgeRouterService implements KnowledgeRouterPort {
         url,
         title: title.slice(0, 300),
         snippet: snippet.slice(0, 500),
-      }));
+      }))
+      .filter((page) => toWebSource(page) !== undefined);
 
     const orderedResults = await this.maybeRerankWebResults(
       searchTermNormalised,
-      distinctPages(pages, (page) => toWebSource(page) !== undefined),
+      distinctPages(pages),
     );
 
     const usedResults = rankPages(orderedResults).slice(0, MAX_WEB_FACTS);
     const webFacts = usedResults.map((r) => `${r.title}: ${r.snippet}`);
     const webSources = usedResults.flatMap((r) => toWebSource(r) ?? []);
 
-    return { webFacts, webSources, webResultCount: pages.length, latencyWeb };
+    return { webFacts, webSources, latencyWeb };
   }
 
   private async maybeRerankWebResults(

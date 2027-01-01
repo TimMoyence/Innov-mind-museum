@@ -15,38 +15,54 @@ function currentArtworkKey({ session, imageContentHash, lookedAt }: PrepareReady
   return [session.currentArtworkId, ...seen].filter(Boolean).join(' ');
 }
 
-export function buildLlmCacheInput(
-  prep: PrepareReady,
-  sanitizedText: string,
+function receivedHash({ knowledge }: PrepareReady): string {
+  const { localKnowledgeBlock, routerFacts, givenPages } = knowledge;
+  const urls = givenPages.map(({ source }) => source.url);
+  return hashString16(JSON.stringify([localKnowledgeBlock, routerFacts, urls]));
+}
+
+export function answerSettings(
+  session: PrepareReady['session'],
   input: PostMessageInput,
-): LlmCacheKeyInput | null {
-  if (!sanitizedText) return null;
+): Omit<LlmCacheKeyInput, 'userId' | 'locale' | 'prompt'> {
   const {
     voiceMode,
     audioDescriptionMode,
     lowDataMode,
     guideLevel,
     contentPreferences,
-    museumMode = prep.session.museumMode,
+    museumMode = session.museumMode,
   } = input.context ?? {};
   return {
     model: env.llm.model,
-    userId: prep.ownerId ?? 'anon',
-    systemSection: prep.session.intent === 'walk' ? 'chat-walk' : 'chat-default',
-    locale: prep.requestedLocale ?? 'en',
+    systemSection: session.intent === 'walk' ? 'chat-walk' : 'chat-default',
     museumContext: {
-      museumId: prep.session.museumId ?? null,
-      museumName: prep.session.museumName ?? null,
+      museumId: session.museumId ?? null,
+      museumName: session.museumName ?? null,
     },
-    userPreferencesHash: prep.userMemoryBlock ? hashString16(prep.userMemoryBlock) : undefined,
-    prompt: sanitizedText,
-    imageContentHash: prep.imageContentHash,
     voiceMode,
     audioDescriptionMode,
     lowDataMode,
     museumMode,
     guideLevel,
     contentPreferences,
+  };
+}
+
+export function buildLlmCacheInput(
+  prep: PrepareReady,
+  sanitizedText: string,
+  input: PostMessageInput,
+): LlmCacheKeyInput | null {
+  if (!sanitizedText) return null;
+  return {
+    ...answerSettings(prep.session, input),
+    userId: prep.ownerId ?? 'anon',
+    locale: prep.requestedLocale ?? 'en',
+    userPreferencesHash: prep.userMemoryBlock ? hashString16(prep.userMemoryBlock) : undefined,
+    prompt: sanitizedText,
+    receivedHash: receivedHash(prep),
+    imageContentHash: prep.imageContentHash,
     currentArtworkKey: currentArtworkKey(prep),
   };
 }

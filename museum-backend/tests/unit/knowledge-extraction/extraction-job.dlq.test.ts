@@ -27,7 +27,7 @@ import type {
   FailedJobSnapshot,
   JobFailureSinks,
 } from '@modules/knowledge-extraction/adapters/primary/extraction.worker';
-import type { ExtractionJobService } from '@modules/knowledge-extraction/useCase/extraction/extraction-job.service';
+import type { PageReader } from '@modules/knowledge-extraction/useCase/extraction/page-reader.service';
 
 const WORKER_CONFIG = {
   concurrency: 2,
@@ -128,45 +128,50 @@ describe('ExtractionWorker.enqueueUrls — canonical jobId dedup', () => {
     jest.mocked(Queue).mockReturnValue(mockQueueInstance);
   });
 
-  it('uses extract:<canonicalUrl> as jobId — same URL produces same jobId', async () => {
-    const worker = new ExtractionWorker({} as ExtractionJobService, WORKER_CONFIG);
+  it('uses a jobId that BullMQ accepts, one per address', async () => {
+    const worker = new ExtractionWorker({} as PageReader, WORKER_CONFIG);
 
-    await worker.enqueueUrls([{ url: 'https://example.com/mona-lisa/', locale: 'en' }]);
+    await worker.enqueueUrls([
+      { url: 'https://example.com/mona-lisa/' },
+      { url: 'https://example.com/guernica' },
+    ]);
 
-    expect(queueInstance.addBulk).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({ opts: { jobId: 'extract:https://example.com/mona-lisa' } }),
-      ]),
-    );
+    const [jobs] = queueInstance.addBulk.mock.calls[0] as [{ opts: { jobId: string } }[]];
+    const ids = jobs.map(({ opts }) => opts.jobId);
+    expect(ids).toEqual([
+      expect.stringMatching(/^extract-[0-9a-f]{64}$/),
+      expect.stringMatching(/^extract-[0-9a-f]{64}$/),
+    ]);
+    expect(ids[0]).not.toBe(ids[1]);
   });
 
   it('produces the same jobId for trailing-slash and non-trailing-slash variants', async () => {
-    const worker = new ExtractionWorker({} as ExtractionJobService, WORKER_CONFIG);
+    const worker = new ExtractionWorker({} as PageReader, WORKER_CONFIG);
 
     await worker.enqueueUrls([
-      { url: 'https://example.com/artwork/', locale: 'en' },
-      { url: 'https://example.com/artwork', locale: 'en' },
+      { url: 'https://example.com/artwork/' },
+      { url: 'https://example.com/artwork' },
     ]);
 
-    const bulkJobs = (queueInstance.addBulk as jest.Mock).mock.calls[0][0] as Array<{
+    const bulkJobs = queueInstance.addBulk.mock.calls[0][0] as {
       opts: { jobId: string };
-    }>;
+    }[];
     const jobIds = bulkJobs.map((j) => j.opts.jobId);
 
     expect(jobIds[0]).toBe(jobIds[1]);
   });
 
   it('produces the same jobId for query params in different order', async () => {
-    const worker = new ExtractionWorker({} as ExtractionJobService, WORKER_CONFIG);
+    const worker = new ExtractionWorker({} as PageReader, WORKER_CONFIG);
 
     await worker.enqueueUrls([
-      { url: 'https://example.com/art?b=2&a=1', locale: 'en' },
-      { url: 'https://example.com/art?a=1&b=2', locale: 'en' },
+      { url: 'https://example.com/art?b=2&a=1' },
+      { url: 'https://example.com/art?a=1&b=2' },
     ]);
 
-    const bulkJobs = (queueInstance.addBulk as jest.Mock).mock.calls[0][0] as Array<{
+    const bulkJobs = queueInstance.addBulk.mock.calls[0][0] as {
       opts: { jobId: string };
-    }>;
+    }[];
     const jobIds = bulkJobs.map((j) => j.opts.jobId);
 
     expect(jobIds[0]).toBe(jobIds[1]);
@@ -174,10 +179,8 @@ describe('ExtractionWorker.enqueueUrls — canonical jobId dedup', () => {
 
   it('enqueues without throwing even if queue.addBulk rejects (fire-and-forget)', async () => {
     queueInstance.addBulk.mockRejectedValue(new Error('Redis unavailable'));
-    const worker = new ExtractionWorker({} as ExtractionJobService, WORKER_CONFIG);
+    const worker = new ExtractionWorker({} as PageReader, WORKER_CONFIG);
 
-    await expect(
-      worker.enqueueUrls([{ url: 'https://example.com/art', locale: 'en' }]),
-    ).resolves.toBeUndefined();
+    await expect(worker.enqueueUrls([{ url: 'https://example.com/art' }])).resolves.toBeUndefined();
   });
 });

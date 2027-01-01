@@ -1,14 +1,9 @@
-import type { SearchResult } from '@modules/chat/domain/ports/web-search.port';
 import type { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
 import type { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
-import type { WebSearchService } from '@modules/chat/useCase/web-search/web-search.service';
-import type { DbLookupService } from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
 
 interface EnrichmentDeps {
   userMemory?: UserMemoryService;
   knowledgeBase?: KnowledgeBaseService;
-  webSearch?: WebSearchService;
-  dbLookup?: DbLookupService;
 }
 
 export type LookedAt =
@@ -50,63 +45,27 @@ function fetchKnowledgeBase(
   return failOpen(deps.knowledgeBase.lookup(searchTerm));
 }
 
-function fetchWebSearchRaw(
-  deps: EnrichmentDeps,
-  searchTerm: string | null,
-): Promise<SearchResult[] | undefined> {
-  if (!deps.webSearch || !searchTerm) return NONE;
-  return failOpen(deps.webSearch.searchRaw(searchTerm));
-}
-
-function fetchLocalKnowledge(
-  deps: EnrichmentDeps,
-  searchTerm: string | null,
-  locale: string,
-): Promise<string | undefined> {
-  if (!deps.dbLookup || !searchTerm) return NONE;
-  return failOpen(deps.dbLookup.lookup(searchTerm, locale));
-}
-
 export interface FetchEnrichmentArgs {
   deps: EnrichmentDeps;
   lookedAt: LookedAt;
   inputText: string | undefined;
   ownerId: number | undefined;
-  locale?: string;
 }
 
 export async function fetchEnrichmentData(args: FetchEnrichmentArgs): Promise<{
   userMemoryBlock: string;
   knowledgeBaseBlock: string;
-  localKnowledgeBlock: string;
-  webSearchBlock: string;
-  webSearchResults: SearchResult[];
 }> {
-  const { deps, lookedAt, inputText, ownerId, locale } = args;
+  const { deps, lookedAt, inputText, ownerId } = args;
   const searchTerm = extractSearchTerm(lookedAt, inputText);
-  const resolvedLocale = locale ?? 'en';
 
-  const [memory, kb, webResults, localKb] = await Promise.all([
+  const [memory, kb] = await Promise.all([
     fetchMemory(deps, ownerId),
     fetchKnowledgeBase(deps, searchTerm),
-    fetchWebSearchRaw(deps, searchTerm),
-    fetchLocalKnowledge(deps, searchTerm, resolvedLocale),
   ]);
-
-  const safeWebResults = webResults ?? [];
-
-  let webSearchBlock = '';
-  if (safeWebResults.length > 0 && deps.webSearch) {
-    const { buildWebSearchPromptBlock } =
-      await import('@modules/chat/useCase/web-search/web-search.prompt');
-    webSearchBlock = buildWebSearchPromptBlock(safeWebResults);
-  }
 
   return {
     userMemoryBlock: memory ?? '',
     knowledgeBaseBlock: kb ?? '',
-    localKnowledgeBlock: localKb ?? '',
-    webSearchBlock,
-    webSearchResults: safeWebResults,
   };
 }

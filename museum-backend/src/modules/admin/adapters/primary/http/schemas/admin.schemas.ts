@@ -2,6 +2,7 @@ import { TEXT_LIMITS } from '@musaium/shared';
 import { z } from 'zod';
 
 import { ANALYTICS_GRANULARITIES, REPORT_STATUSES } from '@modules/admin/domain/admin/admin.types';
+import { AUDIENCE_CHOICES, AUDIENCES } from '@modules/admin/domain/audience/audience';
 import { UserRole } from '@modules/auth/domain/user/user-role';
 import { REVIEW_STATUSES } from '@modules/review/domain/review/review.types';
 import { TICKET_PRIORITIES, TICKET_STATUSES } from '@modules/support/domain/ticket/support.types';
@@ -15,6 +16,14 @@ export const changeUserRoleSchema = z.object({
 
 export const changeUserTierSchema = z.object({
   tier: z.enum(['free', 'premium']),
+});
+
+export const chooseAudienceSchema = z.object({ choice: z.enum(AUDIENCE_CHOICES).nullable() });
+
+export const saveNetworkSchema = z.object({
+  network: z.unknown().optional(),
+  name: z.string().trim().min(1).max(80),
+  audience: z.enum(AUDIENCES),
 });
 
 export const resolveReportSchema = z.object({
@@ -36,7 +45,10 @@ const paginationQuery = z.object({
 export const listUsersQuerySchema = paginationQuery.extend({
   search: z.string().optional(),
   role: userRole.optional(),
+  audience: z.enum(AUDIENCES).optional(),
 });
+
+export const visitsQuerySchema = paginationQuery;
 
 export const auditLogsQuerySchema = paginationQuery.extend({
   actorId: z.coerce.number().int().optional(),

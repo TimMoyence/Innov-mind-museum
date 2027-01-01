@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { fetchPublic } from '@shared/http/public-fetch';
 import { logger } from '@shared/logger/logger';
 
 import type { CacheService } from '@shared/cache/cache.port';
@@ -15,9 +16,17 @@ export interface ProbeOptions {
   signal?: AbortSignal;
 }
 
+type FetchPage = (url: string, init: RequestInit) => Promise<Response>;
+
+const fetchPublicPage: FetchPage = async (url, init) => {
+  const outcome = await fetchPublic(url, init);
+  if (outcome.blocked) throw new Error(outcome.reason);
+  return outcome.response;
+};
+
 export interface UrlHeadProbeDeps {
   cache: CacheService;
-  fetchFn?: typeof fetch;
+  fetchFn?: FetchPage;
 }
 
 const DEFAULT_TIMEOUT_MS = 800;
@@ -38,11 +47,11 @@ interface CachedProbeRecord {
 
 export class UrlHeadProbe {
   private readonly cache: CacheService;
-  private readonly fetchFn: typeof fetch;
+  private readonly fetchFn: FetchPage;
 
   constructor(deps: UrlHeadProbeDeps) {
     this.cache = deps.cache;
-    this.fetchFn = deps.fetchFn ?? fetch;
+    this.fetchFn = deps.fetchFn ?? fetchPublicPage;
   }
 
   async probeBatch(urls: string[], opts: ProbeOptions = {}): Promise<Map<string, UrlProbeResult>> {

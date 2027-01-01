@@ -15,9 +15,6 @@ jest.mock('@modules/chat/useCase/enrichment/enrichment-fetcher', () => ({
     return {
       userMemoryBlock: undefined,
       knowledgeBaseBlock: undefined,
-      localKnowledgeBlock: undefined,
-      webSearchBlock: undefined,
-      webSearchResults: [],
     };
   }),
 }));
@@ -45,7 +42,7 @@ function makeDelayedKnowledgeRouter(): KnowledgeRouterPort {
     resolve: jest.fn(async () => {
       recordedStarts.push({ name: 'knowledgeRouter.resolve', at: Date.now() });
       await new Promise((r) => setTimeout(r, ROUTER_DELAY_MS));
-      return { facts: [] as readonly string[], source: 'none' as const };
+      return { facts: [] as readonly string[], sources: [], source: 'none' as const };
     }),
   } as unknown as KnowledgeRouterPort;
 }

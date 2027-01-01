@@ -29,7 +29,7 @@ export interface RecentSessionAggregate {
 export interface UserMemoryRepository {
   getByUserId(userId: number): Promise<UserMemory | null>;
 
-  upsert(userId: number, updates: UserMemoryUpdates): Promise<UserMemory>;
+  upsert(userId: number, updates: UserMemoryUpdates): Promise<UserMemory | null>;
 
   deleteByUserId(userId: number): Promise<void>;
 

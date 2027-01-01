@@ -20,7 +20,7 @@ import {
 } from '@shared/middleware/authenticated.middleware';
 import { dailyChatLimit } from '@shared/middleware/daily-chat-limit.middleware';
 import { guestQuestionLimit } from '@shared/middleware/guest-question-limit.middleware';
-import { llmCostGuard } from '@shared/middleware/llm-cost-guard.middleware';
+import { llmCostGuard, refundLlmCost } from '@shared/middleware/llm-cost-guard.middleware';
 import { byUserId, createRateLimitMiddleware } from '@shared/middleware/rate-limit.middleware';
 import { requireRole } from '@shared/middleware/require-role.middleware';
 import { refuseCutRequest } from '@shared/middleware/upload-admission.middleware';
@@ -72,7 +72,7 @@ function createPostMessageHandler(chatService: ChatService) {
 
     const sessionId = requireSessionId(req);
 
-    const result = await chatService.postMessage(
+    const { shared, ...result } = await chatService.postMessage(
       sessionId,
       {
         text: bodyPayload.text,
@@ -84,6 +84,7 @@ function createPostMessageHandler(chatService: ChatService) {
       req.ip,
     );
 
+    if (shared) refundLlmCost(res);
     res.status(201).json(result);
   };
 }

@@ -1,7 +1,4 @@
-import {
-  fetchMediaWiki,
-  searchTitles,
-} from '@modules/chat/adapters/secondary/search/mediawiki-api';
+import { fetchMediaWiki, searchTitles } from '@shared/http/mediawiki-api';
 import { WikidataPhotoClient } from '@modules/chat/adapters/secondary/search/wikidata-photo.client';
 
 import {

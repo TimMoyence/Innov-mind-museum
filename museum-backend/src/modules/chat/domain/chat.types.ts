@@ -81,6 +81,7 @@ export interface PostMessageInput {
     sizeBytes?: number;
   };
   context?: ChatRequestContext;
+  dictated?: boolean;
 }
 
 export interface PostAudioMessageInput {
@@ -162,6 +163,7 @@ export interface ChatAssistantMetadata {
   expertiseSignal?: ExpertiseLevel;
   citations?: string[];
   sources?: CitationSource[];
+  answeredFromMemory?: boolean;
   deeperContext?: string;
   imageDescription?: string;
   images?: EnrichedImage[];

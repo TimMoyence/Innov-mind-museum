@@ -17,6 +17,13 @@ export function formatDate(
 export const formatShortDate = (d: Date | string, locale: DateLocaleTag): string =>
   formatDate(d, locale, { day: 'numeric', month: 'short', year: 'numeric' });
 
+export const formatUnbrokenDate = (d: Date | string, locale: DateLocaleTag): string =>
+  formatShortDate(d, locale).replaceAll(' ', '\u00a0');
+
+export function formatTime(d: Date | string, locale: DateLocaleTag): string {
+  return new Date(d).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+}
+
 export function formatDateTime(d: Date | string, locale: DateLocaleTag): string {
   return new Date(d).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
 }

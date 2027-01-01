@@ -12,9 +12,8 @@ import {
 
 import { GUEST_QUESTIONS } from '@modules/auth/domain/guest/guest-trial';
 import { User } from '@modules/auth/domain/user/user.entity';
-import { findStoredRefsByUserId } from '@modules/chat/adapters/secondary/persistence/chat-repository-audio';
 import { UserMemory } from '@modules/chat/domain/memory/userMemory.entity';
-import { ChatMessage } from '@modules/chat/domain/message/chatMessage.entity';
+import { isSharedAnswer } from '@modules/chat/useCase/llm/llm-cache.service';
 
 import type {
   ErasedVisit,
@@ -30,8 +29,20 @@ const MOVE_TO_ACCOUNT = [
        WHERE own."user_id" = $2 AND own."scope" = trial."scope")`,
   `UPDATE "user_memories" SET "user_id" = $2 WHERE "user_id" = $1
      AND NOT EXISTS (SELECT 1 FROM "user_memories" AS own WHERE own."user_id" = $2)`,
+  `UPDATE "users" AS account SET "audience_choice" = trial."audience_choice"
+     FROM "users" AS trial
+     WHERE trial."id" = $1 AND account."id" = $2 AND account."audience_choice" IS NULL`,
 ];
 
+interface ErasedMessage {
+  id: string;
+  role: string;
+  imageRef: string | null;
+  audioUrl: string | null;
+  cacheKey: string | null;
+}
+
+const isPresent = (value: string | null): value is string => Boolean(value);
 const isOurFile = (ref: string): boolean => !/^https?:/i.test(ref);
 
 const lockGuest = async (manager: EntityManager, guestId: number): Promise<User | null> =>
@@ -46,12 +57,17 @@ const eraseVisitOf = async (
   files: FileEraser,
 ): Promise<ErasedVisit | null> => {
   if (!(await lockGuest(manager, guestId))) return null;
-  const messages = manager.getRepository(ChatMessage);
-  const refs = [
-    ...(await findStoredRefsByUserId(messages, guestId, 'imageRef')),
-    ...(await findStoredRefsByUserId(messages, guestId, 'audioUrl')),
-  ].filter(isOurFile);
-  const cachedAnswers = await findStoredRefsByUserId(messages, guestId, 'cacheKey');
+  await manager.query('SELECT 1 FROM "chat_sessions" WHERE "userId" = $1 FOR UPDATE', [guestId]);
+  const [messages] = await manager.query<[ErasedMessage[], number]>(
+    `DELETE FROM "chat_messages" AS message USING "chat_sessions" AS visit
+       WHERE visit."id" = message."sessionId" AND visit."userId" = $1
+       RETURNING message."id", message."role", message."imageRef", message."audioUrl",
+         message."cache_key" AS "cacheKey"`,
+    [guestId],
+  );
+  const refs = [...new Set(messages.flatMap(({ imageRef, audioUrl }) => [imageRef, audioUrl]))]
+    .filter(isPresent)
+    .filter(isOurFile);
   await manager.delete(UserMemory, { userId: guestId });
   const [conversations] = await manager.query<[{ id: string }[], number]>(
     'DELETE FROM "chat_sessions" WHERE "userId" = $1 RETURNING "id"',
@@ -62,7 +78,14 @@ const eraseVisitOf = async (
     const left = failed.length + skipped.length;
     if (left > 0) throw new Error(`${String(left)} files not deleted`);
   }
-  return { conversations: conversations.map(({ id }) => id), cachedAnswers };
+  return {
+    conversations: conversations.map(({ id }) => id),
+    cachedAnswers: messages
+      .map(({ cacheKey }) => cacheKey)
+      .filter(isPresent)
+      .filter((key) => !isSharedAnswer(key)),
+    answers: messages.filter(({ role }) => role === 'assistant').map(({ id }) => id),
+  };
 };
 
 export class GuestRepositoryPg implements IGuestRepository {

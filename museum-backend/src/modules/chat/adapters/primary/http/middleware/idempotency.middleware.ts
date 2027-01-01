@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
-import { remember } from '@modules/chat/useCase/message/idempotency.store';
+import { remember, repliesPrefix } from '@modules/chat/useCase/message/idempotency.store';
+import { isLlmCostRefunded, refundLlmCost } from '@shared/middleware/llm-cost-guard.middleware';
 import { parseStringParam } from '@shared/middleware/parseStringParam';
 
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
@@ -15,12 +16,11 @@ const boundKeySegment = (rawKey: string): string =>
 interface CapturedResponse {
   status: number;
   body: unknown;
+  free?: true;
 }
 
-const buildScopedKey = (rawKey: string, userId: number | undefined, scope: string): string => {
-  const userSegment = userId === undefined ? 'anon' : String(userId);
-  return `idem:${userSegment}:${scope}:${boundKeySegment(rawKey)}`;
-};
+const buildScopedKey = (rawKey: string, userId: number | undefined, scope: string): string =>
+  `${repliesPrefix(userId)}${scope}:${boundKeySegment(rawKey)}`;
 
 const isReplayable = (captured: CapturedResponse | null): boolean =>
   captured !== null && captured.status >= 200 && captured.status < 300;
@@ -35,7 +35,7 @@ const captureDownstream = (res: Response, next: NextFunction): Promise<CapturedR
     };
     const originalJson = res.json.bind(res);
     res.json = (body: unknown): Response => {
-      settle({ status: res.statusCode, body });
+      settle({ status: res.statusCode, body, ...(isLlmCostRefunded(res) && { free: true }) });
       return originalJson(body);
     };
     res.on('finish', () => {
@@ -67,8 +67,12 @@ const idempotencyHandler: RequestHandler = (req: Request, res: Response, next: N
     );
 
     if (request.isHandledHere) return;
-    if (captured) res.status(captured.status).json(captured.body);
-    else next();
+    if (!captured) {
+      next();
+      return;
+    }
+    if (captured.free) refundLlmCost(res);
+    res.status(captured.status).json(captured.body);
   })();
 };
 

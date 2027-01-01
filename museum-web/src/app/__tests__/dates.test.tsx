@@ -31,8 +31,8 @@ describe('SITE-SEO-3 · une date se lit à l’écran et se comprend par un mote
 
     const [french, english] = [await show('fr'), await show('en')];
 
-    expect(french).toMatch(/\d{1,2} \p{L}+ 2026/u);
-    expect(english).toMatch(/\d{1,2} \p{L}+ 2026|\p{L}+ \d{1,2}, 2026/u);
+    expect(french).toMatch(/\d{1,2} \p{L}+ \d{4}/u);
+    expect(english).toMatch(/\d{1,2} \p{L}+ \d{4}|\p{L}+ \d{1,2}, \d{4}/u);
     expect(`${french ?? ''}${english ?? ''}`).not.toMatch(ISO);
   });
 });

@@ -119,7 +119,7 @@ describe('chat-module knowledge router wiring (T3.3 composition unit)', () => {
     judgeEvaluate.mockResolvedValueOnce({ confidence: 0.2, decision: 'review' });
     const wsResults: SearchResult[] = [
       { title: 'About X', url: 'https://x.example', snippet: 'X is a thing.' },
-      { title: 'Y site', url: 'https://y.example', snippet: 'Y too.' },
+      { title: 'Y site', url: 'https://y.example', snippet: 'Y is a thing too.' },
     ];
     fallbackSearch.mockResolvedValueOnce(wsResults);
 

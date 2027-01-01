@@ -4,7 +4,6 @@ import {
   CollectionsSchema,
   CurrentExhibitionsSchema,
   OpeningHoursSchema,
-  SourceUrlsSchema,
 } from '@shared/db/jsonb-schemas/museum-enrichment.schemas';
 
 describe('OpeningHoursSchema', () => {
@@ -67,26 +66,5 @@ describe('AccessibilitySchema', () => {
   });
   it('rejects a boolean', () => {
     expect(AccessibilitySchema.safeParse(true).success).toBe(false);
-  });
-});
-
-describe('SourceUrlsSchema', () => {
-  it('accepts an empty array', () => {
-    expect(SourceUrlsSchema.safeParse([]).success).toBe(true);
-  });
-  it('accepts an array of URL strings', () => {
-    expect(SourceUrlsSchema.safeParse(['https://example.com', 'https://louvre.fr']).success).toBe(
-      true,
-    );
-  });
-  it('rejects an array exceeding 256 entries', () => {
-    const tooMany = Array.from({ length: 257 }, (_, i) => `item-${i}`);
-    expect(SourceUrlsSchema.safeParse(tooMany).success).toBe(false);
-  });
-  it('rejects a non-array', () => {
-    expect(SourceUrlsSchema.safeParse('https://example.com').success).toBe(false);
-  });
-  it('rejects array with non-string elements', () => {
-    expect(SourceUrlsSchema.safeParse([1, 2, 3]).success).toBe(false);
   });
 });

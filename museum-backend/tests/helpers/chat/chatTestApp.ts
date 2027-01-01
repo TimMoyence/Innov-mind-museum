@@ -71,9 +71,13 @@ export class InMemoryChatRepository implements ChatRepository {
     const now = new Date();
     const session = {
       id: randomUUID(),
-      locale: input.locale || null,
+      locale: input.locale ?? null,
       museumMode: input.museumMode ?? false,
       intent: input.intent ?? 'default',
+      museumId: input.museumId ?? null,
+      museumName: input.museumName ?? null,
+      visitContext: input.visitContext ?? null,
+      coordinates: input.coordinates ?? null,
       user: input.userId ? ({ id: input.userId } as ChatSession['user']) : null,
       messages: [],
       version: 1,
@@ -88,7 +92,7 @@ export class InMemoryChatRepository implements ChatRepository {
   }
 
   async getSessionById(sessionId: string): Promise<ChatSession | null> {
-    return this.sessions.get(sessionId) || null;
+    return this.sessions.get(sessionId) ?? null;
   }
 
   async getMessageById(messageId: string): Promise<ChatMessageWithSessionOwnership | null> {
@@ -104,10 +108,7 @@ export class InMemoryChatRepository implements ChatRepository {
       }
 
       return {
-        message: {
-          ...row,
-          session,
-        } as ChatMessage,
+        message: Object.assign(new ChatMessage(), row, { session }),
         session,
       };
     }
@@ -121,7 +122,7 @@ export class InMemoryChatRepository implements ChatRepository {
       return false;
     }
 
-    const messages = this.messages.get(sessionId) || [];
+    const messages = this.messages.get(sessionId) ?? [];
     if (messages.length > 0) {
       return false;
     }
@@ -140,16 +141,17 @@ export class InMemoryChatRepository implements ChatRepository {
     const row = {
       id: randomUUID(),
       role: input.role,
-      text: input.text || null,
-      imageRef: input.imageRef || null,
-      metadata: input.metadata || null,
+      text: input.text ?? null,
+      imageRef: input.imageRef ?? null,
+      metadata: input.metadata ?? null,
+      cacheKey: input.cacheKey ?? null,
       createdAt: new Date(),
       session: { id: input.sessionId } as ChatSession,
       sessionId: input.sessionId,
       artworkMatches: [],
     } as ChatMessage;
 
-    const list = this.messages.get(input.sessionId) || [];
+    const list = this.messages.get(input.sessionId) ?? [];
     list.push(row);
     this.messages.set(input.sessionId, list);
 
@@ -166,7 +168,7 @@ export class InMemoryChatRepository implements ChatRepository {
           session.museumName = input.sessionUpdates.museumName;
         if (input.sessionUpdates.visitContext !== undefined)
           session.visitContext = input.sessionUpdates.visitContext;
-        session.version = (session.version || 1) + 1;
+        session.version = (session.version ?? 1) + 1;
       }
       this.sessions.set(input.sessionId, session);
     }
@@ -188,7 +190,7 @@ export class InMemoryChatRepository implements ChatRepository {
   }
 
   async listSessionMessages(params: ListSessionMessagesParams): Promise<SessionMessagesPage> {
-    const list = [...(this.messages.get(params.sessionId) || [])].sort(
+    const list = [...(this.messages.get(params.sessionId) ?? [])].sort(
       (left, right) => left.createdAt.getTime() - right.createdAt.getTime(),
     );
 
@@ -203,14 +205,16 @@ export class InMemoryChatRepository implements ChatRepository {
 
   async findLookedAtMessage(sessionId: string): Promise<ChatMessage | null> {
     const looks = ({ role, imageRef, metadata }: ChatMessage) =>
-      (role === 'user' && imageRef) ||
-      (metadata?.detectedArtwork as { title?: string } | undefined)?.title ||
-      metadata?.compareResults;
+      [
+        role === 'user' && imageRef,
+        (metadata?.detectedArtwork as { title?: string } | undefined)?.title,
+        metadata?.compareResults,
+      ].some(Boolean);
     return (this.messages.get(sessionId) ?? []).findLast(looks) ?? null;
   }
 
   async listSessionHistory(sessionId: string, limit: number): Promise<ChatMessage[]> {
-    const list = [...(this.messages.get(sessionId) || [])].sort(
+    const list = [...(this.messages.get(sessionId) ?? [])].sort(
       (left, right) => left.createdAt.getTime() - right.createdAt.getTime(),
     );
 
@@ -234,7 +238,7 @@ export class InMemoryChatRepository implements ChatRepository {
 
     return {
       sessions: sessions.map((session) => {
-        const messages = this.messages.get(session.id) || [];
+        const messages = this.messages.get(session.id) ?? [];
         return {
           id: session.id,
           locale: session.locale,
@@ -397,7 +401,7 @@ export class InMemoryChatRepository implements ChatRepository {
 
     return {
       sessions: currentPage.map((session) => {
-        const messages = this.messages.get(session.id) || [];
+        const messages = this.messages.get(session.id) ?? [];
         const preview = [...messages]
           .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
           .at(0);

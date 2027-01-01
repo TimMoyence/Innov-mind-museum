@@ -1900,7 +1900,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Paginated user list */
+    /** Paginated list of accounts and guests (admin & moderator) */
     get: {
       parameters: {
         query?: {
@@ -1908,10 +1908,12 @@ export interface paths {
           page?: number;
           /** @description Items per page */
           limit?: number;
-          /** @description Search by email or name */
+          /** @description Search an account by email or name, a guest by number */
           search?: string;
           /** @description Filter by role */
           role?: components['schemas']['UserRole'];
+          /** @description Filter by audience */
+          audience?: components['schemas']['Audience'];
         };
         header?: never;
         path?: never;
@@ -1926,7 +1928,7 @@ export interface paths {
           };
           content: {
             'application/json': {
-              data: components['schemas']['AdminUserDTO'][];
+              data: components['schemas']['AdminPersonDTO'][];
               total: number;
               page: number;
               limit: number;
@@ -1953,7 +1955,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get a single user (admin & moderator) */
+    /** Get one account or guest (admin & moderator) */
     get: {
       parameters: {
         query?: never;
@@ -1973,7 +1975,7 @@ export interface paths {
           };
           content: {
             'application/json': {
-              user: components['schemas']['AdminUserDTO'];
+              user: components['schemas']['AdminPersonDTO'];
             };
           };
         };
@@ -2017,6 +2019,69 @@ export interface paths {
         409: components['responses']['Conflict'];
       };
     };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/users/{id}/visits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List a person's visits, with the questions for a super_admin (audited) */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Page number */
+          page?: number;
+          /** @description Items per page */
+          limit?: number;
+        };
+        header?: never;
+        path: {
+          /** @description User ID */
+          id: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Visits, latest first */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              data: components['schemas']['AdminVisitDTO'][];
+              total: number;
+              page: number;
+              limit: number;
+              totalPages: number;
+            };
+          };
+        };
+        400: components['responses']['BadRequest'];
+        401: components['responses']['Unauthorized'];
+        403: components['responses']['Forbidden'];
+        404: components['responses']['NotFound'];
+        /** @description READING_NOT_RECORDED: the audit trail refused the reading, no text is returned */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -4027,6 +4092,171 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/users/{id}/audience': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Choose a person’s audience, or return to automatic (super_admin only) */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description User ID */
+          id: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string|null} */
+            choice: 'visitor' | 'team' | 'store_tester' | 'automated' | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Audience after the change */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PersonAudience'];
+          };
+        };
+        400: components['responses']['BadRequest'];
+        401: components['responses']['Unauthorized'];
+        403: components['responses']['Forbidden'];
+        404: components['responses']['NotFound'];
+      };
+    };
+    trace?: never;
+  };
+  '/api/admin/networks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the known networks (super_admin only) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Known networks */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              bursts: components['schemas']['GuestBurstDTO'][];
+              networks: components['schemas']['KnownNetworkDTO'][];
+            };
+          };
+        };
+        401: components['responses']['Unauthorized'];
+        403: components['responses']['Forbidden'];
+      };
+    };
+    put?: never;
+    /** Add or update a known network (super_admin only) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            network: string;
+            name: string;
+            audience: components['schemas']['Audience'];
+          };
+        };
+      };
+      responses: {
+        /** @description Known network saved */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              network: components['schemas']['KnownNetworkDTO'];
+            };
+          };
+        };
+        400: components['responses']['BadRequest'];
+        401: components['responses']['Unauthorized'];
+        403: components['responses']['Forbidden'];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/networks/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a known network (super_admin only) */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Network ID */
+          id: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Known network removed */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        400: components['responses']['BadRequest'];
+        401: components['responses']['Unauthorized'];
+        403: components['responses']['Forbidden'];
+        404: components['responses']['NotFound'];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/users/{id}/tier': {
     parameters: {
       query?: never;
@@ -4086,7 +4316,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Read a chat session for moderation (audited) */
+    /** Read a chat session (super_admin only, audited) */
     get: {
       parameters: {
         query?: {
@@ -4117,6 +4347,15 @@ export interface paths {
         401: components['responses']['Unauthorized'];
         403: components['responses']['Forbidden'];
         404: components['responses']['NotFound'];
+        /** @description READING_NOT_RECORDED: the audit trail refused the reading, no text is returned */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ApiError'];
+          };
+        };
       };
     };
     put?: never;
@@ -4170,98 +4409,6 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
-    trace?: never;
-  };
-  '/api/admin/ke/pending': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** List extracted artwork knowledge awaiting review */
-    get: {
-      parameters: {
-        query?: {
-          limit?: number;
-        };
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description Items awaiting review */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': {
-              items: components['schemas']['ArtworkKnowledgeDTO'][];
-              count: number;
-            };
-          };
-        };
-        400: components['responses']['BadRequest'];
-        401: components['responses']['Unauthorized'];
-        403: components['responses']['Forbidden'];
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/admin/ke/{id}/approve': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /** Approve extracted artwork knowledge so answers may use it */
-    patch: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          /** @description Artwork knowledge ID */
-          id: string;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description Item approved */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': {
-              /** Format: uuid */
-              id: string;
-              title: string;
-              needsReview: boolean;
-            };
-          };
-        };
-        400: components['responses']['BadRequest'];
-        401: components['responses']['Unauthorized'];
-        403: components['responses']['Forbidden'];
-        404: components['responses']['NotFound'];
-      };
-    };
     trace?: never;
   };
   '/api/telemetry/funnel': {
@@ -4856,6 +5003,31 @@ export interface components {
       limit: number;
       totalPages: number;
     };
+    /** @enum {string} */
+    Audience: 'visitor' | 'team' | 'store_tester' | 'automated' | 'to_confirm';
+    PersonAudience: {
+      audience: components['schemas']['Audience'];
+      reason: {
+        /** @enum {string} */
+        kind: 'manual' | 'role' | 'known_account' | 'network' | 'no_sign' | 'unknown_network';
+        network: string | null;
+      };
+    };
+    /** @description Guests opened from one network over the last 24 hours, from 3 on */
+    GuestBurstDTO: {
+      network: string;
+      guests: number;
+    };
+    KnownNetworkDTO: {
+      id: number;
+      network: string;
+      name: string;
+      audience: components['schemas']['Audience'];
+      /** @enum {string} */
+      source: 'entered' | 'delivered';
+      /** Format: date-time */
+      updatedAt: string;
+    };
     AdminUserDTO: {
       id: number;
       /** Format: email */
@@ -4878,6 +5050,51 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
     };
+    /** @description An account or a guest (email null), with the audience that decides whether it counts as a visitor. */
+    AdminPersonDTO: {
+      id: number;
+      firstname: string | null;
+      lastname: string | null;
+      role: components['schemas']['UserRole'];
+      /** @description B2B museum tenant identifier for museum_manager / admin roles; null for platform-wide accounts. */
+      museumId: number | null;
+      emailVerified: boolean;
+      /** @description Operator-driven account freeze (admin endpoints can flip; blocks login + refresh). */
+      suspended: boolean;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      /** @enum {string} */
+      tier: 'free' | 'premium';
+      /** Format: email */
+      email: string | null;
+      guest: boolean;
+      audience: components['schemas']['PersonAudience'];
+      questions: number;
+      /** Format: date-time */
+      lastActivityAt: string;
+    };
+    /** @description A conversation with at least one question. title and asked are null unless the reader is a super_admin. */
+    AdminVisitDTO: {
+      /** Format: uuid */
+      id: string;
+      museumName: string | null;
+      /** Format: date-time */
+      lastQuestionAt: string;
+      questions: number;
+      title: string | null;
+      asked:
+        | {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            askedAt: string;
+            text: string | null;
+            withPhoto: boolean;
+          }[]
+        | null;
+    };
     AdminAuditLogDTO: {
       id: string;
       action: string;
@@ -4894,9 +5111,6 @@ export interface components {
     };
     AdminStats: {
       totalUsers?: number;
-      usersByRole?: {
-        [key: string]: number;
-      };
       totalSessions: number;
       totalMessages: number;
       recentSignups?: number;
@@ -5258,29 +5472,6 @@ export interface components {
     ConsentListItem: components['schemas']['ConsentRecord'] & {
       /** Format: date-time */
       revokedAt: string | null;
-    };
-    ArtworkKnowledgeDTO: {
-      /** Format: uuid */
-      id: string;
-      title: string;
-      artist: string | null;
-      period: string | null;
-      technique: string | null;
-      description: string;
-      historicalContext: string | null;
-      dimensions: string | null;
-      currentLocation: string | null;
-      sourceUrls: string[];
-      confidence: number;
-      needsReview: boolean;
-      locale: string;
-      /** Format: uuid */
-      roomId?: string | null;
-      museumId?: number | null;
-      /** Format: date-time */
-      createdAt: string;
-      /** Format: date-time */
-      updatedAt: string;
     };
     FunnelEvent: {
       name: string;

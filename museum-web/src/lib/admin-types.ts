@@ -2,7 +2,12 @@ import type { components } from './api/generated/openapi';
 
 type Schemas = components['schemas'];
 
-export type AdminUserDTO = Schemas['AdminUserDTO'];
+export type AdminPersonDTO = Schemas['AdminPersonDTO'];
+export type AdminVisitDTO = Schemas['AdminVisitDTO'];
+export type KnownNetworkDTO = Schemas['KnownNetworkDTO'];
+export type GuestBurstDTO = Schemas['GuestBurstDTO'];
+export type Audience = Schemas['Audience'];
+export type AudienceChoice = Exclude<Audience, 'to_confirm'>;
 export type AdminAuditLogDTO = Schemas['AdminAuditLogDTO'];
 export type AdminStats = Schemas['AdminStats'];
 export type AdminReportDTO = Schemas['AdminReportDTO'];
@@ -23,8 +28,6 @@ export type Report = AdminReportDTO;
 export type Ticket = TicketDTO;
 export type TicketMessage = TicketMessageDTO;
 export type TicketDetail = TicketDetailDTO;
-
-export type User = AdminUserDTO;
 
 export type AuditLog = AdminAuditLogDTO;
 

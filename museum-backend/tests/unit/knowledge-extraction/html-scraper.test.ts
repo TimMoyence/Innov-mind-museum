@@ -83,9 +83,7 @@ describe('HtmlScraper', () => {
 
     expect(result).not.toBeNull();
     expect(result!.url).toBe('https://example.com/article');
-    expect(result!.title).toBe('Van Gogh at the Louvre');
     expect(result!.textContent).toContain('Van Gogh');
-    expect(result!.contentHash).toHaveLength(16);
   });
 
   it('falls back to linkedom DOM extraction when Readability returns null', async () => {
@@ -97,7 +95,6 @@ describe('HtmlScraper', () => {
     expect(result!.textContent).toContain('Welcome to the museum');
     expect(result!.textContent).not.toContain('Navigation');
     expect(result!.textContent).not.toContain('Footer');
-    expect(result!.contentHash).toHaveLength(16);
   });
 
   it('returns null on HTTP error (404)', async () => {
@@ -132,15 +129,6 @@ describe('HtmlScraper', () => {
 
     expect(result).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it('returns a 16-char hex contentHash derived from textContent', async () => {
-    global.fetch = mockHtmlFetch(ARTICLE_HTML);
-
-    const result = await scraper.scrape('https://example.com/article');
-
-    expect(result).not.toBeNull();
-    expect(result!.contentHash).toMatch(/^[0-9a-f]{16}$/);
   });
 
   describe('SSRF protection', () => {
@@ -271,7 +259,7 @@ describe('HtmlScraper', () => {
 
       expect(result).not.toBeNull();
       expect(fetchSpy).toHaveBeenCalled();
-      expect(result!.title).toBe('Van Gogh at the Louvre');
+      expect(result!.textContent).toContain('Van Gogh');
     });
 
     it('rejects hostname resolving to private IP via DNS rebinding', async () => {

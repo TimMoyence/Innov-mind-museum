@@ -1,8 +1,5 @@
-import express, { type Request, type Response, type NextFunction } from 'express';
 import request from 'supertest';
 
-import { createAdminKeRouter } from '@modules/admin/adapters/primary/http/routes/admin-ke.route';
-import { makeMockArtworkKnowledgeRepo } from '../../helpers/knowledge-extraction/extraction.fixtures';
 import { adminToken, makeToken, visitorToken } from '../../helpers/auth/token.helpers';
 import {
   createRouteTestApp,
@@ -58,32 +55,7 @@ const { app } = createRouteTestApp();
 const moderatorToken = () => makeToken({ role: 'moderator' });
 const museumManagerToken = () => makeToken({ role: 'museum_manager', museumId: 42 });
 
-function makeKeApp() {
-  const repo = makeMockArtworkKnowledgeRepo({
-    findNeedsReview: jest.fn().mockResolvedValue([]),
-    approve: jest.fn().mockResolvedValue({ id: 'ak1', title: 't', needsReview: false }),
-  });
-  const keApp = express();
-  keApp.use(express.json());
-  keApp.use('/api/admin', createAdminKeRouter(repo));
-  const errorHandler = (
-    err: { statusCode?: number; message?: string },
-    _req: Request,
-    res: Response,
-    next: NextFunction,
-  ): void => {
-    if (res.headersSent) {
-      next(err);
-      return;
-    }
-    res.status(err.statusCode ?? 500).json({ message: err.message ?? 'Internal error' });
-  };
-  keApp.use(errorHandler);
-  return keApp;
-}
-
 type Method = 'get' | 'post' | 'patch';
-type RouteKind = 'main' | 'ke';
 
 interface RouteCase {
   label: string;
@@ -95,7 +67,6 @@ interface RouteCase {
   museum_manager: number;
   visitor: number;
   anonymous: number;
-  kind: RouteKind;
 }
 
 const roleBody = { role: 'moderator' };
@@ -114,7 +85,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 403,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
   {
     label: 'GET /audit-logs',
@@ -125,7 +95,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 403,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
   {
     label: 'GET /analytics/usage',
@@ -136,7 +105,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 403,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
   {
     label: 'GET /analytics/content',
@@ -147,7 +115,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 403,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
   {
     label: 'GET /analytics/engagement',
@@ -158,7 +125,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 403,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
   {
     label: 'GET /users',
@@ -169,7 +135,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 403,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
   {
     label: 'GET /stats',
@@ -180,7 +145,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 200,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
   {
     label: 'GET /reports',
@@ -191,7 +155,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 403,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
   {
     label: 'PATCH /reports/:id',
@@ -203,7 +166,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 403,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
   {
     label: 'GET /tickets',
@@ -214,7 +176,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 200,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
   {
     label: 'PATCH /tickets/:id',
@@ -226,7 +187,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 200,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
   {
     label: 'GET /reviews',
@@ -237,7 +197,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 200,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
   {
     label: 'PATCH /reviews/:id',
@@ -249,29 +208,6 @@ const MATRIX: RouteCase[] = [
     museum_manager: 200,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
-  },
-  {
-    label: 'GET /ke/pending',
-    method: 'get',
-    path: '/api/admin/ke/pending',
-    admin: 200,
-    moderator: 200,
-    museum_manager: 403,
-    visitor: 403,
-    anonymous: 401,
-    kind: 'ke',
-  },
-  {
-    label: 'PATCH /ke/:id/approve',
-    method: 'patch',
-    path: '/api/admin/ke/ak1/approve',
-    admin: 200,
-    moderator: 200,
-    museum_manager: 403,
-    visitor: 403,
-    anonymous: 401,
-    kind: 'ke',
   },
   {
     label: 'POST /museums/:id/cache/purge',
@@ -282,24 +218,11 @@ const MATRIX: RouteCase[] = [
     museum_manager: 403,
     visitor: 403,
     anonymous: 401,
-    kind: 'main',
   },
 ];
 
-const keApp = makeKeApp();
-
-function targetFor(kind: RouteKind) {
-  return kind === 'ke' ? keApp : app;
-}
-
-function send(
-  kind: RouteKind,
-  method: Method,
-  path: string,
-  body: Record<string, unknown> | undefined,
-  token?: string,
-) {
-  const agent = request(targetFor(kind));
+function send(method: Method, path: string, body?: Record<string, unknown>, token?: string) {
+  const agent = request(app);
   let req;
   switch (method) {
     case 'get':
@@ -326,39 +249,33 @@ describe('Admin RBAC matrix (Finding H3)', () => {
     stopRateLimitSweep();
   });
 
-  it('covers all 16 RBAC-gated admin endpoints (17 finding H3 routes minus duplicate /users role coverage)', () => {
-    expect(MATRIX).toHaveLength(16);
+  it('covers all 14 RBAC-gated admin endpoints', () => {
+    expect(MATRIX).toHaveLength(14);
   });
 
   describe.each(MATRIX)('$label', (route) => {
     it(`admin → ${route.admin}`, async () => {
-      const res = await send(route.kind, route.method, route.path, route.body, adminToken());
+      const res = await send(route.method, route.path, route.body, adminToken());
       expect(res.status).toBe(route.admin);
     });
 
     it(`moderator → ${route.moderator}`, async () => {
-      const res = await send(route.kind, route.method, route.path, route.body, moderatorToken());
+      const res = await send(route.method, route.path, route.body, moderatorToken());
       expect(res.status).toBe(route.moderator);
     });
 
     it(`museum_manager → ${route.museum_manager}`, async () => {
-      const res = await send(
-        route.kind,
-        route.method,
-        route.path,
-        route.body,
-        museumManagerToken(),
-      );
+      const res = await send(route.method, route.path, route.body, museumManagerToken());
       expect(res.status).toBe(route.museum_manager);
     });
 
     it(`visitor → ${route.visitor}`, async () => {
-      const res = await send(route.kind, route.method, route.path, route.body, visitorToken());
+      const res = await send(route.method, route.path, route.body, visitorToken());
       expect(res.status).toBe(route.visitor);
     });
 
     it(`anonymous → ${route.anonymous}`, async () => {
-      const res = await send(route.kind, route.method, route.path, route.body);
+      const res = await send(route.method, route.path, route.body);
       expect(res.status).toBe(route.anonymous);
     });
   });

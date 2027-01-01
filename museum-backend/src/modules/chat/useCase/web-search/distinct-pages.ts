@@ -16,16 +16,12 @@ const pageKey = ({ url, title }: WebPage): string | undefined => {
   return `${site} ${name}`;
 };
 
-export const distinctPages = <T extends WebPage>(
-  pages: readonly T[],
-  citable: (page: T) => boolean = () => true,
-): T[] => {
+export const distinctPages = <T extends WebPage>(pages: readonly T[]): T[] => {
   const kept = new Map<string, T>();
   for (const page of pages) {
     const key = pageKey(page);
     if (key === undefined) continue;
-    const previous = kept.get(key);
-    if (!previous || (!citable(previous) && citable(page))) kept.set(key, page);
+    if (!kept.has(key)) kept.set(key, page);
   }
   return pages.filter((page) => {
     const key = pageKey(page);

@@ -127,6 +127,7 @@ describe('image EXIF strip pipeline', () => {
       return {
         save: jest.fn(async () => 'local://stub'),
         deleteByPrefix: jest.fn(async () => undefined),
+        deleteByRef: jest.fn(async () => undefined),
       };
     }
 

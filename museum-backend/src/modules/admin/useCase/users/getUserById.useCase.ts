@@ -1,17 +1,17 @@
 import { notFound } from '@shared/errors/app.error';
 
-import type { IAdminRepository } from '@modules/admin/domain/admin/admin.repository.interface';
-import type { AdminUserDTO } from '@modules/admin/domain/admin/admin.types';
+import type { AdminPersonDTO, IPeopleRepository } from '@modules/admin/domain/people/people';
 
 interface GetUserByIdInput {
   userId: number;
+  withNetworkNames?: boolean;
 }
 
 export class GetUserByIdUseCase {
-  constructor(private readonly repository: IAdminRepository) {}
+  constructor(private readonly people: IPeopleRepository) {}
 
-  async execute(input: GetUserByIdInput): Promise<AdminUserDTO> {
-    const user = await this.repository.getUserById(input.userId);
+  async execute(input: GetUserByIdInput): Promise<AdminPersonDTO> {
+    const user = await this.people.find(input.userId, input.withNetworkNames);
     if (!user) {
       throw notFound('User not found');
     }

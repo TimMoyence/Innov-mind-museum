@@ -4,7 +4,8 @@ import { GetUserByIdUseCase } from '@modules/admin/useCase/users/getUserById.use
 import { SuspendUserUseCase } from '@modules/admin/useCase/users/suspendUser.useCase';
 import { UnsuspendUserUseCase } from '@modules/admin/useCase/users/unsuspendUser.useCase';
 
-import { makeAdminRepo } from '../../../helpers/admin/repo.fixtures';
+import ADDRESSES from 'tests/fixtures/addresses.json';
+import { makeAdminRepo, makePeopleRepo } from '../../../helpers/admin/repo.fixtures';
 
 import type { AdminUserDTO } from '@modules/admin/domain/admin/admin.types';
 import type { IRefreshTokenRepository } from '@modules/auth/domain/refresh-token/refresh-token.repository.interface';
@@ -52,22 +53,19 @@ describe('GetUserByIdUseCase', () => {
   });
 
   it('returns the user DTO when found', async () => {
-    const repo = makeAdminRepo({
-      getUserById: jest.fn().mockResolvedValue(makeDto()),
+    const repo = makePeopleRepo({
+      find: jest.fn().mockResolvedValue(makeDto()),
     });
     const sut = new GetUserByIdUseCase(repo);
 
     const result = await sut.execute({ userId: 1 });
 
     expect(result.email).toBe('target@example.com');
-    expect(repo.getUserById).toHaveBeenCalledWith(1);
+    expect(repo.find).toHaveBeenCalledWith(1, undefined);
   });
 
   it('throws 404 when user does not exist', async () => {
-    const repo = makeAdminRepo({
-      getUserById: jest.fn().mockResolvedValue(null),
-    });
-    const sut = new GetUserByIdUseCase(repo);
+    const sut = new GetUserByIdUseCase(makePeopleRepo());
 
     await expect(sut.execute({ userId: 999 })).rejects.toMatchObject({
       statusCode: 404,
@@ -87,7 +85,12 @@ describe('SuspendUserUseCase', () => {
     });
     const sut = new SuspendUserUseCase(repo);
 
-    const result = await sut.execute({ userId: 1, actorId: 99, ip: '1.1.1.1', requestId: 'r1' });
+    const result = await sut.execute({
+      userId: 1,
+      actorId: 99,
+      ip: ADDRESSES.elsewhere,
+      requestId: 'r1',
+    });
 
     expect(result.suspended).toBe(true);
     expect(repo.suspendUser).toHaveBeenCalledWith(1);
@@ -96,7 +99,7 @@ describe('SuspendUserUseCase', () => {
         action: 'ADMIN_USER_SUSPENDED',
         actorId: 99,
         targetId: '1',
-        ip: '1.1.1.1',
+        ip: ADDRESSES.elsewhere,
       }),
     );
   });

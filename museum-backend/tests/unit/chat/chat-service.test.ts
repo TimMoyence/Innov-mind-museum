@@ -22,6 +22,7 @@ const makeOrchestrator = (): ChatOrchestrator => ({
 const makeImageStorage = (): ImageStorage => ({
   save: jest.fn(),
   deleteByPrefix: jest.fn(),
+  deleteByRef: jest.fn(),
 });
 
 const makeDeps = (overrides: Partial<ChatServiceDeps> = {}): ChatServiceDeps => ({
@@ -37,7 +38,7 @@ describe('ChatService (facade)', () => {
   });
 
   it('instantiates all three sub-services', () => {
-    new ChatService(makeDeps());
+    expect(new ChatService(makeDeps())).toBeDefined();
     expect(MockedSessionService).toHaveBeenCalledTimes(1);
     expect(MockedMessageService).toHaveBeenCalledTimes(1);
     expect(MockedMediaService).toHaveBeenCalledTimes(1);
@@ -45,7 +46,7 @@ describe('ChatService (facade)', () => {
 
   it('passes repository to all sub-services', () => {
     const repo = makeChatRepo();
-    new ChatService(makeDeps({ repository: repo }));
+    expect(new ChatService(makeDeps({ repository: repo }))).toBeDefined();
     expect(MockedSessionService).toHaveBeenCalledWith(
       expect.objectContaining({ repository: repo }),
     );
@@ -56,7 +57,7 @@ describe('ChatService (facade)', () => {
   });
 
   it('exposes all public facade methods', () => {
-    const service = new ChatService(makeDeps());
+    const service: unknown = new ChatService(makeDeps());
     const methods = [
       'createSession',
       'getSession',
@@ -70,7 +71,7 @@ describe('ChatService (facade)', () => {
       'setMessageFeedback',
     ];
     for (const method of methods) {
-      expect(typeof (service as unknown as Record<string, unknown>)[method]).toBe('function');
+      expect(service).toHaveProperty(method, expect.any(Function));
     }
   });
 });

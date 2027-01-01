@@ -1292,6 +1292,72 @@
           }
         }
       },
+      "Audience": {
+        "type": "string",
+        "enum": ["visitor", "team", "store_tester", "automated", "to_confirm"]
+      },
+      "PersonAudience": {
+        "type": "object",
+        "required": ["audience", "reason"],
+        "properties": {
+          "audience": {
+            "$ref": "#/components/schemas/Audience"
+          },
+          "reason": {
+            "type": "object",
+            "required": ["kind", "network"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["manual", "role", "known_account", "network", "no_sign", "unknown_network"]
+              },
+              "network": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "GuestBurstDTO": {
+        "type": "object",
+        "description": "Guests opened from one network over the last 24 hours, from 3 on",
+        "required": ["network", "guests"],
+        "properties": {
+          "network": {
+            "type": "string"
+          },
+          "guests": {
+            "type": "integer"
+          }
+        }
+      },
+      "KnownNetworkDTO": {
+        "type": "object",
+        "required": ["id", "network", "name", "audience", "source", "updatedAt"],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "network": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/Audience"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["entered", "delivered"]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "AdminUserDTO": {
         "type": "object",
         "required": [
@@ -1348,6 +1414,128 @@
           }
         }
       },
+      "AdminPersonDTO": {
+        "type": "object",
+        "description": "An account or a guest (email null), with the audience that decides whether it counts as a visitor.",
+        "required": [
+          "id",
+          "email",
+          "firstname",
+          "lastname",
+          "role",
+          "museumId",
+          "emailVerified",
+          "suspended",
+          "tier",
+          "guest",
+          "audience",
+          "questions",
+          "lastActivityAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "firstname": {
+            "type": ["string", "null"]
+          },
+          "lastname": {
+            "type": ["string", "null"]
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "museumId": {
+            "type": ["integer", "null"],
+            "description": "B2B museum tenant identifier for museum_manager / admin roles; null for platform-wide accounts."
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Operator-driven account freeze (admin endpoints can flip; blocks login + refresh)."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tier": {
+            "type": "string",
+            "enum": ["free", "premium"]
+          },
+          "email": {
+            "type": ["string", "null"],
+            "format": "email"
+          },
+          "guest": {
+            "type": "boolean"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/PersonAudience"
+          },
+          "questions": {
+            "type": "integer"
+          },
+          "lastActivityAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminVisitDTO": {
+        "type": "object",
+        "description": "A conversation with at least one question. title and asked are null unless the reader is a super_admin.",
+        "required": ["id", "museumName", "lastQuestionAt", "questions", "title", "asked"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "museumName": {
+            "type": ["string", "null"]
+          },
+          "lastQuestionAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "questions": {
+            "type": "integer"
+          },
+          "title": {
+            "type": ["string", "null"]
+          },
+          "asked": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "required": ["id", "askedAt", "text", "withPhoto"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "askedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "text": {
+                  "type": ["string", "null"]
+                },
+                "withPhoto": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
       "AdminAuditLogDTO": {
         "type": "object",
         "required": ["id", "action", "actorType", "createdAt"],
@@ -1389,12 +1577,6 @@
         "properties": {
           "totalUsers": {
             "type": "integer"
-          },
-          "usersByRole": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "integer"
-            }
           },
           "totalSessions": {
             "type": "integer"
@@ -2361,86 +2543,6 @@
             }
           }
         ]
-      },
-      "ArtworkKnowledgeDTO": {
-        "type": "object",
-        "required": [
-          "id",
-          "title",
-          "artist",
-          "period",
-          "technique",
-          "description",
-          "historicalContext",
-          "dimensions",
-          "currentLocation",
-          "sourceUrls",
-          "confidence",
-          "needsReview",
-          "locale",
-          "createdAt",
-          "updatedAt"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string"
-          },
-          "artist": {
-            "type": ["string", "null"]
-          },
-          "period": {
-            "type": ["string", "null"]
-          },
-          "technique": {
-            "type": ["string", "null"]
-          },
-          "description": {
-            "type": "string"
-          },
-          "historicalContext": {
-            "type": ["string", "null"]
-          },
-          "dimensions": {
-            "type": ["string", "null"]
-          },
-          "currentLocation": {
-            "type": ["string", "null"]
-          },
-          "sourceUrls": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "confidence": {
-            "type": "number"
-          },
-          "needsReview": {
-            "type": "boolean"
-          },
-          "locale": {
-            "type": "string"
-          },
-          "roomId": {
-            "type": ["string", "null"],
-            "format": "uuid"
-          },
-          "museumId": {
-            "type": ["integer", "null"]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
       },
       "FunnelEvent": {
         "type": "object",
@@ -4650,7 +4752,7 @@
     "/api/admin/users": {
       "get": {
         "tags": ["Admin"],
-        "summary": "Paginated user list",
+        "summary": "Paginated list of accounts and guests (admin & moderator)",
         "security": [
           {
             "bearerAuth": []
@@ -4684,7 +4786,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Search by email or name"
+            "description": "Search an account by email or name, a guest by number"
           },
           {
             "in": "query",
@@ -4694,6 +4796,15 @@
               "$ref": "#/components/schemas/UserRole"
             },
             "description": "Filter by role"
+          },
+          {
+            "in": "query",
+            "name": "audience",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Audience"
+            },
+            "description": "Filter by audience"
           }
         ],
         "responses": {
@@ -4708,7 +4819,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/AdminUserDTO"
+                        "$ref": "#/components/schemas/AdminPersonDTO"
                       }
                     },
                     "total": {
@@ -4740,7 +4851,7 @@
     "/api/admin/users/{id}": {
       "get": {
         "tags": ["Admin"],
-        "summary": "Get a single user (admin & moderator)",
+        "summary": "Get one account or guest (admin & moderator)",
         "security": [
           {
             "bearerAuth": []
@@ -4767,7 +4878,7 @@
                   "required": ["user"],
                   "properties": {
                     "user": {
-                      "$ref": "#/components/schemas/AdminUserDTO"
+                      "$ref": "#/components/schemas/AdminPersonDTO"
                     }
                   }
                 }
@@ -4833,6 +4944,103 @@
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/visits": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List a person's visits, with the questions for a super_admin (audited)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "User ID"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20
+            },
+            "description": "Items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visits, latest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "total", "page", "limit", "totalPages"],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminVisitDTO"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "totalPages": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "description": "READING_NOT_RECORDED: the audit trail refused the reading, no text is returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -7549,6 +7757,213 @@
         }
       }
     },
+    "/api/admin/users/{id}/audience": {
+      "patch": {
+        "tags": ["Admin"],
+        "summary": "Choose a person’s audience, or return to automatic (super_admin only)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "User ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["choice"],
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": ["visitor", "team", "store_tester", "automated", null]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Audience after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonAudience"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/admin/networks": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List the known networks (super_admin only)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Known networks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["networks", "bursts"],
+                  "properties": {
+                    "bursts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GuestBurstDTO"
+                      }
+                    },
+                    "networks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/KnownNetworkDTO"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Add or update a known network (super_admin only)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["network", "name", "audience"],
+                "properties": {
+                  "network": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "audience": {
+                    "$ref": "#/components/schemas/Audience"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Known network saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["network"],
+                  "properties": {
+                    "network": {
+                      "$ref": "#/components/schemas/KnownNetworkDTO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/admin/networks/{id}": {
+      "delete": {
+        "tags": ["Admin"],
+        "summary": "Remove a known network (super_admin only)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Network ID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Known network removed"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/api/admin/users/{id}/tier": {
       "patch": {
         "tags": ["Admin"],
@@ -7621,7 +8036,7 @@
     "/api/admin/chat/sessions/{id}": {
       "get": {
         "tags": ["Admin"],
-        "summary": "Read a chat session for moderation (audited)",
+        "summary": "Read a chat session (super_admin only, audited)",
         "security": [
           {
             "bearerAuth": []
@@ -7679,6 +8094,16 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "description": "READING_NOT_RECORDED: the audit trail refused the reading, no text is returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -7741,123 +8166,6 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
-          }
-        }
-      }
-    },
-    "/api/admin/ke/pending": {
-      "get": {
-        "tags": ["Admin"],
-        "summary": "List extracted artwork knowledge awaiting review",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 200,
-              "default": 50
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Items awaiting review",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": ["items", "count"],
-                  "properties": {
-                    "items": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/ArtworkKnowledgeDTO"
-                      }
-                    },
-                    "count": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          }
-        }
-      }
-    },
-    "/api/admin/ke/{id}/approve": {
-      "patch": {
-        "tags": ["Admin"],
-        "summary": "Approve extracted artwork knowledge so answers may use it",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Artwork knowledge ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Item approved",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": ["id", "title", "needsReview"],
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "needsReview": {
-                      "type": "boolean"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
           }
         }
       }

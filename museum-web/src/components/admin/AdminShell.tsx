@@ -102,7 +102,10 @@ function AuthenticatedLayout({ children, locale }: { children: ReactNode; locale
         </nav>
 
         <div className="border-t border-primary-100 px-3 py-4">
-          <p className="truncate px-3 pb-2 text-sm text-text-secondary">{user?.email}</p>
+          <p className="px-3 pb-2 text-sm wrap-anywhere text-text-secondary">
+            {user?.email.split('@')[0]}
+            <wbr />@{user?.email.split('@')[1]}
+          </p>
           <button
             type="button"
             onClick={logout}

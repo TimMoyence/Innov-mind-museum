@@ -12,7 +12,6 @@ import { GetUsageAnalyticsUseCase } from '@modules/admin/useCase/analytics/getUs
 
 function makeAdminRepo(overrides: Partial<IAdminRepository> = {}): IAdminRepository {
   return {
-    listUsers: jest.fn(),
     changeUserRole: jest.fn(),
     countActiveAccounts: jest.fn(),
     listAuditLogs: jest.fn(),
@@ -30,7 +29,6 @@ describe('GetStatsUseCase', () => {
   it('delegates to repository.getStats', async () => {
     const stats: AdminStats = {
       totalUsers: 42,
-      usersByRole: { visitor: 40, admin: 2 },
       totalSessions: 100,
       totalMessages: 500,
       recentSignups: 5,

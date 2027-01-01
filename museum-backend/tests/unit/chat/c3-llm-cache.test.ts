@@ -51,6 +51,7 @@ const baseInput: LlmCacheKeyInput = {
 const makeMockImageStorage = (): jest.Mocked<ImageStorage> => ({
   save: jest.fn().mockResolvedValue('s3://bucket/c3-stored-key'),
   deleteByPrefix: jest.fn().mockResolvedValue(undefined),
+  deleteByRef: jest.fn().mockResolvedValue(undefined),
 });
 
 type ImageInput = NonNullable<PostMessageInput['image']>;
@@ -88,8 +89,8 @@ describe('C3 — LlmCacheServiceImpl key derivation extension (R6-R10)', () => {
     await service.store(baseInput, { text: 'text-only' });
     await service.store({ ...baseInput, imageContentHash: 'a'.repeat(32) }, { text: 'with-image' });
 
-    const keyTextOnly = String(cache.set.mock.calls[0][0]);
-    const keyWithImage = String(cache.set.mock.calls[1][0]);
+    const keyTextOnly = cache.set.mock.calls[0][0];
+    const keyWithImage = cache.set.mock.calls[1][0];
 
     expect(keyTextOnly).not.toBe(keyWithImage);
     expect(keyTextOnly).toMatch(/^llm:v6:generic:none:anon:[0-9a-f]{32}$/);
@@ -104,8 +105,8 @@ describe('C3 — LlmCacheServiceImpl key derivation extension (R6-R10)', () => {
     await service.store({ ...baseInput, imageContentHash: hash }, { text: 'a' });
     await service.store({ ...baseInput, imageContentHash: hash }, { text: 'b' });
 
-    const k1 = String(cache.set.mock.calls[0][0]);
-    const k2 = String(cache.set.mock.calls[1][0]);
+    const k1 = cache.set.mock.calls[0][0];
+    const k2 = cache.set.mock.calls[1][0];
     expect(k1).toBe(k2);
   });
 
@@ -116,8 +117,8 @@ describe('C3 — LlmCacheServiceImpl key derivation extension (R6-R10)', () => {
     await service.store({ ...baseInput, imageContentHash: 'a'.repeat(32) }, { text: 'a' });
     await service.store({ ...baseInput, imageContentHash: 'b'.repeat(32) }, { text: 'b' });
 
-    const k1 = String(cache.set.mock.calls[0][0]);
-    const k2 = String(cache.set.mock.calls[1][0]);
+    const k1 = cache.set.mock.calls[0][0];
+    const k2 = cache.set.mock.calls[1][0];
     expect(k1).not.toBe(k2);
   });
 
@@ -130,7 +131,7 @@ describe('C3 — LlmCacheServiceImpl key derivation extension (R6-R10)', () => {
     await service.store(baseInput, { text: 'x' });
     await serviceC3.store({ ...baseInput }, { text: 'x' });
 
-    expect(String(cacheLegacy.set.mock.calls[0][0])).toBe(String(cacheC3.set.mock.calls[0][0]));
+    expect(cacheLegacy.set.mock.calls[0][0]).toBe(cacheC3.set.mock.calls[0][0]);
   });
 
   it('R8 — passing imageContentHash=undefined explicitly is equivalent to omitting it', async () => {
@@ -140,7 +141,7 @@ describe('C3 — LlmCacheServiceImpl key derivation extension (R6-R10)', () => {
     await service.store(baseInput, { text: 'x' });
     await service.store({ ...baseInput, imageContentHash: undefined }, { text: 'x' });
 
-    expect(String(cache.set.mock.calls[0][0])).toBe(String(cache.set.mock.calls[1][0]));
+    expect(cache.set.mock.calls[0][0]).toBe(cache.set.mock.calls[1][0]);
   });
 
   it('R9 — image-bearing request with museumId classifies as museum-mode (no new class)', () => {
@@ -368,7 +369,7 @@ describe('C3 — bypass preservation when no visual signature (R12)', () => {
 
     expect(cache.get).toHaveBeenCalledTimes(1);
     expect(result.hit).toBe(false);
-    const key = String(cache.get.mock.calls[0][0]);
+    const key = cache.get.mock.calls[0][0];
     expect(key).toMatch(/^llm:v6:generic:none:anon:[0-9a-f]{32}$/);
   });
 

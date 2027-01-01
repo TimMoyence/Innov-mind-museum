@@ -10,11 +10,7 @@ jest.mock('@src/config/env', () => ({
       queueConcurrency: 2,
       queueRateLimit: 60,
       scrapeTimeoutMs: 5000,
-      contentMaxBytes: 51200,
-      refetchAfterDays: 7,
       llmModel: 'gpt-4o-mini',
-      confidenceThreshold: 0.7,
-      reviewThreshold: 0.4,
     },
     redis: { host: 'localhost', port: 6379, password: undefined },
   },
@@ -44,7 +40,7 @@ describe('KnowledgeExtractionModule.build — EXTRACTION_WORKER_ENABLED=false', 
 
     const built = new KnowledgeExtractionModule().build(dataSource);
 
-    expect(built.dbLookup).toBeDefined();
+    expect(built.pageMemory).toBeDefined();
     expect(built.artworkKnowledgeRepo).toBeDefined();
     expect(built.extractionQueue).toBeUndefined();
     expect(typeof built.close).toBe('function');

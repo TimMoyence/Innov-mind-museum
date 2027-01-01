@@ -5,15 +5,16 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { AdminDictProvider } from '@/lib/admin-dictionary';
 import UserDetailPage from '@/app/[locale]/admin/users/[id]/page';
-import UsersPage from '@/app/[locale]/admin/users/page';
+import UsersLayout from '@/app/[locale]/admin/users/layout';
 import { mockAdminDict } from '@/__tests__/helpers/admin-dict.fixture';
-import { makeAdminUser } from '@/__tests__/helpers/admin-user.fixture';
+import { makeAdminPerson, servePerson } from '@/__tests__/helpers/admin-user.fixture';
 import type { UserRole } from '@/lib/admin-types';
 import type * as ApiModule from '@/lib/api';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/en/admin/users',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSelectedLayoutSegment: () => null,
 }));
 
 vi.mock('next/link', () => ({
@@ -83,7 +84,7 @@ const renderAs = (role: UserRole, page: React.ReactNode) => {
   );
 };
 
-const visitor = makeAdminUser({
+const visitor = makeAdminPerson({
   id: 42,
   email: 'visitor@test.com',
   firstname: 'Visiting',
@@ -98,18 +99,10 @@ const optionsOf = (select: HTMLElement): string[] =>
     .map((option) => (option as HTMLOptionElement).value);
 
 const detailRoleChoices = async (viewer: UserRole): Promise<string[]> => {
-  mockApiGet.mockResolvedValueOnce({ user: visitor });
+  mockApiGet.mockImplementation(servePerson(visitor));
   renderAs(viewer, <DetailOf />);
   fireEvent.click(await screen.findByRole('button', { name: 'Change role' }));
   return optionsOf(screen.getByLabelText('New role'));
-};
-
-const listRoleChoices = async (viewer: UserRole): Promise<string[]> => {
-  mockApiGet.mockResolvedValue(listOf());
-  renderAs(viewer, <UsersPage />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Change Role' }));
-  const dialog = await screen.findByRole('dialog');
-  return optionsOf(within(dialog).getByRole('combobox', { name: 'Change Role' }));
 };
 
 describe('ROLES-WEB', () => {
@@ -127,17 +120,9 @@ describe('ROLES-WEB', () => {
     expect(await detailRoleChoices('admin')).toEqual(WITHOUT_SUPER_ADMIN);
   });
 
-  it('ROLES-WEB · dans la liste, un super_admin peut choisir chacun des cinq rôles', async () => {
-    expect(await listRoleChoices('super_admin')).toEqual(EVERY_ROLE);
-  });
-
-  it('ROLES-WEB · dans la liste, un admin choisit parmi les quatre rôles, sans super_admin', async () => {
-    expect(await listRoleChoices('admin')).toEqual(WITHOUT_SUPER_ADMIN);
-  });
-
   it('ROLES-WEB · le filtre Rôle de la liste propose « All roles » puis les cinq rôles', async () => {
     mockApiGet.mockResolvedValue(listOf());
-    renderAs('admin', <UsersPage />);
+    renderAs('admin', <UsersLayout>{null}</UsersLayout>);
 
     const filter = await screen.findByRole('combobox', { name: 'Role' });
     expect(optionsOf(filter)).toEqual(['', ...EVERY_ROLE]);

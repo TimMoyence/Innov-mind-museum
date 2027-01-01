@@ -270,27 +270,18 @@ export const buildSectionMessages = (
   options?: {
     userMemoryBlock?: string;
     knowledgeBaseBlock?: string;
-    webSearchBlock?: string;
     localKnowledgeBlock?: string;
     facts?: readonly string[];
     source?: SpotlightingSource;
   },
 ): ChatModelMessage[] => {
-  const {
-    userMemoryBlock,
-    knowledgeBaseBlock,
-    webSearchBlock,
-    localKnowledgeBlock,
-    facts,
-    source,
-  } = options ?? {};
+  const { userMemoryBlock, knowledgeBaseBlock, localKnowledgeBlock, facts, source } = options ?? {};
 
   const contextBlocks = [
     factsEnvelope(facts, source),
     userMemoryBlock,
     wrapUntrusted('local_knowledge', localKnowledgeBlock),
     wrapUntrusted('knowledge_base', knowledgeBaseBlock),
-    wrapUntrusted('web_search', webSearchBlock),
   ].filter(isFilled);
 
   return [

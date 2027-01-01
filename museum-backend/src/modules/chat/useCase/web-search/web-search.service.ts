@@ -1,7 +1,6 @@
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
-
-import { buildWebSearchPromptBlock } from './web-search.prompt';
+import { unreadableTerm } from '@shared/security/unreadable-term';
 
 import type {
   SearchResult,
@@ -21,10 +20,10 @@ export class WebSearchService {
     private readonly cacheService?: CacheService,
   ) {}
 
-  private async readCache(cacheKey: string, query: string): Promise<SearchResult[] | undefined> {
+  private async readCache(cacheKey: string): Promise<SearchResult[] | undefined> {
     try {
       const cached = await this.cacheService?.get<CacheEntry>(cacheKey);
-      if (cached) logger.info('web_search_cache_hit', { query });
+      if (cached) logger.info('web_search_cache_hit');
       return cached?.results;
     } catch {
       return undefined;
@@ -36,12 +35,11 @@ export class WebSearchService {
     foundTtlSeconds = this.config.cacheTtlSeconds,
     maxResults = this.config.maxResults,
   ): Promise<SearchResult[]> {
-    const key = searchQuery.toLowerCase().trim();
-    if (!key) return [];
+    if (!searchQuery.trim()) return [];
 
-    const cacheKey = `ws:search:${String(maxResults)}:${key}`;
+    const cacheKey = `ws:search:${String(maxResults)}:${unreadableTerm(searchQuery)}`;
 
-    const cached = await this.readCache(cacheKey, key);
+    const cached = await this.readCache(cacheKey);
     if (cached) return cached;
 
     try {
@@ -72,7 +70,6 @@ export class WebSearchService {
         }
 
         logger.info('web_search_success', {
-          query: key,
           resultCount: results.length,
         });
         return results;
@@ -83,18 +80,12 @@ export class WebSearchService {
       const message = errorMessage(err);
       if (message === 'WEB_SEARCH_TIMEOUT') {
         logger.warn('web_search_timeout', {
-          query: key,
           timeoutMs: this.config.timeoutMs,
         });
       } else {
-        logger.warn('web_search_error', { query: key, error: message });
+        logger.warn('web_search_error', { error: message });
       }
       return [];
     }
-  }
-
-  async search(searchQuery: string): Promise<string> {
-    const results = await this.searchRaw(searchQuery);
-    return buildWebSearchPromptBlock(results);
   }
 }

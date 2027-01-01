@@ -1,16 +1,14 @@
-import { createServer, type Server } from 'node:http';
-import { gunzipSync } from 'node:zlib';
-
 import * as Sentry from '@sentry/node';
 import express from 'express';
 import request from 'supertest';
 
 import { serviceUnavailable } from '@shared/errors/app.error';
 import { errorHandler } from '@shared/middleware/error.middleware';
-import { initSentry, setupSentryExpressErrorHandler } from '@shared/observability/sentry';
-import { env } from '@src/config/env';
-
-import type { AddressInfo } from 'node:net';
+import {
+  captureAnonymousMessage,
+  setupSentryExpressErrorHandler,
+} from '@shared/observability/sentry';
+import { collectSentry, type SentryCollector } from 'tests/helpers/observability/sentry-collector';
 
 const VISITOR_NAME = 'Anselme';
 const VISITOR_QUESTION = `Pourquoi mon grand-père ${VISITOR_NAME} aimait-il ce tableau`;
@@ -19,38 +17,15 @@ const OVERSIZED_BODY = JSON.stringify({ question: VISITOR_NAME.repeat(200) });
 const SESSION_TOKEN = 'jeton-de-session';
 
 describe('SITE-DIRECT-5 · le suivi d’erreurs ne reçoit ni corps de requête ni cookie', () => {
-  const envelopes: string[] = [];
-  let collector: Server;
+  let sentry: SentryCollector;
 
   beforeAll(async () => {
-    collector = createServer((req, res) => {
-      const chunks: Buffer[] = [];
-      req.on('data', (chunk: Buffer) => chunks.push(chunk));
-      req.on('end', () => {
-        const body = Buffer.concat(chunks);
-        const zipped = req.headers['content-encoding'] === 'gzip';
-        envelopes.push((zipped ? gunzipSync(body) : body).toString('utf8'));
-        res.end('{}');
-      });
-    });
-    await new Promise<void>((resolve) => {
-      collector.listen(0, '127.0.0.1', resolve);
-    });
-    const { port } = collector.address() as AddressInfo;
-    jest.replaceProperty(env, 'sentry', {
-      dsn: `http://cle@127.0.0.1:${String(port)}/1`,
-      environment: 'test',
-      release: 'test',
-      tracesSampleRate: 0,
-      profileSessionSampleRate: 0,
-    });
-    initSentry();
+    sentry = await collectSentry();
   });
 
   afterAll(async () => {
-    await Sentry.close(1_000);
+    await sentry.close();
     jest.restoreAllMocks();
-    await new Promise((resolve) => collector.close(resolve));
   });
 
   it('SITE-DIRECT-5 · une panne pendant une question part chez Sentry avec son code, sans le texte du visiteur ni sa session', async () => {
@@ -67,7 +42,7 @@ describe('SITE-DIRECT-5 · le suivi d’erreurs ne reçoit ni corps de requête 
       .set('Cookie', `access_token=${SESSION_TOKEN}`)
       .send({ question: VISITOR_QUESTION });
     await Sentry.flush(2_000);
-    const sent = envelopes.join('\n');
+    const sent = sentry.envelopes.join('\n');
 
     expect(response.status).toBe(503);
     expect(sent).toContain('LLM provider unavailable');
@@ -96,7 +71,7 @@ describe('SITE-DIRECT-5 · le suivi d’erreurs ne reçoit ni corps de requête 
         .send(body);
       await Sentry.flush(2_000);
       const kept = [
-        ...envelopes,
+        ...sentry.envelopes,
         JSON.stringify(logs.map(({ mock }) => mock.calls)),
         JSON.stringify(response.body),
       ].join('\n');
@@ -109,4 +84,35 @@ describe('SITE-DIRECT-5 · le suivi d’erreurs ne reçoit ni corps de requête 
       expect(kept).not.toContain(VISITOR_NAME);
     },
   );
+
+  it('un signalement anonyme part sans la requête, la personne ni son parcours', async () => {
+    const app = express();
+    app.get('/api/auth/guest', (_req, res) => {
+      Sentry.getIsolationScope().setUser({ id: VISITOR_NAME });
+      Sentry.addBreadcrumb({ message: VISITOR_QUESTION });
+      captureAnonymousMessage('signalement_anonyme');
+      res.end();
+    });
+
+    await request(app).get('/api/auth/guest').set('X-Forwarded-For', SESSION_TOKEN);
+    await Sentry.flush(2_000);
+    const sent = sentry.envelopes.filter((envelope) => envelope.includes('signalement_anonyme'));
+
+    expect(sent).toHaveLength(1);
+    expect(
+      [VISITOR_NAME, SESSION_TOKEN, '/api/auth/guest'].filter((secret) => sent[0].includes(secret)),
+    ).toEqual([]);
+  });
+
+  it('chaque signalement anonyme ouvre son propre problème, en erreur', async () => {
+    captureAnonymousMessage('signalement_distinct');
+    captureAnonymousMessage('signalement_distinct');
+    await Sentry.flush(2_000);
+    const events = sentry.envelopes
+      .filter((envelope) => envelope.includes('signalement_distinct'))
+      .map((envelope) => JSON.parse(envelope.split('\n')[2]) as Sentry.Event);
+
+    expect(events.map(({ level }) => level)).toEqual(['error', 'error']);
+    expect(new Set(events.map(({ fingerprint }) => JSON.stringify(fingerprint))).size).toBe(2);
+  });
 });

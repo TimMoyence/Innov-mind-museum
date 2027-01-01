@@ -81,6 +81,7 @@ export const makeAnswerImageBench = (setup: AnswerImageBenchSetup) => {
     imageStorage: {
       save: jest.fn().mockResolvedValue('local://photo.jpg'),
       deleteByPrefix: jest.fn().mockResolvedValue(undefined),
+      deleteByRef: jest.fn().mockResolvedValue(undefined),
     },
     llmCache: setup.llmCache,
     enrichment: {

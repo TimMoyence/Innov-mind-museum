@@ -4,7 +4,8 @@ import { buildSttPromptBiasFromVisitContext } from '@modules/chat/useCase/audio/
 import { FrictionEscalationService } from '@modules/chat/useCase/guardrail/guardrail-escalation';
 import { GuardrailEvaluationService } from '@modules/chat/useCase/guardrail/guardrail-evaluation.service';
 import { ImageProcessingService } from '@modules/chat/useCase/image/image-processing.service';
-import { buildLlmCacheInput } from '@modules/chat/useCase/message/llm-cache-input.helper';
+import { withoutGonePages } from '@modules/chat/useCase/knowledge/given-pages';
+import { PersonalAnswers } from '@modules/chat/useCase/message/personal-answers';
 import { commitAssistantResponse } from '@modules/chat/useCase/orchestration/message-commit';
 import { PrepareMessagePipeline } from '@modules/chat/useCase/orchestration/prepare-message.pipeline';
 import { ensureSessionAccess } from '@modules/chat/useCase/session/session-access';
@@ -22,38 +23,46 @@ import type {
 } from '@modules/chat/domain/ports/audio-transcriber.port';
 import type {
   ChatOrchestrator,
+  OrchestratorInput,
   OrchestratorOutput,
 } from '@modules/chat/domain/ports/chat-orchestrator.port';
 import type { ImageProcessorPort } from '@modules/chat/domain/ports/image-processor.port';
 import type { ImageStorage } from '@modules/chat/domain/ports/image-storage.port';
 import type { OcrService } from '@modules/chat/domain/ports/ocr.port';
 import type { ChatRepository } from '@modules/chat/domain/session/chat.repository.interface';
-import type { FrictionTurnOutcome } from '@modules/chat/useCase/guardrail/guardrail-escalation';
+import type {
+  FrictionScopes,
+  FrictionTurnOutcome,
+} from '@modules/chat/useCase/guardrail/guardrail-escalation';
 import type { LlmJudgeFn } from '@modules/chat/useCase/guardrail/guardrail-evaluation.service';
 import type { IGuardrailFrictionStore } from '@modules/chat/useCase/guardrail/guardrail-friction.store';
 import type { ImageEnrichmentService } from '@modules/chat/useCase/image/image-enrichment.service';
+import type { GivenPage } from '@modules/chat/useCase/knowledge/given-pages';
 import type { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
 import type { KnowledgeRouterPort } from '@modules/chat/useCase/knowledge/knowledge-router.service';
+import type { MemoryCheck } from '@modules/chat/useCase/knowledge/memory-check';
 import type { LlmCacheService } from '@modules/chat/useCase/llm/llm-cache.types';
 import type {
   LocationConsentChecker,
   LocationResolver,
 } from '@modules/chat/useCase/location-resolver';
 import type { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
+import type { SharedQuestion } from '@modules/chat/useCase/message/shared-answers';
 import type {
   PostMessageResult,
   PostAudioMessageResult,
 } from '@modules/chat/useCase/orchestration/chat.service.types';
 import type {
+  OpenedMessage,
   PrepareReady,
   PrepareRefused,
+  PrepareShared,
 } from '@modules/chat/useCase/orchestration/prepare-message.pipeline';
 import type { UrlHeadProbe } from '@modules/chat/useCase/orchestration/url-head-probe';
 import type { ThirdPartyAiConsentChecker } from '@modules/chat/useCase/third-party-ai-consent-checker';
-import type { WebSearchService } from '@modules/chat/useCase/web-search/web-search.service';
 import type { ArtworkKnowledgeRepoPort } from '@modules/knowledge-extraction/domain/ports/artwork-knowledge-repo.port';
 import type { ExtractionQueuePort } from '@modules/knowledge-extraction/domain/ports/extraction-queue.port';
-import type { DbLookupService } from '@modules/knowledge-extraction/useCase/lookup/db-lookup.service';
+import type { PageMemory } from '@modules/knowledge-extraction/useCase/lookup/page-memory.service';
 import type { AuditService } from '@shared/audit/audit.service';
 import type { CacheService } from '@shared/cache/cache.port';
 
@@ -74,23 +83,25 @@ export const mapOrchestratorError = (err: unknown, requestId?: string): Error =>
   return serviceUnavailable('LLM provider unavailable', { code: 'LLM_UNAVAILABLE' });
 };
 
-interface LlmCacheCtx {
-  prep: PrepareReady;
-  sanitizedText: string;
+interface Turn {
   input: PostMessageInput;
-  orchestratorInput: { image?: unknown };
-  sessionId: string;
-  requestId: string | undefined;
-  cacheKey?: string;
+  scopes: FrictionScopes;
+  audit: { sessionId: string; userId?: number; requestId?: string; ip?: string };
 }
+
+const shareableQuestion = (
+  { sharedQuestion, userMemoryBlock, resolvedLocation }: PrepareReady,
+  { degraded }: OrchestratorOutput,
+): SharedQuestion | undefined =>
+  degraded || userMemoryBlock || resolvedLocation ? undefined : sharedQuestion;
 
 export interface ChatEnrichmentDeps {
   userMemory?: UserMemoryService;
   knowledgeBase?: KnowledgeBaseService;
   knowledgeRouter?: KnowledgeRouterPort;
   imageEnrichment?: ImageEnrichmentService;
-  webSearch?: WebSearchService;
-  dbLookup?: DbLookupService;
+  pageMemory?: PageMemory;
+  checkMemory?: MemoryCheck;
   extractionQueue?: ExtractionQueuePort;
   locationResolver?: LocationResolver;
   locationConsentChecker?: LocationConsentChecker;
@@ -129,7 +140,7 @@ export class ChatMessageService {
   private readonly audioTranscriber: AudioTranscriber;
   private readonly cache?: CacheService;
   private readonly userMemory?: UserMemoryService;
-  private readonly llmCache?: LlmCacheService;
+  private readonly personalAnswers: PersonalAnswers;
   private readonly urlHeadProbe?: UrlHeadProbe;
   private readonly imageEnrichment?: ImageEnrichmentService;
   private readonly friction: FrictionEscalationService;
@@ -142,7 +153,7 @@ export class ChatMessageService {
     this.orchestrator = deps.orchestrator;
     this.audioTranscriber = deps.audioTranscriber ?? new DisabledAudioTranscriber();
     this.cache = deps.cache;
-    this.llmCache = deps.llmCache;
+    this.personalAnswers = new PersonalAnswers(deps.llmCache, deps.cache);
     this.urlHeadProbe = deps.urlHeadProbe;
     this.userMemory = enrichment.userMemory;
     this.imageEnrichment = enrichment.imageEnrichment;
@@ -175,28 +186,35 @@ export class ChatMessageService {
       userMemory: enrichment.userMemory,
       knowledgeBase: enrichment.knowledgeBase,
       knowledgeRouter: enrichment.knowledgeRouter,
-      webSearch: enrichment.webSearch,
-      dbLookup: enrichment.dbLookup,
+      pageMemory: enrichment.pageMemory,
+      checkMemory: enrichment.checkMemory,
       extractionQueue: enrichment.extractionQueue,
       locationResolver: enrichment.locationResolver,
       locationConsentChecker: enrichment.locationConsentChecker,
       thirdPartyAiConsentChecker: enrichment.thirdPartyAiConsentChecker,
       artworkKnowledgeRepo: enrichment.artworkKnowledgeRepo,
+      llmCache: deps.llmCache,
     });
   }
 
   private async commitResponse(
     sessionId: string,
-    prep: PrepareReady,
+    prep: OpenedMessage,
     aiResult: OrchestratorOutput,
-    auditCtx?: { requestId?: string; ip?: string; cacheKey?: string | null },
+    options: {
+      requestId?: string;
+      ip?: string;
+      cacheKey?: string | null;
+      givenPages: readonly GivenPage[];
+      answeredFromMemory: boolean;
+      onAdmitted?: () => Promise<void>;
+    },
   ): Promise<PostMessageResult> {
     return await commitAssistantResponse(
       {
         guardrail: this.guardrail,
         repository: this.repository,
         userMemory: this.userMemory,
-        urlHeadProbe: this.urlHeadProbe,
         imageEnrichment: this.imageEnrichment,
       },
       sessionId,
@@ -206,11 +224,7 @@ export class ChatMessageService {
         requestedLocale: prep.requestedLocale,
         ownerId: prep.ownerId,
         hasVisitorPhoto: prep.imageRef !== undefined,
-        requestId: auditCtx?.requestId,
-        ip: auditCtx?.ip,
-        routerFacts: prep.routerFacts,
-        routerSources: prep.routerSources,
-        cacheKey: auditCtx?.cacheKey ?? null,
+        ...options,
       },
     );
   }
@@ -242,57 +256,99 @@ export class ChatMessageService {
       return prep.result;
     }
 
+    const userId = prep.ownerId ?? currentUserId;
+    const turn: Turn = {
+      input,
+      scopes: this.friction.scopesFor(sessionId, userId, ip),
+      audit: { sessionId, userId, requestId, ip },
+    };
+    return prep.kind === 'shared'
+      ? await this.giveSharedAnswer(prep, turn)
+      : await this.giveOwnAnswer(prep, turn);
+  }
+
+  private async giveOwnAnswer(prep: PrepareReady, turn: Turn): Promise<PostMessageResult> {
+    const { input, audit } = turn;
+    const { sessionId, requestId, ip } = audit;
     const orchestratorInput = this.pipeline.buildOrchestratorInput(
       prep,
       input,
       input.text?.trim() ?? '',
       requestId,
     );
-    const sanitizedText = orchestratorInput.text ?? '';
-
-    const cacheCtx: LlmCacheCtx = {
-      prep,
-      sanitizedText,
-      input,
-      orchestratorInput,
-      sessionId,
-      requestId,
-    };
-    const commit = async (output: OrchestratorOutput): Promise<PostMessageResult> =>
-      await this.commitResponse(sessionId, prep, output, {
+    const question = this.personalAnswers.questionOf(prep, orchestratorInput.text ?? '', turn);
+    const givenPages = withoutGonePages(prep.knowledge.givenPages, this.urlHeadProbe);
+    const { answeredFromMemory, freshUntil } = prep.knowledge;
+    const commit = async (
+      output: OrchestratorOutput,
+      shared?: SharedQuestion,
+    ): Promise<PostMessageResult> => {
+      const pages = await givenPages;
+      return await this.commitResponse(sessionId, prep, output, {
         requestId,
         ip,
-        cacheKey: cacheCtx.cacheKey,
+        cacheKey: (shared ?? question)?.cacheKey,
+        givenPages: pages,
+        answeredFromMemory,
+        onAdmitted: async () => {
+          if (!shared) return;
+          const answer = { output, givenPages: pages, answeredFromMemory };
+          await this.pipeline.sharedAnswers.keep(shared, answer, freshUntil);
+        },
       });
+    };
 
-    const cached = await this.tryLlmCacheLookup(cacheCtx);
+    const cached = question && (await this.personalAnswers.find(question));
     if (cached) return await commit(cached);
 
-    const userId = prep.ownerId ?? currentUserId;
-    const scopes = this.friction.scopesFor(sessionId, userId, ip);
+    const friction = await this.generate(orchestratorInput, turn);
+    if (friction.kind === 'cooldown') return await this.buildCoolDownResult(sessionId, prep);
 
+    const { aiResult, admitted } = friction;
+    const given = await commit(aiResult, admitted ? shareableQuestion(prep, aiResult) : undefined);
+    if (question) {
+      await this.personalAnswers.keep(
+        question,
+        aiResult,
+        async () => (await this.repository.getSessionById(sessionId)) !== null,
+      );
+    }
+    return given;
+  }
+
+  private async generate(
+    orchestratorInput: OrchestratorInput,
+    { scopes, audit }: Turn,
+  ): Promise<FrictionTurnOutcome> {
+    if (await this.friction.isAnyScopeCoolingDown(scopes)) return { kind: 'cooldown' };
+    try {
+      return await this.friction.runParallel(
+        async () => await this.orchestrator.generate(orchestratorInput),
+        orchestratorInput.text ?? '',
+        scopes,
+        audit,
+      );
+    } catch (err) {
+      throw mapOrchestratorError(err, audit.requestId);
+    }
+  }
+
+  private async giveSharedAnswer(
+    prep: PrepareShared,
+    { scopes, audit: { sessionId, requestId, ip } }: Turn,
+  ): Promise<PostMessageResult> {
     if (await this.friction.isAnyScopeCoolingDown(scopes)) {
       return await this.buildCoolDownResult(sessionId, prep);
     }
-
-    let friction: FrictionTurnOutcome;
-    try {
-      friction = await this.friction.runParallel(
-        async () => await this.orchestrator.generate(orchestratorInput),
-        sanitizedText,
-        scopes,
-        { sessionId, userId, requestId, ip },
-      );
-    } catch (err) {
-      throw mapOrchestratorError(err, requestId);
-    }
-
-    if (friction.kind === 'cooldown') {
-      return await this.buildCoolDownResult(sessionId, prep);
-    }
-
-    await this.tryLlmCacheStore(cacheCtx, friction.aiResult);
-    return await commit(friction.aiResult);
+    const { output, givenPages, answeredFromMemory } = prep.answer;
+    const given = await this.commitResponse(sessionId, prep, output, {
+      requestId,
+      ip,
+      cacheKey: prep.sharedQuestion.cacheKey,
+      givenPages,
+      answeredFromMemory,
+    });
+    return { ...given, shared: true };
   }
 
   private async recordSecurityStrikeOnRefusal(
@@ -314,53 +370,11 @@ export class ChatMessageService {
 
   private async buildCoolDownResult(
     sessionId: string,
-    prep: PrepareReady,
+    prep: OpenedMessage,
   ): Promise<PostMessageResult> {
     return await this.guardrail.buildCoolDownRefusal({
       sessionId,
       requestedLocale: prep.requestedLocale,
-    });
-  }
-
-  private async tryLlmCacheLookup(ctx: LlmCacheCtx): Promise<OrchestratorOutput | null> {
-    const llmCache = this.llmCache;
-    if (!llmCache) return null;
-    const hasImage = Boolean(ctx.input.image ?? ctx.orchestratorInput.image);
-    const hasVisualSignature = Boolean(ctx.prep.imageContentHash);
-    if (hasImage && !hasVisualSignature) return null;
-    const cacheInput = buildLlmCacheInput(ctx.prep, ctx.sanitizedText, ctx.input);
-    if (!cacheInput) return null;
-    ctx.cacheKey = llmCache.computeKey(cacheInput);
-    const result = await llmCache.lookup<OrchestratorOutput>(cacheInput);
-    if (result.hit && result.value) {
-      logger.info('llm_cache_hit', {
-        contextClass: result.contextClass,
-        userId: ctx.prep.ownerId ?? 'anon',
-        sessionId: ctx.sessionId,
-        requestId: ctx.requestId,
-        hasImage,
-      });
-      return result.value;
-    }
-    return null;
-  }
-
-  private async tryLlmCacheStore(ctx: LlmCacheCtx, aiResult: OrchestratorOutput): Promise<void> {
-    const llmCache = this.llmCache;
-    if (!llmCache || aiResult.degraded) return;
-    const hasImage = Boolean(ctx.input.image ?? ctx.orchestratorInput.image);
-    const hasVisualSignature = Boolean(ctx.prep.imageContentHash);
-    if (hasImage && !hasVisualSignature) return;
-    const cacheInput = buildLlmCacheInput(ctx.prep, ctx.sanitizedText, ctx.input);
-    if (!cacheInput) return;
-    ctx.cacheKey = llmCache.computeKey(cacheInput);
-    await llmCache.store(cacheInput, aiResult);
-    logger.info('llm_cache_miss', {
-      contextClass: llmCache.classify(cacheInput),
-      userId: ctx.prep.ownerId ?? 'anon',
-      sessionId: ctx.sessionId,
-      requestId: ctx.requestId,
-      hasImage,
     });
   }
 
@@ -399,6 +413,7 @@ export class ChatMessageService {
       {
         text: transcription.text,
         context: input.context,
+        dictated: true,
       },
       requestId,
       currentUserId,

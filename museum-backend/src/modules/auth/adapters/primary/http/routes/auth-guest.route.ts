@@ -1,12 +1,15 @@
 import { Router, type Request, type Response } from 'express';
 
+import { knownNetworksUseCase } from '@modules/admin/useCase';
+import { auditOwnAccount } from '@modules/auth/adapters/primary/http/helpers/auth-route.helpers';
 import {
   openGuestSchema,
   refreshSchema,
 } from '@modules/auth/adapters/primary/http/schemas/auth.schemas';
 import { guestTrialUseCase } from '@modules/auth/useCase';
 import { buildChatMediaPurgerFromEnv } from '@modules/chat/jobs/chat-media-purger';
-import { forgetSessionPages } from '@modules/chat/useCase/session/session-cache';
+import { forgetSessionPages, forgetVisit } from '@modules/chat/useCase/session/session-cache';
+import { AUDIT_AUTH_GUEST_OPENED } from '@shared/audit/audit.types';
 import { requireUser } from '@shared/http/requireUser';
 import {
   isAuthenticated,
@@ -25,7 +28,10 @@ export const createGuestRouter = (
   const router = Router();
 
   router.post('/', validateBody(openGuestSchema), async (req: Request, res: Response) => {
-    res.status(201).json(await guestTrialUseCase.open(byIp(req)));
+    const session = await guestTrialUseCase.open(byIp(req));
+    await auditOwnAccount(req, session.user.id, AUDIT_AUTH_GUEST_OPENED);
+    if (req.ip !== undefined) await knownNetworksUseCase.signalGuestBurst(req.ip);
+    res.status(201).json(session);
   });
 
   router.post(
@@ -44,8 +50,7 @@ export const createGuestRouter = (
   router.delete('/conversations', isAuthenticatedOrGuest, async (req: Request, res: Response) => {
     const guest = requireUser(req);
     const erased = await guestTrialUseCase.eraseVisit(guest.id, files);
-    for (const id of erased.conversations) await forgetSessionPages(cache, id, guest.id);
-    for (const key of erased.cachedAnswers) await cache?.del(key);
+    await forgetVisit(cache, guest.id, erased);
     res.status(200).json({ conversations: erased.conversations.length });
   });
 

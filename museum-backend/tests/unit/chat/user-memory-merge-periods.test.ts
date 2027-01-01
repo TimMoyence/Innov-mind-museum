@@ -8,11 +8,7 @@ const makeArtworkRepoStub = (
   byTitle: Record<string, Partial<ArtworkKnowledge>>,
 ): ArtworkKnowledgeRepoPort => ({
   findByTitleAndLocale: async (title) => (byTitle[title] as ArtworkKnowledge) ?? null,
-  searchByTitle: async () => [],
   findById: async () => null,
-  upsertFromClassification: async (data) => data as ArtworkKnowledge,
-  findNeedsReview: async () => [],
-  approve: async () => null,
 });
 
 describe('UserMemoryService.mergePeriods (Spec C)', () => {

@@ -51,7 +51,7 @@ describeIntrusion('IDOR matrix — cross-user + admin access per resource', () =
       expect(getOwn.status).toBe(200);
     });
 
-    it('admin GET /api/admin/chat/sessions/:id returns 200 with owner content; non-admin gets 403', async () => {
+    it('super_admin GET /api/admin/chat/sessions/:id returns 200 with owner content; admin and visitor get 403', async () => {
       const password = 'Password123!';
       const userA = await registerAndLogin(harness, { password });
       const userB = await registerAndLogin(harness, { password });
@@ -61,6 +61,12 @@ describeIntrusion('IDOR matrix — cross-user + admin access per resource', () =
         admin.userId,
       ]);
       const adminLogin = await loginUser(harness.request, admin.email, password);
+
+      const owner = await registerAndLogin(harness, { password });
+      await harness.dataSource.query(`UPDATE users SET role = 'super_admin' WHERE id = $1`, [
+        owner.userId,
+      ]);
+      const ownerLogin = await loginUser(harness.request, owner.email, password);
 
       const created = await harness.request(
         '/api/chat/sessions',
@@ -78,13 +84,20 @@ describeIntrusion('IDOR matrix — cross-user + admin access per resource', () =
         { method: 'GET' },
         adminLogin.accessToken,
       );
-      expect(getAdmin.status).toBe(200);
-      const adminBody = getAdmin.body as {
+      expect(getAdmin.status).toBe(403);
+
+      const getOwner = await harness.request(
+        `/api/admin/chat/sessions/${sessionId}`,
+        { method: 'GET' },
+        ownerLogin.accessToken,
+      );
+      expect(getOwner.status).toBe(200);
+      const ownerBody = getOwner.body as {
         session: { id: string };
         messages: unknown[];
       };
-      expect(adminBody.session.id).toBe(sessionId);
-      expect(Array.isArray(adminBody.messages)).toBe(true);
+      expect(ownerBody.session.id).toBe(sessionId);
+      expect(Array.isArray(ownerBody.messages)).toBe(true);
 
       const getNonAdmin = await harness.request(
         `/api/admin/chat/sessions/${sessionId}`,

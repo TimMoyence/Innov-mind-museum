@@ -7,9 +7,6 @@ jest.mock('@modules/chat/useCase/enrichment/enrichment-fetcher', () => ({
     return await Promise.resolve({
       userMemoryBlock: undefined,
       knowledgeBaseBlock: undefined,
-      localKnowledgeBlock: undefined,
-      webSearchBlock: undefined,
-      webSearchResults: [],
     });
   }),
 }));
@@ -70,6 +67,7 @@ function makePipeline(args: {
       }),
     ),
     runOcrGuard: jest.fn().mockResolvedValue(undefined),
+    keepIfRecorded: async (_ref: string, record: () => Promise<unknown>) => await record(),
   } as unknown as ImageProcessingService;
 
   const thirdPartyAiConsentChecker = buildThirdPartyAiConsentChecker(args.consentRepo);

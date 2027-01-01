@@ -1,7 +1,6 @@
 import { THUMBNAIL_WIDTH_PX } from '@modules/chat/domain/ports/image-source.port';
+import { fetchMediaWiki, searchTitles } from '@shared/http/mediawiki-api';
 import { isRecord } from '@shared/utils/is-record';
-
-import { fetchMediaWiki, searchTitles } from './mediawiki-api';
 
 import type {
   ImageSourceClient,

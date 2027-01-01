@@ -82,10 +82,9 @@ describe('GoogleCseClient', () => {
     const results = await client.search({ query: 'q' });
 
     expect(results).toEqual([]);
-    expect(logger.warn).toHaveBeenCalledWith(
-      'google_cse_search_exception',
-      expect.objectContaining({ query: 'q' }),
-    );
+    expect(logger.warn).toHaveBeenCalledWith('google_cse_search_exception', {
+      error: 'network down',
+    });
   });
 
   it('handles missing items field gracefully', async () => {

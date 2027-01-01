@@ -56,11 +56,13 @@ import {
 import { ImageEnrichmentService } from '@modules/chat/useCase/image/image-enrichment.service';
 import { ImageProcessingService as ImageProcessingPipelineService } from '@modules/chat/useCase/image/image-processing.service';
 import { KnowledgeBaseService } from '@modules/chat/useCase/knowledge/knowledge-base.service';
+import { buildMemoryCheck } from '@modules/chat/useCase/knowledge/memory-check';
 import { judgeWithLlm } from '@modules/chat/useCase/llm/llm-judge-guardrail';
 import { LocationResolver } from '@modules/chat/useCase/location-resolver';
 import { UserMemoryService } from '@modules/chat/useCase/memory/user-memory.service';
 import { configureIdempotency } from '@modules/chat/useCase/message/idempotency.store';
 import { ChatService } from '@modules/chat/useCase/orchestration/chat.service';
+import { UrlHeadProbe } from '@modules/chat/useCase/orchestration/url-head-probe';
 import { ensureSessionAccess } from '@modules/chat/useCase/session/session-access';
 import { UpdateSessionContextUseCase } from '@modules/chat/useCase/session/update-session-context.useCase';
 import { buildThirdPartyAiConsentChecker } from '@modules/chat/useCase/third-party-ai-consent-checker';
@@ -112,7 +114,6 @@ export interface BuiltChatModule {
   ocrService: OcrService;
   userMemoryService: UserMemoryService | undefined;
   artKeywordRepository: ArtKeywordRepository;
-  artworkKnowledgeRepo?: ArtworkKnowledgeRepoPort;
   compareImageUseCase?: (input: CompareUseCaseInput) => Promise<CompareResult>;
   compareSessionAccessVerifier?: (
     sessionId: string,
@@ -346,10 +347,7 @@ export class ChatModule {
     return new KnowledgeExtractionModule().build(dataSource);
   }
 
-  private buildWebSearch(cache?: CacheService): {
-    service: WebSearchService;
-    provider: WebSearchProvider;
-  } {
+  private buildWebSearch(cache?: CacheService): WebSearchService {
     const providers: WebSearchProvider[] = [];
 
     if (env.webSearch.tavilyApiKey) {
@@ -377,9 +375,8 @@ export class ChatModule {
       count: providers.length,
     });
 
-    const fallbackProvider = new FallbackSearchProvider(providers);
-    const service = new WebSearchService(
-      fallbackProvider,
+    return new WebSearchService(
+      new FallbackSearchProvider(providers),
       {
         timeoutMs: env.webSearch.timeoutMs,
         cacheTtlSeconds: env.webSearch.cacheTtlSeconds,
@@ -387,7 +384,6 @@ export class ChatModule {
       },
       cache,
     );
-    return { service, provider: fallbackProvider };
   }
 
   private buildArtKeywordRefresh(artKeywordRepo: TypeOrmArtKeywordRepository): {
@@ -446,7 +442,7 @@ export class ChatModule {
     const { kbProvider, knowledgeBase, wikidataBreaker } = buildWikidataStack(dataSource, cache);
     this._wikidataBreaker = wikidataBreaker;
     const imageEnrichment = this.buildImageEnrichment();
-    const { service: webSearch, provider: wsProvider } = this.buildWebSearch(cache);
+    const webSearch = this.buildWebSearch(cache);
 
     const artKeywordRepo = new TypeOrmArtKeywordRepository(dataSource);
     this.buildArtKeywordRefresh(artKeywordRepo);
@@ -470,7 +466,14 @@ export class ChatModule {
       reset: resetFriction,
     };
 
-    const knowledgeRouter = buildKnowledgeRouter(kbProvider, wsProvider, judgeModel);
+    const knowledgeRouter = buildKnowledgeRouter(
+      kbProvider,
+      {
+        search: async ({ query, maxResults }) =>
+          await webSearch.searchRaw(query, undefined, maxResults),
+      },
+      judgeModel,
+    );
     const locationResolver = museumRepository
       ? new LocationResolver(museumRepository, cache)
       : undefined;
@@ -499,7 +502,6 @@ export class ChatModule {
       knowledgeBase,
       knowledgeRouter,
       imageEnrichment,
-      webSearch,
       museumRepository,
       locationResolver,
       locationConsentChecker,
@@ -533,7 +535,6 @@ export class ChatModule {
       ocrService: ocr,
       userMemoryService: userMemory,
       artKeywordRepository: artKeywordRepo,
-      artworkKnowledgeRepo: knowledgeExtraction.artworkKnowledgeRepo,
       compareImageUseCase,
       compareSessionAccessVerifier,
       knowledgeRouter,
@@ -565,7 +566,6 @@ export class ChatModule {
     knowledgeBase?: KnowledgeBaseService;
     knowledgeRouter?: KnowledgeRouterPort;
     imageEnrichment?: ImageEnrichmentService;
-    webSearch?: WebSearchService;
     museumRepository?: IMuseumRepository;
     locationResolver?: LocationResolver;
     locationConsentChecker?: LocationConsentChecker;
@@ -589,13 +589,14 @@ export class ChatModule {
       knowledgeBase: deps.knowledgeBase,
       knowledgeRouter: deps.knowledgeRouter,
       imageEnrichment: deps.imageEnrichment,
-      webSearch: deps.webSearch,
       llmJudgeEnabled: env.guardrails.budgetCentsPerDay > 0,
       frictionStore: deps.frictionStore,
       llmJudge: async (message: string) =>
         await judgeWithLlm(message, { model: deps.judgeModel ?? undefined }),
       museumRepository: deps.museumRepository,
-      dbLookup: deps.knowledgeExtraction.dbLookup,
+      pageMemory: deps.knowledgeExtraction.pageMemory,
+      checkMemory: buildMemoryCheck(deps.judgeModel),
+      urlHeadProbe: new UrlHeadProbe({ cache: deps.cache ?? new NoopCacheService() }),
       extractionQueue: deps.knowledgeExtraction.extractionQueue,
       locationResolver: deps.locationResolver,
       locationConsentChecker: deps.locationConsentChecker,
@@ -643,11 +644,6 @@ export const getArtKeywordRepository = (): ArtKeywordRepository | undefined =>
 
 export const getLlmCircuitBreakerState = (): ReturnType<ChatModule['getLlmCircuitBreakerState']> =>
   getActiveChatModule().getLlmCircuitBreakerState();
-
-export const getArtworkKnowledgeRepo = (): ArtworkKnowledgeRepoPort | undefined =>
-  getActiveChatModule().isBuilt()
-    ? getActiveChatModule().getBuilt().artworkKnowledgeRepo
-    : undefined;
 
 export const getCompareImageUseCase = (): BuiltChatModule['compareImageUseCase'] =>
   getActiveChatModule().isBuilt()

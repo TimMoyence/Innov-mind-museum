@@ -16,12 +16,6 @@ export interface AdminUserDTO {
   updatedAt: string;
 }
 
-export interface ListUsersFilters {
-  search?: string;
-  role?: UserRole;
-  pagination: PaginationParams;
-}
-
 export interface AdminAuditLogDTO {
   id: string;
   action: string;
@@ -35,6 +29,7 @@ export interface AdminAuditLogDTO {
 }
 
 export interface ListAuditLogsFilters {
+  withAddresses?: boolean;
   action?: string;
   actorId?: number;
   targetType?: string;
@@ -48,7 +43,6 @@ export interface AdminStats {
   totalMessages: number;
   recentSessions: number;
   totalUsers?: number;
-  usersByRole?: Record<string, number>;
   recentSignups?: number;
 }
 

@@ -1,6 +1,7 @@
 import { WikidataKbDump } from '@modules/chat/domain/wikidata-kb-dump.entity';
 import { errorMessage } from '@shared/errors/error-message';
 import { logger } from '@shared/logger/logger';
+import { unreadableTerm } from '@shared/security/unreadable-term';
 
 import type { ArtworkFacts } from '@modules/chat/domain/ports/knowledge-base.port';
 import type { WikidataKbDumpRepositoryPort } from '@modules/chat/domain/ports/wikidata-kb-dump.port';
@@ -14,16 +15,14 @@ export class WikidataKbDumpRepositoryTypeOrm implements WikidataKbDumpRepository
   }
 
   async findFactsBySearchTerm(searchTerm: string, language?: string): Promise<ArtworkFacts | null> {
-    const key = WikidataKbDumpRepositoryTypeOrm.normaliseKey(searchTerm);
-    if (!key) return null;
+    if (!searchTerm.trim()) return null;
     try {
       const row = await this.repo.findOne({
-        where: { searchTerm: key, language: language ?? '' },
+        where: { searchTerm: unreadableTerm(searchTerm), language: language ?? '' },
       });
       return row?.facts ?? null;
     } catch (err) {
       logger.warn('kb_dump_lookup_error', {
-        searchTerm: key,
         language: language ?? '',
         error: errorMessage(err),
       });
@@ -36,12 +35,11 @@ export class WikidataKbDumpRepositoryTypeOrm implements WikidataKbDumpRepository
     language: string | undefined,
     facts: ArtworkFacts,
   ): Promise<void> {
-    const key = WikidataKbDumpRepositoryTypeOrm.normaliseKey(searchTerm);
-    if (!key) return;
+    if (!searchTerm.trim()) return;
     try {
       await this.repo.upsert(
         {
-          searchTerm: key,
+          searchTerm: unreadableTerm(searchTerm),
           language: language ?? '',
           qid: facts.qid,
           facts,
@@ -53,14 +51,9 @@ export class WikidataKbDumpRepositoryTypeOrm implements WikidataKbDumpRepository
       );
     } catch (err) {
       logger.warn('kb_dump_upsert_error', {
-        searchTerm: key,
         language: language ?? '',
         error: errorMessage(err),
       });
     }
-  }
-
-  private static normaliseKey(searchTerm: string): string {
-    return searchTerm.toLowerCase().trim();
   }
 }

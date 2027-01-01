@@ -31,7 +31,6 @@ export class WikidataWriteThroughProvider implements KnowledgeBaseProvider {
       await this.dumpRepo.upsert(searchTerm, language, facts);
     } catch (err) {
       logger.warn('kb_write_through_persist_error', {
-        searchTerm,
         language: language ?? '',
         error: errorMessage(err),
       });

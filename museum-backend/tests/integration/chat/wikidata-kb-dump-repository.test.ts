@@ -1,5 +1,6 @@
 import { WikidataKbDumpRepositoryTypeOrm } from '@modules/chat/adapters/secondary/persistence/wikidata-kb-dump.repository.typeorm';
 import { WikidataKbDump } from '@modules/chat/domain/wikidata-kb-dump.entity';
+import { unreadableTerm } from '@shared/security/unreadable-term';
 import { makeArtworkFacts } from 'tests/helpers/chat/visual-similarity/artwork-facts.fixtures';
 import { createIntegrationHarness } from 'tests/helpers/integration/integration-harness';
 
@@ -47,7 +48,7 @@ describe('WikidataKbDumpRepositoryTypeOrm (C5.3 — integration)', () => {
     it('treats undefined language as the empty-string sentinel', async () => {
       await repo.upsert('Mona Lisa', undefined, MONA);
       expect(await repo.findFactsBySearchTerm('Mona Lisa', '')).toEqual(MONA);
-      expect(await repo.findFactsBySearchTerm('Mona Lisa', undefined)).toEqual(MONA);
+      expect(await repo.findFactsBySearchTerm('Mona Lisa')).toEqual(MONA);
     });
 
     it('separates rows by language', async () => {
@@ -68,7 +69,7 @@ describe('WikidataKbDumpRepositoryTypeOrm (C5.3 — integration)', () => {
       await repo.upsert('Mona Lisa', undefined, MONA);
 
       const tableRepo = harness.dataSource.getRepository(WikidataKbDump);
-      const count = await tableRepo.count({ where: { searchTerm: 'mona lisa' } });
+      const count = await tableRepo.count({ where: { searchTerm: unreadableTerm('mona lisa') } });
       expect(count).toBe(1);
     });
 
@@ -114,7 +115,7 @@ describe('WikidataKbDumpRepositoryTypeOrm (C5.3 — integration)', () => {
       await repo.upsert('Mona Lisa', undefined, MONA);
 
       const tableRepo = harness.dataSource.getRepository(WikidataKbDump);
-      const row = await tableRepo.findOne({ where: { searchTerm: 'mona lisa' } });
+      const row = await tableRepo.findOne({ where: { searchTerm: unreadableTerm('mona lisa') } });
       expect(row?.qid).toBe('Q12418');
     });
   });

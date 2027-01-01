@@ -12,7 +12,7 @@ import type { SessionResult } from '@modules/chat/useCase/orchestration/chat.ser
 import type { LogActorActionInput } from '@shared/audit/audit.service';
 
 export interface ModerationAuditService {
-  logActorAction(input: LogActorActionInput): Promise<void>;
+  recordReading(input: LogActorActionInput): Promise<void>;
 }
 
 export interface GetChatSessionForModerationInput {
@@ -40,7 +40,7 @@ export class GetChatSessionForModerationUseCase {
       cursor: input.cursor,
     });
 
-    await this.audit.logActorAction({
+    await this.audit.recordReading({
       action: AUDIT_ADMIN_CHAT_SESSION_VIEWED,
       actorId: input.actorId,
       targetType: 'chat_session',
@@ -70,7 +70,7 @@ export class GetChatSessionForModerationUseCase {
     } catch {
       throw invalidInput('Invalid session id format');
     }
-    if (!session) {
+    if (!session || session.archivedAt || session.user?.deletedAt) {
       throw notFound('Chat session not found');
     }
     return session;

@@ -6,8 +6,6 @@ import { makeArtOutput } from '../../helpers/chat/orchestratorOutput.fixtures';
 import { makeChatRepo } from '../../helpers/chat/repo.fixtures';
 import { makeMessage, makeSession } from '../../helpers/chat/message.fixtures';
 
-const WEB_FACT = 'Mona Lisa overview: A celebrated 16th-century portrait painting by Leonardo.';
-
 const routerSource: CitationSource = {
   url: 'https://example.org/mona-lisa',
   type: 'web',
@@ -41,8 +39,12 @@ const commit = async (
     {
       requestedLocale: 'en',
       ownerId: 1,
-      routerFacts: [WEB_FACT],
-      ...(options.routerSources ? { routerSources: options.routerSources } : {}),
+      givenPages: options.routerSources?.map((source) => ({
+        source,
+        urls: [source.url],
+        facts: [],
+        found: true,
+      })),
     },
   );
   const persisted = (repository.persistMessage as jest.Mock).mock.calls[0][0] as {

@@ -113,6 +113,23 @@ export class ImageProcessingService {
     };
   }
 
+  async keepIfRecorded<T>(imageRef: string, record: () => Promise<T>): Promise<T> {
+    try {
+      return await record();
+    } catch (failure) {
+      await this.removePhoto(imageRef);
+      throw failure;
+    }
+  }
+
+  private async removePhoto(imageRef: string): Promise<void> {
+    try {
+      await this.imageStorage.deleteByRef(imageRef);
+    } catch (error) {
+      logger.warn('unrecorded_photo_not_removed', { error: errorMessage(error) });
+    }
+  }
+
   async runOcrGuard(
     orchestratorImage: NonNullable<PostMessageInput['image']>,
     evaluateGuardrail: typeof evaluateUserInputGuardrail,

@@ -14,8 +14,6 @@ interface PilotArtwork {
   title: string;
   artist: string | null;
   period: string | null;
-  technique: string | null;
-  currentLocation: string;
 }
 
 interface PilotMuseum {
@@ -26,10 +24,6 @@ interface PilotMuseum {
 }
 
 const LOCALE = 'fr';
-const PLACEHOLDER_DESCRIPTION =
-  'Placeholder pilote Bordeaux 2026-05 — à remplacer par la fiche officielle ' +
-  'fournie par le musée partenaire avant le go-live.';
-
 const PILOT: PilotMuseum[] = [
   {
     slug: 'musee-d-aquitaine',
@@ -41,32 +35,24 @@ const PILOT: PilotMuseum[] = [
         title: 'Vénus à la corne de Laussel',
         artist: null,
         period: 'Paléolithique supérieur (~25 000 BP)',
-        technique: 'Bas-relief sur bloc calcaire',
-        currentLocation: "Musée d'Aquitaine — Salle Préhistoire",
       },
       {
         id: 'bdcabdca-2222-4001-a001-aaaa11000002',
         title: 'Statuette de Tutela Augusta',
         artist: null,
         period: 'Gallo-romain (IIe siècle)',
-        technique: 'Bronze',
-        currentLocation: "Musée d'Aquitaine — Salle Bordeaux gallo-romain",
       },
       {
         id: 'bdcabdca-2222-4001-a001-aaaa11000003',
         title: 'Maquette du port de Bordeaux au XVIIIe siècle',
         artist: null,
         period: 'Évocation XVIIIe siècle',
-        technique: 'Maquette muséographique',
-        currentLocation: "Musée d'Aquitaine — Salle Bordeaux au XVIIIe siècle",
       },
       {
         id: 'bdcabdca-2222-4001-a001-aaaa11000004',
         title: 'Trésor de Tayac',
         artist: null,
         period: 'Âge du Fer (IIe siècle av. J.-C.)',
-        technique: 'Orfèvrerie celtique',
-        currentLocation: "Musée d'Aquitaine — Salle Protohistoire",
       },
     ],
   },
@@ -80,32 +66,24 @@ const PILOT: PilotMuseum[] = [
         title: 'Stone Line',
         artist: 'Richard Long',
         period: '1990',
-        technique: 'Installation in situ — pierres',
-        currentLocation: 'CAPC — Nef',
       },
       {
         id: 'bdcabdca-2222-4002-a002-aaaa11000002',
         title: 'Intervention rayée in situ',
         artist: 'Daniel Buren',
         period: 'Années 1990–2000',
-        technique: 'Peinture acrylique sur colonnes',
-        currentLocation: 'CAPC — Galeries',
       },
       {
         id: 'bdcabdca-2222-4002-a002-aaaa11000003',
         title: 'Ensemble photographique',
         artist: 'Christian Boltanski',
         period: 'Fin XXe siècle',
-        technique: 'Installation photographique',
-        currentLocation: 'CAPC — Salle collection permanente',
       },
       {
         id: 'bdcabdca-2222-4002-a002-aaaa11000004',
         title: 'Sculpture monumentale',
         artist: 'Tatiana Trouvé',
         period: 'Années 2010',
-        technique: 'Sculpture mixed-media',
-        currentLocation: 'CAPC — Galerie est',
       },
     ],
   },
@@ -119,32 +97,24 @@ const PILOT: PilotMuseum[] = [
         title: 'Tour des Sens',
         artist: null,
         period: '2016',
-        technique: 'Installation immersive multisensorielle',
-        currentLocation: 'Cité du Vin — Parcours permanent',
       },
       {
         id: 'bdcabdca-2222-4003-a003-aaaa11000002',
         title: 'Table des Terroirs',
         artist: null,
         period: '2016',
-        technique: 'Cartographie interactive',
-        currentLocation: 'Cité du Vin — Galerie des terroirs',
       },
       {
         id: 'bdcabdca-2222-4003-a003-aaaa11000003',
         title: 'Galerie des Civilisations du vin',
         artist: null,
         period: '2016',
-        technique: 'Parcours scénographique',
-        currentLocation: 'Cité du Vin — Parcours permanent',
       },
       {
         id: 'bdcabdca-2222-4003-a003-aaaa11000004',
         title: 'Belvédère panoramique',
         artist: null,
         period: '2016',
-        technique: 'Architecture immersive',
-        currentLocation: 'Cité du Vin — Belvédère 8e étage',
       },
     ],
   },
@@ -172,14 +142,6 @@ async function main(): Promise<void> {
       title: a.title,
       artist: a.artist,
       period: a.period,
-      technique: a.technique,
-      description: PLACEHOLDER_DESCRIPTION,
-      historicalContext: null,
-      dimensions: null,
-      currentLocation: a.currentLocation,
-      sourceUrls: [],
-      confidence: 0.5,
-      needsReview: true,
       locale: LOCALE,
       roomId: null,
     })),

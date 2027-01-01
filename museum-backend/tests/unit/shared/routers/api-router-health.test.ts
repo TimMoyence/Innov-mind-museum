@@ -46,9 +46,6 @@ const makeProbeRouter = (label: string) => {
   return r;
 };
 
-jest.mock('@modules/admin/adapters/primary/http/routes/admin-ke.route', () => ({
-  createAdminKeRouter: jest.fn(() => makeProbeRouter('admin-ke')),
-}));
 jest.mock('@modules/admin/adapters/primary/http/routes/admin.route', () => ({
   __esModule: true,
   default: (() => {
@@ -136,18 +133,12 @@ const getLlmCircuitBreakerStateMock = jest.fn<
   []
 >();
 const isBuiltMock = jest.fn<boolean, []>(() => true);
-const artworkKnowledgeRepoOverride = jest.fn<unknown, []>(() => ({}) as object);
 
 jest.mock('@modules/chat/chat-module', () => {
-  const built = {
-    get artworkKnowledgeRepo() {
-      return artworkKnowledgeRepoOverride();
-    },
-  };
   return {
     getActiveChatModule: () => ({
       isBuilt: () => isBuiltMock(),
-      getBuilt: () => built,
+      getBuilt: () => ({}),
       getLlmCircuitBreakerState: () => getLlmCircuitBreakerStateMock(),
     }),
     setActiveChatModule: jest.fn(),
@@ -157,7 +148,6 @@ jest.mock('@modules/chat/chat-module', () => {
     getArtKeywordRepository: () => undefined,
     getDescribeService: () => undefined,
     getLlmCircuitBreakerState: () => getLlmCircuitBreakerStateMock(),
-    getArtworkKnowledgeRepo: () => (isBuiltMock() ? artworkKnowledgeRepoOverride() : undefined),
     getCompareImageUseCase: () => undefined,
     getCompareSessionAccessVerifier: () => undefined,
     getMessageExplanationUseCase: () => undefined,
@@ -212,7 +202,6 @@ jest.mock('@modules/support/adapters/primary/http/routes/support.route', () => (
 
 import { createApiRouter, buildHealthPayload } from '@shared/routers/api.router';
 import { NoopCacheService } from '@shared/cache/noop-cache.service';
-import { createAdminKeRouter } from '@modules/admin/adapters/primary/http/routes/admin-ke.route';
 import { createCachePurgeRouter } from '@modules/admin/adapters/primary/http/routes/cache-purge.route';
 import { createChatRouter } from '@modules/chat/adapters/primary/http/routes/chat.route';
 import { buildLowDataPackService, buildEnrichMuseumUseCase } from '@modules/museum';
@@ -549,7 +538,7 @@ describe('createApiRouter — sub-router mount path literals', () => {
   it('mounts the admin sub-router at /admin (admin route reachable)', async () => {
     const res = await probe(buildApp({}), '/api/admin/__probe');
     expect(res.status).toBe(200);
-    expect(['admin', 'cache-purge', 'admin-ke']).toContain(res.body.label);
+    expect(['admin', 'cache-purge']).toContain(res.body.label);
   });
 
   it('mounts the support sub-router at /support', async () => {
@@ -612,17 +601,6 @@ describe('createApiRouter — dependency injection wiring', () => {
     buildApp({ chatService });
     expect(createChatRouter).toHaveBeenCalledTimes(1);
     expect((createChatRouter as jest.Mock).mock.calls[0]?.[0]).toBe(chatService);
-  });
-
-  it('mounts createAdminKeRouter only when artworkKnowledgeRepo is truthy (L266 cond)', () => {
-    buildApp({});
-    expect(createAdminKeRouter).toHaveBeenCalledTimes(1);
-  });
-
-  it('skips createAdminKeRouter when artworkKnowledgeRepo is undefined', () => {
-    artworkKnowledgeRepoOverride.mockReturnValueOnce(undefined);
-    buildApp({});
-    expect(createAdminKeRouter).not.toHaveBeenCalled();
   });
 });
 

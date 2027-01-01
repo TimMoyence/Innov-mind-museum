@@ -250,7 +250,7 @@ describe('granularityToTrunc exhaustive default', () => {
       dataSource: {} as never,
       sessionRepo: {} as never,
       messageRepo: {} as never,
-      auditRepo: {} as never,
+      visitors: '',
     };
     await expect(
       queryUsageAnalytics(repos, {

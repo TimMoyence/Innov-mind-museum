@@ -1,15 +1,9 @@
-import { createHash } from 'node:crypto';
-import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
-
 import { Readability } from '@mozilla/readability';
-import ipaddr from 'ipaddr.js';
 import { parseHTML } from 'linkedom';
-import { Agent } from 'undici';
 
 import { errorMessage } from '@shared/errors/error-message';
+import { fetchPublic } from '@shared/http/public-fetch';
 import { logger } from '@shared/logger/logger';
-import { nonEmpty } from '@shared/utils/defaults';
 
 import type {
   ScrapedPage,
@@ -22,72 +16,7 @@ export interface HtmlScraperConfig {
 }
 
 const ALLOWED_CONTENT_TYPES = ['text/html', 'application/xhtml+xml'];
-const ALLOWED_PROTOCOLS = new Set(['http:', 'https:']);
 const USER_AGENT = 'MusaiumBot/1.0 (+https://musaium.com; museum-knowledge-enrichment)';
-const MAX_REDIRECTS = 5;
-
-const BLOCKED_HOSTNAMES = new Set([
-  'metadata.google.internal',
-  'metadata.goog',
-  'metadata.azure.com',
-  'metadata.packet.net',
-  'instance-data',
-]);
-
-const IPV4_COMPATIBLE = ipaddr.IPv6.parseCIDR('::/96');
-
-function isInternal(address: string): boolean {
-  const ip = ipaddr.process(address);
-  return ip.range() !== 'unicast' || (ip instanceof ipaddr.IPv6 && ip.match(IPV4_COMPATIBLE));
-}
-
-type HostnameCheck =
-  | { ok: true; addresses: string[] }
-  | {
-      ok: false;
-      reason: 'blocked_hostname' | 'private_ip' | 'dns_resolution_failed';
-      address?: string;
-    };
-
-async function validateHostname(rawHostname: string): Promise<HostnameCheck> {
-  const hostname = rawHostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (BLOCKED_HOSTNAMES.has(hostname)) {
-    return { ok: false, reason: 'blocked_hostname' };
-  }
-  let addresses = [hostname];
-  if (!isIP(hostname)) {
-    try {
-      addresses = (await lookup(hostname, { all: true })).map(({ address }) => address);
-    } catch {
-      return { ok: false, reason: 'dns_resolution_failed' };
-    }
-  }
-  const internal = addresses.find(isInternal);
-  return internal === undefined
-    ? { ok: true, addresses }
-    : { ok: false, reason: 'private_ip', address: internal };
-}
-
-const pinnedTo = (addresses: string[]): Agent =>
-  new Agent({
-    connect: {
-      lookup: (_hostname, options, callback) => {
-        const verified = addresses.map((address) => ({ address, family: isIP(address) }));
-        if (options.all) callback(null, verified);
-        else callback(null, verified[0].address, verified[0].family);
-      },
-    },
-  });
-
-async function drainResponseBody(response: Response): Promise<void> {
-  try {
-    await response.arrayBuffer();
-  } catch {}
-}
-
-type RedirectOutcome =
-  | { blocked: true; reason: string; hop: number }
-  | { blocked: false; response: Response; finalUrl: string };
 
 type StreamedBodyResult = { ok: true; html: string } | { ok: false };
 
@@ -146,108 +75,23 @@ async function readBodyWithCap(
   return { ok: true, html };
 }
 
-async function fetchWithSafeRedirects(
-  initialUrl: string,
-  initialAddresses: string[],
-  init: RequestInit,
-): Promise<RedirectOutcome> {
-  let currentUrl = initialUrl;
-  let addresses = initialAddresses;
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    const dispatcher = pinnedTo(addresses);
-    let response: Response;
-    try {
-      response = await fetch(currentUrl, {
-        ...init,
-        redirect: 'manual',
-        dispatcher: dispatcher as unknown as RequestInit['dispatcher'],
-      });
-    } finally {
-      void dispatcher.close();
-    }
-    const isRedirect =
-      response.status >= 300 && response.status < 400 && response.headers.has('location');
-    if (!isRedirect) {
-      return { blocked: false, response, finalUrl: currentUrl };
-    }
-    if (hop === MAX_REDIRECTS) {
-      await drainResponseBody(response);
-      return { blocked: true, reason: 'too_many_redirects', hop };
-    }
-    const locationHeader = response.headers.get('location') ?? '';
-    let nextUrl: URL;
-    try {
-      nextUrl = new URL(locationHeader, currentUrl);
-    } catch {
-      await drainResponseBody(response);
-      return { blocked: true, reason: 'invalid_redirect_url', hop };
-    }
-    if (!ALLOWED_PROTOCOLS.has(nextUrl.protocol)) {
-      await drainResponseBody(response);
-      return { blocked: true, reason: 'redirect_disallowed_protocol', hop };
-    }
-    const check = await validateHostname(nextUrl.hostname);
-    if (!check.ok) {
-      await drainResponseBody(response);
-      return { blocked: true, reason: `redirect_${check.reason}`, hop };
-    }
-    await drainResponseBody(response);
-    currentUrl = nextUrl.href;
-    addresses = check.addresses;
-  }
-  return { blocked: true, reason: 'too_many_redirects', hop: MAX_REDIRECTS };
-}
-
 const collapseSpaces = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
-function readRawPage(html: string): { title: string | undefined; text: string } | null {
+function readRawText(html: string): string {
   const { document } = parseHTML(html);
   for (const el of document.querySelectorAll('script, style, nav, footer, header')) {
     el.remove();
   }
-  const text = collapseSpaces(document.body?.textContent ?? '');
-  return text ? { title: document.querySelector('title')?.textContent?.trim(), text } : null;
+  return collapseSpaces(document.body?.textContent ?? '');
 }
 
 export class HtmlScraper implements ScraperPort {
   constructor(private readonly config: HtmlScraperConfig) {}
 
-  private async validateUrl(url: string): Promise<string[] | null> {
-    let parsed: URL;
-    try {
-      parsed = new URL(url);
-    } catch {
-      logger.warn('scraper_ssrf_blocked', { url, reason: 'invalid_url' });
-      return null;
-    }
-
-    if (!ALLOWED_PROTOCOLS.has(parsed.protocol)) {
-      logger.warn('scraper_ssrf_blocked', {
-        url,
-        reason: 'disallowed_protocol',
-        protocol: parsed.protocol,
-      });
-      return null;
-    }
-
-    const check = await validateHostname(parsed.hostname);
-    if (!check.ok) {
-      logger.warn('scraper_ssrf_blocked', {
-        url,
-        reason: check.reason,
-        ip: check.address,
-      });
-      return null;
-    }
-    return check.addresses;
-  }
-
   async scrape(url: string, signal?: AbortSignal): Promise<ScrapedPage | null> {
     if (!url.trim()) return null;
 
     try {
-      const addresses = await this.validateUrl(url);
-      if (!addresses) return null;
       const controller = new AbortController();
       const timeout = setTimeout(() => {
         controller.abort();
@@ -264,7 +108,7 @@ export class HtmlScraper implements ScraperPort {
       }
 
       try {
-        const outcome = await fetchWithSafeRedirects(url, addresses, {
+        const outcome = await fetchPublic(url, {
           headers: { 'User-Agent': USER_AGENT },
           signal: controller.signal,
         });
@@ -273,7 +117,7 @@ export class HtmlScraper implements ScraperPort {
           logger.warn('scraper_ssrf_blocked', {
             url,
             reason: outcome.reason,
-            hop: outcome.hop,
+            ip: outcome.address,
           });
           return null;
         }
@@ -310,17 +154,9 @@ export class HtmlScraper implements ScraperPort {
   private extractContent(url: string, html: string): ScrapedPage | null {
     const { document } = parseHTML(html);
     const article = new Readability(document.cloneNode(true)).parse();
-    const page = article?.textContent
-      ? { title: article.title, text: collapseSpaces(article.textContent) }
-      : readRawPage(html);
-    if (!page) return null;
-
-    const textContent = page.text.slice(0, this.config.maxContentBytes);
-    return {
-      url,
-      title: nonEmpty(page.title) ?? url,
-      textContent,
-      contentHash: createHash('sha256').update(textContent).digest('hex').slice(0, 16),
-    };
+    const textContent = article?.textContent
+      ? collapseSpaces(article.textContent)
+      : readRawText(html);
+    return textContent ? { url, textContent } : null;
   }
 }

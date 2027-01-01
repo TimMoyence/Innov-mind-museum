@@ -3,8 +3,8 @@ import {
   THUMBNAIL_WIDTH_PX,
 } from '@modules/chat/domain/ports/image-source.port';
 import { wordCoverage } from '@modules/chat/useCase/image/image-scoring';
+import { creatorIds, fetchEntities, namesOfEntity, searchTitles } from '@shared/http/mediawiki-api';
 
-import { fetchMediaWiki, searchTitles } from './mediawiki-api';
 import { commonsPageUrl, fetchCommonsCredit } from './wikimedia-commons.client';
 
 import type {
@@ -12,21 +12,13 @@ import type {
   ImageSourcePhoto,
   PhotoCredit,
 } from '@modules/chat/domain/ports/image-source.port';
+import type { NamedEntity } from '@shared/http/mediawiki-api';
 
-interface Text {
-  value: string;
-}
-
-interface Claim<T> {
-  rank: string;
-  mainsnak: { datavalue?: { value: T } };
-}
-
-interface WikidataEntity {
-  labels?: Record<string, Text>;
-  aliases?: Record<string, Text[]>;
-  descriptions?: Record<string, Text>;
-  claims?: { P18?: Claim<string>[]; P170?: Claim<{ id: string }>[] };
+interface WikidataEntity extends NamedEntity {
+  descriptions?: Record<string, { value: string }>;
+  claims?: NamedEntity['claims'] & {
+    P18?: { rank: string; mainsnak: { datavalue?: { value: string } } }[];
+  };
   sitelinks?: Record<string, unknown>;
 }
 
@@ -46,11 +38,15 @@ export class WikidataPhotoClient implements ImageSourceClient {
     if (ids.length === 0) return [];
 
     const entities = Object.values(
-      await fetchEntities(ids, 'labels|aliases|descriptions|claims|sitelinks', signal),
+      await fetchEntities<WikidataEntity>(
+        ids,
+        { props: 'labels|aliases|descriptions|claims|sitelinks' },
+        signal,
+      ),
     );
     const named = await findNamedAuthors(entities, query, signal);
     const isByNamedAuthor = (entity: WikidataEntity) =>
-      Number(authorIds(entity).some((id) => named.has(id)));
+      Number(creatorIds(entity).some((id) => named.has(id)));
     return entities
       .toSorted((a, b) => isByNamedAuthor(b) - isByNamedAuthor(a) || notability(b) - notability(a))
       .flatMap(toPhoto);
@@ -62,41 +58,19 @@ export class WikidataPhotoClient implements ImageSourceClient {
   }
 }
 
-async function fetchEntities(
-  ids: string[],
-  props: string,
-  signal: AbortSignal,
-): Promise<Record<string, WikidataEntity>> {
-  const { entities } = await fetchMediaWiki<{ entities?: Record<string, WikidataEntity> }>(
-    'wikidata',
-    { action: 'wbgetentities', ids: ids.join('|'), props },
-    signal,
-  );
-  return entities ?? {};
-}
-
 async function findNamedAuthors(
   works: WikidataEntity[],
   subject: string,
   signal: AbortSignal,
 ): Promise<Set<string>> {
-  const ids = [...new Set(works.flatMap(authorIds))];
-  if (ids.length === 0) return new Set();
-  const authors = await fetchEntities(ids, 'labels|aliases', signal);
+  const ids = [...new Set(works.flatMap(creatorIds))];
+  const authors = await fetchEntities(ids, { props: 'labels|aliases' }, signal);
   return new Set(
     Object.entries(authors)
-      .filter(([, author]) => namesOf(author).some((name) => wordCoverage(subject, name) === 1))
+      .filter(([, author]) =>
+        namesOfEntity(author).some((name) => wordCoverage(subject, name) === 1),
+      )
       .map(([id]) => id),
-  );
-}
-
-function authorIds({ claims }: WikidataEntity): string[] {
-  return (claims?.P170 ?? []).flatMap(({ mainsnak }) => mainsnak.datavalue?.value.id ?? []);
-}
-
-function namesOf({ labels, aliases }: WikidataEntity): string[] {
-  return [...Object.values(labels ?? {}), ...Object.values(aliases ?? {}).flat()].map(
-    ({ value }) => value,
   );
 }
 
@@ -120,7 +94,7 @@ function toPhoto(entity: WikidataEntity): ImageSourcePhoto[] {
     {
       url,
       thumbnailUrl: `${url}?width=${String(THUMBNAIL_WIDTH_PX)}`,
-      caption: [...namesOf(entity), ...descriptions].join(' '),
+      caption: [...namesOfEntity(entity), ...descriptions].join(' '),
       photographerName: '',
       pageUrl: commonsPageUrl(file),
     },
